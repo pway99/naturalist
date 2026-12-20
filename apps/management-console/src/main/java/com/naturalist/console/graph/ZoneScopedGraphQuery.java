@@ -58,11 +58,11 @@ public class ZoneScopedGraphQuery {
                 .notNull(view, "view")
                 .notNull(request, "request"))
                 .throwWhenInvalid();
-        if (zone == null) {
+        // a caller's bad or stale link, or a link followed by someone who may not use it: expected, and ignored
+        if (methodObserver.arguments(i -> i.entityIdOrNull(zone, "zone")).observe(Level.INFO).isNotValid()) {
             return view;
         }
-        // a caller's bad or stale link, or a link followed by someone who may not use it: expected, and ignored
-        if (methodObserver.arguments(i -> i.entityId(zone, "zone")).observe(Level.INFO).isNotValid()) {
+        if (zone == null) {
             return view;
         }
         Object slug = request.getAttribute(CURRENT_NATURALIST_ATTRIBUTE);

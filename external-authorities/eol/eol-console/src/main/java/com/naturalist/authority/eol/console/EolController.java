@@ -226,16 +226,16 @@ public class EolController {
                   @RequestParam(required = false) @Nullable EolRank rank, Model model,
                   HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("lookup");
-        model.addAttribute("name", name == null ? "" : NamedValues.value(name));
-        // the form always sends its rank field; left blank, it narrows nothing (any other rank is checked as given)
-        String rankText = rank == null ? "" : NamedValues.value(rank);
-        EolRank narrowing = rankText == null || rankText.isBlank() ? null : rank;
-        model.addAttribute("rank", rankText == null ? "" : rankText);
-        if (methodObserver.arguments(i -> i
+        boolean refused = methodObserver.arguments(i -> i
                 .namedValue(name, "name")
-                .namedValueOrNull(narrowing, "rank"))
+                .when(narrows(rank), c -> c.namedValue(rank, "rank")))
                 .observe(Level.INFO)
-                .isNotValid()) {
+                .isNotValid();
+        EolRank narrowing = narrows(rank) ? rank : null;
+        // the form shows again what was typed, refused or not
+        model.addAttribute("name", name == null ? "" : NamedValues.value(name));
+        model.addAttribute("rank", narrowing == null ? "" : NamedValues.value(narrowing));
+        if (refused) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             model.addAttribute("matches", List.of());
             return "eol/lookup";
@@ -257,6 +257,12 @@ public class EolController {
         }
         model.addAttribute("matches", matches);
         return "eol/lookup";
+    }
+
+    /** The form always sends its rank field; left blank, it narrows nothing. */
+    private static boolean narrows(@Nullable EolRank rank) {
+        String text = rank == null ? null : NamedValues.value(rank);
+        return text != null && !text.isBlank();
     }
 
     @GetMapping("/resources")

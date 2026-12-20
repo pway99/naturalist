@@ -592,16 +592,13 @@ public class JournalController {
      * dropped.
      */
     private @Nullable String lookingFor(MethodObserver methodObserver, @Nullable String lookingFor) {
-        if (lookingFor == null || lookingFor.isBlank()) {
-            return null;
-        }
         if (methodObserver.arguments(i -> i
-                .maxLength(lookingFor, LOOKING_FOR_MAX, "lookingFor"))
+                .whenNotNull(lookingFor, c -> c.maxLength(lookingFor, LOOKING_FOR_MAX, "lookingFor")))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return null;
         }
-        return lookingFor.strip();
+        return lookingFor == null || lookingFor.isBlank() ? null : lookingFor.strip();
     }
 
     /**
@@ -1225,17 +1222,16 @@ public class JournalController {
                 .filter(candidate -> candidate != IdentificationRefused.Reason.UNPLACEABLE)
                 .filter(candidate -> candidate.name().equals(reason))
                 .findFirst();
-        boolean readableDetail = detail == null || refusalWord(detail);
-        methodObserver.arguments(a -> a
-                .isTrue(readableDetail, "detail"))
-                .observe(Level.INFO);
-        methodObserver.state(s -> s
+        String shownDetail = methodObserver.arguments(a -> a
+                .isTrue(detail, JournalController::refusalWord, "detail"))
+                .observe(Level.INFO)
+                .whenValid(() -> detail)
+                .otherwise(() -> null);
+        return methodObserver.state(s -> s
                 .isPresent(known, "reason"))
-                .observe(Level.INFO);
-        if (known.isEmpty()) {
-            return CORRECT_PAGE_TEXT;
-        }
-        return JournalIdentifyWords.refusal(known.get(), readableDetail ? detail : null, "");
+                .observe(Level.INFO)
+                .whenValid(() -> JournalIdentifyWords.refusal(known.get(), shownDetail, ""))
+                .otherwise(() -> CORRECT_PAGE_TEXT);
     }
 
     @PostMapping("/sightings/{id}/delete")
@@ -1818,12 +1814,15 @@ public class JournalController {
             return LOGIN;
         }
         // the link's own parts, as sent: a link we did not write is counted, and answered as not found
-        methodObserver.arguments(i -> i
+        if (methodObserver.arguments(i -> i
                 .notBlank(subject, "subject")
                 .whenNotNull(kind, c -> c.notBlank(kind, "kind"))
                 .whenNotNull(object, c -> c.notBlank(object, "object")))
-                .observe(Level.INFO);
-        EntityRef subjectRef = subject == null ? null : refOf(subject);
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response);
+        }
+        EntityRef subjectRef = refOf(subject);
         InteractionKind interactionKind = kindOf(kind);
         EntityRef objectRef = object == null ? null : refOf(object);
         boolean between = kind != null || object != null;

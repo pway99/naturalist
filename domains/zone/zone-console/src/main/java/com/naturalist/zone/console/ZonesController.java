@@ -713,12 +713,11 @@ public class ZonesController {
 
     /** {@code then} when it is a known value; anything else is counted at INFO and ignored, so it is never followed. */
     private static String thenOf(MethodObserver methodObserver, @Nullable String then) {
-        if (then != null && !then.isEmpty()) {
-            methodObserver.arguments(i -> i
-                    .isTrue(ZoneForms.knownThen(then), "thenKnown"))
-                    .observe(Level.INFO);
-        }
-        return ZoneForms.thenOrEmpty(then);
+        return methodObserver.arguments(i -> i
+                .isTrue(then == null || then.isEmpty() || ZoneForms.knownThen(then), "thenKnown"))
+                .observe(Level.INFO)
+                .whenValid(() -> ZoneForms.thenOrEmpty(then))
+                .otherwise(() -> "");
     }
 
     /** A zone id as page text; the id is validated, which is why plain concatenation into a URL is safe. */

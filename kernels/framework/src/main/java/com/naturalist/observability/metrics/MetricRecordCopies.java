@@ -2,6 +2,7 @@ package com.naturalist.observability.metrics;
 
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -26,22 +27,29 @@ final class MetricRecordCopies {
     }
 
     static <T> List<T> list(List<T> values) {
-        observer.arguments("list", i -> i
+        return observer.arguments("list", i -> i
                 .notNull(values, "values")
-                .noNullElements(values == null ? List.of() : values, "values"))
-                .observe(Level.WARN);
-        if (values == null) {
-            return List.of();
-        }
-        return values.stream().filter(Objects::nonNull).toList();
+                .noNullElements(values, "values"))
+                .observe(Level.WARN)
+                .whenValid(() -> List.copyOf(values))
+                .otherwise(() -> withoutNulls(values));
+    }
+
+    private static <T> List<T> withoutNulls(@Nullable List<T> values) {
+        return values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
     }
 
     static Map<String, String> map(Map<String, String> values) {
-        observer.arguments("map", i -> i
+        return observer.arguments("map", i -> i
                 .notNull(values, "values")
                 .isTrue(values == null || values.entrySet().stream()
                         .allMatch(e -> e.getKey() != null && e.getValue() != null), "noNullEntries"))
-                .observe(Level.WARN);
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableMap(new LinkedHashMap<>(values)))
+                .otherwise(() -> withoutNulls(values));
+    }
+
+    private static Map<String, String> withoutNulls(@Nullable Map<String, String> values) {
         if (values == null) {
             return Map.of();
         }

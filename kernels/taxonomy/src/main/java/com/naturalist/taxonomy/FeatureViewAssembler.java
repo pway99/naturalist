@@ -2,6 +2,7 @@ package com.naturalist.taxonomy;
 
 import com.naturalist.ddd.EntityId;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -20,8 +21,8 @@ import java.util.Set;
  * within a rank, features are ordinal-sorted; empty ranks and unresolved ids drop out.
  * <p>
  * Never throws on its input: it observes what it was handed at {@code WARN} and renders
- * around what it cannot use. A null argument reads as empty, a null assignment is left out,
- * and an assignment without an ordinal sorts last (M1, an assembler that can carry on).
+ * around what it cannot use. A missing argument or an invalid subject answers a view without groups, and a rank
+ * or an assignment that breaks its own rules is left out (M1, an assembler that can carry on).
  */
 public final class FeatureViewAssembler {
 
@@ -36,31 +37,32 @@ public final class FeatureViewAssembler {
             Set<RANK> ancestry,
             List<? extends OrganismFeatureAssignment<?, FID, RANK>> assignments,
             Map<FID, FEATURE> resolved) {
-        observer.arguments("assemble", i -> i
+        MethodObserver methodObserver = observer.forMethod("assemble");
+        if (methodObserver.arguments(i -> i
                 .identifier(subject, "subject")
-                .observableCollection(ancestry, "ancestry")
-                .observableCollection(assignments, "assignments")
+                .notNull(ancestry, "ancestry")
+                .notNull(assignments, "assignments")
                 .notNull(resolved, "resolved"))
-                .observe(Level.WARN);
-
-        Map<RANK, List<OrganismFeatureAssignment<?, FID, RANK>>> byRank = new HashMap<>();
-        if (assignments != null) {
-            for (OrganismFeatureAssignment<?, FID, RANK> a : assignments) {
-                if (a != null) {
-                    byRank.computeIfAbsent(a.rankName(), k -> new ArrayList<>()).add(a);
-                }
-            }
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return new OrganismFeatureView<>(subject, List.of());
         }
 
+        Map<RANK, List<OrganismFeatureAssignment<?, FID, RANK>>> byRank = new HashMap<>();
+        assignments.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, a) -> i.namedEntity(a, "assignment")))
+                .forEach(a -> byRank.computeIfAbsent(a.rankName(), k -> new ArrayList<>()).add(a));
+
         List<OrganismFeatureView.RankGroup<RANK, FEATURE>> groups = new ArrayList<>();
-        for (RANK rank : ancestry == null ? Set.<RANK>of() : ancestry) {
+        List<RANK> ranks = ancestry.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, rank) -> i.identifier(rank, "rank")))
+                .toList();
+        for (RANK rank : ranks) {
             List<OrganismFeatureAssignment<?, FID, RANK>> atRank = byRank.getOrDefault(rank, List.of());
             if (atRank.isEmpty()) continue;
             List<FEATURE> features = atRank.stream()
-                    .sorted(Comparator.comparing(
-                            (OrganismFeatureAssignment<?, FID, RANK> a) -> a.ordinal(),
-                            Comparator.nullsLast(Comparator.<Integer>naturalOrder())))
-                    .map(a -> resolved == null || a.featureId() == null ? null : resolved.get(a.featureId()))
+                    .sorted(Comparator.comparing(OrganismFeatureAssignment::ordinal))
+                    .map(a -> resolved.get(a.featureId()))
                     .filter(Objects::nonNull)
                     .toList();
             if (!features.isEmpty()) {

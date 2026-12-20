@@ -54,10 +54,11 @@ public record PlantedZone(
      */
     public PlantedZone {
         PlantingCollection given = plantings;
-        observer.arguments("constructor", i -> i
+        plantings = observer.arguments("constructor", i -> i
                 .notNull(given, "plantings"))
-                .observe(Level.WARN);
-        plantings = given == null ? PlantingCollection.empty() : given;
+                .observe(Level.WARN)
+                .whenValid(() -> given)
+                .otherwise(PlantingCollection::empty);
     }
 
     /** Whether this plan covers a whole zone rather than one subdivision of it. */
