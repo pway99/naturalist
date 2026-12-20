@@ -1,5 +1,7 @@
 package com.naturalist.chemistry;
 
+import com.naturalist.catalog.CatalogContribution;
+import com.naturalist.chemistry.catalog.ChemistryCatalogContribution;
 import com.naturalist.chemistry.compound.CompoundQuery;
 import com.naturalist.chemistry.element.ElementQuery;
 import com.naturalist.chemistry.product.ProductQuery;
@@ -49,5 +51,9 @@ public class ChemistryTestContext {
 
     public ElementQuery elementQuery() {
         return graph.get(ElementQuery.class);
+    }
+
+    public CatalogContribution catalogContribution() {
+        return graph.get(ChemistryCatalogContribution.class);
     }
 }

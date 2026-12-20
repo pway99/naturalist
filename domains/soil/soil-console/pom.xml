@@ -83,6 +83,21 @@
             <artifactId>spring-console-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>catalog-inmem</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>chemistry-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>chemistry-repository-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

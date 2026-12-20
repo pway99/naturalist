@@ -1,19 +1,16 @@
 package com.naturalist.soil;
 
-import com.naturalist.spring.console.ConsoleSliceTemplates;
-
-import com.naturalist.catalog.Catalog;
-import com.naturalist.catalog.DomainId;
-import com.naturalist.catalog.EntityRef;
-import com.naturalist.catalog.SearchResults;
+import com.naturalist.catalog.inmem.CatalogAssembly;
+import com.naturalist.chemistry.ChemistryTestContext;
+import com.naturalist.chemistry.TestChemistryIdentifiers;
 import com.naturalist.chemistry.element.ElementName;
+import com.naturalist.chemistry.element.ElementTestEntitySource;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
-import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.garden.CropTypeName;
-import com.naturalist.library.LibraryTestContext;
 import com.naturalist.library.GlossaryLinker;
+import com.naturalist.library.LibraryTestContext;
 import com.naturalist.soil.catalog.NutrientChemistryLinks;
 import com.naturalist.soil.observation.LabAnalysis;
 import com.naturalist.soil.observation.LabAnalysisId;
@@ -28,6 +25,7 @@ import com.naturalist.soil.observation.PrimaryNutrients;
 import com.naturalist.soil.observation.ReportedOptimumCollection;
 import com.naturalist.soil.observation.ReportedRecommendationCollection;
 import com.naturalist.soil.observation.SecondaryNutrients;
+import com.naturalist.spring.console.ConsoleSliceTemplates;
 import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.ZoneInfo;
@@ -167,10 +165,11 @@ class SoilConsoleTemplateTest {
     void profile_linksNutrientLabelsToTheirSubstance() {
         SoilProfile box1 = SoilTestContext.create(nte).soilProfileQuery()
                 .getBySoilProfileName(SoilProfileName.of("box1")).orElseThrow();
-        // A catalog that owns the element slugs, and a linker that routes them —
+        // Chemistry's own catalog without zinc, and a linker that routes its elements:
         // the same answers the assembled app gives.
+        nte.getNamed(ElementTestEntitySource.class).delete(Set.of(TestChemistryIdentifiers.Elements.Zn));
         NutrientChemistryLinks links = NutrientChemistryLinks.of(
-                new StubElementCatalog(Set.of("calcium", "phosphorus", "boron")),
+                CatalogAssembly.from(ChemistryTestContext.create(nte).catalogContribution()),
                 ref -> ref.name() instanceof ElementName n
                         ? "/chemistry/elements/" + NamedValues.value(n) : null);
         StringOutput output = new StringOutput();
@@ -183,7 +182,7 @@ class SoilConsoleTemplateTest {
         assertThat(html).contains("href=\"/chemistry/elements/calcium\"");
         assertThat(html).contains("href=\"/chemistry/elements/phosphorus\"");
         assertThat(html).contains("reported as an oxide equivalent");
-        // Not catalogued in this stub: zinc stays plain text.
+        // Not catalogued: zinc stays plain text.
         assertThat(html).doesNotContain("/chemistry/elements/zinc");
         assertThat(html).contains("Zinc");
     }
@@ -241,36 +240,5 @@ class SoilConsoleTemplateTest {
                 new SoilProfileInfo(SoilProfileName.of("box1"), TestZoneIdentifiers.Zone.Box1.id, null),
                 List.of(new LabAnalysis(info, panel, Optional.empty(),
                         ReportedOptimumCollection.empty(), ReportedRecommendationCollection.empty())));
-    }
-
-    private record StubElementCatalog(Set<String> knownSlugs) implements Catalog {
-        @Override
-        public SearchResults search(String text) {
-            return SearchResults.empty();
-        }
-
-        @Override
-        public Set<DomainId> domainsReferencing(Class<? extends EntityName> referenceType) {
-            return Set.of();
-        }
-
-        @Override
-        public Map<DomainId, List<EntityRef>> findReferencesTo(EntityName target) {
-            return Map.of();
-        }
-
-        @Override
-        public Optional<EntityRef> findBySlug(String slug) {
-            return knownSlugs.contains(slug)
-                    ? Optional.of(new EntityRef(new ChemistryStubDomain(), ElementName.of(slug)))
-                    : Optional.empty();
-        }
-    }
-
-    private record ChemistryStubDomain() implements DomainId {
-        @Override
-        public String value() {
-            return "chemistry";
-        }
     }
 }

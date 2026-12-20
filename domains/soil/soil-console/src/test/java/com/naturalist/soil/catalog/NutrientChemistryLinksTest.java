@@ -1,68 +1,43 @@
 package com.naturalist.soil.catalog;
 
 import com.naturalist.catalog.Catalog;
-import com.naturalist.catalog.DomainId;
-import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
-import com.naturalist.catalog.SearchResults;
+import com.naturalist.catalog.inmem.CatalogAssembly;
+import com.naturalist.chemistry.ChemistryTestContext;
+import com.naturalist.chemistry.TestChemistryIdentifiers;
 import com.naturalist.chemistry.element.ElementName;
-import com.naturalist.ddd.EntityName;
+import com.naturalist.chemistry.element.ElementTestEntitySource;
+import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.soil.observation.NutrientName;
 import com.naturalist.soil.observation.Nutrients;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class NutrientChemistryLinksTest {
 
-    private record TestDomain() implements DomainId {
-        @Override
-        public String value() {
-            return "chemistry";
-        }
-    }
-
-    /** Owns exactly the slugs it is given; everything else is unknown. */
-    private record StubCatalog(Set<String> knownSlugs) implements Catalog {
-        @Override
-        public SearchResults search(String text) {
-            return SearchResults.empty();
-        }
-
-        @Override
-        public Set<DomainId> domainsReferencing(Class<? extends EntityName> referenceType) {
-            return Set.of();
-        }
-
-        @Override
-        public Map<DomainId, List<EntityRef>> findReferencesTo(EntityName target) {
-            return Map.of();
-        }
-
-        @Override
-        public Optional<EntityRef> findBySlug(String slug) {
-            return knownSlugs.contains(slug)
-                    ? Optional.of(new EntityRef(new TestDomain(), ElementName.of(slug)))
-                    : Optional.empty();
-        }
-    }
+    @RegisterExtension
+    final NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     private static final EntityRefLinker LINKER = ref ->
             ref.name() instanceof ElementName n ? "/chemistry/elements/" + NamedValues.value(n) : null;
 
-    private NutrientChemistryLinks links(String... knownSlugs) {
-        return NutrientChemistryLinks.of(new StubCatalog(Set.of(knownSlugs)), LINKER);
+    /** The catalog assembled from what chemistry adds to it. */
+    private Catalog chemistry() {
+        return CatalogAssembly.from(ChemistryTestContext.create(nte).catalogContribution());
+    }
+
+    private NutrientChemistryLinks links() {
+        return NutrientChemistryLinks.of(chemistry(), LINKER);
     }
 
     @Test
     void linksBothCalciumFractionsToTheCalciumElement() {
-        NutrientChemistryLinks links = links("calcium");
+        NutrientChemistryLinks links = links();
 
         assertThat(links.linkFor(Nutrients.CALCIUM_EXCHANGEABLE))
                 .isEqualTo("/chemistry/elements/calcium");
@@ -72,46 +47,51 @@ class NutrientChemistryLinksTest {
 
     @Test
     void linksAnOxideEquivalentToItsElement() {
-        assertThat(links("phosphorus").linkFor(Nutrients.PHOSPHORUS_P2O5))
+        assertThat(links().linkFor(Nutrients.PHOSPHORUS_P2O5))
                 .isEqualTo("/chemistry/elements/phosphorus");
     }
 
     @Test
     void returnsNullWhenTheCatalogOwnsNoSuchSlug() {
         // The element is declared by soil but absent from chemistry — plain text, no 404.
-        assertThat(links("calcium").linkFor(Nutrients.BORON)).isNull();
+        nte.getNamed(ElementTestEntitySource.class).delete(Set.of(TestChemistryIdentifiers.Elements.B));
+
+        assertThat(links().linkFor(Nutrients.BORON)).isNull();
     }
 
     @Test
     void returnsNullForANutrientWithNoDeclaredChemistry() {
-        assertThat(links("calcium").linkFor(NutrientName.of("molybdenum-dtpa"))).isNull();
+        assertThat(links().linkFor(NutrientName.of("molybdenum-dtpa"))).isNull();
     }
 
     @Test
     void returnsNullWhenNoLinkerOwnsTheRef() {
-        NutrientChemistryLinks links =
-                NutrientChemistryLinks.of(new StubCatalog(Set.of("calcium")), ref -> null);
+        NutrientChemistryLinks links = NutrientChemistryLinks.of(chemistry(), ref -> null);
 
         assertThat(links.linkFor(Nutrients.CALCIUM_SOLUBLE)).isNull();
     }
 
     @Test
     void titleNamesTheSubstanceAndTheReportedForm() {
-        assertThat(links("phosphorus").titleFor(Nutrients.PHOSPHORUS_P2O5))
+        NutrientChemistryLinks links = links();
+
+        assertThat(links.titleFor(Nutrients.PHOSPHORUS_P2O5))
                 .isEqualTo("phosphorus — reported as an oxide equivalent");
-        assertThat(links("sulfur").titleFor(Nutrients.SULFATE))
+        assertThat(links.titleFor(Nutrients.SULFATE))
                 .isEqualTo("sulfur — reported as an ion");
     }
 
     @Test
     void titleIsEmptyForANutrientWithNoDeclaredChemistry() {
-        assertThat(links("calcium").titleFor(NutrientName.of("molybdenum-dtpa"))).isEmpty();
+        assertThat(links().titleFor(NutrientName.of("molybdenum-dtpa"))).isEmpty();
     }
 
     @Test
     void anUnreadableNutrientIsAnsweredAsNoLinkAndNoTitle() {
-        assertThat(links("calcium").linkFor(null)).isNull();
-        assertThat(links("calcium").titleFor(null)).isEmpty();
+        NutrientChemistryLinks links = links();
+
+        assertThat(links.linkFor(null)).isNull();
+        assertThat(links.titleFor(null)).isEmpty();
     }
 
     @Test

@@ -1,9 +1,11 @@
 package com.naturalist.insects;
 
 import com.naturalist.test.context.TestGraph;
+import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.identification.IdentificationReceiver;
+import com.naturalist.insects.catalog.InsectsCatalogContribution;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
@@ -86,5 +88,10 @@ public class InsectsTestContext {
 
     public InsectCatalogIdentificationTransaction catalogIdentificationTransaction() {
         return graph.get(InsectCatalogIdentificationTransaction.class);
+    }
+
+    /** What insects adds to the cross-domain catalog. */
+    public CatalogContribution catalogContribution() {
+        return graph.get(InsectsCatalogContribution.class);
     }
 }

@@ -64,9 +64,7 @@
             <version>${jte.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- GlossaryLinkerTest / CladeRankLinksTest are plain unit tests; they need only
-             junit + assertj (versions from the spring-boot BOM imported above). These were
-             lost when library-test-context was dropped from this module in 2bdb01c9. -->
+        <!-- junit + assertj: versions from the spring-boot BOM imported above -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -92,6 +90,27 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>spring-console-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- CladesControllerTest / CladeRankLinksTest: the real tree of life, and the real catalog over insects' part -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>catalog-inmem</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>clades-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>clades-repository-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>insects-test-context</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
