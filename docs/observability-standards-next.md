@@ -1,0 +1,72 @@
+# Observability standards (next)
+
+Draft, written one rule at a time alongside `tooling/observability-review/observability_review.py`. It
+replaces `docs/observability-standards.md` when the script replaces the `observability-reviewer` agent.
+Until then the existing document still governs the code.
+
+## What the metrics are for
+
+We ask whether a metric exists in a time frame, not how high its count is. So:
+
+- a metric's name must say which method the failure happened in;
+- two methods that each record the same failure are not a problem.
+
+Each method stands on its own, so it can be moved, reused or given a new caller without losing its
+checks or changing what its metrics mean.
+
+## Rules
+
+### 1. A method observes its own arguments
+
+Every method that has arguments observes them, whatever its visibility. A private method does not rely on
+its callers to have checked or filtered what they pass: a later caller may not.
+
+The observation is a call in the method's own body to `arguments(...)`, or to `validArguments(...)` for the
+elements of a collection or stream, on either:
+
+- the class's `Observer`, naming this method; or
+- a `MethodObserver` this method created with `observer.forMethod("thisMethod")`.
+
+Script: `ARGUMENTS_NOT_OBSERVED`.
+
+### 2. A `MethodObserver` is never shared
+
+A `MethodObserver` keeps the class and method name it was created with, so a check made through a borrowed
+one is recorded under another method's name. A method that takes a `MethodObserver` as an argument is an
+error, and its arguments count as unobserved whatever it does with it. So do those of a method that observes
+them through a `MethodObserver` it did not create, such as one held in a field.
+
+Script: `TAKES_METHOD_OBSERVER`, `SHARED_METHOD_OBSERVER`.
+
+```java
+// wrong: a bad page is recorded under the caller's name
+private static int pageOrFirst(MethodObserver methodObserver, Integer page) {
+    return methodObserver.arguments(i -> i.atLeast(page, 0, "page"))
+            .observe(Level.INFO).isNotValid() ? 0 : page;
+}
+
+// right: it is recorded under pageOrFirst
+private int pageOrFirst(Integer page) {
+    return observer.arguments("pageOrFirst", i -> i.atLeast(page, 0, "page"))
+            .observe(Level.INFO).isNotValid() ? 0 : page;
+}
+```
+
+## Scope
+
+Every class under `src/main`, the repository mocks, test contexts and `-mock` modules included. Left out:
+
+- classes that contain JUnit tests;
+- test tooling: `framework-test`, `persistence-test`, `observation-test`, `spring-console-test`,
+  `spring-test-data`;
+- tools run by hand or before the app starts: `test-db-seeder`, `eol-importer`;
+- build tooling: `naturalist-rewrite`;
+- the classes that do the observing, which cannot check their own arguments without calling themselves:
+  `Observer`, `MethodObserver`, `Constraints`, `InvariantObservation`, `Metric` and everything in
+  `com.naturalist.observability.constraints`. The rest of `com.naturalist.observability`, such as
+  `metrics`, follows the rules.
+
+## What the script cannot see
+
+Methods of anonymous classes and of classes declared inside a method. Each run lists the ones it met under
+`cannotSee`.
