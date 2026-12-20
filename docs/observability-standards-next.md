@@ -89,9 +89,15 @@ observer.arguments("describe", i -> i
         .throwWhenInvalid();
 ```
 
-One exception, here and in rule 1: an argument Spring itself supplies to an endpoint is not checked there. That
-is a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method annotated with a
-request mapping or `@ExceptionHandler`. A helper the endpoint passes one to checks it like any other argument.
+Two exceptions, here and in rule 1, for arguments Spring itself supplies:
+
+- **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
+  annotated with a request mapping or `@ExceptionHandler`. A helper the endpoint passes one to checks it like any
+  other argument.
+- **when the app starts:** the arguments of a `@Bean` method, and of the constructor Spring calls on a class it
+  registers (`@Component`, `@Service`, `@Controller`, `@Configuration` and our own `@DomainService`). The app does
+  not start when one is missing. Not excepted: a `@ConfigurationProperties` class, whose values may be missing from
+  the configuration, and any class our own code creates with `new`, such as a repository mock.
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -135,6 +141,19 @@ The elements came from the caller, so they are checked as arguments. A loop that
 an error: its metric blames the method's own data.
 
 Script: `ELEMENTS_NOT_CHECKED`. For a map it asks that the keys or the values are checked, not both.
+
+### 8. An argument is checked before it is used
+
+The check comes first. A value used earlier in the method was used unchecked, even when that use allows for null.
+
+Script: `ARGUMENT_USED_BEFORE_CHECK`, with the lines in `usedAt`.
+
+## Reviewing a change
+
+`--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
+uncommitted and untracked files included. A change to a method's comment or annotations counts; a file only moved
+does not. A finding that a change causes in a method it did not touch, such as a type that became a `ValueObject`,
+appears only in a run without `--base`.
 
 ## Scope
 

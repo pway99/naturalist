@@ -17,8 +17,13 @@ Step 4  among the arguments those checks read, list the ones checked with the wr
           REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's
 Step 5  among the same arguments, list the collections whose elements are not checked.
           ELEMENTS_NOT_CHECKED
+Step 6  among the arguments those checks read, list the ones the method uses before it checks them.
+          ARGUMENT_USED_BEFORE_CHECK
         An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
-        not an argument to observe in steps 1 and 3; in any other method it is.
+        not an argument to observe in steps 1 and 3; in any other method it is. Nor are the arguments Spring
+        injects when the app starts: those of a bean class's constructor and of a @Bean method.
+With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
+untracked files included.
         Rules: docs/observability-standards-next.md
 
 The findings go to stdout as JSON, the same for the same code; timings go to stderr.
@@ -68,6 +73,13 @@ ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
 SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;',
             'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
+# The classes Spring constructs; @DomainService is ours, registered by DomainServiceScan. Spring binds the arguments of
+# a @ConfigurationProperties class from configuration, where a value may be missing, so those are still observed.
+BEANS = ['org.springframework.stereotype.' + n for n in ('Component', 'Service', 'Controller', 'Repository')] + [
+         'org.springframework.web.bind.annotation.' + n for n in ('RestController', 'ControllerAdvice', 'RestControllerAdvice')] + [
+         'org.springframework.context.annotation.Configuration', 'org.springframework.boot.autoconfigure.SpringBootApplication',
+         'com.naturalist.infrastructure.DomainService']
+INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
 # What runs when an argument is checked cannot check its own without calling itself. Prefixes: a class, or a package.
 OBSERVING = tuple(f'com.naturalist.observability.{n}.' for n in ('Observer', 'MethodObserver', 'Constraints',
                   'InvariantObservation', 'Metric', 'constraints'))
@@ -315,6 +327,7 @@ def unobserved_arguments(engine):
     creating = calls(OBSERVER, 'forMethod')
     testing = pool.submit(annotation_sites, engine, JUNIT)
     serving = pool.submit(annotation_sites, engine, ENDPOINT)
+    beans, injected = pool.submit(annotation_sites, engine, BEANS), pool.submit(annotation_sites, engine, INJECTED)
     every = [n for n in engine.graph()['nodes'] if n.get('declaredInSource') and n['language'] == 'java']
     classes = [n for n in every if n['subprojectId'] not in LEFT_OUT]
     in_file = defaultdict(list)
@@ -423,9 +436,21 @@ def unobserved_arguments(engine):
         if c.get('position') == 'annotation' and declared:  # an annotation on the class serves no request itself
             endpoint = min(declared, key=lambda r: r['line'])
             endpoint['arguments'] = [a for a in endpoint['arguments'] if a not in supplied[endpoint['id']]]
+    at_startup = set()
+    for path, module, line, c in injected.result():
+        owner, member = c.get('enclosingClassFqn') or path, c.get('enclosingMemberSig')
+        declared = [r for r in at[(module, owner, '<init>' if member == owner.split('.')[-1] else member)] if r['line'] >= line]
+        if c.get('position') == 'annotation' and declared:
+            at_startup.add(min(declared, key=lambda r: r['line'])['id'])
+    for path, module, _, c in beans.result():
+        constructors = at[(module, c.get('enclosingClassFqn') or path, '<init>')]
+        if c.get('position') == 'annotation' and len(constructors) == 1:  # of several, Spring takes the @Autowired one
+            at_startup.add(constructors[0]['id'])
+    for i in at_startup:
+        methods[i].update(arguments=[], unnamedArguments=0)
     source = {n['fqn']: n['sourcePath'] for n in classes}
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
-    having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments']]
+    having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
     tested = [r for r in having if (r['module'], source[r['owner']][:-5].replace('/', '.')) not in tests]
     subject = [r for r in tested if not f'{r["owner"]}.'.startswith(OBSERVING)]
     findings = sorted(({'rule': rule(r), **r} for r in subject if rule(r)), key=lambda r: (r['module'], r['owner'], r['line'], r['id']))
@@ -434,7 +459,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
@@ -734,10 +759,84 @@ def unchecked_elements(engine):
     return {'counts': {'collectionArguments': collections, 'ELEMENTS_NOT_CHECKED': len(findings)}, 'cannotSee': sorted(unread), 'found': findings}
 
 
+def used_before_check(engine):
+    """Step 6. A use inside any check of the method is not one: a check may read several arguments."""
+    methods, findings = defaultdict(list), []
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    for method, checks in methods.items():
+        spans = [s for c in checks for s in c.get('spans', [])]
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        for p in engine.flow[method]['parameters']:
+            if p['name'] not in row['arguments']:
+                continue
+            first = min((a for a, b in spans for u in p['uses'] if u['kind'] == 'CAPTURED' and a <= u['line'] <= b), default=None)
+            early = sorted({u['line'] for u in p['uses'] if first and row['line'] <= u['line'] < first
+                            and not any(a <= u['line'] <= b for a, b in spans)})
+            if early:
+                findings.append({'rule': 'ARGUMENT_USED_BEFORE_CHECK', **row, 'argument': p['name'], 'usedAt': early, 'checkLine': first})
+    findings.sort(key=lambda r: (r['file'], r['line'], r['id'], r['argument']))
+    return {'counts': {'ARGUMENT_USED_BEFORE_CHECK': len(findings)}, 'found': findings}
+
+
+def changed_lines(root, base):
+    """By file, the line ranges the checkout changed since it left base. A range (n, n + 1) stands for lines deleted
+    between the two: a method holds it only when it holds both."""
+    def git(*args):
+        r = subprocess.run(['git', '-C', root, '-c', 'core.quotePath=false', *args], capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit(f'--base {base}: {r.stderr.strip()}')
+        return r.stdout
+
+    changed, path = defaultdict(list), None
+    start = git('merge-base', base, 'HEAD').strip()
+    for line in git('diff', '-U0', '-M', '--no-ext-diff', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', start, '--', '*.java').splitlines():
+        if line.startswith('+++ '):
+            path = line[6:].rstrip('\t') if line.startswith('+++ b/') else None
+        hunk = re.match(r'@@ -\S+ \+(\d+)(?:,(\d+))? @@', line)
+        if hunk and path:
+            first, count = int(hunk[1]), int(hunk[2] or 1)
+            changed[path].append((first, first + count - 1) if count else (first, first + 1, 'deleted'))
+    for path in git('ls-files', '--others', '--exclude-standard', '--', '*.java').splitlines():
+        changed[path].append((1, sys.maxsize))
+    return changed
+
+
+def only_changed(engine, found, changed):
+    """Keeps the findings in methods that hold a changed line, the method's own comment and annotations included."""
+    lists = [k for k, v in found.items() if isinstance(v, list)]
+    files = sorted({r['file'] for k in lists for r in found[k]} & set(changed))
+    members = defaultdict(list)
+
+    def walk(file, types):
+        for t in types:
+            members[file] += [(m['startLine'], m['endLine']) for m in t['members'] if m['kind'] != 'field']
+            walk(file, t.get('nestedTypes', []))
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for file, outline in zip(files, pool.map(lambda f: engine.call('java_file_outline', path=f), files)):
+            walk(file, outline['types'])
+
+    def touched(r):
+        around = [m for m in members[r['file']] if m[0] <= r['line'] <= m[1]]
+        if not around:
+            return r['file'] in changed  # no outline to tell by: report it rather than lose it
+        first, last = min(around, key=lambda m: m[1] - m[0])
+        return any(first <= c[0] and c[1] <= last if len(c) == 3 else c[0] <= last and first <= c[1] for c in changed[r['file']])
+
+    for k in lists:
+        found[k] = [r for r in found[k] if r['file'] in changed and touched(r)]
+    return {'filesChanged': len(changed), 'findings': sum(len(found[k]) for k in lists)}
+
+
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('checkout', help='path of the checkout to review')
-    engine = Engine(os.path.realpath(p.parse_args().checkout))
+    p.add_argument('--base', metavar='COMMIT', help='report only what changed since the checkout left this commit or branch')
+    options = p.parse_args()
+    root = os.path.realpath(options.checkout)
+    changed = changed_lines(root, options.base) if options.base else None
+    engine = Engine(root)
 
     began = time.time()
 
@@ -769,5 +868,10 @@ if __name__ == '__main__':
     found['counts'].update(elements['counts'])
     found['cannotSee']['elementsNotRead'] = elements['cannotSee']
     found['elementsNotChecked'] = elements['found']
+    early = step(6, used_before_check, lambda r: r['counts'])
+    found['counts'].update(early['counts'])
+    found['usedBeforeCheck'] = early['found']
+    if options.base:
+        found['change'] = {'base': options.base, **step(7, lambda e: only_changed(e, found, changed), str)}
     json.dump(found, sys.stdout, indent=1)
     print(f'done in {time.time() - began:.1f}s, {engine.calls} engine calls, {engine.by_kecli} through kecli', file=sys.stderr)
