@@ -105,6 +105,12 @@ class EcologyIdentificationWorker implements AutoCloseable {
             return;
         }
         try {
+            if (threads.isShutdown()) {
+                // close() interrupts one thread at a time: a running request gave this permit back before this
+                // thread's own interrupt came, and a stopping app starts no model call
+                methodObserver.refused("workerOpen").observe(Level.INFO);
+                return;
+            }
             work(id);
         } catch (RuntimeException e) {
             // the request's own reads and writes failed: it stays waiting, and a sweep resumes it once its claim is stale
@@ -378,7 +384,8 @@ class EcologyIdentificationWorker implements AutoCloseable {
 
     /**
      * Stops the worker when the app stops: takes no new request and interrupts every thread. A request queued for a
-     * permit was never claimed and waits, unclaimed, for the sweep after the restart. A request whose model call is
+     * permit was never claimed and waits, unclaimed, for the sweep after the restart, even when a stopping request
+     * frees a permit for it first. A request whose model call is
      * interrupted gives its claim back ({@code releaseClaim}) and waits too; its charge is given back with the failed
      * call. Waits a few seconds for the threads to finish their writes.
      */

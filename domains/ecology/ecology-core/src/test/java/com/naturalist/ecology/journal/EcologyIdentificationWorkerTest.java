@@ -45,6 +45,8 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.nio.channels.AsynchronousCloseException;
+import java.nio.channels.spi.AbstractInterruptibleChannel;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
@@ -55,6 +57,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -463,6 +466,37 @@ class EcologyIdentificationWorkerTest {
                 .isEqualTo(EcologyIdentificationWorker.CONCURRENT);
     }
 
+    /**
+     * {@code close()} interrupts the threads one at a time, so a running request may give its permit back before the
+     * queued ones are interrupted. Each model call here holds {@code close()} at that point until another call comes.
+     */
+    @Test
+    void close_startsNoQueuedRequest_whenARunningOneStopsFirst() throws InterruptedException {
+        CountDownLatch inModel = new CountDownLatch(EcologyIdentificationWorker.CONCURRENT);
+        CountDownLatch oneTooMany = new CountDownLatch(EcologyIdentificationWorker.CONCURRENT + 1);
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE));
+        identification.during(() -> {
+            inModel.countDown();
+            oneTooMany.countDown();
+            new HeldInterrupt(oneTooMany).awaitInterrupt();
+        });
+        List<PendingIdentification> requests = IntStream.range(0, 20)
+                .mapToObj(i -> waiting(List.of(), null, null))
+                .toList();
+        requests.forEach(request -> events.publish(new IdentificationSubmitted(request.id())));
+        assertThat(inModel.await(10, TimeUnit.SECONDS)).as("two requests reach the model, the rest queue").isTrue();
+
+        worker.close();
+
+        assertThat(identification.calls()).as("no queued request reached the model")
+                .isEqualTo(EcologyIdentificationWorker.CONCURRENT);
+        assertThat(requests).allSatisfy(request -> {
+            PendingIdentification after = repository.getByName(request.id()).orElseThrow();
+            assertThat(after.status()).isEqualTo(PendingIdentification.Status.WAITING);
+            assertThat(after.attemptedAt()).as("unclaimed: the sweep after the restart picks it up").isNull();
+        });
+    }
+
     @Test
     void submittedRequest_isWorkedInTheBackground() throws InterruptedException {
         identification.answer(new IdentificationOutcome.NotKept(IdentificationOutcome.Reason.NOT_FOUND, null, null,
@@ -532,6 +566,45 @@ class EcologyIdentificationWorkerTest {
     }
 
     /** A catalogue that throws {@link #failure} from every slug lookup while it is set. */
+    /**
+     * A model call that fails when interrupted, and keeps the interrupting thread waiting meanwhile: the JDK closes the
+     * channel a thread is blocked on from within {@link Thread#interrupt()}.
+     */
+    private static final class HeldInterrupt extends AbstractInterruptibleChannel {
+
+        private final CountDownLatch interrupted = new CountDownLatch(1);
+
+        private final CountDownLatch anotherCall;
+
+        private HeldInterrupt(CountDownLatch anotherCall) {
+            this.anotherCall = anotherCall;
+        }
+
+        private void awaitInterrupt() {
+            begin();
+            try {
+                interrupted.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            try {
+                end(false);
+            } catch (AsynchronousCloseException e) {
+                throw new IllegalStateException("The model call was interrupted.", e);
+            }
+        }
+
+        @Override
+        protected void implCloseChannel() {
+            interrupted.countDown();
+            try {
+                anotherCall.await(300, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
     private static final class FailingCatalog implements Catalog {
         private final Catalog delegate;
         @Nullable
