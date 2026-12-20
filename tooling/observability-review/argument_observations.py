@@ -22,13 +22,16 @@ Step 6  among the arguments those checks read, list the ones the method uses bef
         An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
         not an argument to observe in steps 1 and 3; in any other method it is. Nor are the arguments Spring
         injects when the app starts: those of a @Bean method, and of the constructor of a bean class or of a class that
-        only such code creates.
+        only such code creates. Nor are those a framework passes to a method of ours that implements one of its own
+        (a filter, a converter, a serializer), nor those of a method withX(...) of a record that answers the same record:
+        whoever asks for the copy checks it.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
-        Rules: docs/observability-standards-next.md
+        Rules: docs/observability-standards.md
 
 The findings go to stdout as JSON, the same for the same code; timings go to stderr.
 """
+import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
@@ -41,7 +44,24 @@ ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping
 SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;',
             'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
+COPIES = re.compile('with[A-Z]')
 METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
+
+
+def framework_callbacks(engine, module, path):
+    """The methods of a file that implement one a framework declares, so that the framework supplies their arguments."""
+    found = set()
+
+    def walk(types):
+        for t in types:
+            for m in t.get('members', []):
+                family = (m.get('users') or {}).get('family') or {}
+                if any(not o['member'].startswith((ROOT_PACKAGE, 'java.')) for o in family.get('overrides', [])):
+                    found.add((module, t['fqn'], m['name'] + m['erasedDescriptor']))
+            walk(t.get('nestedTypes', []))
+
+    walk(engine.outline(path=f'{module}/src/main/java/{path}', withUsers=True)['types'])
+    return found
 
 
 def unobserved_arguments(engine):
@@ -178,9 +198,17 @@ def unobserved_arguments(engine):
     unchecked = {owner: constructors for (module, owner, name), constructors in at.items() if name == '<init>'
                  and (module, owner) not in startup.constructed and any(rule(r) for r in constructors if r['arguments'])}
     at_startup.update(r['id'] for owner in sorted(unchecked) if startup.only_wired(owner) for r in unchecked[owner])
-    for i in at_startup:
-        methods[i].update(arguments=[], unnamedArguments=0)
+    records = {n['fqn'] for n in classes if n['kind'] == 'record'}
+    copying = {i for i, r in methods.items() if r['owner'] in records and COPIES.match(r['method'])
+               and re.split(r'[/$]', i.rsplit(')', 1)[1].rstrip(';'))[-1] == r['owner'].rsplit('.', 1)[-1]}
     source = {n['fqn']: n['sourcePath'] for n in classes}
+    overriding = {(f['subprojectId'], f'{f["path"].replace(".", "/")}.java') for f in
+                  engine.call('jvm_find_type', fqn='java.lang.Override', sourceSet='main', mode='counts')['files']}
+    in_question = overriding & {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
+    callbacks = set().union(*pool.map(lambda f: framework_callbacks(engine, *f), sorted(in_question)))
+    called_back = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in callbacks}
+    for i in at_startup | copying | called_back:
+        methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
     tested = [r for r in having if (r['module'], source[r['owner']][:-5].replace('/', '.')) not in tests]
@@ -191,7 +219,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 

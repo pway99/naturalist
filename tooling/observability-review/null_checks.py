@@ -9,7 +9,7 @@ Step 1  list every call. Each finding carries one rule:
         with the code it checks in checks.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
-        Rules: docs/observability-standards-next.md
+        Rules: docs/observability-standards.md
 
 The findings go to stdout as JSON, the same for the same code; timings go to stderr.
 """

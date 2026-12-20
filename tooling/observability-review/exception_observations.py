@@ -23,7 +23,7 @@ Step 4  list every exception thrown outside a catch other than by an observation
         class. A catch there that does not throw is still listed: the app starts, and nothing tells of the failure.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
-        Rules: docs/observability-standards-next.md
+        Rules: docs/observability-standards.md
 
 The agent that runs this judges each finding; the script only applies the rule the same way everywhere. The findings
 go to stdout as JSON, the same for the same code; timings go to stderr.

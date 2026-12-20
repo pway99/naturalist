@@ -210,19 +210,17 @@ class Engine:
         return self.call('class_graph', view='full', edgeKinds=['extends', 'implements', 'type_arg'], sites=True,
                          includeTypes=True, basePackages=[ROOT_PACKAGE])
 
-    def sites(self, tool, partly=None, **args):
-        """Every place, or, when the engine leaves some out (it lists 50 to a file), partly, if that is given."""
+    def sites(self, tool, **args):
+        """Every place. Without maxMatchesPerFile the engine lists 50 to a file."""
         found, total = [], None
         while True:
-            d = self.call(tool, sourceSet='main', mode='sites', lines='window', **args)
+            d = self.call(tool, sourceSet='main', mode='sites', lines='window', maxMatchesPerFile=100_000, **args)
             total = d['totalMatches'] if total is None else total
             found += [(f['path'], f['subprojectId'], s['line'], {**s['context'], 'column': s.get('column') or 0}) for f in d['files'] for s in f.get('sites', [])]
             if not d.get('nextCursor'):
                 break
             args['cursor'] = d['nextCursor']
         if len(found) != total:
-            if partly is not None:
-                return partly
             raise SystemExit(f'{tool} {args}: {len(found)} of {total} sites')
         return found
 
@@ -391,6 +389,18 @@ def changed_lines(root, base):
     return changed
 
 
+def listed(text):
+    """The entries of a declaration's list of parameters, split at its own commas."""
+    depth, parts = 0, ['']
+    for ch in text:
+        depth += (ch in '<(') - (ch in '>)')
+        if ch == ',' and not depth:
+            parts.append('')
+        else:
+            parts[-1] += ch
+    return [p.strip() for p in parts]
+
+
 def only_changed(engine, found, changed):
     """Keeps the findings in methods that hold a changed line, the method's own comment and annotations included."""
     lists = [k for k, v in found.items() if isinstance(v, list)]
@@ -407,6 +417,8 @@ def only_changed(engine, found, changed):
             walk(file, outline['types'])
 
     def touched(r):
+        if 'lastLine' in r:  # a record, not a method
+            return any(c[0] <= r['lastLine'] and r['line'] <= c[1] for c in changed[r['file']])
         around = [m for m in members[r['file']] if m[0] <= r['line'] <= m[1]]
         if not around:
             return r['file'] in changed  # no outline to tell by: report it rather than lose it
@@ -420,9 +432,6 @@ def only_changed(engine, found, changed):
 
 def in_scope(module, unit, tests):
     return module not in LEFT_OUT and (module, unit) not in tests and not f'{unit}.'.startswith(OBSERVING)
-
-
-MANY = [('', '', 0, {'enclosingMemberSig': '?'})]  # used too often to be wiring: a place that is not startup code
 
 
 class Startup:
@@ -443,7 +452,7 @@ class Startup:
     def uses(self, owner, method):
         """Where a method or constructor is called or referred to: the module, class and member of each place."""
         return [(module, c.get('enclosingClassFqn') or path, (c.get('enclosingMemberSig') or '').split('(')[0])
-                for path, module, _, c in self.engine.sites('jvm_find_method', partly=MANY, ownerFqn=owner, methodName=method)
+                for path, module, _, c in self.engine.sites('jvm_find_method', ownerFqn=owner, methodName=method)
                 if c.get('role') != 'declaration' and module not in LEFT_OUT]
 
     def only_wired(self, owner):

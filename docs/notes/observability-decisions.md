@@ -139,3 +139,25 @@ The standards doc is the rubric; this file records when and why each rule was de
   exempt from J7; request-bound arguments are not. Pat, 2026-11-27.
 - A test that compares elapsed time asserts a range the behaviour proves (answered before the
   hang ends), never a tight bound that measures machine load. Pat, 2026-11-27.
+
+## The scripted review, 2026-12-19
+
+The standards were rewritten rule by rule alongside the scripts in `tooling/observability-review`, and the reviewer
+became an agent that runs them. The rules have numbers now; the table at the end of the standards maps the old ids. All
+of these are Pat's:
+
+- The scripts assert that observing is applied consistently; the agent determines the nuance of each finding.
+- Whether a metric exists in a time frame matters, not its count, so recording a failure twice is fine.
+- Private methods observe their own arguments too (1). Supersedes the J7 exemption for helpers and hooks.
+- A method never takes a `MethodObserver` (2). Supersedes the helper exemption of M4 and the `<caller>Observer` of M13.
+- A check whose result is ignored is a violation, even when the bad value is handled separately (3).
+- A nullable argument must be valid when it is not null (4).
+- State is checked so that a command or a repository is never called with something missing or invalid; not more (9).
+- Every catch records what it caught, even a refusal its thrower counted (13). Supersedes "answered without being
+  counted again" in B1.
+- A failure that stops the app from starting is exempt: it fails loudly, and an app that does not start posts no metrics.
+- `Objects.requireNonNull` on an injected dependency is noise: the application context writes the missing bean to the
+  console (17). Supersedes M5.
+- An object defines its own invariants, and a script asserts that it does (18 to 20).
+- Kept from before: a record's withers, framework callbacks and `SnapshotCache` values are exempt (4, 9). Dropped: the
+  exemption of static `of(...)` factories, which a script cannot tell from a `Dbo.from` that must check.

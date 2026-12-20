@@ -22,7 +22,7 @@ Step 4  among the checks of the values step 1 passes, list the ones that report 
           REPORTED_UNDER_ANOTHER_NAME  reads is the variable the check reads, reported the name it gives
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
-        Rules: docs/observability-standards-next.md
+        Rules: docs/observability-standards.md
 
 The agent that runs this judges each finding; the script only applies the rule the same way everywhere. The findings
 go to stdout as JSON, the same for the same code; timings go to stderr.
@@ -32,7 +32,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from kaname import (AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS, kinds_and_constraints,
-                    LEFT_OUT, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, test_classes)
+                    LEFT_OUT, listed, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, test_classes)
 
 FILTERS = {'validState', 'validArguments'}
 SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
@@ -59,18 +59,6 @@ def parts_read(expression):
         outer += ch if not depth else ''
         depth += ch == '('
     return re.findall(r'\.\s*(\w+)\(\)', outer)
-
-
-def listed(text):
-    """The entries of a declaration's list of parameters, split at its own commas."""
-    depth, parts = 0, ['']
-    for ch in text:
-        depth += (ch in '<(') - (ch in '>)')
-        if ch == ',' and not depth:
-            parts.append('')
-        else:
-            parts[-1] += ch
-    return [p.strip() for p in parts]
 
 
 def origins(engine, methods, position):
