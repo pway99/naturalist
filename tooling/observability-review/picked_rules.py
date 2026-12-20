@@ -163,6 +163,11 @@ class Parts:
         m = self.engine.flow[method]
         return syntax(self.engine, {'owner': method.split(':', 4)[4].split('#')[0].replace('/', '.'), 'line': int(m['method'].rsplit(':', 1)[1])})
 
+    def conditions(self, method, argument):
+        """The methods of the argument a condition names by reference: isTrue(view, View::focusFirst, ...) checks that rule."""
+        return {a[1]['children'][-1]['methodName'] for constraint, a, _ in constraint_calls(self.tree(method))
+                if constraint in CONDITIONS and len(a) > 1 and is_value(a[0], argument) and a[1]['kind'] == 'MemberReference'}
+
     def checked_by_hand(self, method, argument):
         """{part: constraints} for the parts of the argument the method's own constraints are about."""
         found = defaultdict(set)
@@ -252,7 +257,8 @@ def unpicked_parts(engine):
                 ran |= set(names)
             else:
                 left_out = set(names) if left_out is None else left_out & set(names)
-        by_hand, declared = parts.checked_by_hand(method, argument), parts.rules(row['type'])
+        by_hand = {*parts.checked_by_hand(method, argument), *parts.conditions(method, argument)}
+        declared = parts.rules(row['type'])
         if declared is None:
             continue
         missing = set()
@@ -260,7 +266,7 @@ def unpicked_parts(engine):
             if name in ran or name in by_hand:
                 continue
             needed = {name} | parts.behind(owner, name)
-            missing |= {p for p in needed - ran - set(by_hand) if any(d == p or d.startswith(p + '.') for d in declared)
+            missing |= {p for p in needed - ran - by_hand if any(d == p or d.startswith(p + '.') for d in declared)
                         and (left_out is None or p in left_out)}
         if missing:
             found.append({'rule': 'READS_UNPICKED_PART', **row['found'], 'unpicked': sorted(missing)})
