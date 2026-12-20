@@ -1,13 +1,13 @@
 package com.naturalist.identification.console;
 
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.ecology.PendingIdentificationId;
-import com.naturalist.ecology.journal.TooManyPendingIdentificationsException;
+import com.naturalist.data.PageRequest;
+import com.naturalist.ecology.journal.JournalSettings;
+import com.naturalist.ecology.journal.PendingIdentification;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.GridCell;
-import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.resilience.BulkheadFullException;
@@ -20,20 +20,19 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeoutException;
-import java.util.stream.Stream;
 
-import static com.naturalist.identification.console.IdentificationControllerTestConfig.SIGHTINGS;
+import static com.naturalist.identification.console.IdentificationControllerTestConfig.ECOLOGY;
+import static com.naturalist.identification.console.IdentificationControllerTestConfig.IMAGE_STORE;
+import static com.naturalist.identification.console.IdentificationControllerTestConfig.JOURNAL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
@@ -58,6 +57,9 @@ class IdentificationControllerWebMvcTest {
 
     private static final String CURRENT_NATURALIST = "naturalist.currentNaturalistName";
 
+    /** The signed-in naturalist: {@link #identify} sends the name as the request attribute. */
+    private static final NaturalistName PAT = NaturalistName.of("pat-way");
+
     private static final String TARGET = "the orange butterfly";
 
     @Autowired
@@ -65,7 +67,8 @@ class IdentificationControllerWebMvcTest {
 
     @BeforeEach
     void resetCommand() {
-        SIGHTINGS.reset();
+        JOURNAL.forget();
+        IMAGE_STORE.recover();
     }
 
     @Test
@@ -94,8 +97,6 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_submitted_redirectsToTheJournalWithTheNotice() throws Exception {
-        SIGHTINGS.answers(PendingIdentificationId.create());
-
         mockMvc.perform(identify().param("target", "  " + TARGET + " ").param("notes", "on the lavender")
                 .param("capturedAt", "2026-07-04T15:30:00Z")
                 .param("location", "backyard, Redding CA")
@@ -104,41 +105,43 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(redirectedUrl("/journal"))
                 .andExpect(flash().attribute(IdentificationController.SUBMITTED_ATTRIBUTE, true));
 
-        assertThat(SIGHTINGS.calls).singleElement().satisfies(call -> {
-            assertThat(call.naturalist()).isEqualTo(NaturalistName.of("pat-way"));
-            assertThat(call.searched()).as("the photo's organism is the only participant").isEmpty();
-            assertThat(call.interactions()).isEmpty();
-            assertThat(call.observedOn()).as("the photo's capture time").isEqualTo(
+        assertThat(requests()).singleElement().satisfies(request -> {
+            assertThat(request.naturalist()).isEqualTo(PAT);
+            assertThat(request.searched()).as("the photo's organism is the only participant").isEmpty();
+            assertThat(request.interactions()).isEmpty();
+            assertThat(request.observedOn()).as("the photo's capture time").isEqualTo(
                     Instant.parse("2026-07-04T15:30:00Z"));
-            assertThat(call.zone()).isNull();
-            assertThat(call.subZone()).isNull();
-            assertThat(call.notes()).isEqualTo("on the lavender");
-            assertThat(call.row().target()).as("the words as typed; the journal trims").isEqualTo(
-                    "  " + TARGET + " ");
-            assertThat(call.row().count()).isNull();
-            assertThat(call.row().stage()).isNull();
-            assertThat(call.row().photo().bytes()).isEqualTo(ImageFixtures.decodableJpeg());
-            assertThat(call.row().location()).as("context for the model").isEqualTo("backyard, Redding CA");
-            assertThat(call.row().area()).as("context for the model").isEqualTo(GridCell.of(1092, -2945));
+            assertThat(request.zone()).isNull();
+            assertThat(request.subZone()).isNull();
+            assertThat(request.notes()).isEqualTo("on the lavender");
+            assertThat(request.target()).as("the journal trims the words").isEqualTo(TARGET);
+            assertThat(request.count()).isNull();
+            assertThat(request.stage()).isNull();
+            assertThat(request.location()).as("context for the model").isEqualTo("backyard, Redding CA");
+        });
+        assertThat(JOURNAL.identifyRows()).singleElement().satisfies(row -> {
+            assertThat(row.target()).as("the words as typed; the journal trims").isEqualTo("  " + TARGET + " ");
+            assertThat(row.count()).isNull();
+            assertThat(row.stage()).isNull();
+            assertThat(row.photo().bytes()).isEqualTo(ImageFixtures.decodableJpeg());
+            assertThat(row.location()).as("context for the model").isEqualTo("backyard, Redding CA");
+            assertThat(row.area()).as("context for the model").isEqualTo(GridCell.of(1092, -2945));
         });
     }
 
     @Test
     void identify_submitted_sightingCarriesGridArea() throws Exception {
-        SIGHTINGS.answers(PendingIdentificationId.create());
-
         mockMvc.perform(identify().param("target", TARGET).param("location", "backyard, Redding CA")
                 .param("areaLat", "1092").param("areaLon", "-2945"))
                 .andExpect(status().is3xxRedirection());
 
-        assertThat(SIGHTINGS.calls).singleElement().satisfies(call ->
-                assertThat(call.area()).as("the typed cell is the sighting's own area")
+        assertThat(requests()).singleElement().satisfies(request ->
+                assertThat(request.area()).as("the typed cell is the sighting's own area")
                         .isEqualTo(GridCell.of(1092, -2945)));
     }
 
     @Test
     void identify_submitted_noTypedArea_sightingCarriesTheCellFromThePhotosLocation() throws Exception {
-        SIGHTINGS.answers(PendingIdentificationId.create());
         byte[] located = ImageFixtures.decodableJpeg(ImageFixtures.app1Exif(ByteOrder.BIG_ENDIAN, null, 40.58, -122.39));
         GridCell fromPhoto = GridCell.resolve(null, ImageUpload.of(located));
 
@@ -147,16 +150,15 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection());
 
         assertThat(fromPhoto).isNotNull();
-        assertThat(SIGHTINGS.calls).singleElement().satisfies(call -> {
-            assertThat(call.area()).isEqualTo(fromPhoto);
-            assertThat(call.row().area()).as("the hint is only what was typed").isNull();
-        });
+        assertThat(requests()).singleElement().satisfies(request ->
+                assertThat(request.area()).isEqualTo(fromPhoto));
+        assertThat(JOURNAL.identifyRows()).singleElement().satisfies(row ->
+                assertThat(row.area()).as("the hint is only what was typed").isNull());
     }
 
     @Test
     void identify_submitted_storesNothingItself() throws Exception {
-        long before = storedFiles();
-        SIGHTINGS.answers(PendingIdentificationId.create());
+        int before = IMAGE_STORE.calls().size();
 
         String landed = mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
@@ -164,41 +166,41 @@ class IdentificationControllerWebMvcTest {
 
         assertThat(landed).as("the naturalist lands on their own journal, never a rank page")
                 .isEqualTo("/journal");
-        assertThat(storedFiles()).as("the page stores nothing itself: the photo goes to the journal").isEqualTo(before);
+        assertThat(IMAGE_STORE.calls().stream().skip(before).filter(call -> !call.equals("requireStorable")))
+                .as("the page stores nothing itself: the journal stores the one photo, where a request's photo waits")
+                .containsExactly("store " + JournalSettings.PENDING_PHOTO_SPACE);
     }
 
     @Test
     void identify_submitted_withoutCaptureTime_isObservedNow() throws Exception {
-        SIGHTINGS.answers(PendingIdentificationId.create());
         Instant before = Instant.now();
 
         mockMvc.perform(identify().param("target", TARGET).param("capturedAt", "last tuesday"))
                 .andExpect(status().is3xxRedirection());
 
-        assertThat(SIGHTINGS.calls).singleElement().satisfies(call ->
-                assertThat(call.observedOn()).as("an unreadable date is carried on without")
+        assertThat(requests()).singleElement().satisfies(request ->
+                assertThat(request.observedOn()).as("an unreadable date is carried on without")
                         .isBetween(before, Instant.now()));
         assertThat(database.counts().violations("IdentificationController.identify.capturedAt")).hasSize(1);
     }
 
     @Test
     void identify_submitted_withoutLocationOrArea_handsTheJournalNull() throws Exception {
-        SIGHTINGS.answers(PendingIdentificationId.create());
-
         mockMvc.perform(identify().param("target", TARGET).param("location", "  "))
                 .andExpect(status().is3xxRedirection());
 
-        assertThat(SIGHTINGS.calls).singleElement().satisfies(call -> {
-            assertThat(call.row().location()).isNull();
-            assertThat(call.row().area()).isNull();
-            assertThat(call.area()).isNull();
+        assertThat(JOURNAL.identifyRows()).singleElement().satisfies(row -> {
+            assertThat(row.location()).isNull();
+            assertThat(row.area()).isNull();
+        });
+        assertThat(requests()).singleElement().satisfies(request -> {
+            assertThat(request.location()).isNull();
+            assertThat(request.area()).isNull();
         });
     }
 
     @Test
     void identify_submitted_flashesOnlyTheNotice() throws Exception {
-        SIGHTINGS.answers(PendingIdentificationId.create());
-
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeCount(1))
@@ -207,15 +209,9 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_storeBusyOrTimedOut_redirectsWithLimitBusy() throws Exception {
-        for (RuntimeException busy : List.of(new BulkheadFullException("Bulkhead 'image.store.write' is full"),
-                new IllegalStateException("Timeout 'image.store.write' exceeded its configured duration",
-                        new TimeoutException()))) {
-            SIGHTINGS.throwing(busy);
-
-            mockMvc.perform(identify().param("target", TARGET))
-                    .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/identify?limit=BUSY"));
-        }
+        assertBusy(new BulkheadFullException("Bulkhead 'image.store.write' is full"));
+        assertBusy(new IllegalStateException("Timeout 'image.store.write' exceeded its configured duration",
+                new TimeoutException()));
 
         assertThat(database.counts().violations("IdentificationController.identify.notBusy")).hasSize(2)
                 .allSatisfy(count -> assertThat(count.level()).isEqualTo("warn"));
@@ -223,11 +219,15 @@ class IdentificationControllerWebMvcTest {
 
     @Test
     void identify_threeWaiting_redirectsWithLimitWaiting() throws Exception {
-        SIGHTINGS.throwing(new TooManyPendingIdentificationsException("journal", Set.of()));
+        mockMvc.perform(identify().param("target", TARGET)).andExpect(redirectedUrl("/journal"));
+        mockMvc.perform(identify().param("target", TARGET)).andExpect(redirectedUrl("/journal"));
+        mockMvc.perform(identify().param("target", TARGET)).andExpect(redirectedUrl("/journal"));
 
         mockMvc.perform(identify().param("target", TARGET))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?limit=WAITING"));
+
+        assertThat(requests()).as("the fourth is not kept").hasSize(3);
     }
 
     @Test
@@ -236,7 +236,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=area"));
 
-        assertThat(SIGHTINGS.calls).isEmpty();
+        assertThat(JOURNAL.calls()).isEmpty();
         assertThat(database.counts().violationsUnder("IdentificationController.identify.area")).hasSize(1);
     }
 
@@ -246,7 +246,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=notes"));
 
-        assertThat(SIGHTINGS.calls).isEmpty();
+        assertThat(JOURNAL.calls()).isEmpty();
         assertThat(database.counts().violations("IdentificationController.identify.notes")).hasSize(1);
     }
 
@@ -256,7 +256,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify"));
 
-        assertThat(SIGHTINGS.calls).isEmpty();
+        assertThat(JOURNAL.calls()).isEmpty();
     }
 
     @Test
@@ -265,7 +265,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=target"));
 
-        assertThat(SIGHTINGS.calls).as("the command is never called, so nothing is spent").isEmpty();
+        assertThat(JOURNAL.calls()).as("the command is never called, so nothing is spent").isEmpty();
         assertThat(database.counts().violations("IdentificationController.identify.target")).hasSize(1);
     }
 
@@ -275,7 +275,7 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=target"));
 
-        assertThat(SIGHTINGS.calls).isEmpty();
+        assertThat(JOURNAL.calls()).isEmpty();
     }
 
     @Test
@@ -284,17 +284,16 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/identify?error=target"));
 
-        assertThat(SIGHTINGS.calls).isEmpty();
+        assertThat(JOURNAL.calls()).isEmpty();
     }
 
     @Test
     void identify_target200AfterTrimming_isTaken() throws Exception {
-        SIGHTINGS.answers(PendingIdentificationId.create());
-
         mockMvc.perform(identify().param("target", "  " + "a".repeat(200) + "  "))
                 .andExpect(status().is3xxRedirection());
 
-        assertThat(SIGHTINGS.calls).hasSize(1);
+        assertThat(requests()).singleElement().satisfies(request ->
+                assertThat(request.target()).isEqualTo("a".repeat(200)));
     }
 
     @Test
@@ -333,25 +332,26 @@ class IdentificationControllerWebMvcTest {
     void identify_answers422_whenTheFormatIsUnsupported() throws Exception {
         assertImageRefused(new MockMultipartFile("image", "photo.heic", "image/heic",
                 "not a photo this site takes".getBytes(StandardCharsets.UTF_8)));
-        assertThat(SIGHTINGS.calls).as("nothing is spent").isEmpty();
+        assertThat(JOURNAL.calls()).as("nothing is spent").isEmpty();
     }
 
     @Test
     void identify_answers422_whenThePhotoIsUnstorable() throws Exception {
         assertImageRefused(new MockMultipartFile("image", "bomb.png", "image/png", pixelBomb()));
-        assertThat(SIGHTINGS.calls).as("nothing is spent").isEmpty();
+        assertThat(JOURNAL.calls()).as("nothing is spent").isEmpty();
     }
 
     @Test
     void identify_answers422_whenTheStoreRefusesThePhotoBody() throws Exception {
-        SIGHTINGS.throwing(new ImageRefusedException("ImageStore.store", Set.of()));
-
         assertImageRefused(photo(ImageFixtures.corruptBodyPng()));
+
+        assertThat(JOURNAL.calls()).as("the edge passes its header; the journal's store refuses its body").hasSize(1);
+        assertThat(requests()).isEmpty();
     }
 
     @Test
     void identify_pipelineInvariantViolation_isNotMappedToImageError() {
-        SIGHTINGS.throwing(new InvariantViolationException("vision.pipeline", Set.of()));
+        IMAGE_STORE.failNextStore(new InvariantViolationException("vision.pipeline", Set.of()));
 
         assertThatThrownBy(() -> mockMvc.perform(identify().param("target", TARGET)))
                 .hasRootCauseInstanceOf(InvariantViolationException.class);
@@ -370,15 +370,30 @@ class IdentificationControllerWebMvcTest {
         }
     }
 
+    /** What the journal holds for the signed-in naturalist: the shared test data has no request of theirs. */
+    private List<PendingIdentification> requests() {
+        return ECOLOGY.journalQuery().identifications().forNaturalist(PAT, PageRequest.console(0)).stream().toList();
+    }
+
+    private void assertBusy(RuntimeException busy) throws Exception {
+        IMAGE_STORE.failNextStore(busy);
+
+        mockMvc.perform(identify().param("target", TARGET))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/identify?limit=BUSY"));
+
+        assertThat(requests()).as("nothing is kept").isEmpty();
+    }
+
     private void assertImageRefused(MockMultipartFile image) throws Exception {
-        long before = storedFiles();
+        List<Path> before = IMAGE_STORE.files();
 
         mockMvc.perform(multipart("/identify").file(image).param("target", TARGET)
                 .requestAttr(CURRENT_NATURALIST, "pat-way"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("That file is not a JPEG, PNG or WebP photo under 20 MB.")));
 
-        assertThat(storedFiles()).as("nothing is stored").isEqualTo(before);
+        assertThat(IMAGE_STORE.files()).as("nothing is stored").isEqualTo(before);
     }
 
     private static MockMultipartHttpServletRequestBuilder identify() {
@@ -396,11 +411,5 @@ class IdentificationControllerWebMvcTest {
         byte[] header = ByteBuffer.allocate(13).putInt(50_000).putInt(50_000).put((byte) 8).put((byte) 2)
                 .put((byte) 0).put((byte) 0).put((byte) 0).array();
         return ImageFixtures.png(ImageFixtures.chunk("IHDR", header), ImageFixtures.idat(), ImageFixtures.iend());
-    }
-
-    private static long storedFiles() throws IOException {
-        try (Stream<Path> walk = Files.walk(IdentificationControllerTestConfig.IMAGE_ROOT)) {
-            return walk.filter(Files::isRegularFile).count();
-        }
     }
 }

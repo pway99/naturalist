@@ -73,6 +73,18 @@ public class EcologyTestContext {
         return graph.get(JournalCommand.class);
     }
 
+    /**
+     * This context's {@link #journalCommand()}, each command recorded, for a page in another domain that should run
+     * only some of the journal's commands, or must not reach them. {@code expected} names the commands it passes on, as
+     * {@code sightings.recordIdentified}; any other is refused. Read what they did through {@link #journalQuery()}.
+     */
+    public EcologyRecordingJournalCommand recordingJournalCommand(String... expected) {
+        observer.arguments("recordingJournalCommand", i -> i
+                .notNull(expected, "expected"))
+                .throwWhenInvalid();
+        return new EcologyRecordingJournalCommand(journalCommand(), Set.of(expected));
+    }
+
     /** The review queue's reads: the photos submitted for sharing, across naturalists. */
     public PhotoReviewQuery photoReviewQuery() {
         return graph.get(PhotoReviewQuery.class);

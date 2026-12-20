@@ -68,7 +68,7 @@
             <scope>provided</scope>
         </dependency>
 
-        <!-- TEST: the shared slice rendering, a real image store and image fixtures -->
+        <!-- TEST: the shared slice rendering, the real journal over the shared image store, and image fixtures -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>spring-console-test</artifactId>
@@ -76,7 +76,17 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
-            <artifactId>image-store-filesystem</artifactId>
+            <artifactId>ecology-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>catalog-inmem</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>image-store-mock</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
