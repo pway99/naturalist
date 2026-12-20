@@ -5,12 +5,11 @@ import com.naturalist.account.AccountName;
 import com.naturalist.account.AccountQuery;
 import com.naturalist.account.EmailVerificationTokenTestEntitySource;
 import com.naturalist.account.TokenPurpose;
-import com.naturalist.challenge.ChallengeSubmission;
 import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
+import com.naturalist.challenge.ChallengeVerifierMock;
 import com.naturalist.data.NaturalistDatabase;
-import com.naturalist.notification.EmailMessage;
-import com.naturalist.notification.EmailSender;
+import com.naturalist.notification.EmailSenderMock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,8 +23,6 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,42 +48,21 @@ class PasswordResetChallengeWebMvcTest {
     static class ScriptedChallenge {
         @Bean
         @Primary
-        ScriptedVerifier scriptedResetVerifier() {
-            return new ScriptedVerifier();
+        ChallengeVerifierMock scriptedResetVerifier() {
+            return new ChallengeVerifierMock();
         }
 
         @Bean
         @Primary
-        RecordingEmailSender recordingResetChallengeEmailSender() {
-            return new RecordingEmailSender();
-        }
-    }
-
-    static final class ScriptedVerifier implements ChallengeVerifier {
-        final List<ChallengeSubmission> submissions = new CopyOnWriteArrayList<>();
-        volatile ChallengeVerdict verdict = ChallengeVerdict.passed();
-
-        @Override
-        public ChallengeVerdict verify(ChallengeSubmission submission) {
-            submissions.add(submission);
-            return verdict;
-        }
-    }
-
-    static final class RecordingEmailSender implements EmailSender {
-        final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
-
-        @Override
-        public boolean send(EmailMessage message) {
-            sent.add(message);
-            return true;
+        EmailSenderMock recordingResetChallengeEmailSender() {
+            return new EmailSenderMock();
         }
     }
 
     @Autowired
-    ScriptedVerifier verifier;
+    ChallengeVerifierMock verifier;
     @Autowired
-    RecordingEmailSender emailSender;
+    EmailSenderMock emailSender;
     @Autowired
     AccountCommand accountCommand;
     @Autowired
@@ -107,31 +83,30 @@ class PasswordResetChallengeWebMvcTest {
                     return request;
                 }))
                 .build();
-        verifier.submissions.clear();
-        verifier.verdict = ChallengeVerdict.passed();
-        emailSender.sent.clear();
+        verifier.reset();
+        emailSender.reset();
     }
 
     @Test
     void failed_reRenders_noTokenMinted_noMail() throws Exception {
         String email = account();
-        verifier.verdict = ChallengeVerdict.failed("invalid-input-response");
+        verifier.answer(ChallengeVerdict.failed("invalid-input-response"));
 
         requestReset(email)
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Please complete the verification and try again.")))
                 .andExpect(content().string(containsString("data-sitekey=\"a-site-key\"")));
 
-        assertThat(verifier.submissions).singleElement()
+        assertThat(verifier.submissions()).singleElement()
                 .satisfies(submission -> assertThat(submission.action()).isEqualTo("reset"));
         assertThat(resetTokens(email)).isZero();
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
     void unavailable_failsClosed_with503AndRetryAfter_noTokenMinted_noMail() throws Exception {
         String email = account();
-        verifier.verdict = ChallengeVerdict.unavailable("timeout");
+        verifier.answer(ChallengeVerdict.unavailable("timeout"));
 
         requestReset(email)
                 .andExpect(status().isServiceUnavailable())
@@ -140,7 +115,7 @@ class PasswordResetChallengeWebMvcTest {
                         "We couldn't confirm your browser just now — please try again in a moment.")));
 
         assertThat(resetTokens(email)).isZero();
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test

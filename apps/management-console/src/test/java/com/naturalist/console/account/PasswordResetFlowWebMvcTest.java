@@ -4,8 +4,7 @@ import com.naturalist.account.AccountCommand;
 import com.naturalist.account.AccountQuery;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.notification.EmailMessage;
-import com.naturalist.notification.EmailSender;
+import com.naturalist.notification.EmailSenderMock;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,8 +71,8 @@ class PasswordResetFlowWebMvcTest {
     static class RecordingConfig {
         @Bean
         @Primary
-        RecordingEmailSender recordingResetEmailSender() {
-            return new RecordingEmailSender();
+        EmailSenderMock recordingResetEmailSender() {
+            return new EmailSenderMock();
         }
 
         @Bean
@@ -81,16 +80,6 @@ class PasswordResetFlowWebMvcTest {
         @Qualifier("applicationTaskExecutor")
         HoldingTaskExecutor holdingTaskExecutor() {
             return new HoldingTaskExecutor();
-        }
-    }
-
-    static final class RecordingEmailSender implements EmailSender {
-        final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
-
-        @Override
-        public boolean send(EmailMessage message) {
-            sent.add(message);
-            return true;
         }
     }
 
@@ -117,7 +106,7 @@ class PasswordResetFlowWebMvcTest {
     @Autowired
     WebApplicationContext context;
     @Autowired
-    RecordingEmailSender emailSender;
+    EmailSenderMock emailSender;
     @Autowired
     HoldingTaskExecutor executor;
     @Autowired
@@ -137,7 +126,7 @@ class PasswordResetFlowWebMvcTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
                 .defaultRequest(get("/").with(fromAddress(client)))
                 .build();
-        emailSender.sent.clear();
+        emailSender.reset();
         executor.held.clear();
         executor.hold = false;
         executor.reject = false;
@@ -173,7 +162,7 @@ class PasswordResetFlowWebMvcTest {
         String unknownBody = requestReset(freshEmail());
 
         assertThat(knownBody).contains(SENT).isEqualTo(unknownBody);
-        assertThat(emailSender.sent).singleElement().satisfies(message -> {
+        assertThat(emailSender.messages()).singleElement().satisfies(message -> {
             assertThat(NamedValues.value(message.to())).isEqualTo(known);
             assertThat(message.body()).contains("http://naturalist.test/reset?token=");
         });
@@ -186,10 +175,10 @@ class PasswordResetFlowWebMvcTest {
 
         requestReset(email);
 
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
         assertThat(executor.held).hasSize(1);
         executor.held.getFirst().run();
-        assertThat(emailSender.sent).singleElement()
+        assertThat(emailSender.messages()).singleElement()
                 .satisfies(message -> assertThat(NamedValues.value(message.to())).isEqualTo(email));
     }
 
@@ -199,7 +188,7 @@ class PasswordResetFlowWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Please enter a valid email address.")))
                 .andExpect(content().string(not(containsString(SENT))));
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
@@ -274,7 +263,7 @@ class PasswordResetFlowWebMvcTest {
         String body = requestReset(email);
 
         assertThat(body).contains(SENT);
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
@@ -309,7 +298,7 @@ class PasswordResetFlowWebMvcTest {
         }
 
         assertThat(requestReset(accountOnly())).contains(SENT);
-        assertThat(emailSender.sent).hasSize(1);
+        assertThat(emailSender.messages()).hasSize(1);
     }
 
     /** Redeems have their own per-client ceiling: ten junk-token posts, and the eleventh is refused. */
@@ -382,8 +371,8 @@ class PasswordResetFlowWebMvcTest {
 
     private String emailedToken(String email) throws Exception {
         requestReset(email);
-        assertThat(emailSender.sent).isNotEmpty();
-        Matcher matcher = TOKEN_IN_LINK.matcher(emailSender.sent.getLast().body());
+        assertThat(emailSender.messages()).isNotEmpty();
+        Matcher matcher = TOKEN_IN_LINK.matcher(emailSender.messages().getLast().body());
         assertThat(matcher.find()).as("reset link in email body").isTrue();
         return matcher.group(1);
     }

@@ -3,6 +3,7 @@ package com.naturalist.console.usage;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
+import com.naturalist.notification.EmailSenderMock;
 import com.naturalist.usage.AlertKind;
 import com.naturalist.usage.AlertScope;
 import com.naturalist.usage.UsageAlert;
@@ -39,35 +40,24 @@ class AlertEmailerTest {
 
     @Test
     void mapsAlertOntoEmailMessage() {
-        RecordingEmailSender sender = new RecordingEmailSender();
+        EmailSenderMock sender = new EmailSenderMock();
         AlertEmailer emailer = new AlertEmailer(sender, PROPERTIES);
 
         emailer.send(ALERT);
 
-        assertThat(sender.sent).isNotNull();
-        assertThat(NamedValues.value(sender.sent.to())).isEqualTo("alerts@example.com");
-        assertThat(sender.sent.subject()).isEqualTo("[naturalist] WARNING DAILY");
-        assertThat(sender.sent.body()).isEqualTo("daily identification budget warning: 40/50 used");
+        assertThat(sender.messages()).hasSize(1);
+        assertThat(NamedValues.value(sender.messages().getFirst().to())).isEqualTo("alerts@example.com");
+        assertThat(sender.messages().getFirst().subject()).isEqualTo("[naturalist] WARNING DAILY");
+        assertThat(sender.messages().getFirst().body()).isEqualTo("daily identification budget warning: 40/50 used");
     }
 
-    /** Captures the single {@link EmailMessage} passed to {@code send}. */
     /** An unset alert address is a message that cannot go out: answered false, nothing handed to the sender. */
     @Test
     void unsetAlertAddressIsNotDelivered() {
-        RecordingEmailSender sender = new RecordingEmailSender();
+        EmailSenderMock sender = new EmailSenderMock();
         AlertEmailer emailer = new AlertEmailer(sender, new UsageProperties(80, " "));
 
         assertThat(emailer.send(ALERT)).isFalse();
-        assertThat(sender.sent).isNull();
-    }
-
-    private static final class RecordingEmailSender implements EmailSender {
-        private EmailMessage sent;
-
-        @Override
-        public boolean send(EmailMessage message) {
-            this.sent = message;
-            return true;
-        }
+        assertThat(sender.messages()).isEmpty();
     }
 }

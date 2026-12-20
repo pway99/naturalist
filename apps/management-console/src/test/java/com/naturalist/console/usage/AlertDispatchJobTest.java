@@ -1,8 +1,7 @@
 package com.naturalist.console.usage;
 
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.notification.EmailMessage;
-import com.naturalist.notification.EmailSender;
+import com.naturalist.notification.EmailSenderMock;
 import com.naturalist.usage.AlertKind;
 import com.naturalist.usage.AlertScope;
 import com.naturalist.usage.UsageAlert;
@@ -17,10 +16,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,14 +48,14 @@ class AlertDispatchJobTest {
     void emailsClaimedAlertExactlyOnceAcrossRepeatedDispatches() {
         nte.getNamed(UsageAlertTestEntitySource.class).insert(ALERT);
         UsageCommand command = UsagesTestContext.create(nte, 80, CLOCK).usageCommand();
-        CountingEmailSender sender = new CountingEmailSender(true);
+        EmailSenderMock sender = new EmailSenderMock();
         AlertEmailer emailer = new AlertEmailer(sender, new UsageProperties(80, "alerts@example.com"));
         AlertDispatchJob job = new AlertDispatchJob(command, emailer);
 
         job.dispatch();
         job.dispatch();
 
-        assertThat(sender.sendCount.get()).isEqualTo(1);
+        assertThat(sender.messages()).hasSize(1);
         assertThat(nte.getNamed(UsageAlertTestEntitySource.class).getByName(ALERT.id()).orElseThrow().emailed())
                 .as("the claim marks the alert emailed")
                 .isTrue();
@@ -70,7 +65,7 @@ class AlertDispatchJobTest {
     void failedSendLeavesTheAlertClaimableOnTheNextTick() {
         nte.getNamed(UsageAlertTestEntitySource.class).insert(ALERT);
         UsageCommand command = UsagesTestContext.create(nte, 80, CLOCK).usageCommand();
-        CountingEmailSender sender = new CountingEmailSender(false, true);
+        EmailSenderMock sender = new EmailSenderMock().failNext();
         AlertEmailer emailer = new AlertEmailer(sender, new UsageProperties(80, "alerts@example.com"));
         AlertDispatchJob job = new AlertDispatchJob(command, emailer);
 
@@ -83,33 +78,13 @@ class AlertDispatchJobTest {
         job.dispatch();
         job.dispatch();
 
-        assertThat(sender.sendCount.get())
+        assertThat(sender.messages())
                 .as("the failed alert is sent again on the next tick, then not again")
-                .isEqualTo(2);
+                .hasSize(2);
         assertThat(emailed()).isTrue();
     }
 
     private Boolean emailed() {
         return nte.getNamed(UsageAlertTestEntitySource.class).getByName(ALERT.id()).orElseThrow().emailed();
-    }
-
-    /**
-     * Counts {@link EmailSender#send} invocations and answers each from a script, the last answer repeating. The mail
-     * sender is the outside world here.
-     */
-    private static final class CountingEmailSender implements EmailSender {
-
-        private final AtomicInteger sendCount = new AtomicInteger();
-        private final Deque<Boolean> answers;
-
-        private CountingEmailSender(Boolean... answers) {
-            this.answers = new ArrayDeque<>(List.of(answers));
-        }
-
-        @Override
-        public boolean send(EmailMessage message) {
-            sendCount.incrementAndGet();
-            return answers.size() > 1 ? answers.pop() : answers.peek();
-        }
     }
 }

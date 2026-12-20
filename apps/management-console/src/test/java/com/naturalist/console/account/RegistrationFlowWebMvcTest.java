@@ -5,8 +5,8 @@ import com.naturalist.account.Account;
 import com.naturalist.account.AccountQuery;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.Naturalist;
-import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
+import com.naturalist.notification.EmailSenderMock;
 import com.naturalist.naturalist.NaturalistQuery;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,8 +20,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,25 +53,15 @@ class RegistrationFlowWebMvcTest {
     static class RecordingEmailConfig {
         @Bean
         @Primary
-        RecordingEmailSender recordingEmailSender() {
-            return new RecordingEmailSender();
-        }
-    }
-
-    static final class RecordingEmailSender implements EmailSender {
-        final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
-
-        @Override
-        public boolean send(EmailMessage message) {
-            sent.add(message);
-            return true;
+        EmailSenderMock recordingEmailSender() {
+            return new EmailSenderMock();
         }
     }
 
     @Autowired
     WebApplicationContext context;
     @Autowired
-    RecordingEmailSender emailSender;
+    EmailSenderMock emailSender;
     @Autowired
     AccountQuery accountQuery;
     @Autowired
@@ -96,7 +84,7 @@ class RegistrationFlowWebMvcTest {
                     return request;
                 }))
                 .build();
-        emailSender.sent.clear();
+        emailSender.reset();
     }
 
     @Test
@@ -122,9 +110,9 @@ class RegistrationFlowWebMvcTest {
 
         // The verification link was emailed — from the configured public origin, not the
         // request's Host (MockMvc's is localhost): a forged Host must never reach the inbox.
-        assertThat(emailSender.sent).hasSize(1);
-        assertThat(NamedValues.value(emailSender.sent.getFirst().to())).isEqualTo(email);
-        assertThat(emailSender.sent.getFirst().body()).contains("http://naturalist.test/verify?token=");
+        assertThat(emailSender.messages()).hasSize(1);
+        assertThat(NamedValues.value(emailSender.messages().getFirst().to())).isEqualTo(email);
+        assertThat(emailSender.messages().getFirst().body()).contains("http://naturalist.test/verify?token=");
     }
 
     /** Log-only has no site key, and a widget with none would only raise an error in the browser. */
@@ -148,7 +136,7 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(redirectedUrl("/register?registered"))
                 .andReturn().getRequest().getSession();
 
-        String token = extractToken(emailSender.sent.getFirst().body());
+        String token = extractToken(emailSender.messages().getFirst().body());
 
         // Following the link (a GET, as a mail scanner would) shows the confirm page and
         // redeems NOTHING — the single-use token survives the prefetch.
@@ -177,7 +165,7 @@ class RegistrationFlowWebMvcTest {
                 .param("email", email).param("password", "first passphrase here")
                 .param("publicHandle", "first-handle").param("givenName", "First"))
                 .andExpect(redirectedUrl("/register?registered"));
-        emailSender.sent.clear();
+        emailSender.reset();
 
         mockMvc.perform(post("/register").with(csrf())
                 .param("email", email).param("password", "second passphrase here")
@@ -186,7 +174,7 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(model().attributeExists("error"))
                 .andExpect(unauthenticated());
 
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
@@ -199,7 +187,7 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(unauthenticated());
 
         assertThat(accountQuery.getByEmail("short@example.com")).isEmpty();
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
@@ -214,7 +202,7 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(unauthenticated());
 
         assertThat(accountQuery.getByEmail("long@example.com")).isEmpty();
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
@@ -226,7 +214,7 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(authenticated().withUsername("mixed.case@example.com"));
 
         assertThat(accountQuery.getByEmail("mixed.case@example.com")).isPresent();
-        assertThat(NamedValues.value(emailSender.sent.getFirst().to())).isEqualTo("mixed.case@example.com");
+        assertThat(NamedValues.value(emailSender.messages().getFirst().to())).isEqualTo("mixed.case@example.com");
     }
 
     @Test

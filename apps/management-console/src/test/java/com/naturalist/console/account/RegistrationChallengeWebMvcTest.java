@@ -4,8 +4,8 @@ import com.naturalist.account.AccountQuery;
 import com.naturalist.challenge.ChallengeSubmission;
 import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
-import com.naturalist.notification.EmailMessage;
-import com.naturalist.notification.EmailSender;
+import com.naturalist.challenge.ChallengeVerifierMock;
+import com.naturalist.notification.EmailSenderMock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,8 +18,6 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,42 +46,21 @@ class RegistrationChallengeWebMvcTest {
     static class ScriptedChallenge {
         @Bean
         @Primary
-        ScriptedVerifier scriptedVerifier() {
-            return new ScriptedVerifier();
+        ChallengeVerifierMock scriptedVerifier() {
+            return new ChallengeVerifierMock();
         }
 
         @Bean
         @Primary
-        RecordingEmailSender recordingChallengeEmailSender() {
-            return new RecordingEmailSender();
-        }
-    }
-
-    static final class ScriptedVerifier implements ChallengeVerifier {
-        final List<ChallengeSubmission> submissions = new CopyOnWriteArrayList<>();
-        volatile ChallengeVerdict verdict = ChallengeVerdict.passed();
-
-        @Override
-        public ChallengeVerdict verify(ChallengeSubmission submission) {
-            submissions.add(submission);
-            return verdict;
-        }
-    }
-
-    static final class RecordingEmailSender implements EmailSender {
-        final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
-
-        @Override
-        public boolean send(EmailMessage message) {
-            sent.add(message);
-            return true;
+        EmailSenderMock recordingChallengeEmailSender() {
+            return new EmailSenderMock();
         }
     }
 
     @Autowired
-    ScriptedVerifier verifier;
+    ChallengeVerifierMock verifier;
     @Autowired
-    RecordingEmailSender emailSender;
+    EmailSenderMock emailSender;
     @Autowired
     AccountQuery accountQuery;
 
@@ -99,9 +76,8 @@ class RegistrationChallengeWebMvcTest {
                     return request;
                 }))
                 .build();
-        verifier.submissions.clear();
-        verifier.verdict = ChallengeVerdict.passed();
-        emailSender.sent.clear();
+        verifier.reset();
+        emailSender.reset();
     }
 
     @Test
@@ -110,8 +86,8 @@ class RegistrationChallengeWebMvcTest {
                 .andExpect(redirectedUrl("/register?registered"));
 
         assertThat(accountQuery.getByEmail("passed@example.com")).isPresent();
-        assertThat(emailSender.sent).hasSize(1);
-        assertThat(verifier.submissions).singleElement().satisfies(submission -> {
+        assertThat(emailSender.messages()).hasSize(1);
+        assertThat(verifier.submissions()).singleElement().satisfies(submission -> {
             assertThat(submission.token()).isEqualTo("a-token");
             assertThat(submission.action()).isEqualTo("register");
             assertThat(submission.clientAddress()).isEqualTo(client);
@@ -120,7 +96,7 @@ class RegistrationChallengeWebMvcTest {
 
     @Test
     void failed_reRendersWithTheMessage_noAccount_noMail() throws Exception {
-        verifier.verdict = ChallengeVerdict.failed("invalid-input-response");
+        verifier.answer(ChallengeVerdict.failed("invalid-input-response"));
 
         register("failed@example.com", "failed-handle", "a-token")
                 .andExpect(status().isOk())
@@ -128,12 +104,12 @@ class RegistrationChallengeWebMvcTest {
                 .andExpect(model().attribute("email", "failed@example.com"));
 
         assertThat(accountQuery.getByEmail("failed@example.com")).isEmpty();
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
     void unavailable_failsClosed_with503AndRetryAfter_noAccount_noMail() throws Exception {
-        verifier.verdict = ChallengeVerdict.unavailable("timeout");
+        verifier.answer(ChallengeVerdict.unavailable("timeout"));
 
         register("unavailable@example.com", "unavailable-handle", "a-token")
                 .andExpect(status().isServiceUnavailable())
@@ -142,7 +118,7 @@ class RegistrationChallengeWebMvcTest {
                         "We couldn't confirm your browser just now — please try again in a moment."));
 
         assertThat(accountQuery.getByEmail("unavailable@example.com")).isEmpty();
-        assertThat(emailSender.sent).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
     }
 
     @Test
@@ -153,7 +129,7 @@ class RegistrationChallengeWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("error", "Please complete the verification and try again."));
 
-        assertThat(verifier.submissions).isEmpty();
+        assertThat(verifier.submissions()).isEmpty();
         assertThat(accountQuery.getByEmail("overlong@example.com")).isEmpty();
     }
 
@@ -162,7 +138,7 @@ class RegistrationChallengeWebMvcTest {
         register("longest@example.com", "longest-handle", "x".repeat(ChallengeSubmission.MAX_TOKEN_LENGTH))
                 .andExpect(redirectedUrl("/register?registered"));
 
-        assertThat(verifier.submissions).hasSize(1);
+        assertThat(verifier.submissions()).hasSize(1);
     }
 
     @Test
@@ -176,7 +152,7 @@ class RegistrationChallengeWebMvcTest {
 
     @Test
     void aReRenderedForm_stillCarriesTheWidget() throws Exception {
-        verifier.verdict = ChallengeVerdict.failed("timeout-or-duplicate");
+        verifier.answer(ChallengeVerdict.failed("timeout-or-duplicate"));
 
         register("rerender@example.com", "rerender-handle", "a-token")
                 .andExpect(content().string(containsString("data-sitekey=\"a-site-key\"")));

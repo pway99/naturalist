@@ -1,8 +1,8 @@
 package com.naturalist.console.auth;
 
-import com.naturalist.challenge.ChallengeSubmission;
 import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
+import com.naturalist.challenge.ChallengeVerifierMock;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -37,7 +37,7 @@ class LoginChallengeRealPortTest {
         @Bean
         @Primary
         ChallengeVerifier refusingLoginVerifier() {
-            return (ChallengeSubmission submission) -> ChallengeVerdict.failed("invalid-input-response");
+            return new ChallengeVerifierMock().answer(ChallengeVerdict.failed("invalid-input-response"));
         }
     }
 

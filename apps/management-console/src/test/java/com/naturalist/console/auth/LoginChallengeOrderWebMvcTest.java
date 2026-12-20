@@ -1,8 +1,7 @@
 package com.naturalist.console.auth;
 
-import com.naturalist.challenge.ChallengeSubmission;
 import com.naturalist.challenge.ChallengeVerdict;
-import com.naturalist.challenge.ChallengeVerifier;
+import com.naturalist.challenge.ChallengeVerifierMock;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.ResilienceConfig;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
@@ -19,7 +18,6 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,32 +48,22 @@ class LoginChallengeOrderWebMvcTest {
 
         @Bean
         @Primary
-        CountingVerifier countingLoginVerifier() {
-            return new CountingVerifier();
-        }
-    }
-
-    static final class CountingVerifier implements ChallengeVerifier {
-        final AtomicInteger calls = new AtomicInteger();
-
-        @Override
-        public ChallengeVerdict verify(ChallengeSubmission submission) {
-            calls.incrementAndGet();
-            return ChallengeVerdict.failed("invalid-input-response");
+        ChallengeVerifierMock countingLoginVerifier() {
+            return new ChallengeVerifierMock().answer(ChallengeVerdict.failed("invalid-input-response"));
         }
     }
 
     @Test
     void aClientOverItsLimit_gets429_andTheVerifierIsNeverCalled(
-            @Autowired WebApplicationContext context, @Autowired CountingVerifier verifier) throws Exception {
+            @Autowired WebApplicationContext context, @Autowired ChallengeVerifierMock verifier) throws Exception {
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
 
         mockMvc.perform(post("/login").with(csrf()).param("username", "someone").param("password", "guess"))
                 .andExpect(status().isSeeOther());
-        assertThat(verifier.calls).hasValue(1);
+        assertThat(verifier.submissions()).hasSize(1);
 
         mockMvc.perform(post("/login").with(csrf()).param("username", "someone").param("password", "guess"))
                 .andExpect(status().isTooManyRequests());
-        assertThat(verifier.calls).hasValue(1);
+        assertThat(verifier.submissions()).hasSize(1);
     }
 }

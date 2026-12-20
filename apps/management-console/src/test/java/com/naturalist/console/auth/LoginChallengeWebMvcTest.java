@@ -3,6 +3,7 @@ package com.naturalist.console.auth;
 import com.naturalist.challenge.ChallengeSubmission;
 import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
+import com.naturalist.challenge.ChallengeVerifierMock;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,8 +18,6 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,24 +53,13 @@ class LoginChallengeWebMvcTest {
     static class ScriptedChallenge {
         @Bean
         @Primary
-        ScriptedVerifier scriptedLoginVerifier() {
-            return new ScriptedVerifier();
-        }
-    }
-
-    static final class ScriptedVerifier implements ChallengeVerifier {
-        final List<ChallengeSubmission> submissions = new CopyOnWriteArrayList<>();
-        volatile ChallengeVerdict verdict = ChallengeVerdict.passed();
-
-        @Override
-        public ChallengeVerdict verify(ChallengeSubmission submission) {
-            submissions.add(submission);
-            return verdict;
+        ChallengeVerifierMock scriptedLoginVerifier() {
+            return new ChallengeVerifierMock();
         }
     }
 
     @Autowired
-    ScriptedVerifier verifier;
+    ChallengeVerifierMock verifier;
 
     private MockMvc mockMvc;
     private String client;
@@ -85,8 +73,7 @@ class LoginChallengeWebMvcTest {
                     return request;
                 }))
                 .build();
-        verifier.submissions.clear();
-        verifier.verdict = ChallengeVerdict.passed();
+        verifier.reset();
     }
 
     @Test
@@ -95,7 +82,7 @@ class LoginChallengeWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(authenticated().withUsername("test-admin"));
 
-        assertThat(verifier.submissions).singleElement().satisfies(submission -> {
+        assertThat(verifier.submissions()).singleElement().satisfies(submission -> {
             assertThat(submission.token()).isEqualTo("a-token");
             assertThat(submission.action()).isEqualTo("login");
             assertThat(submission.clientAddress()).isEqualTo(client);
@@ -113,7 +100,7 @@ class LoginChallengeWebMvcTest {
 
     @Test
     void failed_redirectsToTheChallengeMessage_withoutCheckingThePassword() throws Exception {
-        verifier.verdict = ChallengeVerdict.failed("invalid-input-response");
+        verifier.answer(ChallengeVerdict.failed("invalid-input-response"));
 
         login("test-password", "a-token")
                 .andExpect(status().isSeeOther())
@@ -125,7 +112,7 @@ class LoginChallengeWebMvcTest {
 
     @Test
     void failed_withAnUnknownEmail_neverReachesTheAccountLookup() throws Exception {
-        verifier.verdict = ChallengeVerdict.failed("invalid-input-response");
+        verifier.answer(ChallengeVerdict.failed("invalid-input-response"));
 
         mockMvc.perform(post("/login").with(csrf())
                 .param("username", "nobody@example.org").param("password", "guess")
@@ -137,7 +124,7 @@ class LoginChallengeWebMvcTest {
 
     @Test
     void unavailable_failsClosed_withoutCheckingThePassword() throws Exception {
-        verifier.verdict = ChallengeVerdict.unavailable("timeout");
+        verifier.answer(ChallengeVerdict.unavailable("timeout"));
 
         login("test-password", "a-token")
                 .andExpect(status().isSeeOther())
@@ -153,7 +140,7 @@ class LoginChallengeWebMvcTest {
                 .andExpect(header().string("Location", "/login?challenge"))
                 .andExpect(unauthenticated());
 
-        assertThat(verifier.submissions).isEmpty();
+        assertThat(verifier.submissions()).isEmpty();
     }
 
     @Test
@@ -163,14 +150,14 @@ class LoginChallengeWebMvcTest {
                 .param("cf-turnstile-response", "a-token"))
                 .andExpect(status().isForbidden());
 
-        assertThat(verifier.submissions).isEmpty();
+        assertThat(verifier.submissions()).isEmpty();
     }
 
     @Test
     void otherRequests_doNotReachTheVerifier() throws Exception {
         mockMvc.perform(get("/login")).andExpect(status().isOk());
 
-        assertThat(verifier.submissions).isEmpty();
+        assertThat(verifier.submissions()).isEmpty();
     }
 
     @Test
