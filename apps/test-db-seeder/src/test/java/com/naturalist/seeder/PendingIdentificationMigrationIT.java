@@ -66,7 +66,7 @@ class PendingIdentificationMigrationIT {
         }
 
         assertThat(columns(SCRATCH)).hasSize(23).isEqualTo(columns(EXPECTED));
-        assertThat(constraints(SCRATCH)).hasSize(14).isEqualTo(constraints(EXPECTED));
+        assertThat(constraints(SCRATCH)).hasSize(6).isEqualTo(constraints(EXPECTED));
         assertThat(indexes(SCRATCH)).hasSize(3).isEqualTo(indexes(EXPECTED));
     }
 
@@ -130,9 +130,10 @@ class PendingIdentificationMigrationIT {
                 + " AND table_name = 'pending_identification' ORDER BY column_name");
     }
 
+    /** Without NOT NULL, which PostgreSQL lists here from 18 on and {@link #columns} compares on every version. */
     private List<String> constraints(String schema) throws SQLException {
         return strings("SELECT conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint"
-                + " WHERE conrelid = '" + schema + ".pending_identification'::regclass ORDER BY conname");
+                + " WHERE conrelid = '" + schema + ".pending_identification'::regclass AND contype <> 'n' ORDER BY conname");
     }
 
     private List<String> indexes(String schema) throws SQLException {
