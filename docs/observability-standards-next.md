@@ -52,6 +52,30 @@ private int pageOrFirst(Integer page) {
 }
 ```
 
+### 3. The result of an argument check is never ignored
+
+After an argument is checked, an invalid value must not be used. The method decides that from the check's own
+result, in one of these ways:
+
+- it throws: `throwWhenInvalid(...)`;
+- it filters: `validArguments(...)`, for the elements of a collection or stream;
+- it branches: `isNotValid()`, `whenValid(...)`, `whenNotValid(...)` or the violations.
+
+A check that ends in `observe(level)` alone is an error, even when the method handles the bad value with a test
+of its own. The check and the handling are then written apart, and one can change without the other.
+
+Script: `ARGUMENT_RESULT_IGNORED`. It reports the methods rule 1 and rule 2 pass.
+
+```java
+// wrong: the null is counted, then tested for again
+observer.arguments("constructor", i -> i.notNull(elements, "elements")).observe(Level.WARN);
+this.elements = elements == null ? List.of() : elements;
+
+// right: the check's own result decides
+this.elements = observer.arguments("constructor", i -> i.notNull(elements, "elements"))
+        .observe(Level.WARN).isNotValid() ? List.of() : elements;
+```
+
 ## Scope
 
 Every class under `src/main`, the repository mocks, test contexts and `-mock` modules included. Left out:

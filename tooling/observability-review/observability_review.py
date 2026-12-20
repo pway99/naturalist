@@ -7,6 +7,9 @@ Step 1  list every non-JUnit method, private ones included, whose arguments are 
           TAKES_METHOD_OBSERVER   it is handed a MethodObserver
           SHARED_METHOD_OBSERVER  it observes its arguments through a MethodObserver it did not create
           ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them
+Step 2  among the methods step 1 passes, list every argument check whose result is ignored: the failure
+        is counted, and nothing throws, filters or branches on it.
+          ARGUMENT_RESULT_IGNORED
         Rules: docs/observability-standards-next.md
 
 The findings go to stdout as JSON, the same for the same code; timings go to stderr.
@@ -14,6 +17,7 @@ The findings go to stdout as JSON, the same for the same code; timings go to std
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -24,6 +28,9 @@ ROOT_PACKAGE = 'com.naturalist'
 OBSERVER = 'com.naturalist.observability.Observer'
 METHOD_OBSERVER = 'com.naturalist.observability.MethodObserver'
 ARGUMENT_CHECKS = ('arguments', 'validArguments')
+# The methods of InvariantObservation that act on the result or answer it; observe(Level) only counts.
+ACTS = {'throwWhenInvalid', 'whenValid', 'whenNotValid'}
+ANSWERS = {'isNotValid', 'violations', 'violationNames', 'violationNamesRemovingPrefix'}
 # What runs when an argument is checked cannot check its own without calling itself. Prefixes: a class, or a package.
 OBSERVING = tuple(f'com.naturalist.observability.{n}.' for n in ('Observer', 'MethodObserver', 'Constraints',
                   'InvariantObservation', 'Metric', 'constraints'))
@@ -207,9 +214,9 @@ def unobserved_arguments(engine):
                    'arguments': [p['name'] for p in m['parameters']], 'unnamedArguments': m.get('parametersUnread', 0), 'id': m['signature']}
             methods[row['id']] = row
             at[(module, row['owner'], name)].append(row)
-    unplaced = []
+    unplaced, checks = [], []
 
-    def callers(searches):
+    def callers(searches, keep=False):
         found = set()
         for path, module, line, c in (s for f in searches for s in f.result()):
             if c.get('role') == 'declaration' or module in LEFT_OUT:
@@ -219,11 +226,13 @@ def unobserved_arguments(engine):
                     for r in at[(module, owner, n)] if r['line'] <= line]
             if rows:
                 found.add(max(rows, key=lambda r: r['line'])['id'])
+                if keep:
+                    checks.append((max(rows, key=lambda r: r['line'])['id'], line))
             else:
                 unplaced.append(f'{path}:{line}')
         return found
 
-    direct, through, creates = callers(by_observer), callers(by_method_observer), callers(creating)
+    direct, through, creates = callers(by_observer, True), callers(by_method_observer, True), callers(creating)
 
     def rule(r):
         if f'L{METHOD_OBSERVER.replace(".", "/")};' in r['id'].split('#', 1)[1].split(')')[0]:
@@ -238,9 +247,87 @@ def unobserved_arguments(engine):
     tested = [r for r in having if (r['module'], source[r['owner']][:-5].replace('/', '.')) not in tests]
     subject = [r for r in tested if not f'{r["owner"]}.'.startswith(OBSERVING)]
     findings = sorted(({'rule': rule(r), **r} for r in subject if rule(r)), key=lambda r: (r['module'], r['owner'], r['line'], r['id']))
+    at_fault = {r['id'] for r in findings}
+    passed = {r['id']: r for r in subject if r['id'] not in at_fault}
+    engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
+                     for i, line in checks if i in passed]
     return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
+
+
+def masked(java):
+    """The source with comments, strings and characters blanked, every offset and line kept."""
+    return re.sub(r'//[^\n]*|/\*.*?\*/|"""(?:\\.|.)*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'',
+                  lambda m: re.sub(r'[^\n]', ' ', m.group()), java, flags=re.S)
+
+
+def after_group(text, i):
+    """The offset after the bracket that closes the one at i."""
+    depth = 0
+    while True:
+        depth += (text[i] in '([{') - (text[i] in ')]}')
+        i += 1
+        if not depth:
+            return i
+
+
+def result_of(text, call, opening):
+    """What becomes of the check whose '.arguments' starts at call: used, ignored, or None when it is handed on."""
+    end, chain = after_group(text, opening), []
+    while (link := re.compile(r'\s*\.\s*(?:<[^()]*?>\s*)?(\w+)\s*(?=\()').match(text, end)):
+        chain.append(link.group(1))
+        end = after_group(text, link.end())
+    if ACTS & set(chain):
+        return 'used'
+    start, depth = call, 0
+    while True:  # back to where the expression's statement, or the bracket around it, begins
+        c = text[start - 1]
+        if not depth and c in ';{}([,':
+            break
+        depth += (c in ')]') - (c in '([')
+        start -= 1
+    before, follows = text[start:call], text[end:].lstrip()[:1]
+    answered = bool(ANSWERS & set(chain)) or text[call:opening].strip(' .\n') == 'validArguments'
+    bare = text[start - 1] in ';{}' and follows == ';'
+    held = re.match(r'\s*(?:final\s+)?(?:[\w.<>?,\s\[\]]+\s)?(\w+)\s*=(?!=)', before) if bare else None
+    if held:
+        rest, depth, stop = text[end:], 0, end
+        while depth >= 0 and stop < len(text):
+            depth += (text[stop] == '{') - (text[stop] == '}')
+            stop += 1
+        rest, name = text[end:stop], held.group(1)
+        if answered:
+            return 'used' if re.search(rf'\b{name}\b', rest) else 'ignored'
+        if re.search(rf'\b{name}\s*\.\s*(?:observe\s*\([^()]*\)\s*\.\s*)?(?:{"|".join(sorted(ACTS | ANSWERS))})\b', rest):
+            return 'used'
+        return None if re.search(rf'\b{name}\b(?!\s*\.)', rest) else 'ignored'
+    if bare and re.match(r'\s*[\w.]+(?:\([^()]*\))?\s*$', before) and not re.match(r'\s*(return|throw|yield)\b', before):
+        return 'ignored'
+    return 'used' if answered else None
+
+
+def ignored_results(engine):
+    """Step 2. Reads each check from the line the engine gives; step 0 made sure the lines are current."""
+    sources, seen, findings, undecided = {}, Counter(), [], []
+    for check in sorted(engine.checks, key=lambda c: (c['file'], c['checkLine'], c['id'])):
+        if check['file'] not in sources:
+            with open(os.path.join(engine.root, check['file']), encoding='utf-8') as f:
+                text = masked(f.read())
+            sources[check['file']] = text, [0] + [m.end() for m in re.finditer('\n', text)]
+        text, starts = sources[check['file']]
+        place = check['file'], check['checkLine']
+        calls = re.finditer(rf'\.\s*(?:{"|".join(ARGUMENT_CHECKS)})\s*(?=\()', text[starts[check['checkLine'] - 1]:])
+        call = next((m for n, m in enumerate(calls) if n == seen[place]), None)
+        seen[place] += 1
+        base = starts[check['checkLine'] - 1]
+        result = result_of(text, base + call.start(), base + call.end()) if call else None
+        if result == 'ignored':
+            findings.append({'rule': 'ARGUMENT_RESULT_IGNORED', **check})
+        elif not result:
+            undecided.append(f'{check["file"]}:{check["checkLine"]}')
+    return {'counts': {'checks': len(engine.checks), 'ignored': len(findings), 'undecided': len(undecided)},
+            'cannotSee': undecided, 'ignored': findings}
 
 
 if __name__ == '__main__':
@@ -256,4 +343,8 @@ if __name__ == '__main__':
 
     step(0, refresh_model, str)
     found = step(1, unobserved_arguments, lambda r: r['counts'])
+    ignored = step(2, ignored_results, lambda r: r['counts'])
+    found['counts'].update(ignoredResults=ignored['counts']['ignored'])
+    found['cannotSee']['resultsHandedOn'] = ignored['cannotSee']
+    found['ignoredResults'] = ignored['ignored']
     json.dump(found, sys.stdout, indent=1)
