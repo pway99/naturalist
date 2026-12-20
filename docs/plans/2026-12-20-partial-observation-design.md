@@ -1,6 +1,8 @@
 # Observing an observable by the rules a process needs
 
-Status: approved by Pat, 2026-12-20. Nothing here is built.
+Status: approved by Pat, 2026-12-20. Built: the framework change, the wording in the standards, and the findings of
+`argument_observations.py`, where `UNDECLARED_RULE` covers the picks in state checks too. Left: `VALUE_PARTLY_CHECKED`
+in `state_observations.py`, and the methods to convert.
 
 ## Why
 

@@ -165,7 +165,33 @@ or the `...OrNull` form when null is allowed. `observable` is only for a value w
 `NamedEntity` it runs the same check, but it does not say what the value is. `notNull` alone lets an invalid value
 through.
 
+A method that needs only some of the object's rules picks them, with the same constraint. Only the consumer knows what
+its process needs (rule 26), and an object that is wrong elsewhere may still serve it. `only(...)` runs the rules it
+names; `except(...)` runs all the others, for an object that is whole but for something known. The rules are the type's
+own, named by method reference; a method does not write out a part's rules by hand. It picks every part it reads, and
+every rule across parts that it relies on. A part the type allows to be null, and the method does not, is also checked
+for being there.
+
+A rule across parts is picked by the method that computes it. The type opens that method when a consumer needs it,
+package-private by preference, and `public` only for a consumer in another package.
+
 Script: `CONSTRAINT_TOO_WEAK`. It does not cover plain types such as `String`; rule 7 covers what a collection holds.
+`PARTS_CHECKED_BY_HAND`, with the parts in `parts`, stands in its place where the method checks parts itself. For a
+pick: `UNDECLARED_RULE`, with the names no rule has in `undeclared`, and `READS_UNPICKED_PART`, with the parts in
+`unpicked`.
+
+```java
+// wrong: the placement's rules are written out again, and reported under another name
+observer.arguments("anchorOf", i -> i
+        .notNull(info, "info")
+        .notNull(info, CladeInfo::placement, "placement"))
+        .throwWhenInvalid();
+
+// right: the method reads the placement alone, and a clade with a bad description still has an anchor
+observer.arguments("anchorOf", i -> i
+        .namedEntity(info, "info", only(CladeInfo::placement)))
+        .throwWhenInvalid();
+```
 
 ### 6. An argument is reported under its own name
 
@@ -194,6 +220,9 @@ elements, is not enough. Each element is checked with its own kind's constraint 
 - a filter, when the rest is still useful without the bad element: `validArguments(...)`;
 - a loop over it that checks each element with `arguments(...)`.
 
+A method that filters the elements of a list inside an object checks the object for what it needs besides them, and the
+list itself with `notNull`: picking the list's rule would refuse every element for one bad one.
+
 The elements came from the caller, so they are checked as arguments. A loop that checks them with `state(...)` is
 an error: its metric blames the method's own data.
 
@@ -221,6 +250,9 @@ collection. A check that ends in `observe(level)` alone prevents nothing.
 
 An object defines its own invariants, so it is checked once, whole, with its own kind's constraint. That check covers
 the parts read from it. It does not cover a copy made from it: `stored.withName(name)` is a new value.
+
+A value handed whole to a command or a repository is checked whole: `only(...)` and `except(...)` (rule 5) do not cover
+it. They cover a part they picked, read from the value and passed on its own. No script checks this yet.
 
 A value read from a `SnapshotCache` needs no check: the cache checks each value when it builds it and refuses an invalid
 one. A value from a `KeyedCache` does, and so does that its `key()` is the key asked for.
@@ -586,7 +618,7 @@ Every class under `src/main`, the repository mocks, test contexts and `-mock` mo
 - tools run by hand or before the app starts: `test-db-seeder`, `eol-importer`;
 - build tooling: `naturalist-rewrite`;
 - the classes that do the observing, which cannot check their own arguments without calling themselves:
-  `Observer`, `MethodObserver`, `Constraints`, `InvariantObservation`, `Metric` and everything in
+  `Observer`, `MethodObserver`, `Constraints`, `Rule`, `Rules`, `InvariantObservation`, `Metric` and everything in
   `com.naturalist.observability.constraints`. The rest of `com.naturalist.observability`, such as
   `metrics`, follows the rules.
 

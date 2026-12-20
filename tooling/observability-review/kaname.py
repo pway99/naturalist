@@ -45,7 +45,7 @@ USES_RESULT = {'throwWhenInvalid', 'whenValid', 'whenNotValid', 'isNotValid', 'v
                'violationNamesRemovingPrefix'}
 # What runs when an argument is checked cannot check its own without calling itself. Prefixes: a class, or a package.
 OBSERVING = tuple(f'com.naturalist.observability.{n}.' for n in ('Observer', 'MethodObserver', 'Constraints',
-                  'InvariantObservation', 'Metric', 'constraints'))
+                  'Rule', 'Rules', 'InvariantObservation', 'Metric', 'constraints'))
 JUNIT = {'org.junit.jupiter.api.' + n for n in ('Test', 'RepeatedTest', 'TestFactory', 'TestTemplate', 'BeforeEach',
          'AfterEach', 'BeforeAll', 'AfterAll')} | {'org.junit.jupiter.params.ParameterizedTest'}
 # Build tooling, test tooling and operator tools. The *-repository-test, *-test-context and *-mock stand-ins stay in.

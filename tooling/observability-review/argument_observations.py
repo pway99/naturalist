@@ -14,11 +14,16 @@ Step 3  among the same methods, list every argument that none of the method's ch
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
+          PARTS_CHECKED_BY_HAND   the same, and the method checks parts of it itself instead of picking their rules with
+                                  only(...) or except(...); a list it filters is checked so (rule 7) and passes
           REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's
 Step 5  among the same arguments, list the collections whose elements are not checked.
           ELEMENTS_NOT_CHECKED
 Step 6  among the arguments those checks read, list the ones the method uses before it checks them.
           ARGUMENT_USED_BEFORE_CHECK
+Step 7  list what is wrong with the rules that only(...) and except(...) pick, in a check of a value as of an argument.
+          UNDECLARED_RULE         no rule in the type's invariants() has the name, or the pick is a lambda and has none
+          READS_UNPICKED_PART     the method reads a part of the argument whose rule its picks leave out
         An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
         not an argument to observe in steps 1 and 3; in any other method it is. Nor are the arguments Spring
         injects when the app starts: those of a @Bean method, and of the constructor of a bean class or of a class that
@@ -44,6 +49,7 @@ from concurrent.futures import ThreadPoolExecutor
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
+from picked_rules import Parts, undeclared_rules, unpicked_parts
 
 ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
@@ -387,7 +393,8 @@ def arguments_left_out(engine):
 def constraints_and_names(engine):
     """Step 4. Pairs each argument a check reads with the constraint that reads it, by the line its name string is on."""
     kind_of, constraints = kinds_and_constraints(engine)
-    engine.kind_of, engine.constraints, engine.reading = kind_of, constraints, {}
+    engine.kind_of, engine.constraints, engine.reading, engine.weighed = kind_of, constraints, {}, {}
+    engine.parts = Parts(engine)
     methods = defaultdict(list)
     for check in engine.checks:
         methods[check['id']].append(check)
@@ -418,9 +425,17 @@ def constraints_and_names(engine):
             engine.reading[(method, argument)] = {c[1].removesuffix('OrNull') for c in reading}
             found = {**row, 'argument': argument, 'checkedBy': sorted(f'{c[1]}:{c[2]}' for c in reading)}
             declared = types[p['index']]
-            kind = kind_of.get(declared[1:-1].replace('/', '.').replace('$', '.')) if declared[0] == 'L' else None
-            if kind and not {c[1].removesuffix('OrNull') for c in reading} & CHECKED_BY[kind]:
-                findings.append({'rule': 'CONSTRAINT_TOO_WEAK', **found, 'kind': kind.split('.')[-1], 'expected': sorted(CHECKED_BY[kind])})
+            type_name = declared[1:-1].replace('/', '.').replace('$', '.')
+            kind = kind_of.get(type_name) if declared[0] == 'L' else None
+            if kind:
+                engine.weighed[(method, argument)] = {'kind': kind, 'type': type_name, 'descriptor': declared, 'found': found}
+            if kind and not engine.reading[(method, argument)] & CHECKED_BY[kind]:
+                by_hand = engine.parts.checked_by_hand(method, argument)
+                lists = {part for part, by in by_hand.items() if by == {'notNull'} and engine.parts.filtered(method, argument, part)}
+                if not lists or {name for _, name in engine.parts.reads(method, argument, declared)} - lists:
+                    parts = sorted(by_hand.keys() - lists)
+                    findings.append({'rule': 'PARTS_CHECKED_BY_HAND' if parts else 'CONSTRAINT_TOO_WEAK', **found, 'kind': kind.split('.')[-1],
+                                     'expected': sorted(CHECKED_BY[kind]), **({'parts': parts} if parts else {})})
             named = [c[2] for c in reading if c[1] not in CONDITIONS]
             if named and None not in named and argument not in {n.split('.')[0] for n in named}:
                 findings.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **found})
@@ -587,6 +602,14 @@ def used_before_check(engine):
     return {'counts': {'ARGUMENT_USED_BEFORE_CHECK': len(findings)}, 'found': findings}
 
 
+def picks(engine):
+    """Step 7."""
+    count, findings, unread = undeclared_rules(engine)
+    findings += unpicked_parts(engine) if count else []
+    findings.sort(key=lambda r: (r['rule'], r['file'], r['line'], r.get('argument', ''), r.get('value', '')))
+    return {'counts': {'picks': count, **Counter(f['rule'] for f in findings)}, 'cannotSee': sorted(unread), 'found': findings}
+
+
 def look(engine, step):
     found = step('step 1', unobserved_arguments)
     ignored = step('step 2', ignored_results)
@@ -608,6 +631,10 @@ def look(engine, step):
     early = step('step 6', used_before_check)
     found['counts'].update(early['counts'])
     found['usedBeforeCheck'] = early['found']
+    picked = step('step 7', picks)
+    found['counts'].update(picked['counts'])
+    found['cannotSee']['picksNotRead'] = picked['cannotSee']
+    found['picks'] = picked['found']
     return found
 
 
