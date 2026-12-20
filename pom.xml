@@ -670,6 +670,11 @@
                 <artifactId>naturalists-repository-rdbms</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>naturalists-test-context</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- ACCOUNTS -->
             <dependency>
                 <groupId>com.naturalist</groupId>

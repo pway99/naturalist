@@ -142,7 +142,7 @@ class ZonesControllerDegradeTest {
     @Test
     void list_whenTheZoneReadFails_showsNoZones_andCountsIt() {
         ZonesController controller = new ZonesController(zonesDown(), ZonesControllerTestConfig.ZONES.zoneCommand(),
-                new FakeNaturalistQuery(), ZonesControllerTestConfig.IMAGE_STORE);
+                ZonesControllerTestConfig.NATURALISTS.naturalistQuery(), ZonesControllerTestConfig.IMAGE_STORE);
         ConcurrentModel model = new ConcurrentModel();
 
         String view = controller.list(patrick(), model);

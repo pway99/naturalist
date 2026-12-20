@@ -82,6 +82,11 @@
             <artifactId>observation-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>naturalists-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

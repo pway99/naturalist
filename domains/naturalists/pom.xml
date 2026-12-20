@@ -19,6 +19,7 @@
         <module>naturalists-core</module>
         <module>naturalists-repository-test</module>
         <module>naturalists-repository-rdbms</module>
+        <module>naturalists-test-context</module>
     </modules>
 
 </project>
