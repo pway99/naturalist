@@ -15,6 +15,8 @@ Step 3  among the same methods, list every argument that none of the method's ch
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
           REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's
+Step 5  among the same arguments, list the collections whose elements are not checked.
+          ELEMENTS_NOT_CHECKED
         An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
         not an argument to observe in steps 1 and 3; in any other method it is.
         Rules: docs/observability-standards-next.md
@@ -49,6 +51,11 @@ CHECKED_BY = {
     'com.naturalist.ddd.Aggregate': {'aggregate', 'namedEntity', 'observable'},
     'com.naturalist.ddd.ValueObject': {'valueObject', 'observable'},
     'com.naturalist.observability.Observable': {'observable', 'namedEntity', 'readModel', 'valueObject', 'aggregate', 'identifier'}}
+# The constraints that check every element of a collection.
+CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'observableCollection', 'valueObjectCollection',
+                   'behavioralCollection'}
+CONTAINERS = ['java.util.' + n for n in ('Set', 'List', 'Collection', 'Map', 'SequencedMap', 'SequencedSet',
+              'SequencedCollection', 'SortedSet', 'Optional')] + ['java.util.stream.Stream', 'java.lang.Iterable']
 # Their names say what the condition is, not which argument it reads.
 CONDITIONS = {'isTrue', 'isFalse', 'isPresent'}
 # The methods of InvariantObservation that use the result; observe(Level) only counts.
@@ -390,6 +397,7 @@ def constraints_and_names(engine):
                 at, line = place.rsplit(':', 1)
                 if at == source:
                     constraints[source].append((int(line), site['method'].split('#')[1], None if value.get('holes') else value['value']))
+    engine.kind_of, engine.constraints, engine.reading = kind_of, constraints, {}
     methods = defaultdict(list)
     for check in engine.checks:
         methods[check['id']].append(check)
@@ -417,6 +425,7 @@ def constraints_and_names(engine):
                     unpaired.append(f'{row["file"]}:{row["line"]} {argument}')
                 continue
             paired += 1
+            engine.reading[(method, argument)] = {c[1].removesuffix('OrNull') for c in reading}
             found = {**row, 'argument': argument, 'checkedBy': sorted(f'{c[1]}:{c[2]}' for c in reading)}
             declared = types[p['index']]
             kind = kind_of.get(declared[1:-1].replace('/', '.').replace('$', '.')) if declared[0] == 'L' else None
@@ -427,6 +436,154 @@ def constraints_and_names(engine):
                 findings.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **found})
     findings.sort(key=lambda r: (r['rule'], r['file'], r['line'], r['id'], r['argument']))
     return {'counts': {'argumentsPaired': paired, **Counter(f['rule'] for f in findings)}, 'cannotSee': sorted(unpaired), 'found': findings}
+
+
+def held_types(engine):
+    """For every method of engine.flow: {(signature, parameter index): [the types its collection holds]}.
+
+    The engine numbers a file's tree nodes in source order, so what a container holds follows it directly. The methods
+    whose containers do not line up with their descriptors are the second answer."""
+    def node(uuid):
+        return uuid[:-13], int(uuid.split('-')[-1], 16)
+
+    def declared(fqn, **narrowed):
+        try:
+            return engine.call('jvm_find_type', fqn=fqn, sourceSet='main', siteKind='signature', mode='sites', lines='none', **narrowed)['files']
+        except Refused as e:
+            if e.cause == 'THE_TYPE_IS_NOT_IN_THE_REGISTRY':
+                return []
+            raise
+
+    containers, held, by_member = defaultdict(dict), defaultdict(dict), defaultdict(list)
+    with ThreadPoolExecutor(4) as pool:
+        graph = pool.submit(engine.call, 'class_graph', view='full', edgeKinds=['type_arg'], sites=True, includeTypes=True, basePackages=[ROOT_PACKAGE])
+        for container, files in zip(CONTAINERS, pool.map(declared, CONTAINERS)):
+            for f in files:
+                for s in f['sites']:
+                    unit, n = node(s['uuid'])
+                    containers[unit][n] = container
+                    by_member[(f['subprojectId'], s['context'].get('enclosingClassFqn') or f['path'], s['context'].get('enclosingMemberSig'))].append((unit, n))
+        source = {n['fqn']: n['sourcePath'][:-5].replace('/', '.') for n in graph.result()['nodes'] if n.get('sourcePath')}
+        owners, cut = {c['owner'] for c in engine.checks}, defaultdict(set)
+        for edge in graph.result()['edges']:
+            for s in edge['sites']:
+                unit, n = node(s['nodeId'])
+                held[unit][n] = edge['target']
+            if edge['sitesOmitted'] and edge['target'] in engine.kind_of and edge['source'] in owners:
+                cut[edge['target']].add(source[edge['source']])  # the graph lists ten sites an edge: ask for the rest
+        targets = sorted(cut)
+        for target, files in zip(targets, pool.map(lambda t: declared(t, files=sorted(cut[t])), targets)):
+            for f in files:
+                for s in f['sites']:
+                    unit, n = node(s['uuid'])
+                    if n not in containers[unit]:
+                        held[unit].setdefault(n, target)
+
+    families = defaultdict(list)
+    for signature, m in engine.flow.items():
+        name, line = m['method'].split('#')[1].rsplit(':', 1)
+        _, _, module, _, rest = signature.split(':', 4)
+        families[(module, rest.split('#')[0].replace('/', '.'), name)].append((int(line), signature))
+    answer, apart = {}, set()
+    for (module, owner, name), overloads in families.items():
+        outer, last = [], None
+        for unit, n in sorted(by_member[(module, owner, owner.split('.')[-1] if name == '<init>' else name)]):
+            if last and last[0] == unit and n <= last[1]:
+                continue  # inside the container before it
+            holds, end, k = [], n, n + 1
+            while k - end <= 2:  # a nested container or a wildcard takes one position of its own
+                if k in containers[unit] or k in held[unit]:
+                    holds.append(held[unit].get(k) or containers[unit][k])
+                    end = k
+                k += 1
+            outer.append((containers[unit][n], holds))
+            last = unit, end
+        expected = []
+        for _, signature in sorted(overloads):
+            for i, t in [(None, signature.rsplit(')', 1)[1])] + list(enumerate(parameter_types(signature))):
+                if t[1:-1].replace('/', '.') in CONTAINERS:
+                    expected.append(((signature, i), t[1:-1].replace('/', '.')))
+        if [c for _, c in expected] != [c for c, _ in outer]:
+            apart |= {signature for _, signature in overloads}
+            continue
+        answer.update({key: holds for (key, _), (_, holds) in zip(expected, outer)})
+    return answer, apart
+
+
+def statements(engine, row):
+    asked = {'fqn': row['owner'], 'member': row['owner'].split('.')[-1] if row['method'] == '<init>' else row['method'], 'sourceSet': 'main'}
+    try:
+        return engine.call('statement_outline', **asked)['statements']
+    except Refused as e:
+        if e.cause != 'THE_MEMBER_IS_OVERLOADED':
+            raise
+    def members(types):
+        for t in types:
+            yield from t.get('members', [])
+            yield from members(t.get('nestedTypes', []))
+    unit = engine.call('java_file_outline', fqn=row['owner'])
+    one = next(m for m in members(unit['types']) if m['kind'] in ('method', 'constructor') and m['startLine'] <= row['line'] <= m['endLine'])
+    return engine.call('statement_outline', fqn=row['owner'], declarationId=one['nodeId'], unitDigest=unit['unitDigest'], sourceSet='main')['statements']
+
+
+def innermost(body, line):
+    around = [s for s in body if s['startLine'] <= line <= s['endLine'] and s['kind'] != 'BlockTree']
+    return min(around, key=lambda s: (s['endLine'] - s['startLine'], -s['depth']), default=None)
+
+
+def header_end(body, statement):
+    """The last line that works on what the statement reads: an if's condition says nothing about its branches."""
+    if statement['kind'] != 'IfTree':
+        return statement['endLine']
+    return min((s['startLine'] for s in body if s['parentId'] == statement['nodeId']), default=statement['endLine'])
+
+
+def unchecked_elements(engine):
+    """Step 5. A collection's elements are checked by a constraint on the whole of it, by a filter, or in a loop over it."""
+    holds, apart = held_types(engine)
+    methods = defaultdict(list)
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    open_questions, findings, unread, collections = defaultdict(list), [], [], 0
+    for method, checks in methods.items():
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        types = parameter_types(method)
+        for p in engine.flow[method]['parameters']:
+            if p['name'] not in row['arguments'] or types[p['index']][1:-1].replace('/', '.') not in CONTAINERS:
+                continue
+            collections += 1
+            if method in apart:
+                unread.append(f'{row["file"]}:{row["line"]} {p["name"]}')
+                continue
+            kinds = {engine.kind_of[t] for t in holds[(method, p['index'])] if t in engine.kind_of}
+            constraints = engine.reading.get((method, p['name']))
+            fitting = set().union(*(CHECKED_BY[k] for k in kinds))
+            if not kinds or constraints is None or constraints & (CHECKS_ELEMENTS | fitting):
+                continue
+            found = {'rule': 'ELEMENTS_NOT_CHECKED', **row, 'argument': p['name'],
+                     'holds': [t for t in holds[(method, p['index'])] if t in engine.kind_of], 'checkedBy': sorted(constraints)}
+            reads = {u['line'] for u in p['uses'] if u['kind'] == 'READ'}
+            later = sorted({c['checkLine'] for c in checks if any(r <= c['checkLine'] for r in reads)})
+            if later:
+                open_questions[method].append((found, reads, later, fitting))
+            else:
+                findings.append(found)
+    with ThreadPoolExecutor(4) as pool:
+        asked = list(open_questions.values())
+        for questions, body in zip(asked, pool.map(lambda q: statements(engine, q[0][0]), asked)):
+            for found, reads, later, fitting in questions:
+                here = engine.constraints[found['file'].split('/src/main/java/')[1]]
+                elementwise = set()
+                # the statements that read the collection: a chain over it, or a loop whose header names it
+                reading = [innermost(body, r) for r in reads]
+                for line in later:
+                    if any(s and s['startLine'] <= line <= header_end(body, s) for s in reading):
+                        end = min([innermost(body, line)['endLine']] + [n - 1 for n in later if n > line])
+                        elementwise |= {c[1].removesuffix('OrNull') for c in here if line <= c[0] <= end}
+                if not elementwise & fitting:
+                    findings.append({**found, 'elementsCheckedBy': sorted(elementwise)})
+    findings.sort(key=lambda r: (r['file'], r['line'], r['id'], r['argument']))
+    return {'counts': {'collectionArguments': collections, 'ELEMENTS_NOT_CHECKED': len(findings)}, 'cannotSee': sorted(unread), 'found': findings}
 
 
 if __name__ == '__main__':
@@ -454,4 +611,8 @@ if __name__ == '__main__':
     found['counts'].update(described['counts'])
     found['cannotSee']['argumentsNotPaired'] = described['cannotSee']
     found['constraintsAndNames'] = described['found']
+    elements = step(5, unchecked_elements, lambda r: r['counts'])
+    found['counts'].update(elements['counts'])
+    found['cannotSee']['elementsNotRead'] = elements['cannotSee']
+    found['elementsNotChecked'] = elements['found']
     json.dump(found, sys.stdout, indent=1)

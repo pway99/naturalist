@@ -102,7 +102,7 @@ A value of a framework kind knows whether it is valid, so its check asks it: `en
 `identifier`, `namedValue`, `namedEntity`, `valueObject`, `readModel`, `aggregate`, `behavioralCollection`,
 `observable`, or the `...OrNull` form when null is allowed. `notNull` alone lets an invalid value through.
 
-Script: `CONSTRAINT_TOO_WEAK`. It does not cover plain types such as `String`, nor what a collection holds.
+Script: `CONSTRAINT_TOO_WEAK`. It does not cover plain types such as `String`; rule 7 covers what a collection holds.
 
 ### 6. An argument is reported under its own name
 
@@ -120,6 +120,21 @@ observer.arguments("from", i -> i.notNull(a, "account")).throwWhenInvalid();
 // right
 observer.arguments("from", i -> i.namedEntity(account, "account")).throwWhenInvalid();
 ```
+
+### 7. The elements of a collection are checked
+
+When a collection, stream, map or `Optional` holds values of a framework kind, checking it for null, or for null
+elements, is not enough. Each element is checked with its own kind's constraint (rule 5), in one of these ways:
+
+- a constraint on the whole collection: `identifierSet`, `entityNameCollection`, `valueObjectCollection`,
+  `observableCollection`;
+- a filter, when the rest is still useful without the bad element: `validArguments(...)`;
+- a loop over it that checks each element with `arguments(...)`.
+
+The elements came from the caller, so they are checked as arguments. A loop that checks them with `state(...)` is
+an error: its metric blames the method's own data.
+
+Script: `ELEMENTS_NOT_CHECKED`. For a map it asks that the keys or the values are checked, not both.
 
 ## Scope
 
@@ -143,3 +158,6 @@ Methods of anonymous classes and of classes declared inside a method. Each run l
 For rule 4, two more: the arguments of a record's compact constructor, whose methods are listed under
 `cannotSee.compactConstructors`, and an argument checked only through a copy in a local variable or a helper, which
 is reported as left out.
+
+For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
+collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.
