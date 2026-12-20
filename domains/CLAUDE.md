@@ -276,7 +276,7 @@ Quick-reference constraints:
   `forXNames(Set<NAME>)` — and resolve the whole set in one call, or use the inherited
   `EntityQuery.findByNameSet(Set<NAME>)` for by-name lookups. Validate the set argument with
   `observableCollection(...)` for `RankName` sets and `entityNameCollection(...)` for concrete
-  `EntityName` sets. Reference: `InsectImageQueryImpl.forRankHierarchy` (subtree resolved in a
+  `EntityName` sets (`entityIdCollection(...)` for ids, `namedValueCollection(...)` for named values). Reference: `InsectImageQueryImpl.forRankHierarchy` (subtree resolved in a
   handful of batched calls, not a per-node walk) and the `getByRankNames`/`getByParentNames`
   repository methods. **This is enforced at test time** by the N+1 no-fan-out gate
   (`com.naturalist.test.query.nofanout`): a `RepeatedSelectException` in a test means one

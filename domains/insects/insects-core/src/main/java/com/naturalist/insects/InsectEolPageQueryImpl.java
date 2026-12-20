@@ -49,8 +49,7 @@ class InsectEolPageQueryImpl implements InsectQuery.EolPageQuery {
     @Override
     public Map<EolPageId, InsectRankName> ranksOnPages(Set<EolPageId> pages) {
         observer.arguments("ranksOnPages", i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         Map<EolPageId, InsectRankName> ranks = new LinkedHashMap<>();
         if (pages.isEmpty()) {

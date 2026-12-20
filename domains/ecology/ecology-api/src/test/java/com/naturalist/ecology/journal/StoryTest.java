@@ -43,6 +43,12 @@ class StoryTest {
     }
 
     @Test
+    void missingLinks_areRefused() {
+        assertThat(JournalFixtures.violations(observer, "missingLinks_areRefused", story("title", "body", null, null)))
+                .containsExactlyInAnyOrder(".subject.sightings", ".subject.stakeouts");
+    }
+
+    @Test
     void blankTitle_isRefused() {
         assertThat(JournalFixtures.violations(observer, "blankTitle_isRefused", story("  ", "body", List.of(), List.of())))
                 .containsExactly(".subject.title");

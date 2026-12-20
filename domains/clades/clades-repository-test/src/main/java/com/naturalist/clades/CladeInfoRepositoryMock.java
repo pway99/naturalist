@@ -20,12 +20,7 @@ class CladeInfoRepositoryMock
 
     @Override
     public List<CladeInfo> getByEolNodes(Set<EolPageId> nodes) {
-        observer().arguments("getByEolNodes", i -> {
-            i.notNull(nodes, "nodes");
-            if (nodes != null) {
-                nodes.forEach(node -> i.namedValue(node, "nodes"));
-            }
-        })
+        observer().arguments("getByEolNodes", i -> i.namedValueCollection(nodes, "nodes"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(c -> c.placement() != null

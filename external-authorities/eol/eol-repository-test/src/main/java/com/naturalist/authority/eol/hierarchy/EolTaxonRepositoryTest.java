@@ -122,6 +122,13 @@ interface EolTaxonRepositoryTest extends EntityRepositoryTest<EolTaxonName, EolT
     }
 
     @Test
+    default void getByPageIds_rejectsAnInvalidPage() {
+        assertThatThrownBy(() -> repository().getByPageIds(Set.of(EolPageId.of("not-a-page"))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pageIds");
+    }
+
+    @Test
     default void getByPageIds_skipsUnknown() {
         List<EolTaxon> found = repository().getByPageIds(Set.of(
                 TestEolHierarchyIdentifiers.PageIds.ApisMellifera,

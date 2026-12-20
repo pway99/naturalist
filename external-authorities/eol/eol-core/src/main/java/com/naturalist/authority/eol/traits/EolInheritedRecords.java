@@ -57,13 +57,8 @@ class EolInheritedRecords {
     Map<EolPageId, List<EolTrait>> ofPages(Set<EolPageId> pages) {
         MethodObserver methodObserver = observer.forMethod("ofPages");
         methodObserver.arguments(i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
-        for (EolPageId page : pages) {
-            methodObserver.arguments(i -> i.namedValue(page, "pages"))
-                    .throwWhenInvalid();
-        }
         Map<EolPageId, List<EolTrait>> byPage = new LinkedHashMap<>();
         pages.forEach(page -> byPage.put(page, List.of()));
         if (pages.isEmpty()) {

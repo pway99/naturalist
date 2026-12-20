@@ -49,8 +49,7 @@ class ArachnidEolPageQueryImpl implements ArachnidQuery.EolPageQuery {
     @Override
     public Map<EolPageId, ArachnidRankName> ranksOnPages(Set<EolPageId> pages) {
         observer.arguments("ranksOnPages", i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         Map<EolPageId, ArachnidRankName> ranks = new LinkedHashMap<>();
         if (pages.isEmpty()) {

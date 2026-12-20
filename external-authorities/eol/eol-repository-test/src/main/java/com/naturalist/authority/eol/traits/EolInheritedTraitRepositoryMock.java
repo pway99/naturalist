@@ -6,7 +6,6 @@ import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.observability.MethodObserver;
 
 import java.util.Comparator;
 import java.util.List;
@@ -35,15 +34,9 @@ class EolInheritedTraitRepositoryMock
 
     @Override
     public InheritedTraitCollection getByPages(Set<EolPageId> pages) {
-        MethodObserver methodObserver = observer().forMethod("getByPages");
-        methodObserver.arguments(i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+        observer().arguments("getByPages", i -> i
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
-        for (EolPageId page : pages) {
-            methodObserver.arguments(i -> i.namedValue(page, "pages"))
-                    .throwWhenInvalid();
-        }
         // one pass over the links, as the one select it stands for: by page, then trait name
         return InheritedTraitCollection.of(testEntitySource().entityStream()
                 .filter(link -> pages.contains(link.page()))

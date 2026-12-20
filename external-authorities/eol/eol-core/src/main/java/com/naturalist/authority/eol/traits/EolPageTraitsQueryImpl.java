@@ -67,13 +67,8 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
     public PageTraitsCollection forPages(Set<EolPageId> pages) {
         MethodObserver methodObserver = observer.forMethod("forPages");
         methodObserver.arguments(i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
-        for (EolPageId page : pages) {
-            methodObserver.arguments(i -> i.namedValue(page, "pages"))
-                    .throwWhenInvalid();
-        }
         List<EolPageTraits> views = new ArrayList<>();
         if (pages.isEmpty()) {
             return PageTraitsCollection.empty();

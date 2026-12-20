@@ -38,8 +38,7 @@ class ArachnidFamilyRepositoryMock
     @Override
     public List<ArachnidFamily> getByEolPages(Set<EolPageId> pages) {
         observer().arguments("getByEolPages", i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(r -> r.eolPage() != null && pages.contains(r.eolPage()))

@@ -300,6 +300,14 @@ public class Constraints {
     }
 
     /**
+     * Every element is a valid id. A null collection and a null element are invalid, so no {@link #notNull} is needed
+     * beside it; an empty collection is valid.
+     */
+    public <I extends EntityId> Constraints entityIdCollection(Collection<I> entityIds, String name) {
+        return add(new EntityIdConstraints.EntityIdCollectionConstraint<>(entityIds, name));
+    }
+
+    /**
      * Polymorphic identifier check — dispatches at runtime to
      * {@link #entityName}- or {@link #entityId}-equivalent validation based on the
      * concrete type of {@code value}. Use at boundaries where the identifier branch
@@ -336,6 +344,14 @@ public class Constraints {
 
     public <O, E extends EntityName> Constraints entityNameSet(O o, Function<O, EntityNameSet<E>> valueFunction, String name) {
         return add(new EntityNameConstraints.EntityNameSetConstraint<>(o == null ? null : valueFunction.apply(o), name));
+    }
+
+    /**
+     * Every element is a valid named value. A null collection and a null element are invalid, so no {@link #notNull} or
+     * {@link #noNullElements} is needed beside it; an empty collection is valid.
+     */
+    public <V extends NamedValue<?>> Constraints namedValueCollection(Collection<V> namedValues, String name) {
+        return add(new NamedValueConstraints.NamedValueCollectionConstraint<>(namedValues, name));
     }
 
     public <V extends NamedValue<?>> Constraints namedValue(V namedValue, String name) {

@@ -124,15 +124,9 @@ class EolTaxonEntityRepositoryRdbms
 
     @Override
     public List<EolTaxon> getByPageIds(Set<EolPageId> pageIds) {
-        MethodObserver methodObserver = observer().forMethod("getByPageIds");
-        methodObserver.arguments(i -> i
-                .notNull(pageIds, "pageIds")
-                .noNullElements(pageIds, "pageIds"))
+        observer().arguments("getByPageIds", i -> i
+                .namedValueCollection(pageIds, "pageIds"))
                 .throwWhenInvalid();
-        for (EolPageId pageId : pageIds) {
-            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
-                    .throwWhenInvalid();
-        }
         if (pageIds.isEmpty()) return List.of();
         Set<Long> ids = pageIds.stream().map(id -> Long.valueOf(NamedValues.value(id))).collect(Collectors.toSet());
         return mapper.selectByPageIds(ids).stream().map(EolTaxonDbo::toEntity).toList();
@@ -154,15 +148,9 @@ class EolTaxonEntityRepositoryRdbms
 
     @Override
     public Map<EolPageId, List<EolTaxon>> getLineagesByPageIds(Set<EolPageId> pageIds) {
-        MethodObserver methodObserver = observer().forMethod("getLineagesByPageIds");
-        methodObserver.arguments(i -> i
-                .notNull(pageIds, "pageIds")
-                .noNullElements(pageIds, "pageIds"))
+        observer().arguments("getLineagesByPageIds", i -> i
+                .namedValueCollection(pageIds, "pageIds"))
                 .throwWhenInvalid();
-        for (EolPageId pageId : pageIds) {
-            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
-                    .throwWhenInvalid();
-        }
         Map<EolPageId, List<EolTaxon>> lineages = new LinkedHashMap<>();
         if (pageIds.isEmpty()) return lineages;
         Set<Long> ids = pageIds.stream().map(id -> Long.valueOf(NamedValues.value(id))).collect(Collectors.toSet());
@@ -191,15 +179,9 @@ class EolTaxonEntityRepositoryRdbms
 
     @Override
     public Map<EolPageId, Integer> countChildrenByPageIds(Set<EolPageId> parents) {
-        MethodObserver methodObserver = observer().forMethod("countChildrenByPageIds");
-        methodObserver.arguments(i -> i
-                .notNull(parents, "parents")
-                .noNullElements(parents, "parents"))
+        observer().arguments("countChildrenByPageIds", i -> i
+                .namedValueCollection(parents, "parents"))
                 .throwWhenInvalid();
-        for (EolPageId parent : parents) {
-            methodObserver.arguments(i -> i.namedValue(parent, "parents"))
-                    .throwWhenInvalid();
-        }
         Map<EolPageId, Integer> counts = new LinkedHashMap<>();
         if (parents.isEmpty()) return counts;
         Set<Long> ids = parents.stream().map(id -> Long.valueOf(NamedValues.value(id))).collect(Collectors.toSet());
@@ -221,15 +203,9 @@ class EolTaxonEntityRepositoryRdbms
 
     @Override
     public List<EolTaxon> getBySearchNames(Set<EolSearchName> names) {
-        MethodObserver methodObserver = observer().forMethod("getBySearchNames");
-        methodObserver.arguments(i -> i
-                .notNull(names, "names")
-                .noNullElements(names, "names"))
+        observer().arguments("getBySearchNames", i -> i
+                .namedValueCollection(names, "names"))
                 .throwWhenInvalid();
-        for (EolSearchName name : names) {
-            methodObserver.arguments(i -> i.namedValue(name, "names"))
-                    .throwWhenInvalid();
-        }
         if (names.isEmpty()) return List.of();
         Set<String> keys = names.stream().map(EolSearchName::matchKey).collect(Collectors.toSet());
         return mapper.selectBySearchNames(keys).stream().map(EolTaxonDbo::toEntity).toList();

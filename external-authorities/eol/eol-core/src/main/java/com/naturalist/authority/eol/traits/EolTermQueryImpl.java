@@ -30,13 +30,8 @@ class EolTermQueryImpl
     public TermCollection byUris(Set<EolTermUri> uris) {
         MethodObserver methodObserver = observer().forMethod("byUris");
         methodObserver.arguments(i -> i
-                .notNull(uris, "uris")
-                .noNullElements(uris, "uris"))
+                .namedValueCollection(uris, "uris"))
                 .throwWhenInvalid();
-        for (EolTermUri uri : uris) {
-            methodObserver.arguments(i -> i.namedValue(uri, "uris"))
-                    .throwWhenInvalid();
-        }
         if (uris.isEmpty()) {
             return TermCollection.empty();
         }

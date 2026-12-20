@@ -7,7 +7,6 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -45,7 +44,7 @@ class EolTaxonRepositoryMock
 
     @Override
     public List<EolTaxon> getByPageIds(Set<EolPageId> pageIds) {
-        observer().arguments("getByPageIds", i -> i.notNull(pageIds, "pageIds"))
+        observer().arguments("getByPageIds", i -> i.namedValueCollection(pageIds, "pageIds"))
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(taxon -> taxon.pageId() != null && pageIds.contains(taxon.pageId()))
@@ -73,15 +72,9 @@ class EolTaxonRepositoryMock
 
     @Override
     public Map<EolPageId, List<EolTaxon>> getLineagesByPageIds(Set<EolPageId> pageIds) {
-        MethodObserver methodObserver = observer().forMethod("getLineagesByPageIds");
-        methodObserver.arguments(i -> i
-                .notNull(pageIds, "pageIds")
-                .noNullElements(pageIds, "pageIds"))
+        observer().arguments("getLineagesByPageIds", i -> i
+                .namedValueCollection(pageIds, "pageIds"))
                 .throwWhenInvalid();
-        for (EolPageId pageId : pageIds) {
-            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
-                    .throwWhenInvalid();
-        }
         Map<EolPageId, List<EolTaxon>> lineages = new LinkedHashMap<>();
         if (pageIds.isEmpty()) {
             return lineages;
@@ -112,15 +105,9 @@ class EolTaxonRepositoryMock
 
     @Override
     public Map<EolPageId, Integer> countChildrenByPageIds(Set<EolPageId> parents) {
-        MethodObserver methodObserver = observer().forMethod("countChildrenByPageIds");
-        methodObserver.arguments(i -> i
-                .notNull(parents, "parents")
-                .noNullElements(parents, "parents"))
+        observer().arguments("countChildrenByPageIds", i -> i
+                .namedValueCollection(parents, "parents"))
                 .throwWhenInvalid();
-        for (EolPageId parent : parents) {
-            methodObserver.arguments(i -> i.namedValue(parent, "parents"))
-                    .throwWhenInvalid();
-        }
         // one pass over the taxa, as the one select it stands for
         Map<EolTaxonName, EolPageId> parentByName = new LinkedHashMap<>();
         Map<EolTaxonName, Integer> childrenByParent = new LinkedHashMap<>();
@@ -152,15 +139,9 @@ class EolTaxonRepositoryMock
 
     @Override
     public List<EolTaxon> getBySearchNames(Set<EolSearchName> names) {
-        MethodObserver methodObserver = observer().forMethod("getBySearchNames");
-        methodObserver.arguments(i -> i
-                .notNull(names, "names")
-                .noNullElements(names, "names"))
+        observer().arguments("getBySearchNames", i -> i
+                .namedValueCollection(names, "names"))
                 .throwWhenInvalid();
-        for (EolSearchName name : names) {
-            methodObserver.arguments(i -> i.namedValue(name, "names"))
-                    .throwWhenInvalid();
-        }
         if (names.isEmpty()) {
             return List.of();
         }

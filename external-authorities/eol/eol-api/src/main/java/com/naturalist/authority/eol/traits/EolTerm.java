@@ -34,18 +34,13 @@ public record EolTerm(
         return name != null && uri != null && uri.isValid() && name.equals(EolTermName.forUri(uri));
     }
 
-    /** True when every parent is a valid URI (and none is null); the constructor makes {@code parents} non-null. */
-    private boolean validParents() {
-        return parents.stream().allMatch(parent -> parent != null && parent.isValid());
-    }
-
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .entityName(name, "name")
                 .namedValue(uri, "uri")
                 .isTrue(nameMatchesUri(), "nameMatchesUri")
-                .isTrue(validParents(), "parents");
+                .namedValueCollection(parents, "parents");
     }
 
     /** What a term is used as; blank on a few terms. */

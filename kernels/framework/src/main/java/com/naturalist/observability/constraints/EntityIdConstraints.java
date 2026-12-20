@@ -3,6 +3,8 @@ package com.naturalist.observability.constraints;
 import com.naturalist.ddd.EntityId;
 import com.naturalist.observability.Constraint;
 
+import java.util.Collection;
+
 public interface EntityIdConstraints {
 
     record EntityIdConstraint<NAME extends EntityId>(
@@ -42,6 +44,30 @@ public interface EntityIdConstraints {
         @Override
         public String errorMessage() {
             return value == null ? "" : EntityId.errorMessageFor(value);
+        }
+    }
+
+    record EntityIdCollectionConstraint<ID extends EntityId>(
+            Collection<ID> value,
+            String name
+    ) implements Constraint<Collection<ID>> {
+
+        @Override
+        public boolean isValid() {
+            if (value == null) {
+                return false;
+            }
+            for (ID id : value) {
+                if (!EntityId.isValid(id)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public EntityIdCollectionConstraint<ID> withName(String name) {
+            return new EntityIdCollectionConstraint<>(value, name);
         }
     }
 }

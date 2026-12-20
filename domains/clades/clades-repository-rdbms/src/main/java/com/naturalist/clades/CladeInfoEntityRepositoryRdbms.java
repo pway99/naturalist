@@ -37,12 +37,7 @@ class CladeInfoEntityRepositoryRdbms
 
     @Override
     public List<CladeInfo> getByEolNodes(Set<EolPageId> nodes) {
-        observer().arguments("getByEolNodes", i -> {
-            i.notNull(nodes, "nodes");
-            if (nodes != null) {
-                nodes.forEach(node -> i.namedValue(node, "nodes"));
-            }
-        })
+        observer().arguments("getByEolNodes", i -> i.namedValueCollection(nodes, "nodes"))
                 .throwWhenInvalid();
         if (nodes.isEmpty()) return List.of();
         Set<String> values = nodes.stream().map(EolPageId::value).collect(Collectors.toSet());
