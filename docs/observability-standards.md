@@ -216,7 +216,8 @@ When a collection, stream, map or `Optional` holds values of a framework kind, c
 elements, is not enough. Each element is checked with its own kind's constraint (rule 5), in one of these ways:
 
 - a constraint on the whole collection: `identifierSet`, `entityNameCollection`, `entityIdCollection`,
-  `valueObjectCollection`, `observableCollection`. Each refuses a null collection, so it needs no `notNull` beside it;
+  `namedValueCollection`, `valueObjectCollection`, `observableCollection`. Each refuses a null collection and a null
+  element, so it needs no `notNull` or `noNullElements` beside it;
 - a filter, when the rest is still useful without the bad element: `validArguments(...)`;
 - a loop over it that checks each element with `arguments(...)`.
 

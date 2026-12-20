@@ -3,6 +3,7 @@ package com.naturalist.observability.constraints;
 import com.naturalist.ddd.NamedValue;
 import com.naturalist.observability.Constraint;
 
+import java.util.Collection;
 import java.util.function.Function;
 
 /**
@@ -56,6 +57,30 @@ public interface NamedValueConstraints {
 
         public NamedValueOrNullConstraint<O, V> withName(String name) {
             return new NamedValueOrNullConstraint<>(o, valueFunction, name);
+        }
+    }
+
+    record NamedValueCollectionConstraint<V extends NamedValue<?>>(
+            Collection<V> value,
+            String name
+    ) implements Constraint<Collection<V>> {
+
+        @Override
+        public boolean isValid() {
+            if (value == null) {
+                return false;
+            }
+            for (V v : value) {
+                if (v == null || v.isNotValid()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public NamedValueCollectionConstraint<V> withName(String name) {
+            return new NamedValueCollectionConstraint<>(value, name);
         }
     }
 }

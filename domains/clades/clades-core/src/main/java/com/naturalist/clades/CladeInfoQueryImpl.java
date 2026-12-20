@@ -25,12 +25,7 @@ class CladeInfoQueryImpl
 
     @Override
     public InfoCollection touchingEolNodes(Set<EolPageId> nodes) {
-        observer().arguments("touchingEolNodes", i -> {
-            i.notNull(nodes, "nodes");
-            if (nodes != null) {
-                nodes.forEach(node -> i.namedValue(node, "nodes"));
-            }
-        })
+        observer().arguments("touchingEolNodes", i -> i.namedValueCollection(nodes, "nodes"))
                 .throwWhenInvalid();
         if (nodes.isEmpty()) {
             return InfoCollection.empty();

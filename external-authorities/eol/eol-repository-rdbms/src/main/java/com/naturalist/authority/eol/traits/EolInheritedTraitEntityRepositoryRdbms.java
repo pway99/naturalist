@@ -113,15 +113,9 @@ class EolInheritedTraitEntityRepositoryRdbms
 
     @Override
     public InheritedTraitCollection getByPages(Set<EolPageId> pages) {
-        MethodObserver methodObserver = observer().forMethod("getByPages");
-        methodObserver.arguments(i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+        observer().arguments("getByPages", i -> i
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
-        for (EolPageId page : pages) {
-            methodObserver.arguments(i -> i.namedValue(page, "pages"))
-                    .throwWhenInvalid();
-        }
         if (pages.isEmpty()) return InheritedTraitCollection.empty();
         Set<Long> ids = new HashSet<>();
         pages.forEach(page -> ids.add(Long.valueOf(NamedValues.value(page))));

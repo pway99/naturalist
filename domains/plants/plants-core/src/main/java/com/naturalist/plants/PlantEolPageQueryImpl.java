@@ -49,8 +49,7 @@ class PlantEolPageQueryImpl implements PlantQuery.EolPageQuery {
     @Override
     public Map<EolPageId, PlantRankName> ranksOnPages(Set<EolPageId> pages) {
         observer.arguments("ranksOnPages", i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         Map<EolPageId, PlantRankName> ranks = new LinkedHashMap<>();
         if (pages.isEmpty()) {

@@ -346,6 +346,14 @@ public class Constraints {
         return add(new EntityNameConstraints.EntityNameSetConstraint<>(o == null ? null : valueFunction.apply(o), name));
     }
 
+    /**
+     * Every element is a valid named value. A null collection and a null element are invalid, so no {@link #notNull} or
+     * {@link #noNullElements} is needed beside it; an empty collection is valid.
+     */
+    public <V extends NamedValue<?>> Constraints namedValueCollection(Collection<V> namedValues, String name) {
+        return add(new NamedValueConstraints.NamedValueCollectionConstraint<>(namedValues, name));
+    }
+
     public <V extends NamedValue<?>> Constraints namedValue(V namedValue, String name) {
         return namedValue(namedValue, Function.identity(), name);
     }

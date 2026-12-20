@@ -116,8 +116,7 @@ class ArachnidFamilyEntityRepositoryRdbms
     @Override
     public List<ArachnidFamily> getByEolPages(Set<EolPageId> pages) {
         observer().arguments("getByEolPages", i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         if (pages.isEmpty()) return List.of();
         Set<String> ids = pages.stream().map(p -> NamedValues.value(p)).collect(Collectors.toSet());

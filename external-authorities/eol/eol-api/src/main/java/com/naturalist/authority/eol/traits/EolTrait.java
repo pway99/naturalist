@@ -7,7 +7,6 @@ import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -87,11 +86,6 @@ public record EolTrait(
         }
     }
 
-    /** True when every term in {@code terms} is a valid URI (and none is null). */
-    private static boolean validTerms(Collection<EolTermUri> terms) {
-        return terms.stream().allMatch(term -> term != null && term.isValid());
-    }
-
     private static <T> Set<T> copyOf(@Nullable Set<T> set) {
         return set == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(set));
     }
@@ -107,9 +101,9 @@ public record EolTrait(
                 .namedValueOrNull(sex, "sex")
                 .namedValueOrNull(lifeStage, "lifeStage")
                 .namedValueOrNull(statisticalMethod, "statisticalMethod")
-                .isTrue(validTerms(compilers), "compilers")
-                .isTrue(validTerms(contributors), "contributors")
-                .isTrue(validTerms(determinedBy), "determinedBy")
+                .namedValueCollection(compilers, "compilers")
+                .namedValueCollection(contributors, "contributors")
+                .namedValueCollection(determinedBy, "determinedBy")
                 .entityNameCollection(metadata, "metadata");
     }
 }

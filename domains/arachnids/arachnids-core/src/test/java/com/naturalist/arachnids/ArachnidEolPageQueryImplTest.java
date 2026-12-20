@@ -48,6 +48,13 @@ class ArachnidEolPageQueryImplTest {
     }
 
     @Test
+    void ranksOnPages_invalidPage() {
+        assertThatThrownBy(() -> query.eolPages().ranksOnPages(Set.of(EolPageId.of("not-a-page"))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
+    }
+
+    @Test
     void pagesOf_known() {
         assertThat(query.eolPages().pagesOf(Set.of(ORDER, SPECIES)))
                 .isEqualTo(Map.of(ORDER, ORDER_PAGE, SPECIES, SPECIES_PAGE));

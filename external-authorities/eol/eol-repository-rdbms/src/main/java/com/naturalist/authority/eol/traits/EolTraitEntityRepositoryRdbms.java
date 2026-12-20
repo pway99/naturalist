@@ -134,13 +134,8 @@ class EolTraitEntityRepositoryRdbms
 
     private static void checkPages(MethodObserver methodObserver, Set<EolPageId> pages) {
         methodObserver.arguments(i -> i
-                .notNull(pages, "pages")
-                .noNullElements(pages, "pages"))
+                .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
-        for (EolPageId page : pages) {
-            methodObserver.arguments(i -> i.namedValue(page, "pages"))
-                    .throwWhenInvalid();
-        }
     }
 
     private static Set<Long> pageIdsOf(Set<EolPageId> pages) {

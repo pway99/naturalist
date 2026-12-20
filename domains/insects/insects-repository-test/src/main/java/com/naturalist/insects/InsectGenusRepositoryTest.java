@@ -114,6 +114,13 @@ interface InsectGenusRepositoryTest
                 .hasMessageContaining("pages");
     }
 
+    @Test
+    default void getByEolPages_invalidPage() {
+        assertThatThrownBy(() -> repository().getByEolPages(Set.of(EolPageId.of("not-a-page"))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
+    }
+
     private static Description description() {
         return new Description(
                 RandomValue.string(), RandomValue.string(),

@@ -75,15 +75,9 @@ class EolTaxonQueryImpl
 
     @Override
     public TaxonCollection byPageIds(Set<EolPageId> pageIds) {
-        MethodObserver methodObserver = observer().forMethod("byPageIds");
-        methodObserver.arguments(i -> i
-                .notNull(pageIds, "pageIds")
-                .noNullElements(pageIds, "pageIds"))
+        observer().arguments("byPageIds", i -> i
+                .namedValueCollection(pageIds, "pageIds"))
                 .throwWhenInvalid();
-        for (EolPageId pageId : pageIds) {
-            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
-                    .throwWhenInvalid();
-        }
         return TaxonCollection.of(repository().getByPageIds(pageIds));
     }
 
@@ -99,13 +93,8 @@ class EolTaxonQueryImpl
     public Map<EolPageId, EolLineage> lineages(Set<EolPageId> pageIds) {
         MethodObserver methodObserver = observer().forMethod("lineages");
         methodObserver.arguments(i -> i
-                .notNull(pageIds, "pageIds")
-                .noNullElements(pageIds, "pageIds"))
+                .namedValueCollection(pageIds, "pageIds"))
                 .throwWhenInvalid();
-        for (EolPageId pageId : pageIds) {
-            methodObserver.arguments(i -> i.namedValue(pageId, "pageIds"))
-                    .throwWhenInvalid();
-        }
         Map<EolPageId, EolLineage> lineages = new LinkedHashMap<>();
         for (Map.Entry<EolPageId, List<EolTaxon>> found : repository().getLineagesByPageIds(pageIds).entrySet()) {
             if (!found.getValue().isEmpty()) {
@@ -160,15 +149,9 @@ class EolTaxonQueryImpl
 
     @Override
     public Map<EolPageId, Integer> childCounts(Set<EolPageId> parents) {
-        MethodObserver methodObserver = observer().forMethod("childCounts");
-        methodObserver.arguments(i -> i
-                .notNull(parents, "parents")
-                .noNullElements(parents, "parents"))
+        observer().arguments("childCounts", i -> i
+                .namedValueCollection(parents, "parents"))
                 .throwWhenInvalid();
-        for (EolPageId parent : parents) {
-            methodObserver.arguments(i -> i.namedValue(parent, "parents"))
-                    .throwWhenInvalid();
-        }
         return parents.isEmpty() ? new LinkedHashMap<>() : repository().countChildrenByPageIds(parents);
     }
 
