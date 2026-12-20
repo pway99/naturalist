@@ -10,6 +10,8 @@ import com.naturalist.test.context.TestGraph;
 import com.naturalist.zone.ZoneCommand;
 import com.naturalist.zone.ZoneQuery;
 
+import java.util.Set;
+
 /**
  * Pre-wired, in-memory read and write surface for the ecology journal, for the console's tests. A facade over one
  * {@link TestGraph} per {@link #create} call: the wiring lives once, in ecology-core's
@@ -48,6 +50,19 @@ public class EcologyTestContext {
         EcologyScriptedIdentificationCommand identification = new EcologyScriptedIdentificationCommand();
         context.fake(IdentificationCommand.class, identification);
         return new EcologyTestContext(graph, identification);
+    }
+
+    /**
+     * The journal's real reads over {@code db}, each recorded, for a page in another domain that should read only some of
+     * the journal, or none of it. {@code expected} names the reads it passes on, as
+     * {@code sightings.forNaturalistAndParticipant}; any other is refused.
+     */
+    public static EcologyRecordingJournalQuery recordingJournalQuery(NaturalistDatabase db, String... expected) {
+        observer.arguments("recordingJournalQuery", i -> i
+                .notNull(db, "db")
+                .notNull(expected, "expected"))
+                .throwWhenInvalid();
+        return new EcologyRecordingJournalQuery(TestGraph.create(db).get(JournalQuery.class), Set.of(expected));
     }
 
     public JournalQuery journalQuery() {

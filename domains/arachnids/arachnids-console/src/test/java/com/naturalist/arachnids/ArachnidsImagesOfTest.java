@@ -73,6 +73,6 @@ class ArachnidsImagesOfTest {
                 });
         CladesTestContext clades = CladesTestContext.create(database);
         return new ArachnidsController(spoiled, clades.treeOfLifeQuery(),
-                ArachnidsControllerTestConfig.JOURNAL);
+                ArachnidsControllerTestConfig.RECORDED_JOURNAL);
     }
 }

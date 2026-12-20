@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Clock;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,6 +59,8 @@ class PlantRedescribeWebMvcTest {
     /** Stores the placeholder as every seeded rank's description, as a rank a correction catalogued might hold it. */
     private static void placeholders() {
         TestGraph graph = TestGraph.create(PlantsControllerTestConfig.DATABASE);
+        // EOL's and ecology's test contexts are both on this classpath and both provide a clock
+        graph.context(PlantsTestContextInternal.class).fake(Clock.class, Clock.systemUTC());
         PlantQuery query = graph.get(PlantQuery.class);
         PlantCommand command = graph.get(PlantCommand.class);
         command.orders().update(query.orders().getByName(ORDER).orElseThrow()

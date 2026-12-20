@@ -2,7 +2,9 @@ package com.naturalist.insects;
 
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.clades.CladeName;
+import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ecology.journal.EcologyTestContext;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
@@ -28,6 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * miss is counted at WARN (Pat: count it and carry on). A clade page the tree does not know is not found.
  */
 class InsectsControllerUnknownCladeTest {
+    /** A clade the tree of life does not hold. */
+    private static final CladeName UNKNOWN = CladeName.of("no-such-clade");
 
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
@@ -37,37 +41,8 @@ class InsectsControllerUnknownCladeTest {
     @TempDir
     Path imageRoot;
 
-    /** A clade catalog that knows no clade; its tree is never asked for by these pages. */
-    private static final TreeOfLifeQuery NO_CLADES = new TreeOfLifeQuery() {
-        @Override
-        public Optional<CladeView> getByName(CladeName name) {
-            return Optional.empty();
-        }
-
-        @Override
-        public Optional<CladeView> outline(CladeName name) {
-            return Optional.empty();
-        }
-
-        @Override
-        public List<CladeStep> ancestry(CladeName name) {
-            return List.of();
-        }
-
-        @Override
-        public CladeView outlineOf(EolLineage lineage) {
-            throw new AssertionError("outlineOf is read only by EOL's taxon pages");
-        }
-
-        @Override
-        public CladeTreeNode tree() {
-            // the rank row reads the tree for its menus across to the other catalogues; a tree that knows no clade offers none
-            return CladeTreeNode.of(CladeName.of("life"), "Life", Optional.empty(), List.of());
-        }
-    };
-
     private InsectsController controller() {
-        return controller(NO_CLADES);
+        return controller(CladesTestContext.create(nte).treeOfLifeQuery());
     }
 
     private InsectsController controller(TreeOfLifeQuery treeOfLifeQuery) {
@@ -75,11 +50,13 @@ class InsectsControllerUnknownCladeTest {
         InsectsTestContext context = InsectsTestContext.create(nte, imageStore);
         return new InsectsController(context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
                 treeOfLifeQuery, libraryContext.glossaryTermQuery(),
-                new InsectsJournalQueryFake());
+                EcologyTestContext.recordingJournalQuery(nte));
     }
 
     @Test
     void orderPage_rendersWithNoTrail_whenItsAnchorCladeIsUnknown() {
+        InsectOrderTestEntitySource orders = nte.getNamed(InsectOrderTestEntitySource.class);
+        orders.update(orders.getByName(InsectOrderName.of("lepidoptera")).orElseThrow().withPlacedIn(UNKNOWN));
         ExtendedModelMap model = new ExtendedModelMap();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -97,7 +74,7 @@ class InsectsControllerUnknownCladeTest {
         ExtendedModelMap model = new ExtendedModelMap();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        String view = controller().cladeDetail(CladeName.of("lepidoptera"), response, model);
+        String view = controller().cladeDetail(UNKNOWN, response, model);
 
         assertThat(view).isEqualTo("insects/not-found");
         assertThat(response.getStatus()).isEqualTo(404);

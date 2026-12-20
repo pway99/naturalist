@@ -3,6 +3,8 @@ package com.naturalist.insects;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
+import com.naturalist.ecology.journal.EcologySightingTestEntitySource;
 import com.naturalist.ecology.journal.Participant;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.naturalist.NaturalistName;
@@ -32,8 +34,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * the collection lens is on, and shows the full catalog otherwise. A DB-free,
  * scan-free, security-free {@code @WebMvcTest} slice ({@link InsectsControllerTestConfig});
  * the current naturalist is the {@code naturalist.currentNaturalistName} request
- * attribute. {@code patrick-way} has observed battus-philenor but not apis-mellifera. With the lens on, a species
- * also counts when it takes part in a sighting in the naturalist's own journal ({@link InsectsJournalQueryFake}).
+ * attribute. With the lens on, a species also counts when it takes part in a sighting in the naturalist's own
+ * journal, so a test of observations alone signs in as {@code field-observer}, whose journal is empty
+ * ({@code patrick-way}'s, in the shared data, holds both battus-philenor and apis-mellifera).
  */
 @WebMvcTest
 class MyCollectionWebMvcTest {
@@ -43,20 +46,20 @@ class MyCollectionWebMvcTest {
 
     private static final String CURRENT_NATURALIST = "naturalist.currentNaturalistName";
 
-    private static final InsectsJournalQueryFake JOURNAL = InsectsControllerTestConfig.JOURNAL;
+    private static final EcologyRecordingJournalQuery RECORDED_JOURNAL = InsectsControllerTestConfig.RECORDED_JOURNAL;
 
     @Autowired
     MockMvc mockMvc;
 
     @BeforeEach
     void forgetTheJournal() {
-        JOURNAL.reset();
+        RECORDED_JOURNAL.forget();
     }
 
     @Test
     void lens_journalSightingOnly_countsAsCollected() throws Exception {
         // journal-keeper has no insect observation, only a journal sighting of apis-mellifera
-        JOURNAL.add(sighting("journal-keeper", "apis-mellifera"));
+        inJournal(sighting("journal-keeper", "apis-mellifera"));
 
         mockMvc.perform(get("/insects/species")
                 .sessionAttr("insects.collectionLens", true)
@@ -65,7 +68,7 @@ class MyCollectionWebMvcTest {
                 .andExpect(content().string(containsString("/insects/apis-mellifera/life-stages\"")))
                 .andExpect(content().string(not(containsString("battus-philenor"))))
                 .andExpect(content().string(not(containsString("No insects in your collection yet"))));
-        assertThat(JOURNAL.reads()).as("one journal read for the list page").isEqualTo(1);
+        assertThat(RECORDED_JOURNAL.reads()).as("one journal read for the list page").hasSize(1);
         mockMvc.perform(get("/insects/apis-mellifera")
                 .sessionAttr("insects.collectionLens", true)
                 .requestAttr(CURRENT_NATURALIST, "journal-keeper"))
@@ -78,22 +81,22 @@ class MyCollectionWebMvcTest {
 
     @Test
     void lens_observationOnly_stillCounts() throws Exception {
-        // patrick-way observed battus-philenor; his journal is empty
+        InsectsControllerTestConfig.observed(InsectSpeciesName.of("battus-philenor"), NaturalistName.of("field-observer"), null);
         mockMvc.perform(get("/insects/species")
                 .sessionAttr("insects.collectionLens", true)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .requestAttr(CURRENT_NATURALIST, "field-observer"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/insects/battus-philenor/life-stages\"")));
         mockMvc.perform(get("/insects/battus-philenor")
                 .sessionAttr("insects.collectionLens", true)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .requestAttr(CURRENT_NATURALIST, "field-observer"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("In your collection")));
     }
 
     @Test
     void lens_otherNaturalistsJournal_notCounted() throws Exception {
-        JOURNAL.add(sighting("someone-else", "apis-mellifera"));
+        inJournal(sighting("someone-else", "apis-mellifera"));
 
         mockMvc.perform(get("/insects/species")
                 .sessionAttr("insects.collectionLens", true)
@@ -112,18 +115,19 @@ class MyCollectionWebMvcTest {
 
     @Test
     void lensOff_readsNoJournalForTheList() throws Exception {
-        JOURNAL.add(sighting("journal-keeper", "apis-mellifera"));
+        inJournal(sighting("journal-keeper", "apis-mellifera"));
 
         mockMvc.perform(get("/insects/species").requestAttr(CURRENT_NATURALIST, "journal-keeper"))
                 .andExpect(status().isOk());
-        assertThat(JOURNAL.reads()).isZero();
+        assertThat(RECORDED_JOURNAL.reads()).isEmpty();
     }
 
     @Test
     void lensOn_filtersToObservedSpecies() throws Exception {
+        InsectsControllerTestConfig.observed(InsectSpeciesName.of("battus-philenor"), NaturalistName.of("field-observer"), null);
         mockMvc.perform(get("/insects/species")
                 .sessionAttr("insects.collectionLens", true)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .requestAttr(CURRENT_NATURALIST, "field-observer"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("battus-philenor")))
                 .andExpect(content().string(not(containsString("apis-mellifera"))));
@@ -206,5 +210,10 @@ class MyCollectionWebMvcTest {
         EntityRef subject = new EntityRef(new InsectsDomain(), InsectSpeciesName.of(species));
         return new Sighting(SightingId.create(), NaturalistName.of(observedBy), List.of(new Participant(subject, null, null)),
                 List.of(), Instant.parse("2026-12-14T17:00:00Z"), null, null, null, null, null);
+    }
+
+    /** Puts {@code sighting} in the journal's in-memory table, which the database extension resets per test. */
+    private static void inJournal(Sighting sighting) {
+        database.getNamed(EcologySightingTestEntitySource.class).insert(sighting);
     }
 }

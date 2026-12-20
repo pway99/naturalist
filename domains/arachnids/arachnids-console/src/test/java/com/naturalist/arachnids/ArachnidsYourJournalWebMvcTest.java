@@ -7,6 +7,9 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.SightingPhotoId;
+import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
+import com.naturalist.ecology.journal.EcologySightingPhotoTestEntitySource;
+import com.naturalist.ecology.journal.EcologySightingTestEntitySource;
 import com.naturalist.ecology.journal.Participant;
 import com.naturalist.ecology.journal.PhotoShare;
 import com.naturalist.ecology.journal.ShareStatus;
@@ -46,11 +49,12 @@ class ArachnidsYourJournalWebMvcTest {
     @RegisterExtension
     static final NaturalistTestExtension database = ArachnidsControllerTestConfig.DATABASE;
 
-    private static final ArachnidsJournalQueryFake JOURNAL = ArachnidsControllerTestConfig.JOURNAL;
+    private static final EcologyRecordingJournalQuery RECORDED_JOURNAL = ArachnidsControllerTestConfig.RECORDED_JOURNAL;
 
     private static final String CURRENT_NATURALIST = "naturalist.currentNaturalistName";
     private static final String HEADING = "Your journal (only you see this)";
-    private static final NaturalistName ME = NaturalistName.of("patrick-way");
+    /** Has no sighting in the shared data, so the journal holds only what each test puts there. */
+    private static final NaturalistName ME = NaturalistName.of("journal-keeper");
     private static final NaturalistName SOMEONE_ELSE = NaturalistName.of("someone-else");
 
     @Autowired
@@ -67,7 +71,7 @@ class ArachnidsYourJournalWebMvcTest {
 
     @BeforeEach
     void forgetTheJournal() {
-        JOURNAL.reset();
+        RECORDED_JOURNAL.forget();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -78,8 +82,8 @@ class ArachnidsYourJournalWebMvcTest {
         Sighting newer = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
         SightingPhoto tagged = photo(newer, List.of(rank));
         SightingPhoto untagged = photo(newer, List.of());
-        JOURNAL.add(older);
-        JOURNAL.add(newer, tagged, untagged);
+        inJournal(older);
+        inJournal(newer, tagged, untagged);
 
         String html = mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
@@ -98,12 +102,12 @@ class ArachnidsYourJournalWebMvcTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("rankPages")
     void rankPage_anonymous_noJournalSection(String url, EntityName name) throws Exception {
-        JOURNAL.add(sighting(ME, new EntityRef(new ArachnidsDomain(), name), Instant.now()));
+        inJournal(sighting(ME, new EntityRef(new ArachnidsDomain(), name), Instant.now()));
 
         mockMvc.perform(get(url))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString(HEADING))));
-        assertThat(JOURNAL.reads()).as("a signed-out page reads no journal").isZero();
+        assertThat(RECORDED_JOURNAL.reads()).as("a signed-out page reads no journal").isEmpty();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -111,7 +115,7 @@ class ArachnidsYourJournalWebMvcTest {
     void rankPage_otherNaturalistsSightings_neverShown(String url, EntityName name) throws Exception {
         EntityRef rank = new EntityRef(new ArachnidsDomain(), name);
         Sighting theirs = sighting(SOMEONE_ELSE, rank, Instant.now());
-        JOURNAL.add(theirs, photo(theirs, List.of(rank)));
+        inJournal(theirs, photo(theirs, List.of(rank)));
 
         mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
@@ -125,10 +129,10 @@ class ArachnidsYourJournalWebMvcTest {
         EntityRef rank = new EntityRef(new ArachnidsDomain(), name);
         int pageSize = PageRequest.console(0).pageSize();
         for (int day = 0; day <= pageSize; day++) {
-            JOURNAL.add(sighting(ME, rank, Instant.parse("2026-01-01T17:00:00Z").plus(Duration.ofDays(day))));
+            inJournal(sighting(ME, rank, Instant.parse("2026-01-01T17:00:00Z").plus(Duration.ofDays(day))));
         }
         Sighting oldest = sighting(ME, rank, Instant.parse("2025-01-01T17:00:00Z"));
-        JOURNAL.add(oldest);
+        inJournal(oldest);
 
         mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
@@ -145,7 +149,7 @@ class ArachnidsYourJournalWebMvcTest {
     void rankPage_hugeJournalPage_readsTheFirstPage(String url, EntityName name) throws Exception {
         EntityRef rank = new EntityRef(new ArachnidsDomain(), name);
         Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
-        JOURNAL.add(mine);
+        inJournal(mine);
 
         mockMvc.perform(get(url).param("journalPage", String.valueOf(Integer.MAX_VALUE))
                 .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
@@ -159,7 +163,7 @@ class ArachnidsYourJournalWebMvcTest {
         EntityRef rank = new EntityRef(new ArachnidsDomain(), name);
         Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
         SightingPhoto tagged = photo(mine, List.of(rank));
-        JOURNAL.add(mine, tagged);
+        inJournal(mine, tagged);
 
         mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME))
                 .requestAttr("naturalistCsrfParam", "_csrf").requestAttr("naturalistCsrfToken", "token-123"))
@@ -178,7 +182,7 @@ class ArachnidsYourJournalWebMvcTest {
         EntityRef rank = new EntityRef(new ArachnidsDomain(), name);
         Sighting mine = sighting(ME, rank, Instant.parse("2026-12-14T17:00:00Z"));
         SightingPhoto submitted = photo(mine, List.of(rank), PhotoShare.submitted(rank, Instant.now()));
-        JOURNAL.add(mine, submitted);
+        inJournal(mine, submitted);
 
         mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
@@ -194,7 +198,7 @@ class ArachnidsYourJournalWebMvcTest {
         Instant submittedOn = Instant.parse("2026-12-14T18:00:00Z");
         SightingPhoto shared = photo(mine, List.of(rank),
                 new PhotoShare(rank, ShareStatus.SHARED, submittedOn, submittedOn.plusSeconds(60), null));
-        JOURNAL.add(mine, shared);
+        inJournal(mine, shared);
 
         mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
@@ -210,7 +214,7 @@ class ArachnidsYourJournalWebMvcTest {
         Instant submittedOn = Instant.parse("2026-12-14T18:00:00Z");
         SightingPhoto returned = photo(mine, List.of(rank),
                 new PhotoShare(rank, ShareStatus.RETURNED, submittedOn, submittedOn.plusSeconds(60), "Out of focus."));
-        JOURNAL.add(mine, returned);
+        inJournal(mine, returned);
 
         mockMvc.perform(get(url).requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk())
@@ -242,5 +246,13 @@ class ArachnidsYourJournalWebMvcTest {
 
     private static String href(Sighting sighting) {
         return "/journal/sightings/" + NamedValues.value(sighting.id());
+    }
+
+    /** Puts {@code sighting} and its photos in the journal's in-memory tables, which the database extension resets per test. */
+    private static void inJournal(Sighting sighting, SightingPhoto... photosOfIt) {
+        database.getNamed(EcologySightingTestEntitySource.class).insert(sighting);
+        for (SightingPhoto photo : photosOfIt) {
+            database.getNamed(EcologySightingPhotoTestEntitySource.class).insert(photo);
+        }
     }
 }

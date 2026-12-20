@@ -2,10 +2,13 @@ package com.naturalist.insects;
 
 import com.naturalist.test.context.TestGraph;
 import com.naturalist.data.NaturalistDatabase;
+import com.naturalist.events.DomainEvents;
 import com.naturalist.identification.IdentificationReceiver;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
+
+import java.time.Clock;
 
 /**
  * Pre-wired, in-memory read and write surface for the insects bounded context, for other domains'
@@ -31,6 +34,10 @@ public class InsectsTestContext {
 
     private InsectsTestContext(TestGraph graph) {
         this.graph = graph;
+        // beside ecology's test context, two contexts on one classpath provide each of these ports
+        InsectsTestContextInternal context = graph.context(InsectsTestContextInternal.class);
+        context.fake(Clock.class, Clock.systemUTC());
+        context.fake(DomainEvents.class, DomainEvents.immediate());
     }
 
     /** Every outside-world port is {@link InsectsTestContextInternal}'s default. */

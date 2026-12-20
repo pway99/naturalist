@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.naturalist.NaturalistName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,15 +38,17 @@ class CollectionLensEndpointWebMvcTest {
 
     @Test
     void toggleOn_persistsInSession_andFiltersNextRequest() throws Exception {
+        // patrick-way's journal holds apis-mellifera, which would count as collected
+        InsectsControllerTestConfig.observed(InsectSpeciesName.of("battus-philenor"), NaturalistName.of("field-observer"), null);
         MockHttpSession session = new MockHttpSession();
         mockMvc.perform(post("/insects/collection-lens").param("on", "true")
                 .param("return", "/insects/species")
-                .session(session).requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .session(session).requestAttr(CURRENT_NATURALIST, "field-observer"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/insects/species"));
 
         mockMvc.perform(get("/insects/species").session(session)
-                .requestAttr(CURRENT_NATURALIST, "patrick-way"))
+                .requestAttr(CURRENT_NATURALIST, "field-observer"))
                 .andExpect(content().string(not(containsString("apis-mellifera"))));
     }
 

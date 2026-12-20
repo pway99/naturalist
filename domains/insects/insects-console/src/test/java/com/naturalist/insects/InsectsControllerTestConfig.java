@@ -1,6 +1,8 @@
 package com.naturalist.insects;
 
 import com.naturalist.clades.CladesTestContext;
+import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
+import com.naturalist.ecology.journal.EcologyTestContext;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.data.NaturalistTestExtension;
@@ -22,7 +24,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Consumer;
 
 /**
  * Spring Boot test composition for {@link InsectsController} slice tests
@@ -62,8 +63,12 @@ class InsectsControllerTestConfig {
     /** The {@link com.naturalist.observation.ImageStore} the insects context is built with. */
     static final FilesystemImageStore IMAGE_STORE = new FilesystemImageStore(IMAGE_ROOT, Resilience.noOp());
 
-    /** The journal the rank pages read the signed-in naturalist's own sightings from: a test puts them here. */
-    static final InsectsJournalQueryFake JOURNAL = new InsectsJournalQueryFake();
+    /**
+     * The journal the rank pages read the signed-in naturalist's own sightings from: the real one, over {@link #DATABASE}.
+     * It records each read and refuses any but these.
+     */
+    static final EcologyRecordingJournalQuery RECORDED_JOURNAL = EcologyTestContext.recordingJournalQuery(DATABASE,
+            "sightings.forNaturalistAndParticipant", "photos.forSightings", "sightings.participantsOf");
 
     /**
      * The insects context the controller bean is built from, exposed so slice tests can read
@@ -82,19 +87,10 @@ class InsectsControllerTestConfig {
         return id;
     }
 
-    /** The events the Redescribe button published: the slice's {@link DomainEvents} records them, delivering nothing. */
+    /** The events the Redescribe button published: the slice's {@link DomainEvents} deliver each here as it is published. */
     static final List<ValueObject> PUBLISHED = new CopyOnWriteArrayList<ValueObject>();
 
-    private static final DomainEvents EVENTS = new DomainEvents() {
-        @Override
-        public <E extends ValueObject> void publish(E event) {
-            PUBLISHED.add(event);
-        }
-
-        @Override
-        public <E extends ValueObject> void subscribe(Class<E> type, Consumer<? super E> handler) {
-        }
-    };
+    private static final DomainEvents EVENTS = recordingEvents();
 
     private static Path createImageRoot() {
         try {
@@ -114,11 +110,17 @@ class InsectsControllerTestConfig {
                 INSECTS.insectCommand(),
                 clades.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
-                JOURNAL);
+                RECORDED_JOURNAL);
     }
 
     @Bean
     InsectRedescribeController insectRedescribeController() {
         return new InsectRedescribeController(INSECTS.insectQuery(), EVENTS);
+    }
+
+    private static DomainEvents recordingEvents() {
+        DomainEvents events = DomainEvents.immediate();
+        events.subscribe(ValueObject.class, PUBLISHED::add);
+        return events;
     }
 }
