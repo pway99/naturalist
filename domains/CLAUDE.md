@@ -185,6 +185,9 @@ Design: [`docs/plans/2026-11-07-dynamic-test-context-design.md`](../docs/plans/2
   `stored()`, `deleted()`, `files()` and `calls()`; set `failStores`, `failNextStore`, `failDeletes`, `afterStore`
   or `beforeDelete` for a special case. It has no test context: the port stays the test's own choice, as insects' context
   already provides a store and a second provider would be refused.
+- **No test writes its own `EmailSender` or `ChallengeVerifier`.** Use `EmailSenderMock` and `ChallengeVerifierMock`
+  (`kernels/framework-test`). Read `messages()` and `submissions()`; `failNext()` fails one send and `answer(...)` sets
+  another verdict. Call `reset()` before each test when a shared Spring context keeps the mock between tests.
 - **The graph is a DAG, and `TestGraph` enforces it.** Each type is built once and shared, so a dependency
   that two paths reach (a diamond) is one instance. A cycle is refused: requesting a type that is already being
   resolved fails with `cycle: A > B > A`, and building a class that is already under construction fails with

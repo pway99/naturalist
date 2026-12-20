@@ -72,7 +72,8 @@ kernels/
                         ReadModel, ValueObject, Observable, Observer,
                         BehavioralCollection, Resilience facade
   framework-test/     — TestEntitySource, TestEntitySourceTest, EntityRepositoryTest,
-                        NaturalistDatabase, NaturalistTestExtension, TestDataHelper
+                        NaturalistDatabase, NaturalistTestExtension, TestDataHelper, and EmailSenderMock and
+                        ChallengeVerifierMock (the one stand-in each for outbound email and human verification)
   field-notes/        — Description (four-level Durrell description, and the placeholder a rank holds until it is written)
   taxonomy/           — TaxonomicClassification (organism domains only)
   catalog/            — cross-domain reference resolution (DomainId, Catalog)
@@ -166,7 +167,8 @@ catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
 identification-api          →  framework, identifiers, field-notes, observation, catalog, eol-api
 identification-core         →  identification-api, language-model-api, usage-api, eol-api, library-api (LibraryCommand: a correction's
-                               citations), observation, catalog, framework
+                               citations), observation, catalog, framework; eol-test-context, library-test-context,
+                               usage-test-context and image-store-mock in its tests only
 identification-test-context →  identification-api, identification-core, language-model-test-context, framework-test
 identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification-api,
                                observation, identifiers, framework, spring-web, spring-webmvc, spring-context
@@ -186,7 +188,12 @@ image-store-mock            →  framework, observation, image-store-filesystem,
                                its tests only
 insects-console, plants-console, arachnids-console
                             →  ecology-api (JournalQuery: a rank page's "Your journal" section), besides their own
-                               api, core and the kernels and apis they read
+                               api, core and the kernels and apis they read; ecology-test-context and
+                               ecology-repository-test in their tests only
+library-console, soil-console, chemistry-console
+                            →  in their tests only: catalog-inmem, for the real catalog; library-console also
+                               clades-test-context, clades-repository-test and insects-test-context; soil-console also
+                               chemistry-test-context and chemistry-repository-test
 framework                   →  Jackson, Commons, Micrometer, JSpecify only
 framework-test              →  framework
 ```
