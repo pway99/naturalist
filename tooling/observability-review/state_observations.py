@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""State observations: whether a method checks what it obtained or built before a call relies on it.
+
+Step 0  refresh the engine's model of the checkout, when it is stale or missing.
+Step 1  for every call of a command or a repository, find where each value of a framework kind passed to it came from,
+        and list the values the method did not check first. A value the method was given is its argument, which
+        argument_observations.py covers; a constant or a field is not checked here. Each finding carries one rule:
+          VALUE_NOT_CHECKED    no check reads the value before the call
+          VALUE_CHECK_IGNORED  a check reads it, and the call is made whatever the check says
+        and says how the method came by the value:
+          OBTAINED  another method returned it, or the method built it
+          PART      it was read from something else, named in partOf, by its accessors or a stream over it: a check of
+                    the whole covers its parts
+          ELEMENT   it is an element of a loop or a stream
+With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
+untracked files included.
+        Rules: docs/observability-standards-next.md
+
+The agent that runs this judges each finding; the script only applies the rule the same way everywhere. The findings
+go to stdout as JSON, the same for the same code; timings go to stderr.
+"""
+import re
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+
+from kaname import (annotation_sites, AT_ONCE, CONSTRAINTS, CONTAINERS, JUNIT, kinds_and_constraints, LEFT_OUT,
+                    METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run)
+
+FILTERS = {'validState', 'validArguments'}
+SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
+MOST_ARGUMENTS = 20
+# A name, then accessors or a stream over it. The engine gives the reason LIBRARY_RETURN to a record's accessor, an
+# Optional and a stream; a method of ours that calculates something is DEPTH, and its answer is a value of its own.
+READ_FROM = re.compile(r'^([a-z]\w*)\s*\.\s*\w+\(')
+MAKES = re.compile(r'\bnew\s+[A-Z]|(\.|::)\s*(of|create)\b|::\s*new\b')  # a stream that makes new values reads no parts
+
+
+def read_from(expression):
+    read = READ_FROM.match(expression.strip())
+    return read[1] if read and not MAKES.search(expression) else None
+
+
+def origins(engine, methods, position):
+    """Every call of the methods, with where its argument at this position came from: {file, line, method, from}.
+
+    The engine's reader of string values follows any argument back to the expression that made it. A value that is no
+    string it leaves open, naming the expression, its line and the reason it stopped there."""
+    answer = engine.call('java_string_values', methods=methods, argument=position, view='full', depth=0)
+    if answer['notFound'] and len(answer['notFound']) == len(methods):
+        raise SystemExit(f'no method found among {methods[:3]}')
+    for s in answer['sites']:
+        file, line = s['at'].rsplit(':', 1)
+        holes = [(h['cause'], h['at'].rsplit(':', 1)[0], int(h['at'].rsplit(':', 1)[1]), h['expression'])
+                 for v in s['values'] for h in v.get('holes', [])]
+        yield file, int(line), s['method'], holes
+
+
+def relied_on(engine):
+    """The types whose calls are covered: every command and repository an api module declares, and what they extend."""
+    graph = engine.graph()
+    above = defaultdict(set)
+    for edge in graph['edges']:
+        if edge['kind'] != 'type_arg' and edge['target'].startswith(ROOT_PACKAGE):
+            above[edge['source']].add(edge['target'])
+    found = [n['fqn'] for n in graph['nodes'] if n.get('declaredInSource') and n['subprojectId'].endswith('-api')
+             and re.search(r'(Command|Repository)(\.\w+)*$', n['fqn']) and n['kind'].lower() == 'interface']
+    for name in found:
+        found += sorted(above[name] - set(found))
+    return sorted(found)
+
+
+def all_calls(engine):
+    """{(file, line, method): {position: where the argument came from}} for every call of those types."""
+    methods, calls = [t + '#*' for t in relied_on(engine)], defaultdict(dict)
+    for position in range(MOST_ARGUMENTS):
+        some = False
+        for file, line, method, holes in origins(engine, methods, position):
+            some = True
+            calls[(file, line, method)].setdefault(position, []).extend(holes)
+        if not some:
+            return calls
+    raise SystemExit(f'a call has more than {MOST_ARGUMENTS} arguments')
+
+
+def all_checks(engine):
+    """Every value a check reads, by file: its origin, the check's line and constraint."""
+    checks = defaultdict(list)
+    for owner, names in ((CONSTRAINTS, ['*']), (METHOD_OBSERVER, SHORTCUTS)):
+        for file, line, method, holes in origins(engine, [f'{owner}#{n}' for n in names], 0):
+            for cause, _, at, expression in holes:
+                checks[file].append({'line': line, 'constraint': method.split('#')[1], 'cause': cause, 'at': at,
+                                     'expression': expression})
+    return checks
+
+
+class Body:
+    """One method's statements, and what they say of its names."""
+
+    def __init__(self, engine, file, member, digest):
+        self.file, self.member = file, member
+        self.parameters = set(re.findall(r'(\w+)\s*(?=,|\)(?:\s*throws\b|\s*$))', member['signature'][member['signature'].find('('):]))
+        self.statements = engine.call('statement_outline', fqn=member['owner'], declarationId=member['nodeId'],
+                                      unitDigest=digest).get('statements', [])
+        self.by_id = {s['nodeId']: s for s in self.statements}
+
+    def holding(self, line):
+        """The innermost statement over the line."""
+        return min((s for s in self.statements if s['startLine'] <= line <= s['endLine'] and s['kind'] != 'BlockTree'),
+                   key=lambda s: (s['endLine'] - s['startLine'], -s['depth']), default=None)
+
+    def declaring(self, name, line):
+        """The last statement before the line that gives the name a value, where the line can see it."""
+        found = None
+        for s in self.statements:
+            parent = self.by_id.get(s['parentId'])
+            if s['startLine'] <= line and (not parent or parent['startLine'] <= line <= parent['endLine']) and (
+                    s['kind'] == 'VariableDeclarationTree' and re.match(r'[^=]*?\b' + name + r'\s*(=|$)', s['text'])
+                    or s['kind'] == 'EnhancedForLoopTree' and re.match(r'for \([^:]*\b' + name + r'\s*:', s['text'])):
+                found = s
+        return found
+
+
+def same(text, start):
+    """Whether the statement's text goes on with the expression: the engine cuts both short and spaces them its own way."""
+    text, start = (re.sub(r'\s+|…|\.\.\.$', '', t) for t in (text, start))
+    return not text or text.startswith(start[:40]) or start.startswith(text[:40])
+
+
+class File:
+    """The checks of one source file, each with whether its result is used."""
+
+    def __init__(self, engine, path, module, checks, observations):
+        self.path, self.module, self.engine, self.bodies = path, module, engine, {}
+        outline = engine.outline(path=f'{module}/src/main/java/{path}')
+        self.digest, self.members = outline['unitDigest'], []
+
+        def walk(types):
+            for t in types:
+                self.members += [{**m, 'owner': t['fqn']} for m in t.get('members', [])]
+                walk(t.get('nestedTypes', []))
+
+        walk(outline['types'])
+        self.fields = {m['name'] for m in self.members if m['kind'] == 'field'}
+        self.checks = []
+        starts = [i for i, c in enumerate(observations) if c['starts']]
+        for check in checks:
+            begun = [i for i in starts if observations[i]['at'][0] <= check['line']]
+            self.checks.append({**check, 'used': bool(begun) and self.used(observations, begun[-1]),
+                                'filter': bool(begun) and observations[begun[-1]]['name'] in FILTERS,
+                                'from': observations[begun[-1]]['at'][0] if begun else check['line']})
+
+    @staticmethod
+    def used(observations, i):
+        if observations[i]['name'] in FILTERS:
+            return True
+        after = next((c for c in observations[i + 1:] if c['name'] != 'observe'), None)
+        return bool(after) and not after['starts'] and after['method'] == observations[i]['method']
+
+    def body(self, line):
+        member = min((m for m in self.members if m['startLine'] <= line <= m['endLine']),
+                     key=lambda m: m['endLine'] - m['startLine'], default=None)
+        if not member:
+            return None
+        if member['nodeId'] not in self.bodies:
+            self.bodies[member['nodeId']] = Body(self.engine, self.path, member, self.digest)
+        return self.bodies[member['nodeId']]
+
+    def reading(self, body, origin, before):
+        """The checks, begun by the line, that read the value made there."""
+        _, at, expression = origin
+        return [c for c in self.checks if c['from'] <= before and c['at'] == at and c['expression'] == expression
+                and body.member['startLine'] <= c['line'] <= body.member['endLine']]
+
+    def filtering(self, first, last):
+        return [c for c in self.checks if c['filter'] and first <= c['from'] <= last]
+
+    def trace(self, body, origin, before, seen=()):
+        """(how the method came by the value, what it was read from, the checks that cover it); None for a value that is
+        the method's own argument, a constant or a field."""
+        cause, at, expression = origin
+        if cause in ('PARAMETER', 'UNBOUND', 'FIELD'):
+            return None
+        checks, whole = self.reading(body, origin, before), None
+        statement = body.holding(at)
+        if cause == 'LAMBDA_PARAMETER':  # which stream hands it over is not read: only a check of itself covers it
+            return 'ELEMENT', None, checks
+        if cause == 'LOOP_ELEMENT':
+            loop = body.declaring(expression, before)
+            over = re.match(r'for \([^:]*:\s*([a-z]\w*)\b', loop['text']) if loop else None
+            whole = over and over[1]
+            how = 'ELEMENT'
+        else:
+            whole, how = read_from(expression) if cause == 'LIBRARY_RETURN' else None, 'OBTAINED'
+            if statement and 'stream' in expression:
+                inside = statement['startLine'] <= before <= statement['endLine']
+                if not inside or 'filter(' in expression:
+                    checks = checks + self.filtering(at, statement['endLine'])
+        if whole and whole not in seen:
+            covered = self.name(body, whole, before, (*seen, whole))
+            if covered == 'ARGUMENT':
+                return None if not checks else (how if how == 'ELEMENT' else 'PART', whole, checks)
+            if covered is not None:
+                return how if how == 'ELEMENT' else 'PART', whole, checks + covered
+        return how, None, checks
+
+    def name(self, body, name, before, seen):
+        """The checks that cover what the name holds; ARGUMENT for the method's own; None for a field or a type."""
+        if name in body.parameters:
+            return 'ARGUMENT'
+        statement = body.declaring(name, before)
+        if statement and statement['kind'] == 'VariableDeclarationTree':
+            first, last = statement['startLine'], statement['endLine']
+            value = statement['text'].split('=', 1)[1] if '=' in statement['text'] else ''
+            checks = [c for c in self.checks if c['from'] <= before and first <= c['at'] <= last and same(value, c['expression'])]
+            read = read_from(value)
+            if 'stream' in value:
+                checks += self.filtering(first, last)
+            if read and read not in seen:
+                covered = self.name(body, read, first, (*seen, read))
+                if covered == 'ARGUMENT':
+                    return checks or 'ARGUMENT'
+                checks += covered or []
+            return checks
+        # a lambda's parameter or a loop's: the engine names it as itself
+        elements = [c for c in self.checks if c['cause'] in ('LAMBDA_PARAMETER', 'LOOP_ELEMENT') and c['expression'] == name
+                    and c['from'] <= before and body.member['startLine'] <= c['at'] <= before]
+        nearest = max((c['at'] for c in elements), default=None)
+        if statement:
+            over = re.match(r'for \([^:]*:\s*([a-z]\w*)\b', statement['text'])
+            covered = self.name(body, over[1], statement['startLine'], (*seen, over[1])) if over and over[1] not in seen else []
+            elements = [c for c in elements if c['at'] == statement['startLine']]
+            return (elements or 'ARGUMENT') if covered == 'ARGUMENT' else elements + (covered or [])
+        if elements:
+            return [c for c in elements if c['at'] == nearest]
+        return None if name in self.fields else []  # a lambda's parameter that no check reads
+
+
+def parameters_of(engine, types):
+    """{method: {number of parameters: [(type names, parameter name) by position]}}, from the declarations."""
+    found = defaultdict(dict)
+
+    def walk(declared):
+        for t in declared:
+            for m in t.get('members', []):
+                if m['kind'] != 'method':
+                    continue
+                erased = re.findall(r'\[*(?:L[^;]+;|[BCDFIJSZ])', m['erasedDescriptor'].split(')')[0])
+                listed, depth, parts = m['signature'][m['signature'].index(m['name'] + '(') + len(m['name']) + 1:m['signature'].rindex(')')], 0, ['']
+                for ch in listed:
+                    depth += (ch in '<(') - (ch in '>)')
+                    if ch == ',' and not depth:
+                        parts.append('')
+                    else:
+                        parts[-1] += ch
+                for i, (e, p) in enumerate(zip(erased, parts)):
+                    found[f'{t["fqn"]}#{m["name"]}'].setdefault(i, []).append((e, p.strip()))
+            walk(t.get('nestedTypes', []))
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for outline in pool.map(lambda t: engine.outline(fqn=t), types):
+            walk(outline['types'])
+    return found
+
+
+def of_framework_kind(parameter, kinds, simple):
+    """Whether the declared parameter takes a value of a framework kind, or a collection of them. A type variable does:
+    in these types it stands for the entity or its name."""
+    erased, declared = parameter
+    name = erased[1:-1].replace('/', '.')
+    if name in CONTAINERS:
+        return any(w in simple or re.fullmatch(r'[A-Z][A-Z0-9_]*', w) for w in re.findall(r'\w+', declared.split('<', 1)[-1].rsplit('>', 1)[0]))
+    return name in kinds or name in ('java.lang.Object', 'com.naturalist.ddd.Named')
+
+
+def unchecked_values(engine):
+    """Step 1."""
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        ahead = [pool.submit(f, engine) for f in (all_calls, all_checks, observation_calls, kinds_and_constraints)]
+        testing = pool.submit(annotation_sites, engine, JUNIT)
+        calls, checks, observations, (kinds, _) = [f.result() for f in ahead]
+        tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
+    types = relied_on(engine)
+    parameters, simple = parameters_of(engine, types), {k.rsplit('.', 1)[-1] for k in kinds}
+    modules = defaultdict(set)
+    for n in engine.graph()['nodes']:
+        if n.get('declaredInSource') and n.get('sourcePath'):
+            modules[n['sourcePath']].add(n['subprojectId'])
+    work, unplaced, counts = defaultdict(list), [], Counter()
+    for (file, line, method), passed in calls.items():
+        here = modules[file] - LEFT_OUT
+        if not modules[file]:
+            continue  # the graph holds every class of src/main: this one is a test
+        if len(modules[file]) > 1:
+            unplaced.append(f'{file}:{line}')
+        elif here and (next(iter(here)), file[:-5].replace('/', '.')) not in tests:
+            work[(next(iter(here)), file)].append((line, method, passed))
+
+    def look(item):
+        (module, path), lines = item
+        source = File(engine, path, module, checks[path], observations[(module, path[:-5].replace('/', '.'))])
+        found, tally, lost = [], Counter(), []
+        for line, method, passed in sorted(lines, key=lambda x: (x[0], x[1])):
+            tally['calls'] += 1
+            for position, holes in sorted(passed.items()):
+                declared = parameters[method].get(position, [])
+                if not any(of_framework_kind(p, kinds, simple) for p in declared):
+                    tally['plainValues'] += 1
+                    continue
+                for cause, file, at, expression in dict.fromkeys(holes):
+                    body = source.body(line)
+                    if not body or file != path or not body.member['startLine'] <= at <= body.member['endLine']:
+                        lost.append(f'{path}:{line} {expression}')
+                        continue
+                    tally['values'] += 1
+                    traced = source.trace(body, (cause, at, expression), line)
+                    if traced is None:
+                        tally['argumentsConstantsAndFields'] += 1
+                        continue
+                    how, whole, read_by = traced
+                    read_by = sorted({(c['line'], c['constraint'], c['used']) for c in read_by})
+                    if any(used for _, _, used in read_by):
+                        tally['checked'] += 1
+                        continue
+                    member = body.member
+                    found.append({'rule': 'VALUE_CHECK_IGNORED' if read_by else 'VALUE_NOT_CHECKED', 'module': module,
+                                  'owner': member['owner'], 'method': member['name'], 'line': member['nameLine'],
+                                  'file': f'{module}/src/main/java/{path}', 'call': method[len(ROOT_PACKAGE) + 1:], 'callLine': line,
+                                  'parameter': declared[0][1].split()[-1], 'value': expression, 'valueLine': at, 'came': how,
+                                  **({'partOf': whole} if whole else {}),
+                                  'checks': [{'line': n, 'constraint': c} for n, c, _ in read_by]})
+        return found, tally, lost
+
+    findings = []
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for found, tally, lost in pool.map(look, sorted(work.items())):
+            findings += found
+            counts += tally
+            unplaced += lost
+    findings.sort(key=lambda r: (r['file'], r['callLine'], r['call'], r['parameter'], r['valueLine'], r['value']))
+    return {'counts': {**counts, 'found': len(findings), **Counter(r['rule'] for r in findings), **Counter(r['came'] for r in findings)},
+            'cannotSee': {'valuesNotPlaced': sorted(set(unplaced))}, 'values': findings}
+
+
+def look(engine, step):
+    return step('step 1', unchecked_values)
+
+
+if __name__ == '__main__':
+    run(__doc__, look)

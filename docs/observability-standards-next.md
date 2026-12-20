@@ -1,8 +1,11 @@
 # Observability standards (next)
 
-Draft, written one rule at a time alongside `tooling/observability-review/observability_review.py`. It
-replaces `docs/observability-standards.md` when the script replaces the `observability-reviewer` agent.
+Draft, written one rule at a time alongside the scripts in `tooling/observability-review`. It replaces
+`docs/observability-standards.md` when the scripts replace the `observability-reviewer` agent's procedure.
 Until then the existing document still governs the code.
+
+Each script stands on its own: `argument_observations.py` covers rules 1 to 8, `state_observations.py` rule 9.
+A script asserts that observing is applied the same way everywhere; the agent that runs it judges each finding.
 
 ## What the metrics are for
 
@@ -14,7 +17,7 @@ We ask whether a metric exists in a time frame, not how high its count is. So:
 Each method stands on its own, so it can be moved, reused or given a new caller without losing its
 checks or changing what its metrics mean.
 
-## Rules
+## Rules for arguments
 
 ### 1. A method observes its own arguments
 
@@ -148,6 +151,36 @@ The check comes first. A value used earlier in the method was used unchecked, ev
 
 Script: `ARGUMENT_USED_BEFORE_CHECK`, with the lines in `usedAt`.
 
+## Rules for state
+
+State is what a method has obtained or built for itself: what another method returned, a copy, a new object.
+Checking it makes sure a method has everything a call needs, present and valid, before it makes the call, so that a
+failure we could have prevented never reaches a command or a repository. A refusal is a decision and a measurement is
+a signal; neither is a check of state. Nor is a lookup that may come back empty, when the call does not depend on it.
+
+### 9. A value is checked before a command or a repository is called with it
+
+Every value of a framework kind a method passes to a command or a repository, to read or to write, is checked first
+unless it is the method's own argument (rules 1 to 8), a constant or a field. The check's result decides whether the
+call is made: `throwWhenInvalid(...)`, `isNotValid()`, or a `validState(...)` filter for the elements of a
+collection. A check that ends in `observe(level)` alone prevents nothing.
+
+An object defines its own invariants, so it is checked once, whole, with its own kind's constraint. That check covers
+the parts read from it. It does not cover a copy made from it: `stored.withName(name)` is a new value.
+
+Script: `VALUE_NOT_CHECKED` and `VALUE_CHECK_IGNORED`, with the value, where it was made, the call and any check that
+reads it.
+
+```java
+// wrong: the copy is written without being checked
+zones.update(stored.withName(name));
+
+// right
+ZoneInfo renamed = stored.withName(name);
+methodObserver.state(s -> s.namedEntity(renamed, "renamed")).throwWhenInvalid();
+zones.update(renamed);
+```
+
 ## Reviewing a change
 
 `--base <commit or branch>` reports only the findings in methods that changed since the checkout left that commit,
@@ -169,7 +202,7 @@ Every class under `src/main`, the repository mocks, test contexts and `-mock` mo
   `com.naturalist.observability.constraints`. The rest of `com.naturalist.observability`, such as
   `metrics`, follows the rules.
 
-## What the script cannot see
+## What the scripts cannot see
 
 Methods of anonymous classes and of classes declared inside a method. Each run lists the ones it met under
 `cannotSee`.
@@ -180,3 +213,14 @@ is reported as left out.
 
 For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
 collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.
+
+For rule 9:
+
+- a part its object allows to be null (an `...OrNull` invariant) counts as covered by the check of the whole, though
+  the call may need it present;
+- any check that reads the value counts, whatever its constraint: `isPresent` passes as `namedEntity` does;
+- a collection filled in a loop is reported even when each element was checked before it was added;
+- a value handed on through a lambda (`updated -> commands.update(updated)`) is reported where the lambda makes the
+  call, though the method that runs the lambda may check it;
+- values of plain types (`String`, `Instant`) are only counted, as `plainValues`;
+- the values listed under `cannotSee.valuesNotPlaced`, which the engine traced to another file or to no method.
