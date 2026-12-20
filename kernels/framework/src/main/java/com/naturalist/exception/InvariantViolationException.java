@@ -1,9 +1,12 @@
 package com.naturalist.exception;
 
 import com.naturalist.observability.Constraint;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -17,13 +20,15 @@ import org.apache.commons.lang3.StringUtils;
  */
 public class InvariantViolationException extends RuntimeException {
 
+    private static final Observer observer = Observer.forClass(InvariantViolationException.class);
+
     private final String scope;
     private final List<Constraint<?>> violations;
 
     public InvariantViolationException(String scope, Collection<? extends Constraint<?>> violations) {
-        super(buildMessage(scope, violations));
+        super(buildMessage(scope, present(violations)));
         this.scope = scope;
-        this.violations = violations == null ? List.of() : List.copyOf(violations);
+        this.violations = present(violations);
     }
 
     public String scope() {
@@ -34,11 +39,30 @@ public class InvariantViolationException extends RuntimeException {
         return violations;
     }
 
-    private static String buildMessage(String scope, Collection<? extends Constraint<?>> violations) {
-        if (violations == null || violations.isEmpty()) {
-            return scope + ": invariant violation";
+    /** The violations that are there: an exception's constructor never throws, so a null one is left out. */
+    private static List<Constraint<?>> present(Collection<? extends Constraint<?>> violations) {
+        return observer.arguments("present", i -> i
+                .notNull(violations, "violations")
+                .noNullElements(violations, "violations"))
+                .observe(Level.WARN)
+                .<List<Constraint<?>>>whenValid(() -> List.copyOf(violations))
+                .otherwise(() -> violations == null ? List.of() : violations.stream()
+                        .filter(Objects::nonNull)
+                        .<Constraint<?>>map(violation -> violation)
+                        .toList());
+    }
+
+    private static String buildMessage(String scope, List<Constraint<?>> violations) {
+        String where = observer.arguments("buildMessage", i -> i
+                .notBlank(scope, "scope")
+                .noNullElements(violations, "violations"))
+                .observe(Level.WARN)
+                .whenValid(() -> scope)
+                .otherwise(() -> "no scope given");
+        if (violations.isEmpty()) {
+            return where + ": invariant violation";
         }
-        StringBuilder sb = new StringBuilder(scope)
+        StringBuilder sb = new StringBuilder(where)
                 .append(": ")
                 .append(violations.size())
                 .append(" invariant violation(s)");

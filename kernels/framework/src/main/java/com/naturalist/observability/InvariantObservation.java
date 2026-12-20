@@ -213,24 +213,26 @@ public class InvariantObservation {
     }
 
     /**
-     * Answers {@code onValid} when no constraint was violated, otherwise {@code onNotValid}, so an endpoint can
-     * return its page or its refusal from one chain:
+     * The valid half of an answer, read first: the chain returns {@code onValid}'s answer when no constraint was
+     * violated, otherwise the answer {@link Answer#otherwise} is given. For a method that answers a value:
      *
      * <pre>{@code
-     * return methodObserver.state(i -> i.isPresent(plant, "plant"))
+     * return observer.arguments("keyOf", i -> i.namedEntity(entity, "entity"))
      *         .observe(Level.WARN)
-     *         .whenValid(() -> render(plant.get(), model), () -> notInCatalog(response, model, name, back));
+     *         .whenValid(() -> String.valueOf(entity.key()))
+     *         .otherwise(() -> "no valid entity given");
      * }</pre>
      *
-     * <p>Emits nothing itself: call it after {@link #observe(Level)}, which counts the violations.
+     * <p>Nothing runs until {@code otherwise} is called, so a chain left without it does not compile where an
+     * answer is returned. Emits nothing itself: call it after {@link #observe(Level)}, which counts the violations.
      */
-    public <T> T whenValid(Supplier<? extends T> onValid, Supplier<? extends T> onNotValid) {
-        return violations().isEmpty() ? onValid.get() : onNotValid.get();
+    public <T> Answer<T> whenValid(Supplier<? extends T> onValid) {
+        return new Answer<>(!isNotValid(), onValid);
     }
 
     /**
-     * The refusal half of an endpoint's answer, read in guard order: the chain returns {@code onNotValid}'s answer
-     * when a constraint was violated, otherwise the answer {@link Refusal#otherwise} is given:
+     * The refusal half of an answer, read in guard order: the chain returns {@code onNotValid}'s answer when a
+     * constraint was violated, otherwise the answer {@link Answer#otherwise} is given. For an endpoint that refuses:
      *
      * <pre>{@code
      * return methodObserver.state(c -> c.isPresent(plant, "plant"))
@@ -239,27 +241,27 @@ public class InvariantObservation {
      *         .otherwise(() -> speciesPage(plantName, plant.get(), response, model));
      * }</pre>
      *
-     * <p>Nothing runs until {@code otherwise} is called, so a chain left without it does not compile where an
-     * answer is returned. Emits nothing itself: call it after {@link #observe(Level)}, which counts the violations.
+     * <p>Nothing runs until {@code otherwise} is called, as with {@link #whenValid}. Emits nothing itself: call it
+     * after {@link #observe(Level)}, which counts the violations.
      */
-    public <T> Refusal<T> whenNotValid(Supplier<? extends T> onNotValid) {
-        return new Refusal<>(this, onNotValid);
+    public <T> Answer<T> whenNotValid(Supplier<? extends T> onNotValid) {
+        return new Answer<>(isNotValid(), onNotValid);
     }
 
-    /** A refusal waiting for the answer to give when the observation held; see {@link #whenNotValid}. */
-    public static final class Refusal<T> {
+    /** Half an answer, waiting for the other half; see {@link #whenValid} and {@link #whenNotValid}. */
+    public static final class Answer<T> {
 
-        private final InvariantObservation observation;
-        private final Supplier<? extends T> onNotValid;
+        private final boolean applies;
+        private final Supplier<? extends T> first;
 
-        private Refusal(InvariantObservation observation, Supplier<? extends T> onNotValid) {
-            this.observation = observation;
-            this.onNotValid = onNotValid;
+        private Answer(boolean applies, Supplier<? extends T> first) {
+            this.applies = applies;
+            this.first = first;
         }
 
-        /** Answers the refusal when a constraint was violated, otherwise {@code onValid}'s answer. */
-        public T otherwise(Supplier<? extends T> onValid) {
-            return observation.isNotValid() ? onNotValid.get() : onValid.get();
+        /** Answers the first half when its case applies, otherwise {@code other}'s answer. */
+        public T otherwise(Supplier<? extends T> other) {
+            return applies ? first.get() : other.get();
         }
     }
 

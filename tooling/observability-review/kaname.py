@@ -22,16 +22,16 @@ ARGUMENT_CHECKS = ('arguments', 'validArguments')
 OBSERVATION = 'com.naturalist.observability.InvariantObservation'
 CONSTRAINTS = 'com.naturalist.observability.Constraints'
 # The constraints that check a value of each framework kind, an ...OrNull form counting as its plain one. A type is of
-# the first kind it belongs to.
+# the first kind it belongs to, and observable is for a type of none of the others.
 CHECKED_BY = {
     'com.naturalist.ddd.EntityName': {'entityName', 'identifier'},
     'com.naturalist.ddd.EntityId': {'entityId', 'identifier'},
-    'com.naturalist.ddd.NamedValue': {'namedValue', 'emailAddress', 'webAddress', 'valueObject', 'observable'},
-    'com.naturalist.ddd.BehavioralCollection': {'behavioralCollection', 'observable', 'observableCollection'},
-    'com.naturalist.ddd.Named': {'namedEntity', 'observable'},
-    'com.naturalist.ddd.ReadModel': {'readModel', 'observable'},
-    'com.naturalist.ddd.Aggregate': {'aggregate', 'namedEntity', 'observable'},
-    'com.naturalist.ddd.ValueObject': {'valueObject', 'observable'},
+    'com.naturalist.ddd.NamedValue': {'namedValue', 'emailAddress', 'webAddress', 'valueObject'},
+    'com.naturalist.ddd.BehavioralCollection': {'behavioralCollection', 'observableCollection'},
+    'com.naturalist.ddd.Named': {'namedEntity'},
+    'com.naturalist.ddd.ReadModel': {'readModel'},
+    'com.naturalist.ddd.Aggregate': {'aggregate', 'namedEntity'},
+    'com.naturalist.ddd.ValueObject': {'valueObject'},
     'com.naturalist.observability.Observable': {'observable', 'namedEntity', 'readModel', 'valueObject', 'aggregate', 'identifier'}}
 # The constraints that check every element of a collection.
 CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'observableCollection', 'valueObjectCollection',
@@ -160,6 +160,7 @@ class Engine:
         except (Unanswered, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
             print(f'asking through kecli, which is slower: {type(e).__name__} {e if isinstance(e, Unanswered) else ""}', file=sys.stderr)
         self.root, self.envelope, self.calls, self.unknown, self.asked = root, None, 0, [], {}
+        self.trees = {}
         self.lock, self.running = threading.Lock(), threading.Semaphore(AT_ONCE)
 
     def call(self, tool, timeout=40, **args):
@@ -345,6 +346,35 @@ def kinds_and_constraints(engine):
     return kind_of, constraints
 
 
+def declaration(engine, row):
+    """The outline of the file a method is in, and the method's own entry there, found by its line."""
+    def members(types):
+        for t in types:
+            yield from t.get('members', [])
+            yield from members(t.get('nestedTypes', []))
+    unit = engine.outline(fqn=row['owner'])
+    return unit, next(m for m in members(unit['types'])
+                      if m['kind'] in ('method', 'constructor') and m['startLine'] <= row['line'] <= m['endLine'])
+
+
+def syntax(engine, row):
+    """A method's syntax tree as the compiler resolved it: each node's kind, children and text, with the owner and the
+    name of what it calls (methodOwnerFqn, methodName), reads (fieldOwnerFqn, fieldName) or names (typeFqn)."""
+    if row['owner'] not in engine.trees:  # one for every method of the class
+        read, declared, open_nodes = engine.call('java_class_source', fqn=row['owner'], includeRanges=True), {}, []
+        text = read['text'].encode('utf-16-le')  # the engine counts as Java does
+        for n in read['ranges']:  # a node comes after the nodes inside it
+            first = len(open_nodes)
+            while first and open_nodes[first - 1]['start'] >= n['start']:
+                first -= 1
+            n = {**n, 'children': open_nodes[first:], 'text': text[2 * n['start']:2 * n['end']].decode('utf-16-le').strip()}
+            open_nodes[first:] = [n]
+            if n['kind'] == 'MethodDeclaration':
+                declared[n['uuid']] = n
+        engine.trees[row['owner']] = declared
+    return engine.trees[row['owner']][declaration(engine, row)[1]['nodeId']]
+
+
 def statements(engine, row):
     asked = {'fqn': row['owner'], 'member': row['owner'].split('.')[-1] if row['method'] == '<init>' else row['method'], 'sourceSet': 'main'}
     try:
@@ -352,12 +382,7 @@ def statements(engine, row):
     except Refused as e:
         if e.cause != 'THE_MEMBER_IS_OVERLOADED':
             raise
-    def members(types):
-        for t in types:
-            yield from t.get('members', [])
-            yield from members(t.get('nestedTypes', []))
-    unit = engine.outline(fqn=row['owner'])
-    one = next(m for m in members(unit['types']) if m['kind'] in ('method', 'constructor') and m['startLine'] <= row['line'] <= m['endLine'])
+    unit, one = declaration(engine, row)
     return engine.call('statement_outline', fqn=row['owner'], declarationId=one['nodeId'], unitDigest=unit['unitDigest'], sourceSet='main')['statements']
 
 

@@ -60,6 +60,14 @@ class IdentificationTypesTest {
     }
 
     @Test
+    void identificationRefused_isBuiltWithoutAReason() {
+        assertThat(new IdentificationRefused(null, "MONTHLY", null))
+                .hasMessage("Identification refused: no reason given (MONTHLY)");
+        assertThat(new IdentificationRefused(IdentificationRefused.Reason.BUSY, null, null))
+                .hasMessage("Identification refused: BUSY");
+    }
+
+    @Test
     void placedAnswer_valid() {
         assertThat(violationsOf(placed("the spider on the fence"))).isEmpty();
     }

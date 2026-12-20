@@ -1,8 +1,10 @@
 package com.naturalist.identification;
 
-import java.time.Instant;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
-import java.util.Objects;
+
+import java.time.Instant;
 
 /**
  * The port-level refusal of an identification attempt: the one type an adapter can catch
@@ -54,15 +56,25 @@ public final class IdentificationRefused extends RuntimeException {
         NEEDS_VISION
     }
 
+    private static final Observer observer = Observer.forClass(IdentificationRefused.class);
+
     private final Reason reason;
     private final @Nullable String detail;
     private final @Nullable Instant resetAt;
 
     public IdentificationRefused(Reason reason, @Nullable String detail, @Nullable Instant resetAt) {
-        super("Identification refused: " + reason + (detail == null ? "" : " (" + detail + ")"));
-        this.reason = Objects.requireNonNull(reason, "reason");
+        super("Identification refused: " + named(reason) + (detail == null ? "" : " (" + detail + ")"));
+        this.reason = reason;
         this.detail = detail;
         this.resetAt = resetAt;
+    }
+
+    /** The reason for the message, or words in its place: an exception's constructor never throws. */
+    private static String named(Reason reason) {
+        return observer.arguments("named", i -> i.notNull(reason, "reason"))
+                .observe(Level.WARN)
+                .whenValid(() -> reason.name())
+                .otherwise(() -> "no reason given");
     }
 
     public Reason reason() {

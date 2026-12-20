@@ -463,9 +463,10 @@ public class InsectsController {
                     InsectGenusInfo genus = genusByName.get(s.genusName());
                     // a species whose stored genus is missing or invalid: counted to fix, shown by its epithet alone
                     String genusEpithet = methodObserver.state(i -> i
-                            .observable(genus, "genus"))
+                            .namedEntity(genus, "genus"))
                             .observe(Level.WARN)
-                            .whenValid(() -> NamedValues.value(genus.genus()), () -> "");
+                            .whenValid(() -> NamedValues.value(genus.genus()))
+                            .otherwise(() -> "");
                     return new CladeTaxonCard("/insects/" + NamedValues.value(s.name()),
                             (genusEpithet + " " + NamedValues.value(s.epithet())).trim());
                 })

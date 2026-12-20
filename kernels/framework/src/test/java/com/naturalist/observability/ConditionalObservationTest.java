@@ -7,8 +7,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The terminal steps an endpoint branches on: {@link InvariantObservation#whenValid} answers with whichever
- * outcome applies, {@link InvariantObservation#whenNotValid} / {@code otherwise} does the same in guard order, and
+ * The terminal steps a method branches on: {@link InvariantObservation#whenValid} / {@code otherwise} puts the valid
+ * answer first, {@link InvariantObservation#whenNotValid} / {@code otherwise} the refusal, and
  * {@link InvariantObservation#isNotValid} is the plain guard.
  */
 class ConditionalObservationTest {
@@ -17,11 +17,12 @@ class ConditionalObservationTest {
             Observer.forClass(ConditionalObservationTest.class).forMethod("observe");
 
     @Test
-    void whenValid_noViolation_answersOnValid_only() {
+    void whenValid_noViolation_answersIt_only() {
         AtomicInteger notValidRan = new AtomicInteger();
 
         String answer = methodObserver.state(i -> i.isTrue(true, "held"))
-                .whenValid(() -> "page", () -> {
+                .whenValid(() -> "page")
+                .otherwise(() -> {
                     notValidRan.incrementAndGet();
                     return "refused";
                 });
@@ -31,14 +32,15 @@ class ConditionalObservationTest {
     }
 
     @Test
-    void whenValid_violation_answersOnNotValid_only() {
+    void whenValid_violation_answersOtherwise_only() {
         AtomicInteger validRan = new AtomicInteger();
 
         String answer = methodObserver.refused("violated")
                 .whenValid(() -> {
                     validRan.incrementAndGet();
                     return "page";
-                }, () -> "refused");
+                })
+                .otherwise(() -> "refused");
 
         assertThat(answer).isEqualTo("refused");
         assertThat(validRan).hasValue(0);

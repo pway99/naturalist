@@ -76,7 +76,10 @@ result, in one of these ways:
 
 - it throws: `throwWhenInvalid(...)`;
 - it filters: `validArguments(...)`, for the elements of a collection or stream;
-- it branches: `isNotValid()`, `whenValid(...)`, `whenNotValid(...)` or the violations.
+- it branches: `isNotValid()`, `whenValid(...).otherwise(...)`, `whenNotValid(...).otherwise(...)` or the violations.
+
+A method that answers a value puts the valid answer first, with `whenValid(...)`. An endpoint that refuses puts the
+refusal first, with `whenNotValid(...)`.
 
 A check that ends in `observe(level)` alone is an error, even when the method handles the bad value with a test
 of its own. The check and the handling are then written apart, and one can change without the other.
@@ -90,7 +93,9 @@ this.elements = elements == null ? List.of() : elements;
 
 // right: the check's own result decides
 this.elements = observer.arguments("constructor", i -> i.notNull(elements, "elements"))
-        .observe(Level.WARN).isNotValid() ? List.of() : elements;
+        .observe(Level.WARN)
+        .whenValid(() -> elements)
+        .otherwise(() -> List.of());
 ```
 
 ### 4. Every argument is checked
@@ -106,7 +111,7 @@ observer.arguments("describe", i -> i
         .throwWhenInvalid();
 ```
 
-Four exceptions, here and in rule 1. The first three are arguments a framework supplies:
+Ten exceptions, here and in rule 1. The first three are arguments a framework supplies:
 
 - **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
   annotated with a request mapping or `@ExceptionHandler`. A helper the endpoint passes one to checks it like any
@@ -120,6 +125,27 @@ Four exceptions, here and in rule 1. The first three are arguments a framework s
   or a serializer. What the method reads out of them is still checked.
 - **to a copy:** a record's `withX(...)` that answers the same record holds what it is given, and whoever asked for the
   copy checks it (rule 9).
+- **to a repository hook:** the arguments of a method that implements one of the six hooks `AbstractEntityRepository`
+  declares (`doGetByName`, `doGetByNameSet`, `doGetPage`, `doInsert`, `doUpdate`, `doSave`). The base class's `final`
+  method has checked the argument before it calls the hook. No other template method is excepted.
+- **to a factory that only builds:** the arguments of a static method whose whole body is `return new X(...)` of its own
+  class, with those arguments passed on as they are, beside literals and constants at most. Building a value never throws
+  (rule 25), so the factory could do nothing with a bad one; the object's `invariants()` judge it. A factory that reads
+  or computes anything, as a `Dbo.from(entity)` does, checks its arguments. Excepted for now.
+- **to a constructor that only passes them on:** the arguments of a constructor whose whole body is one `super(...)` or
+  `this(...)`, with those arguments passed on as they are, beside literals and constants at most. They belong to the
+  constructor that keeps them, which is not excepted. One that does more, such as a test data source that loads a file,
+  checks its arguments.
+- **to an exception that only records them:** the arguments of an exception's constructor that keeps them or puts them in
+  its message as they are. An exception's constructor never throws, since what it threw would hide the failure it was
+  made for. So one that reads anything out of an argument (`entity.key()`) has that done by a method of its own, which
+  checks the argument at `WARN` and answers a message without it.
+- **to a record that leaves a null as it is:** the parts a compact constructor changes only when they are there
+  (`parts = parts == null ? null : copy`), since `invariants()` still see the null. One that puts something in a null's
+  place checks that part first, under its own name, or nothing would tell that it was missing. Where null is allowed to
+  mean none, the check is the `...OrNull` form.
+- **to `equals(Object)`:** a method that overrides `Object.equals` answers `false` for a null or for another type, so no
+  argument is invalid, and a check would count ordinary comparisons as failures.
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -128,7 +154,9 @@ whether the constraint is the right one.
 
 A value of a framework kind knows whether it is valid, so its check asks it: `entityName`, `entityId`,
 `identifier`, `namedValue`, `namedEntity`, `valueObject`, `readModel`, `aggregate`, `behavioralCollection`,
-`observable`, or the `...OrNull` form when null is allowed. `notNull` alone lets an invalid value through.
+or the `...OrNull` form when null is allowed. `observable` is only for a value whose type is none of these: on a
+`NamedEntity` it runs the same check, but it does not say what the value is. `notNull` alone lets an invalid value
+through.
 
 Script: `CONSTRAINT_TOO_WEAK`. It does not cover plain types such as `String`; rule 7 covers what a collection holds.
 

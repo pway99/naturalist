@@ -148,7 +148,8 @@ of these are Pat's:
 
 - The scripts assert that observing is applied consistently; the agent determines the nuance of each finding.
 - Whether a metric exists in a time frame matters, not its count, so recording a failure twice is fine.
-- Private methods observe their own arguments too (1). Supersedes the J7 exemption for helpers and hooks.
+- Private methods observe their own arguments too (1). Supersedes the J7 exemption for helpers and hooks (the repository
+  hooks are exempt again since 2026-12-20, below).
 - A method never takes a `MethodObserver` (2). Supersedes the helper exemption of M4 and the `<caller>Observer` of M13.
 - A check whose result is ignored is a violation, even when the bad value is handled separately (3).
 - A nullable argument must be valid when it is not null (4).
@@ -161,3 +162,24 @@ of these are Pat's:
 - An object defines its own invariants, and a script asserts that it does (18 to 20).
 - Kept from before: a record's withers, framework callbacks and `SnapshotCache` values are exempt (4, 9). Dropped: the
   exemption of static `of(...)` factories, which a script cannot tell from a `Dbo.from` that must check.
+
+## Working through the findings, from 2026-12-20
+
+- The six hooks `AbstractEntityRepository` declares do not check their arguments (1, 4): the `final` method that calls
+  them has, and this is an accepted pattern. It covers the repository hooks only. Pat, 2026-12-20.
+- A static factory whose whole body passes its arguments unchanged to its own class's constructor does not check them
+  (1, 4), "for now". The narrow test tells it from a `Dbo.from`, which is why the exemption had been dropped. Pat,
+  2026-12-20.
+- A constructor whose whole body passes its arguments unchanged to `super(...)` or `this(...)` does not check them (1, 4):
+  the constructor that keeps them answers for them. Exceptions included. Pat, 2026-12-20.
+- An exception's constructor never throws. One that only keeps its arguments or puts them in its message does not check
+  them; one that reads from an argument checks it first (4). Of 15 that did more than pass values on, 9 pass and 6 are
+  fixed. Pat, 2026-12-20.
+- A record's compact constructor checks a part only when it replaces a null (4): a null left in place is for
+  `invariants()` to judge. Pat, 2026-12-20.
+- `equals(Object)` does not check its argument: none is invalid (4). Pat, 2026-12-20.
+- `observable` is a finding where the value's type has a constraint of its own (5), after Pat changed it to
+  `namedEntity` for a genus in `InsectsController`. Pat, 2026-12-20.
+- `whenValid(...).otherwise(...)` replaces the two-argument `whenValid`. A method that answers a value puts the valid
+  answer first; an endpoint that refuses puts the refusal first, with `whenNotValid(...)` (3). Pat, 2026-12-20.
+- The scripts ask the engine wherever it has an answer, and use Python only where it has none. Pat, 2026-12-20.

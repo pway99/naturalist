@@ -24,7 +24,13 @@ Step 6  among the arguments those checks read, list the ones the method uses bef
         injects when the app starts: those of a @Bean method, and of the constructor of a bean class or of a class that
         only such code creates. Nor are those a framework passes to a method of ours that implements one of its own
         (a filter, a converter, a serializer), nor those of a method withX(...) of a record that answers the same record:
-        whoever asks for the copy checks it.
+        whoever asks for the copy checks it. Nor are those of a method that implements one of the six hooks
+        AbstractEntityRepository declares: its final method checked the argument before it called the hook. Nor
+        are those of a static factory whose whole body passes them, unchanged, to a constructor of its own class, or of a
+        constructor whose whole body passes them, unchanged, to super(...) or this(...). Nor are those of an exception's
+        constructor that only keeps them and puts them in its message. Nor are those of a record's compact constructor
+        that leaves a null as it is, where the record's invariants() still see it. Nor is
+        that of equals(Object), which answers false for whatever it is given.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards.md
@@ -37,7 +43,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
-                    OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements)
+                    OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
 
 ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
@@ -45,23 +51,103 @@ SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/
             'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
 COPIES = re.compile('with[A-Z]')
+REPOSITORY_HOOKS = {'com.naturalist.data.AbstractEntityRepository#' + n for n in ('doGetByName', 'doGetByNameSet',
+                    'doGetPage', 'doInsert', 'doUpdate', 'doSave')}
+NULL_SAFE = {('java.lang.String', 'formatted'), ('com.naturalist.ddd.NamedValues', 'value')}
 METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
 
 
-def framework_callbacks(engine, module, path):
-    """The methods of a file that implement one a framework declares, so that the framework supplies their arguments."""
-    found = set()
+def supplied_by_the_caller(engine, module, path):
+    """The methods of a file that implement one a framework declares, so that the framework supplies their arguments,
+    those that implement a repository hook, so that the base class has checked them, and those that are equals(Object)
+    itself, for which no argument is invalid."""
+    callbacks, hooks, equality = set(), set(), set()
 
     def walk(types):
         for t in types:
             for m in t.get('members', []):
                 family = (m.get('users') or {}).get('family') or {}
-                if any(not o['member'].startswith((ROOT_PACKAGE, 'java.')) for o in family.get('overrides', [])):
-                    found.add((module, t['fqn'], m['name'] + m['erasedDescriptor']))
+                overridden = [o['member'] for o in family.get('overrides', [])]
+                if not overridden:
+                    continue
+                method = (module, t['fqn'], m['name'] + m['erasedDescriptor'])
+                if any(not o.startswith((ROOT_PACKAGE, 'java.')) for o in overridden):
+                    callbacks.add(method)
+                if any(o.split('(')[0] in REPOSITORY_HOOKS for o in overridden):
+                    hooks.add(method)
+                if any(o.startswith('java.lang.Object#equals(') for o in overridden):
+                    equality.add(method)
             walk(t.get('nestedTypes', []))
 
     walk(engine.outline(path=f'{module}/src/main/java/{path}', withUsers=True)['types'])
-    return found
+    return callbacks, hooks, equality
+
+
+def only_passes_on(engine, row):
+    """Whether a method's one statement passes its arguments on to a constructor, as they are, beside literals and
+    constants at most: a static factory that returns a new object of its own class, or a constructor that calls
+    super(...) or this(...)."""
+    def as_given(n):
+        if n['kind'] == 'Identifier':
+            return n['text'] in row['arguments'] or 'fieldName' in n
+        return n['kind'] == 'Literal' or n['kind'] == 'Unary' and n['children'][0]['kind'] == 'Literal' or (
+            n['kind'] == 'FieldAccess' and 'fieldName' in n['children'][-1] and n['children'][0]['text'] not in row['arguments'])
+
+    method = syntax(engine, row)
+    body = method['children'][-1]
+    if row['unnamedArguments'] or body['kind'] != 'Block' or len(body['children']) != 1:
+        return False
+    statement = body['children'][0]
+    built, *passed = (statement['children'] or [{}])[0].get('children') or [{}]
+    if row['method'] == '<init>':
+        builds = statement['kind'] == 'ExpressionStatement' and built.get('methodName') == '<init>'
+    else:
+        named = built['children'][0] if built.get('kind') == 'ParameterizedType' else built
+        builds = statement['kind'] == 'Return' and statement['children'][0]['kind'] == 'NewClass' and \
+            named.get('typeFqn') == row['owner'] and any(m['kind'] == 'Modifier' and m['text'] == 'static' for m in method['children'])
+    return builds and all(map(as_given, passed))
+
+
+def only_records(engine, row):
+    """Whether an exception's constructor does nothing with its arguments that could throw: it keeps them, joins them to
+    its message, or hands them to its super(...) or this(...), to a method of its own class, which checks its own
+    arguments, or to one that takes null."""
+    def harmless(n, around):
+        if n['kind'] == 'Identifier' and n['text'] in row['arguments'] and not n.keys() & {'fieldName', 'methodName', 'typeFqn'}:
+            if around['kind'] != 'MethodInvocation':
+                return around['kind'] in ('Assignment', 'Binary', 'ConditionalExpression', 'Parenthesized')
+            called = around['children'][0]
+            called = called['children'][-1] if called['kind'] == 'FieldAccess' else called
+            return called['methodName'] == '<init>' or called['methodOwnerFqn'] == row['owner'] or \
+                (called['methodOwnerFqn'], called['methodName']) in NULL_SAFE
+        return all(harmless(c, n) for c in n['children'])
+
+    body = syntax(engine, row)['children'][-1]
+    return not row['unnamedArguments'] and harmless(body, body)
+
+
+def leaves_nulls(engine, row):
+    """Whether each statement of a record's compact constructor changes a part only when it is there, so that a null
+    stays null: part = part == null ? null : ..., or if (part != null) { part = ...; }."""
+    def null_test(n, operator):  # the part it tests
+        if n['kind'] == 'Binary' and n['children'][1]['text'] == 'null' and operator in n['text']:
+            return n['children'][0]['text']
+        blank = n['kind'] == 'MethodInvocation' and operator == '!=' and n['children'][0]['children'][-1:]
+        return n['children'][1]['text'] if blank and blank[0].get('methodName') == 'isNotBlank' else None
+
+    def assigned(n):
+        return {n['children'][0]['text']} if n['kind'] == 'Assignment' else set().union(*map(assigned, n['children']))
+
+    def keeps_null(statement):
+        n = statement['children'][0] if statement['children'] else statement
+        if statement['kind'] == 'If':
+            return len(statement['children']) == 2 and assigned(statement) == {null_test(n['children'][0], '!=')}
+        if n['kind'] != 'Assignment' or n['children'][1]['kind'] != 'ConditionalExpression':
+            return False
+        test, when_null, _ = n['children'][1]['children']
+        return when_null['text'] == 'null' and n['children'][0]['text'] == null_test(test, '==')
+
+    return all(map(keeps_null, syntax(engine, row)['children'][-1]['children']))
 
 
 def unobserved_arguments(engine):
@@ -205,9 +291,21 @@ def unobserved_arguments(engine):
     overriding = {(f['subprojectId'], f'{f["path"].replace(".", "/")}.java') for f in
                   engine.call('jvm_find_type', fqn='java.lang.Override', sourceSet='main', mode='counts')['files']}
     in_question = overriding & {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
-    callbacks = set().union(*pool.map(lambda f: framework_callbacks(engine, *f), sorted(in_question)))
+    implementing = list(pool.map(lambda f: supplied_by_the_caller(engine, *f), sorted(in_question)))
+    callbacks, hooks, equality = (set().union(*(found[kind] for found in implementing)) for kind in range(3))
     called_back = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in callbacks}
-    for i in at_startup | copying | called_back:
+    hooked = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hooks}
+    comparing = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in equality}
+    exceptions = {t['fqn'] for t in engine.call('java_find_subtypes', fqn='java.lang.Throwable', sourceSet='main', maxSubtypes=100_000)['subtypes']}
+    in_doubt = [r for i, r in sorted(methods.items()) if r['arguments'] and rule(r)]
+    # the one statement of such a method is the first use of every argument
+    one_statement = [r for r in in_doubt if all(len(p['firstUses']) == 1 and not p['firstUses'][0]['before'] for p in flow[r['id']]['parameters'])]
+    passing_on = {r['id'] for r, only in zip(one_statement, pool.map(lambda r: only_passes_on(engine, r), one_statement)) if only}
+    raised = [r for r in in_doubt if r['method'] == '<init>' and r['owner'] in exceptions and r['id'] not in passing_on]
+    recording = {r['id'] for r, only in zip(raised, pool.map(lambda r: only_records(engine, r), raised)) if only}
+    compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
+    keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
+    for i in at_startup | keeping | copying | called_back | hooked | comparing | passing_on | recording:
         methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
@@ -219,7 +317,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'observed': len(subject) - len(findings), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
