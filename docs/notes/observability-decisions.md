@@ -187,3 +187,10 @@ of these are Pat's:
   works out itself and passes to a private one may fail there uncounted. Checks already there stay. Supersedes "private
   methods observe their own arguments" and, for private methods, "a `MethodObserver` is never shared". Pat, 2026-12-20.
 - The scripts ask the engine wherever it has an answer, and use Python only where it has none. Pat, 2026-12-20.
+- A process that needs only a subset of an observable's constraints observes it by that subset (5). It follows from "the
+  consumer decides" (26): only the consumer knows what its process requires, and a partial entity may be viable for it.
+  The consumer picks the rules; the type does not declare sets of them. Pat, 2026-12-20.
+- The rules are picked by method reference, not by string, since a reference survives a refactoring. A method opened so
+  that a consumer can pick its rule is package-private by preference, else public. Design:
+  [`docs/plans/2026-12-20-partial-observation-design.md`](../plans/2026-12-20-partial-observation-design.md). Pat,
+  2026-12-20.

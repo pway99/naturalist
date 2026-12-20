@@ -320,6 +320,15 @@ carry-on) is recorded with `methodObserver.refused("<name>").observe(Level.WARN)
 "<name>")`) before throwing the exception the operation already throws; it emits the same series a forced
 `isTrue(false, …)` did, and the `RefusedDecision` recipe rewrites that old form (PL-21).
 
+**Part of an observable: `only` and `except`.** A consumer whose process needs some of an observable's rules picks them
+from its `invariants()` by method reference: `namedEntity(info, "info", only(CladeInfo::placement))`, or
+`except(Sighting::participantsNotEmpty)` for all but those named. `namedEntity`, `valueObject`, `readModel`, `aggregate`,
+`observable` and their `...OrNull` forms take the pick (`Rules`, static factories). A rule is found by its name, so a
+rule across parts must be named for the method that computes it. Each rule is counted under the name a full check gives
+it. A pick that names no rule, or a lambda (which has no name), fails as `UndeclaredRuleConstraint`; when `invariants()`
+skipped a `when` or `whenNotNull` block the rule may be in there, so it passes and the script covers it. When to pick:
+rule 5 of `docs/observability-standards.md`.
+
 **Arguments vs state.** `arguments(...)` is for values the *caller passed* — the method's boundary contract, always
 `throwWhenInvalid()`. `state(...)` takes the same constraint lambda for values the method *acquired or computed during
 its own run* — an aggregate fetched from another api, a count, a looked-up mapping, a decision — and the terminal

@@ -2,12 +2,10 @@ package com.naturalist.observability.constraints;
 
 import com.naturalist.observability.Constraint;
 import com.naturalist.observability.ConstraintCollection;
-import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observable;
+import com.naturalist.observability.Rules;
 
-import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -25,8 +23,14 @@ import java.util.function.Function;
 public record ObservableConstraint<O, V extends Observable>(
         O o,
         Function<O, V> valueFunction,
-        String name
+        String name,
+        Rules<? super V> rules
 ) implements Constraint<V>, ConstraintCollection {
+
+    /** Runs every rule the observable declares. */
+    public ObservableConstraint(O o, Function<O, V> valueFunction, String name) {
+        this(o, valueFunction, name, Rules.all());
+    }
 
     @Override
     public V value() {
@@ -50,15 +54,11 @@ public record ObservableConstraint<O, V extends Observable>(
         if (v == null) {
             return Set.of();
         }
-        Constraints accumulator = new Constraints();
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        Consumer<Constraints> consumer = (Consumer) v.invariants();
-        consumer.accept(accumulator);
-        return new LinkedHashSet<>(accumulator.collected());
+        return rules.of(v);
     }
 
     @Override
     public ObservableConstraint<O, V> withName(String name) {
-        return new ObservableConstraint<>(o, valueFunction, name);
+        return new ObservableConstraint<>(o, valueFunction, name, rules);
     }
 }

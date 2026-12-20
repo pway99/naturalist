@@ -57,6 +57,7 @@ import java.lang.String;
 public class Constraints {
 
     final List<Constraint<?>> constraints = new ArrayList<>();
+    private boolean skippedBlock;
 
     public <E extends Named<?>> Constraints namedEntity(E entity, String name) {
         return namedEntity(entity, Function.identity(), name);
@@ -64,6 +65,11 @@ public class Constraints {
 
     public <O, E extends Named<?>> Constraints namedEntity(O o, Function<O, E> valueFunction, String name) {
         return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #namedEntity} by the rules the caller needs and no other: see {@link Rules}. */
+    public <E extends Named<?>> Constraints namedEntity(E entity, String name, Rules<E> rules) {
+        return add(new ObservableConstraint<>(entity, Function.identity(), name, rules));
     }
 
     /**
@@ -82,6 +88,11 @@ public class Constraints {
         return add(new NamedEntityOrNullConstraint<>(o, valueFunction, name));
     }
 
+    /** {@link #namedEntityOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <E extends Named<?>> Constraints namedEntityOrNull(E entity, String name, Rules<E> rules) {
+        return add(new ObservableOrNullConstraint<>(entity, Function.identity(), name, rules));
+    }
+
     /**
      * Validate a non-null {@link Aggregate} child and descend into its invariants.
      * Type-specific counterpart to {@link #observable} for aggregate children.
@@ -92,6 +103,11 @@ public class Constraints {
 
     public <O, A extends Aggregate> Constraints aggregate(O o, Function<O, A> valueFunction, String name) {
         return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #aggregate} by the rules the caller needs and no other: see {@link Rules}. */
+    public <A extends Aggregate> Constraints aggregate(A aggregate, String name, Rules<A> rules) {
+        return add(new ObservableConstraint<>(aggregate, Function.identity(), name, rules));
     }
 
     /**
@@ -109,6 +125,11 @@ public class Constraints {
         return add(new AggregateOrNullConstraint<>(o, valueFunction, name));
     }
 
+    /** {@link #aggregateOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <A extends Aggregate> Constraints aggregateOrNull(A aggregate, String name, Rules<A> rules) {
+        return add(new ObservableOrNullConstraint<>(aggregate, Function.identity(), name, rules));
+    }
+
     /**
      * Validate a non-null {@link ReadModel} child and descend into its invariants.
      * Type-specific counterpart to {@link #observable} for read-model children —
@@ -120,6 +141,11 @@ public class Constraints {
 
     public <O, R extends ReadModel> Constraints readModel(O o, Function<O, R> valueFunction, String name) {
         return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #readModel} by the rules the caller needs and no other: see {@link Rules}. */
+    public <R extends ReadModel> Constraints readModel(R readModel, String name, Rules<R> rules) {
+        return add(new ObservableConstraint<>(readModel, Function.identity(), name, rules));
     }
 
     /**
@@ -135,6 +161,11 @@ public class Constraints {
         return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
     }
 
+    /** {@link #readModelOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <R extends ReadModel> Constraints readModelOrNull(R readModel, String name, Rules<R> rules) {
+        return add(new ObservableOrNullConstraint<>(readModel, Function.identity(), name, rules));
+    }
+
     public <V extends ValueObject> Constraints valueObject(V valueObject, String name) {
         return valueObject(valueObject, Function.identity(), name);
     }
@@ -143,12 +174,22 @@ public class Constraints {
         return add(new ObservableConstraint<>(o, valueFunction, name));
     }
 
+    /** {@link #valueObject} by the rules the caller needs and no other: see {@link Rules}. */
+    public <V extends ValueObject> Constraints valueObject(V valueObject, String name, Rules<V> rules) {
+        return add(new ObservableConstraint<>(valueObject, Function.identity(), name, rules));
+    }
+
     public <V extends ValueObject> Constraints valueObjectOrNull(V valueObject, String name) {
         return valueObjectOrNull(valueObject, Function.identity(), name);
     }
 
     public <O, V extends ValueObject> Constraints valueObjectOrNull(O o, Function<O, V> valueFunction, String name) {
         return add(new ValueObjectOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #valueObjectOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <V extends ValueObject> Constraints valueObjectOrNull(V valueObject, String name, Rules<V> rules) {
+        return add(new ObservableOrNullConstraint<>(valueObject, Function.identity(), name, rules));
     }
 
     /**
@@ -212,6 +253,11 @@ public class Constraints {
         return add(new ObservableConstraint<>(o, valueFunction, name));
     }
 
+    /** {@link #observable} by the rules the caller needs and no other: see {@link Rules}. */
+    public <V extends Observable> Constraints observable(V observable, String name, Rules<V> rules) {
+        return add(new ObservableConstraint<>(observable, Function.identity(), name, rules));
+    }
+
     /** Null-tolerant variant of {@link #observable}: a null reference passes; a non-null one is descended into. */
     public <V extends Observable> Constraints observableOrNull(V observable, String name) {
         return observableOrNull(observable, Function.identity(), name);
@@ -219,6 +265,11 @@ public class Constraints {
 
     public <O, V extends Observable> Constraints observableOrNull(O o, Function<O, V> valueFunction, String name) {
         return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #observableOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <V extends Observable> Constraints observableOrNull(V observable, String name, Rules<V> rules) {
+        return add(new ObservableOrNullConstraint<>(observable, Function.identity(), name, rules));
     }
 
     public <E extends EntityName> Constraints entityName(E e, String name) {
@@ -566,10 +617,7 @@ public class Constraints {
      * control flow over the builder.
      */
     public Constraints whenNotNull(@Nullable Object value, Consumer<Constraints> block) {
-        if (value != null) {
-            block.accept(this);
-        }
-        return this;
+        return when(value != null, block);
     }
 
     /**
@@ -590,12 +638,19 @@ public class Constraints {
     public Constraints when(boolean condition, Consumer<Constraints> block) {
         if (condition) {
             block.accept(this);
+        } else {
+            skippedBlock = true;
         }
         return this;
     }
 
     public List<Constraint<?>> collected() {
         return Collections.unmodifiableList(constraints);
+    }
+
+    /** Whether a conditional block did not run, so that {@link #collected()} may lack rules the observable declares. */
+    boolean skippedBlock() {
+        return skippedBlock;
     }
 
     private Constraints add(Constraint<?> constraint) {
