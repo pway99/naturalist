@@ -10,6 +10,10 @@ Step 1  list every non-JUnit method, private ones included, whose arguments are 
 Step 2  among the methods step 1 passes, list every argument check whose result is ignored: the failure
         is counted, and nothing throws, filters or branches on it.
           ARGUMENT_RESULT_IGNORED
+Step 3  among the same methods, list every argument that none of the method's checks reads.
+          ARGUMENT_LEFT_OUT
+        An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
+        not an argument to observe in steps 1 and 3; in any other method it is.
         Rules: docs/observability-standards-next.md
 
 The findings go to stdout as JSON, the same for the same code; timings go to stderr.
@@ -28,9 +32,14 @@ ROOT_PACKAGE = 'com.naturalist'
 OBSERVER = 'com.naturalist.observability.Observer'
 METHOD_OBSERVER = 'com.naturalist.observability.MethodObserver'
 ARGUMENT_CHECKS = ('arguments', 'validArguments')
-# The methods of InvariantObservation that act on the result or answer it; observe(Level) only counts.
-ACTS = {'throwWhenInvalid', 'whenValid', 'whenNotValid'}
-ANSWERS = {'isNotValid', 'violations', 'violationNames', 'violationNamesRemovingPrefix'}
+OBSERVATION = 'com.naturalist.observability.InvariantObservation'
+# The methods of InvariantObservation that use the result; observe(Level) only counts.
+USES_RESULT = {'throwWhenInvalid', 'whenValid', 'whenNotValid', 'isNotValid', 'violations', 'violationNames',
+               'violationNamesRemovingPrefix'}
+ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
+            'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
+SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;',
+            'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
 # What runs when an argument is checked cannot check its own without calling itself. Prefixes: a class, or a package.
 OBSERVING = tuple(f'com.naturalist.observability.{n}.' for n in ('Observer', 'MethodObserver', 'Constraints',
                   'InvariantObservation', 'Metric', 'constraints'))
@@ -50,7 +59,7 @@ class Refused(Exception):
 
 class Engine:
     def __init__(self, root):
-        self.root, self.envelope, self.calls, self.unknown = root, None, 0, []
+        self.root, self.envelope, self.calls, self.unknown, self.asked = root, None, 0, [], {}
 
     def call(self, tool, timeout=40, **args):
         self.calls += 1
@@ -64,11 +73,17 @@ class Engine:
         return json.loads(r.stdout)
 
     def sites(self, tool, **args):
+        asked = json.dumps([tool, args], sort_keys=True)
+        if asked not in self.asked:
+            self.asked[asked] = self.read_sites(tool, **args)
+        return self.asked[asked]
+
+    def read_sites(self, tool, **args):
         found, total = [], None
         while True:
-            d = self.call(tool, sourceSet='main', mode='sites', **args)
+            d = self.call(tool, sourceSet='main', mode='sites', lines='window', **args)
             total = d['totalMatches'] if total is None else total
-            found += [(f['path'], f['subprojectId'], s['line'], s['context']) for f in d['files'] for s in f.get('sites', [])]
+            found += [(f['path'], f['subprojectId'], s['line'], {**s['context'], 'column': s.get('column') or 0}) for f in d['files'] for s in f.get('sites', [])]
             if not d.get('nextCursor'):
                 break
             args['cursor'] = d['nextCursor']
@@ -76,10 +91,10 @@ class Engine:
             raise SystemExit(f'{tool} {args}: {len(found)} of {total} sites')
         return found
 
-    def parameters(self, methods):
+    def parameters(self, methods, view='summary'):
         while methods:
             try:
-                return self.call('java_parameter_flow', methods=methods, sourceSet='main')['methods']
+                return self.call('java_parameter_flow', methods=methods, sourceSet='main', view=view)['methods']
             except Refused as e:  # one class the registry lacks refuses the batch: leave it out and say so
                 if e.cause != 'THE_TYPE_IS_NOT_IN_THE_REGISTRY':
                     raise
@@ -122,15 +137,15 @@ def refresh_model(engine):
     return f'model was {before}, rebuilt'
 
 
-def junit_sites(engine):
-    used = set()
-    for package in sorted({a.rsplit('.', 1)[0] for a in JUNIT}):
+def annotation_sites(engine, annotations):
+    used, annotations = set(), set(annotations)
+    for package in sorted({a.rsplit('.', 1)[0] for a in annotations}):
         try:
             used |= {t['fqn'] for t in engine.call('jvm_find_type', package=package, sourceSet='main')['types']}
         except Refused as e:
-            print(f'junit package {package}: {e.cause}', file=sys.stderr)
-            used |= {a for a in JUNIT if a.startswith(package)}
-    return [s for a in sorted(used & JUNIT) for s in engine.sites('jvm_find_type', fqn=a)]
+            print(f'package {package}: {e.cause}', file=sys.stderr)
+            used |= {a for a in annotations if a.startswith(package)}
+    return [s for a in sorted(used & annotations) for s in engine.sites('jvm_find_type', fqn=a)]
 
 
 def unobserved_arguments(engine):
@@ -141,7 +156,8 @@ def unobserved_arguments(engine):
 
     by_observer, by_method_observer = calls(OBSERVER, *ARGUMENT_CHECKS), calls(METHOD_OBSERVER, *ARGUMENT_CHECKS)
     creating = calls(OBSERVER, 'forMethod')
-    testing = pool.submit(junit_sites, engine)
+    testing = pool.submit(annotation_sites, engine, JUNIT)
+    serving = pool.submit(annotation_sites, engine, ENDPOINT)
     every = [n for n in engine.call('class_graph', view='full', edgeKinds=[], basePackages=[ROOT_PACKAGE])['nodes'] if n['language'] == 'java']
     classes = [n for n in every if n['subprojectId'] not in LEFT_OUT]
     in_file = defaultdict(list)
@@ -203,7 +219,7 @@ def unobserved_arguments(engine):
     work += [pool.submit(by_metrics, b[1]) for b in packed]
     work += [pool.submit(by_file, n['fqn']) for n in classes if n['packageName'] == ROOT_PACKAGE and n['fqn'].count('.') == 2]
     names = sorted(set().union({f'{n["fqn"]}#<init>' for n in classes}, *(w.result() for w in work)))
-    methods, at = {}, defaultdict(list)
+    methods, supplied, at = {}, {}, defaultdict(list)
     for batch in pool.map(engine.parameters, [names[i:i + FLOW_BATCH] for i in range(0, len(names), FLOW_BATCH)]):
         for m in batch:
             _, _, module, _, rest = m['signature'].split(':', 4)
@@ -212,6 +228,8 @@ def unobserved_arguments(engine):
             name, line = m['method'].split('#')[1].rsplit(':', 1)
             row = {'module': module, 'owner': rest.split('#')[0].replace('/', '.'), 'method': name, 'line': int(line),
                    'arguments': [p['name'] for p in m['parameters']], 'unnamedArguments': m.get('parametersUnread', 0), 'id': m['signature']}
+            types = re.findall(r'\[*(?:L[^;]+;|[BCDFIJSZ])', row['id'].split('#', 1)[1].split(')')[0].split('(')[1])
+            supplied[row['id']] = {p['name'] for p in m['parameters'] if types[p['index']] in SUPPLIED}
             methods[row['id']] = row
             at[(module, row['owner'], name)].append(row)
     unplaced, checks = [], []
@@ -241,6 +259,12 @@ def unobserved_arguments(engine):
             return 'SHARED_METHOD_OBSERVER'
         return None if r['id'] in direct | through else 'ARGUMENTS_NOT_OBSERVED'
 
+    for path, module, line, c in serving.result():
+        owner = c.get('enclosingClassFqn') or path
+        declared = [r for r in at[(module, owner, c.get('enclosingMemberSig'))] if r['line'] >= line]
+        if c.get('position') == 'annotation' and declared:  # an annotation on the class serves no request itself
+            endpoint = min(declared, key=lambda r: r['line'])
+            endpoint['arguments'] = [a for a in endpoint['arguments'] if a not in supplied[endpoint['id']]]
     source = {n['fqn']: n['sourcePath'] for n in classes}
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments']]
@@ -256,78 +280,70 @@ def unobserved_arguments(engine):
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
 
-def masked(java):
-    """The source with comments, strings and characters blanked, every offset and line kept."""
-    return re.sub(r'//[^\n]*|/\*.*?\*/|"""(?:\\.|.)*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'',
-                  lambda m: re.sub(r'[^\n]', ' ', m.group()), java, flags=re.S)
-
-
-def after_group(text, i):
-    """The offset after the bracket that closes the one at i."""
-    depth = 0
-    while True:
-        depth += (text[i] in '([{') - (text[i] in ')]}')
-        i += 1
-        if not depth:
-            return i
-
-
-def result_of(text, call, opening):
-    """What becomes of the check whose '.arguments' starts at call: used, ignored, or None when it is handed on."""
-    end, chain = after_group(text, opening), []
-    while (link := re.compile(r'\s*\.\s*(?:<[^()]*?>\s*)?(\w+)\s*(?=\()').match(text, end)):
-        chain.append(link.group(1))
-        end = after_group(text, link.end())
-    if ACTS & set(chain):
-        return 'used'
-    start, depth = call, 0
-    while True:  # back to where the expression's statement, or the bracket around it, begins
-        c = text[start - 1]
-        if not depth and c in ';{}([,':
-            break
-        depth += (c in ')]') - (c in '([')
-        start -= 1
-    before, follows = text[start:call], text[end:].lstrip()[:1]
-    answered = bool(ANSWERS & set(chain)) or text[call:opening].strip(' .\n') == 'validArguments'
-    bare = text[start - 1] in ';{}' and follows == ';'
-    held = re.match(r'\s*(?:final\s+)?(?:[\w.<>?,\s\[\]]+\s)?(\w+)\s*=(?!=)', before) if bare else None
-    if held:
-        rest, depth, stop = text[end:], 0, end
-        while depth >= 0 and stop < len(text):
-            depth += (text[stop] == '{') - (text[stop] == '}')
-            stop += 1
-        rest, name = text[end:stop], held.group(1)
-        if answered:
-            return 'used' if re.search(rf'\b{name}\b', rest) else 'ignored'
-        if re.search(rf'\b{name}\s*\.\s*(?:observe\s*\([^()]*\)\s*\.\s*)?(?:{"|".join(sorted(ACTS | ANSWERS))})\b', rest):
-            return 'used'
-        return None if re.search(rf'\b{name}\b(?!\s*\.)', rest) else 'ignored'
-    if bare and re.match(r'\s*[\w.]+(?:\([^()]*\))?\s*$', before) and not re.match(r'\s*(return|throw|yield)\b', before):
-        return 'ignored'
-    return 'used' if answered else None
+def observation_calls(engine):
+    """Every call that begins an observation or continues one, by file, in the order the source has them."""
+    starts = set()
+    for observer in (OBSERVER, METHOD_OBSERVER):
+        declared = next(t for t in engine.call('java_file_outline', fqn=observer)['types'] if t['fqn'] == observer)
+        starts |= {(observer, m['name']) for m in declared['members'] if m['kind'] == 'method'
+                   and (OBSERVATION.split('.')[-1] in m['signature'].split('(')[0] or m['name'] in ARGUMENT_CHECKS)}
+    names = sorted(starts | {(OBSERVATION, n) for n in USES_RESULT | {'observe'}})
+    by_file = defaultdict(list)
+    with ThreadPoolExecutor(4) as pool:
+        for (owner, name), sites in zip(names, pool.map(lambda n: engine.sites('jvm_find_method', ownerFqn=n[0], methodName=n[1]), names)):
+            for path, module, line, c in sites:
+                if c.get('role') != 'declaration':
+                    by_file[(module, path)].append({'at': (line, c['column']), 'name': name, 'starts': owner != OBSERVATION,
+                                                    'method': (c.get('enclosingClassFqn') or path, c.get('enclosingMemberSig'))})
+    for calls in by_file.values():
+        calls.sort(key=lambda c: c['at'])
+    return by_file
 
 
 def ignored_results(engine):
-    """Step 2. Reads each check from the line the engine gives; step 0 made sure the lines are current."""
-    sources, seen, findings, undecided = {}, Counter(), [], []
-    for check in sorted(engine.checks, key=lambda c: (c['file'], c['checkLine'], c['id'])):
-        if check['file'] not in sources:
-            with open(os.path.join(engine.root, check['file']), encoding='utf-8') as f:
-                text = masked(f.read())
-            sources[check['file']] = text, [0] + [m.end() for m in re.finditer('\n', text)]
-        text, starts = sources[check['file']]
-        place = check['file'], check['checkLine']
-        calls = re.finditer(rf'\.\s*(?:{"|".join(ARGUMENT_CHECKS)})\s*(?=\()', text[starts[check['checkLine'] - 1]:])
-        call = next((m for n, m in enumerate(calls) if n == seen[place]), None)
-        seen[place] += 1
-        base = starts[check['checkLine'] - 1]
-        result = result_of(text, base + call.start(), base + call.end()) if call else None
-        if result == 'ignored':
-            findings.append({'rule': 'ARGUMENT_RESULT_IGNORED', **check})
-        elif not result:
-            undecided.append(f'{check["file"]}:{check["checkLine"]}')
-    return {'counts': {'checks': len(engine.checks), 'ignored': len(findings), 'undecided': len(undecided)},
-            'cannotSee': undecided, 'ignored': findings}
+    """Step 2. A check's result is used when the next call after it, observe(Level) aside, is one that uses a result."""
+    calls, findings, unfound = observation_calls(engine), [], []
+    for check in engine.checks:
+        path = check['file'].split('/src/main/java/')[1][:-5].replace('/', '.')
+        here = calls[(check['module'], path)]
+        on_line = [i for i, c in enumerate(here) if c['at'][0] == check['checkLine'] and c['name'] in ARGUMENT_CHECKS and c['starts']]
+        if not on_line:
+            unfound.append(f'{check["file"]}:{check["checkLine"]}')
+            continue
+        check['spans'], ignored = [], False
+        for i in on_line:
+            after = [c for c in here[i + 1:i + 2] if c['method'] == here[i]['method']]
+            check['spans'].append((check['checkLine'], after[0]['at'][0] if after else check['checkLine']))
+            following = next((c for c in here[i + 1:] if c['name'] != 'observe'), None)
+            # a filter's predicate is the result itself
+            ignored |= here[i]['name'] == 'arguments' and not (
+                following and not following['starts'] and following['method'] == here[i]['method'])
+        if ignored:
+            findings.append({'rule': 'ARGUMENT_RESULT_IGNORED', **{k: v for k, v in check.items() if k != 'spans'}})
+    findings.sort(key=lambda r: (r['file'], r['checkLine'], r['id']))
+    return {'counts': {'checks': len(engine.checks), 'ignored': len(findings)}, 'cannotSee': sorted(unfound), 'ignored': findings}
+
+
+def arguments_left_out(engine):
+    """Step 3. A check reads an argument inside its lambda, so the engine calls that use CAPTURED."""
+    methods = defaultdict(list)
+    for check in engine.checks:
+        methods[check['id']].append(check)
+    flow = {m['signature']: m for m in engine.parameters(sorted({f'{c["owner"]}#{c["method"]}' for c in engine.checks}), 'full')}
+    findings, unnamed = [], []
+    for method, checks in methods.items():
+        spans = [s for c in checks for s in c.get('spans', [])]
+        checked = {p['name'] for p in flow[method]['parameters'] for u in p['uses']
+                   if u['kind'] == 'CAPTURED' and any(first <= u['line'] <= last for first, last in spans)}
+        row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
+        left_out = [a for a in row['arguments'] if a not in checked]
+        if left_out:
+            findings.append({'rule': 'ARGUMENT_LEFT_OUT', **row, 'leftOut': left_out})
+        if row['unnamedArguments']:
+            unnamed.append(f'{row["file"]}:{row["line"]}')
+    findings.sort(key=lambda r: (r['file'], r['line'], r['id']))
+    return {'counts': {'methods': len(methods), 'withArgumentsLeftOut': len(findings), 'argumentsLeftOut': sum(len(f['leftOut']) for f in findings)},
+            'cannotSee': sorted(unnamed), 'leftOut': findings}
 
 
 if __name__ == '__main__':
@@ -345,6 +361,10 @@ if __name__ == '__main__':
     found = step(1, unobserved_arguments, lambda r: r['counts'])
     ignored = step(2, ignored_results, lambda r: r['counts'])
     found['counts'].update(ignoredResults=ignored['counts']['ignored'])
-    found['cannotSee']['resultsHandedOn'] = ignored['cannotSee']
+    found['cannotSee']['checksNotFound'] = ignored['cannotSee']
     found['ignoredResults'] = ignored['ignored']
+    left_out = step(3, arguments_left_out, lambda r: r['counts'])
+    found['counts'].update({k: v for k, v in left_out['counts'].items() if k != 'methods'})
+    found['cannotSee']['compactConstructors'] = left_out['cannotSee']
+    found['argumentsLeftOut'] = left_out['leftOut']
     json.dump(found, sys.stdout, indent=1)

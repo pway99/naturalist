@@ -76,6 +76,26 @@ this.elements = observer.arguments("constructor", i -> i.notNull(elements, "elem
         .observe(Level.WARN).isNotValid() ? List.of() : elements;
 ```
 
+### 4. Every argument is checked
+
+A method that observes its arguments observes all of them. An argument that may be null must be valid when it
+is not null, so it is checked too, with an `...OrNull` constraint or `whenNotNull(...)`. `@Nullable` says only
+that null is allowed; it does not replace the check.
+
+```java
+observer.arguments("describe", i -> i
+        .notBlank(taxonName, "taxonName")
+        .valueObjectOrNull(extras, "extras"))                                    // null, or a valid value object
+        .throwWhenInvalid();
+```
+
+One exception, here and in rule 1: an argument Spring itself supplies to an endpoint is not checked there. That
+is a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method annotated with a
+request mapping or `@ExceptionHandler`. A helper the endpoint passes one to checks it like any other argument.
+
+Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
+whether the constraint is the right one.
+
 ## Scope
 
 Every class under `src/main`, the repository mocks, test contexts and `-mock` modules included. Left out:
@@ -94,3 +114,7 @@ Every class under `src/main`, the repository mocks, test contexts and `-mock` mo
 
 Methods of anonymous classes and of classes declared inside a method. Each run lists the ones it met under
 `cannotSee`.
+
+For rule 4, two more: the arguments of a record's compact constructor, whose methods are listed under
+`cannotSee.compactConstructors`, and an argument checked only through a copy in a local variable or a helper, which
+is reported as left out.
