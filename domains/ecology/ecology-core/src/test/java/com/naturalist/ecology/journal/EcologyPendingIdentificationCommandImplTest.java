@@ -10,8 +10,6 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.naturalist.NaturalistName;
-import com.naturalist.observability.MethodObserver;
-import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageStoreMock;
 import com.naturalist.observation.ImageUpload;
@@ -34,7 +32,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** A naturalist's identification requests once submitted: try again, discard, resume and purge. */
 class EcologyPendingIdentificationCommandImplTest {
 
-    private static final Observer observer = Observer.forClass(EcologyPendingIdentificationCommandImplTest.class);
     private static final NaturalistName PATRICK = TestEcologyIdentifiers.Naturalists.Patrick.name;
     private static final NaturalistName DELIA = TestEcologyIdentifiers.Naturalists.Delia.name;
     private static final Instant WHEN = Instant.parse("2026-06-01T10:00:00Z");
@@ -152,7 +149,7 @@ class EcologyPendingIdentificationCommandImplTest {
         assertThatThrownBy(() -> journalCommand.identifications().retry(PATRICK, FAILED, "the wasp", photo()))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(nte.counts().violations("EcologyPendingIdentificationCommandImpl.retry.settled")).hasSize(1);
+        assertThat(nte.counts().violations("EcologyPendingIdentifications.resubmit.settled")).hasSize(1);
         assertThat(repository.getByName(FAILED)).contains(racing);
         assertThat(store.stored()).hasSize(1);
         assertThat(store.deleted()).as("the losing retry's new photo, not the stored one")
@@ -166,9 +163,7 @@ class EcologyPendingIdentificationCommandImplTest {
         FileName stored = store.store(PENDING_SPACE, photo());
         PendingIdentification refused = waitingRequest(stored).withTarget(" ");
 
-        MethodObserver methodObserver = observer.forMethod("submitNew_aRefusedRequest_deletesItsStoredPhoto");
-
-        assertThatThrownBy(() -> pendingIdentifications.submitNew(methodObserver, refused))
+        assertThatThrownBy(() -> pendingIdentifications.submitNew(refused))
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(repository.getByName(refused.id())).isEmpty();
@@ -181,13 +176,19 @@ class EcologyPendingIdentificationCommandImplTest {
         FileName stored = store.store(PENDING_SPACE, photo());
         PendingIdentification refused = waitingRequest(stored).withTarget(" ");
 
-        MethodObserver methodObserver = observer.forMethod("resubmit_aRefusedRequest_deletesItsNewPhoto");
-
-        assertThatThrownBy(() -> pendingIdentifications.resubmit(methodObserver, refused, true))
+        assertThatThrownBy(() -> pendingIdentifications.resubmit(refused, true))
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(store.deleted()).containsExactly(stored);
         assertThat(store.read(PENDING_SPACE, stored)).isEmpty();
+    }
+
+    @Test
+    void deletePhoto_withoutAName_isCountedAndNotThrown() {
+        pendingIdentifications.deletePhoto(null);
+
+        assertThat(nte.counts().violations("EcologyPendingIdentifications.deletePhoto.photo")).hasSize(1);
+        assertThat(store.deleted()).isEmpty();
     }
 
     @Test
@@ -226,7 +227,7 @@ class EcologyPendingIdentificationCommandImplTest {
 
         assertThat(repository.getByName(id)).isEmpty();
         assertThat(store.read(PENDING_SPACE, photo)).as("the file is left behind").isPresent();
-        assertThat(nte.counts().checks("EcologyPendingIdentificationCommandImpl.discard.photoDelete"))
+        assertThat(nte.counts().checks("EcologyPendingIdentifications.deletePhoto.photoDelete"))
                 .filteredOn(count -> "swallowed".equals(count.handling())
                         && "UncheckedIOException".equals(count.exception()))
                 .hasSize(1);

@@ -5,7 +5,9 @@ import com.naturalist.events.DomainEvents;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 
@@ -16,10 +18,12 @@ import java.util.Objects;
 /**
  * What every identification submit shares (a new request, a correction, a retry): the cap on waiting requests, the
  * stored photo in its own image-store space, and the request written and then published for the worker. Refusals and
- * failures are counted under the calling command's own scope.
+ * failures are counted here, under the step they happened in.
  */
 @DomainService
 class EcologyPendingIdentifications {
+
+    private static final Observer observer = Observer.forClass(EcologyPendingIdentifications.class);
 
     /** The image-store space a request's photo waits in until its answer settles it. */
     static final String PHOTO_SPACE = JournalSettings.PENDING_PHOTO_SPACE;
@@ -47,7 +51,9 @@ class EcologyPendingIdentifications {
      *
      * @throws TooManyPendingIdentificationsException when the cap is reached
      */
-    void requireBelowCap(MethodObserver methodObserver, NaturalistName naturalist) {
+    void requireBelowCap(NaturalistName naturalist) {
+        MethodObserver methodObserver = observer.forMethod("requireBelowCap");
+        methodObserver.arguments(i -> i.entityName(naturalist, "naturalist")).throwWhenInvalid();
         Integer waiting = requests.countWaiting(naturalist);
         methodObserver.state(s -> s.notNull(waiting, "waiting")).throwWhenInvalid();
         // a soft cap: checked, then inserted, with no lock between, so two submits at once may both pass
@@ -60,8 +66,8 @@ class EcologyPendingIdentifications {
      * Stores the photo, already stripped of its metadata, in {@link #PHOTO_SPACE}, once the store has said it can keep
      * it: a photo it refuses is refused here, before anything is written.
      */
-    FileName storePhoto(MethodObserver methodObserver, ImageUpload stripped) {
-        methodObserver.state(s -> s.valueObject(stripped, "strippedUpload")).throwWhenInvalid();
+    FileName storePhoto(ImageUpload stripped) {
+        observer.arguments("storePhoto", i -> i.valueObject(stripped, "stripped")).throwWhenInvalid();
         imageStore.requireStorable(stripped);
         return imageStore.store(PHOTO_SPACE, stripped);
     }
@@ -70,14 +76,15 @@ class EcologyPendingIdentifications {
      * Writes the new request, then publishes it for the worker. A refused request or a failed write deletes the photo
      * stored for it and is rethrown: nothing is left waiting that no request refers to.
      */
-    void submitNew(MethodObserver methodObserver, PendingIdentification request) {
+    void submitNew(PendingIdentification request) {
+        MethodObserver methodObserver = observer.forMethod("submitNew");
         try {
-            methodObserver.state(s -> s.namedEntity(request, "request")).throwWhenInvalid();
+            methodObserver.arguments(i -> i.namedEntity(request, "request")).throwWhenInvalid();
             requests.insert(request);
         } catch (RuntimeException e) {
             methodObserver.noticeError("requestInsert", e, Handling.RETHROWN);
             if (request != null && request.photo() != null) {
-                deletePhoto(methodObserver, request.photo());
+                deletePhoto(request.photo());
             }
             throw e;
         }
@@ -90,31 +97,39 @@ class EcologyPendingIdentifications {
      * already waiting again deletes {@code newPhoto} when one was stored for it; the last is refused as a retry of a
      * waiting request is ({@code settled}).
      */
-    void resubmit(MethodObserver methodObserver, PendingIdentification request, boolean newPhoto) {
+    void resubmit(PendingIdentification request, Boolean newPhoto) {
+        MethodObserver methodObserver = observer.forMethod("resubmit");
         boolean written;
         try {
-            methodObserver.state(s -> s.namedEntity(request, "request")).throwWhenInvalid();
+            methodObserver.arguments(i -> i
+                    .namedEntity(request, "request")
+                    .notNull(newPhoto, "newPhoto"))
+                    .throwWhenInvalid();
             written = requests.resubmit(request);
         } catch (RuntimeException e) {
             methodObserver.noticeError("requestUpdate", e, Handling.RETHROWN);
-            deleteNewPhoto(methodObserver, request, newPhoto);
+            deleteNewPhoto(request, newPhoto);
             throw e;
         }
         if (!written) {
-            deleteNewPhoto(methodObserver, request, newPhoto);
+            deleteNewPhoto(request, newPhoto);
         }
         methodObserver.state(s -> s.isTrue(written, "settled")).throwWhenInvalid();
         events.publish(new IdentificationSubmitted(request.id()));
     }
 
-    private void deleteNewPhoto(MethodObserver methodObserver, PendingIdentification request, boolean newPhoto) {
-        if (newPhoto && request != null && request.photo() != null) {
-            deletePhoto(methodObserver, request.photo());
+    private void deleteNewPhoto(PendingIdentification request, Boolean newPhoto) {
+        if (Boolean.TRUE.equals(newPhoto) && request != null && request.photo() != null) {
+            deletePhoto(request.photo());
         }
     }
 
-    /** Deletes a request's photo; a delete that fails is counted and the file left behind, never thrown. */
-    void deletePhoto(MethodObserver methodObserver, FileName photo) {
+    /** Deletes a request's photo; a name that is not valid, or a delete that fails, is counted and never thrown. */
+    void deletePhoto(FileName photo) {
+        MethodObserver methodObserver = observer.forMethod("deletePhoto");
+        if (methodObserver.arguments(i -> i.namedValue(photo, "photo")).observe(Level.WARN).isNotValid()) {
+            return;
+        }
         try {
             imageStore.delete(PHOTO_SPACE, photo);
         } catch (RuntimeException deleteFailure) {

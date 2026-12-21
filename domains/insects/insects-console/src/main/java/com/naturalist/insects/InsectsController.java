@@ -930,8 +930,13 @@ public class InsectsController {
                 .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
                 .observe(Level.INFO)
                 .isNotValid() ? 0 : journalPage);
-        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
-                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest), "sighting");
+        Page<Sighting> sightingRows =
+                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest);
+        Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(sightingRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "sighting"))))
+                .otherwise(() -> Pages.empty(pageRequest));
         Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
         List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
                 .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))

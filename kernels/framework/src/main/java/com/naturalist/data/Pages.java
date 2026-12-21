@@ -1,13 +1,12 @@
 package com.naturalist.data;
 
-import com.naturalist.ddd.Named;
-import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -69,30 +68,36 @@ public final class Pages {
     }
 
     /**
-     * The page with every stored row that fails its invariants counted at WARN and left out, for a list
-     * page that shows what it can (B1, J4). The paging (number, size, what lies ahead) is the read's own,
-     * so the page links stay as they were. A missing or invalid page is counted under {@code <kind>Page}
-     * and answered as an empty page at the requested position. Each check is counted under the caller's
-     * scope: pass the list method's own {@code methodObserver}. The page is the caller's acquired value, so
-     * it is checked there ({@code state}); the helper's own arguments are refused under {@code Pages.validRows}.
+     * The page with only the rows {@code keep} answers true for, and the read's own paging (number, size, what lies
+     * ahead), so the page links stay as they were. The caller checks the page it read, and filters its rows with its
+     * own {@code validState}, so a bad page or row is counted under the list method that showed it (B1, J4):
+     *
+     * <pre>{@code
+     * Page<PlantOrder> read = plantQuery.orders().findPage(request);
+     * Page<PlantOrder> orders = methodObserver.state(s -> s.valueObject(read, "orderPage"))
+     *         .observe(Level.WARN)
+     *         .whenValid(() -> Pages.validRows(read,
+     *                 methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "order"))))
+     *         .otherwise(() -> Pages.empty(request));
+     * }</pre>
+     *
+     * A page the caller did not check, and fails its invariants here, is refused under {@code Pages.validRows}.
      */
-    public static <T extends Named<?>> Page<T> validRows(MethodObserver methodObserver, PageRequest request,
-                                                         Page<T> page, String kind) {
+    public static <T> Page<T> validRows(Page<T> page, Predicate<T> keep) {
         observer.arguments("validRows", i -> i
-                .notNull(methodObserver, "methodObserver")
-                .valueObject(request, "request")
-                .notBlank(kind, "kind"))
+                .valueObject(page, "page")
+                .notNull(keep, "keep"))
                 .throwWhenInvalid();
-        if (methodObserver.state(s -> s
-                .valueObject(page, kind + "Page"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
-        }
         List<T> valid = page.content().stream()
-                .filter(methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, kind)))
+                .filter(keep)
                 .toList();
         return new Page<>(valid, page.pageNumber(), page.pageSize(), page.pagesAheadKnown(),
                 page.moreBeyondLookahead());
+    }
+
+    /** No rows, at the position {@code request} asked for: what a list shows for a page it could not read. */
+    public static <T> Page<T> empty(PageRequest request) {
+        observer.arguments("empty", i -> i.valueObject(request, "request")).throwWhenInvalid();
+        return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
     }
 }

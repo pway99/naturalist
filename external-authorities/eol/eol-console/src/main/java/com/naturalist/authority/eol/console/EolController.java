@@ -117,8 +117,12 @@ public class EolController {
                 .filter(methodObserver.validState(Level.WARN, (i, read) -> i
                         .readModel(read, "lineage")))
                 .orElse(null);
-        Page<EolTaxon> children = Pages.validRows(methodObserver, request,
-                hierarchy.taxa().children(taxon.name(), request), "child");
+        Page<EolTaxon> childRows = hierarchy.taxa().children(taxon.name(), request);
+        Page<EolTaxon> children = methodObserver.state(s -> s.valueObject(childRows, "childPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(childRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "child"))))
+                .otherwise(() -> Pages.empty(request));
         EolPageTraits facts = traits.pageTraits().forPage(pageId)
                 .filter(methodObserver.validState(Level.WARN, (i, read) -> i
                         .readModel(read, "pageTraits")))
@@ -128,7 +132,7 @@ public class EolController {
                 .toList();
         EolTaxonPage view = new EolTaxonPage(taxon, lineage, lineage == null ? null : contextBar(lineage),
                 children, facts,
-                EolNames.of(facts == null ? Map.of() : facts.terms(), pages.pages(methodObserver, entries)));
+                EolNames.of(facts == null ? Map.of() : facts.terms(), pages.pages(entries)));
         if (methodObserver.state(i -> i
                 .readModel(view, "view"))
                 .observe(Level.WARN)
@@ -185,8 +189,12 @@ public class EolController {
             return notFound(response, model, "No such EOL facts", "/eol");
         }
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<EolTrait> read = Pages.validRows(methodObserver, request,
-                traits.traits().forPage(pageId, predicate.get().uri(), request), "trait");
+        Page<EolTrait> traitRows = traits.traits().forPage(pageId, predicate.get().uri(), request);
+        Page<EolTrait> read = methodObserver.state(s -> s.valueObject(traitRows, "traitPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(traitRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "trait"))))
+                .otherwise(() -> Pages.empty(request));
         AttributionCollection attributions = read.content().isEmpty()
                 ? AttributionCollection.empty()
                 : traits.traits().attributions(TraitCollection.of(read.content()));
@@ -206,7 +214,7 @@ public class EolController {
         Page<EolPageTraits.Entry> facts = new Page<>(entries, read.pageNumber(), read.pageSize(),
                 read.pagesAheadKnown(), read.moreBeyondLookahead());
         EolFactsPage view = new EolFactsPage(found.get(), predicate.get(), facts,
-                EolNames.of(pages.terms(methodObserver, entries), pages.pages(methodObserver, entries)));
+                EolNames.of(pages.terms(entries), pages.pages(entries)));
         if (methodObserver.state(i -> i
                 .readModel(view, "view"))
                 .observe(Level.WARN)
@@ -269,8 +277,12 @@ public class EolController {
     String resources(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("resources");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        model.addAttribute("resources", Pages.validRows(methodObserver, request,
-                traits.resources().all(request), "resource"));
+        Page<EolResource> resourceRows = traits.resources().all(request);
+        model.addAttribute("resources", methodObserver.state(s -> s.valueObject(resourceRows, "resourcePage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(resourceRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "resource"))))
+                .otherwise(() -> Pages.empty(request)));
         return "eol/resources";
     }
 

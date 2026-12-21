@@ -11,6 +11,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -73,8 +74,13 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                 .identifier(viewer, "viewer")
                 .aggregate(corrected, "corrected"))
                 .throwWhenInvalid();
-        StakeoutInfo stored = EcologyEntries.ownedBy(methodObserver, infos.getByName(corrected.id()),
-                StakeoutInfo::observedBy, viewer);
+        Optional<StakeoutInfo> found = infos.getByName(corrected.id());
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        StakeoutInfo stored = found.get();
         store(methodObserver, stored, corrected);
     }
 
@@ -86,8 +92,13 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                 .entityId(id, "id")
                 .notNull(change, "change"))
                 .throwWhenInvalid();
-        StakeoutInfo stored = EcologyEntries.ownedBy(methodObserver, infos.getByName(id), StakeoutInfo::observedBy,
-                viewer);
+        Optional<StakeoutInfo> found = infos.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        StakeoutInfo stored = found.get();
         Stakeout corrected = change.apply(factory.assemble(List.of(stored)).get(0));
         methodObserver.state(s -> s.aggregate(corrected, "corrected")).throwWhenInvalid();
         store(methodObserver, stored, corrected);
@@ -112,8 +123,13 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                 .identifier(viewer, "viewer")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        StakeoutInfo stored = EcologyEntries.ownedBy(methodObserver, infos.getByName(id), StakeoutInfo::observedBy,
-                viewer);
+        Optional<StakeoutInfo> found = infos.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        StakeoutInfo stored = found.get();
         // only what a delete needs is checked, so a stored stakeout that breaks a rule of the whole can still go
         Stakeout whole = factory.assemble(List.of(stored)).get(0);
         StakeoutRemoval removal = new StakeoutRemoval(whole.info(), whole.finds());
@@ -132,6 +148,11 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
         methodObserver
                 .state(s -> s.isTrue(unknown.isEmpty(), "participantsCatalogued"))
                 .throwWhenInvalid(UnknownParticipantException::new);
-        zones.require(methodObserver, viewer, stakeout.zone(), stakeout.subZone(), keptZone);
+        EcologyZones.Place place = zones.place(viewer, stakeout.zone(), stakeout.subZone(), keptZone);
+        methodObserver
+                .state(s -> s
+                        .when(stakeout.zone() != null, c -> c.isTrue(place.zoneKnown(), "zoneExists"))
+                        .when(stakeout.subZone() != null, c -> c.isTrue(place.subZoneInZone(), "subZoneInZone")))
+                .throwWhenInvalid(UnknownZoneException::new);
     }
 }

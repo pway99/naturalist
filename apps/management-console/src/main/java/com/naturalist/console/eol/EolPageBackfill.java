@@ -83,13 +83,12 @@ class EolPageBackfill {
 
     /** One page of each kind of each domain: the ranks on them that hold no page, and whether any kind has more. */
     private Round read(PageRequest request) {
-        MethodObserver methodObserver = observer.forMethod("read");
         Map<RankPages, List<Candidate>> candidates = new LinkedHashMap<>();
         boolean more = false;
         for (RankPages domain : domains) {
             List<Candidate> domainCandidates = new ArrayList<>();
             for (RankKind<?> kind : domain.kinds()) {
-                more |= readKind(methodObserver, kind, request, domainCandidates);
+                more |= readKind(kind, request, domainCandidates);
             }
             candidates.put(domain, domainCandidates);
         }
@@ -97,9 +96,9 @@ class EolPageBackfill {
     }
 
     private static <R extends Named<? extends EntityName>> boolean readKind(
-            MethodObserver methodObserver, RankKind<R> kind, PageRequest request, List<Candidate> into) {
+            RankKind<R> kind, PageRequest request, List<Candidate> into) {
         Page<R> page = kind.read(request);
-        into.addAll(kind.candidates(methodObserver, page));
+        into.addAll(kind.candidates(page));
         return page.hasNext();
     }
 

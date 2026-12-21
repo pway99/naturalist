@@ -224,8 +224,12 @@ public class ZoneNetworkController {
         List<ZoneNetworkViews.KindCount> kinds = pairSeen.map(p -> kindCounts(p.kinds())).orElse(List.of());
 
         PageRequest pageRequest = PageRequest.console(page);
-        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
-                journalQuery.sightings().inZoneForPair(me.get(), zone, a, b, pageRequest), "sighting");
+        Page<Sighting> sightingRows = journalQuery.sightings().inZoneForPair(me.get(), zone, a, b, pageRequest);
+        Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(sightingRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "sighting"))))
+                .otherwise(() -> Pages.empty(pageRequest));
         String pairHref = pairHref(networkHref, idOf(a), idOf(b));
         List<JournalViews.Link> links = sightings.content().stream()
                 .map(sighting -> new JournalViews.Link(sightingLabel(sighting, a, b),

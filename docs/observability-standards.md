@@ -36,8 +36,9 @@ checks or changing what its metrics mean.
 ### 1. A method observes its own arguments
 
 Every method that has arguments observes them, unless it is private. A private method is called only from its own
-file, by code that has checked its own arguments and the values it read, so it may rely on them. A package-private or
-protected method may not, and nor may a constructor, whatever its visibility.
+file, by code that has checked its own arguments and the values it read, so it may rely on them. A private constructor
+is excepted the same way (Pat, 2026-12-20). A package-private or protected method may not, and nor may a constructor
+that is not private.
 
 A private method may still check its arguments. Then rules 3 and 5 to 8 apply to the checks it makes, and an argument
 it leaves unchecked is no finding. A check that is already there is not removed because of this.
@@ -54,7 +55,8 @@ Script: `ARGUMENTS_NOT_OBSERVED`.
 
 A `MethodObserver` keeps the class and method name it was created with, so a check made through a borrowed
 one is recorded under another method's name. For a private method that name is its caller's, which says where the
-bad value came from, so it may take one. Two callers of the same name, such as overloads, still look alike.
+bad value came from, so it may take one; so may a private constructor. Two callers of the same name, such as
+overloads, still look alike.
 
 Any other method that takes a `MethodObserver` as an argument is an error, and its arguments count as unobserved
 whatever it does with it. So do those of a method, private or not, that observes them through a `MethodObserver` held

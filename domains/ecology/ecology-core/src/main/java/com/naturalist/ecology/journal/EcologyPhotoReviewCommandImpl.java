@@ -9,6 +9,7 @@ import com.naturalist.photos.PhotoCommand;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The reviewer's decisions on a submitted journal photo. Approval hands the photo to the organism domain of its
@@ -42,7 +43,10 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
                 .throwWhenInvalid();
         SightingPhoto photo = submitted(methodObserver, photoId);
         PhotoShare share = photo.share();
-        Sighting sighting = EcologyEntries.found(methodObserver, sightings.getByName(photo.sightingId()));
+        Optional<Sighting> found = sightings.getByName(photo.sightingId());
+        methodObserver.state(s -> s.isPresent(found, "entryFound"))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting sighting = found.get();
         SharedPhotoReceiver receiver = receivers.forDomain(share.subject().domain());
         SightingPhoto shared = photo.withShare(
                 new PhotoShare(share.subject(), ShareStatus.SHARED, share.submittedOn(), Instant.now(), null));
@@ -85,7 +89,10 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
         PhotoShare share = photo.share();
         SightingPhoto returned = photo.withShare(
                 new PhotoShare(share.subject(), ShareStatus.RETURNED, share.submittedOn(), Instant.now(), note.strip()));
-        Sighting sighting = EcologyEntries.found(methodObserver, sightings.getByName(photo.sightingId()));
+        Optional<Sighting> found = sightings.getByName(photo.sightingId());
+        methodObserver.state(s -> s.isPresent(found, "entryFound"))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting sighting = found.get();
         PhotoReview review = review(photo, sighting);
         methodObserver
                 .state(s -> s
@@ -104,7 +111,10 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
 
     /** The photo, once it is known to exist, to be well formed and to be waiting for review ({@code submitted}). */
     private SightingPhoto submitted(MethodObserver methodObserver, SightingPhotoId id) {
-        SightingPhoto photo = EcologyEntries.found(methodObserver, photos.getByName(id));
+        Optional<SightingPhoto> foundPhoto = photos.getByName(id);
+        methodObserver.state(s -> s.isPresent(foundPhoto, "entryFound"))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        SightingPhoto photo = foundPhoto.get();
         methodObserver
                 .state(s -> s
                         .namedEntity(photo, "photo")

@@ -388,8 +388,23 @@ class EcologyPhotoCommandImplTest {
         assertThat(store.deleted()).isEqualTo(store.stored());
         assertThat(store.files()).isEmpty();
         assertThat(query.photos().forSightings(Set.of(BEE_ON_BORAGE)).size()).isZero();
-        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.add.photoInsert")).hasSize(1);
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.storeShowing.photoInsert")).hasSize(1);
         assertThat(nte.counts().violations("PhotoCommandImpl.release.photoFound")).isEmpty();
+    }
+
+    @Test
+    void storeShowing_aSightingWithoutItsOwner_isRefusedBeforeAnythingIsStored() {
+        EcologyPhotoCommandImpl photos = new EcologyPhotoCommandImpl(sightings, photoRepository, photoStore);
+        Sighting stored = sightings.getByName(BEE_ON_BORAGE).orElseThrow();
+        Sighting ownerless = new Sighting(stored.id(), null, stored.participants(), stored.interactions(),
+                stored.observedOn(), stored.zone(), stored.subZone(), stored.area(), stored.notes(),
+                stored.identification());
+
+        assertThatThrownBy(() -> photos.storeShowing(ownerless, ImageUpload.of(JPEG), List.of()))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("EcologyPhotoCommandImpl.storeShowing.owning.observedBy")).hasSize(1);
+        assertThat(store.files()).isEmpty();
     }
 
     /** A shared photo is on its organism's public page, which refers to the same stored photo: only the row goes. */

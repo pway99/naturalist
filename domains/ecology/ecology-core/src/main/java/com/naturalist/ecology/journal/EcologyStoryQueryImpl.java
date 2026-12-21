@@ -9,6 +9,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.JournalEntityCollections.StoryCollection;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 
 import org.jspecify.annotations.Nullable;
@@ -43,7 +44,15 @@ class EcologyStoryQueryImpl
                 .identifier(writtenBy, "writtenBy")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        return EcologyEntries.visibleTo(methodObserver, repository().getByName(id), Story::writtenBy, writtenBy);
+        Optional<Story> found = repository().getByName(id);
+        // a missing entry and another naturalist's answer alike, each counted under its own name
+        return methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(writtenBy.equals(found.get().writtenBy()), "ownedByViewer")))
+                .observe(Level.INFO)
+                .whenValid(() -> found)
+                .otherwise(Optional::empty);
     }
 
     @Override

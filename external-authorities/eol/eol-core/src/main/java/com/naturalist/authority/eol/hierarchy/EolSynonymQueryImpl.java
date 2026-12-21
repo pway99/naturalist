@@ -6,6 +6,7 @@ import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 
 import java.util.Set;
@@ -37,6 +38,11 @@ class EolSynonymQueryImpl
                 .entityName(taxon, "taxon")
                 .valueObject(request, "request"))
                 .throwWhenInvalid();
-        return Pages.validRows(methodObserver, request, repository().getByAcceptedTaxon(taxon, request), "synonym");
+        Page<EolSynonym> synonymRows = repository().getByAcceptedTaxon(taxon, request);
+        return methodObserver.state(s -> s.valueObject(synonymRows, "synonymPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(synonymRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "synonym"))))
+                .otherwise(() -> Pages.empty(request));
     }
 }

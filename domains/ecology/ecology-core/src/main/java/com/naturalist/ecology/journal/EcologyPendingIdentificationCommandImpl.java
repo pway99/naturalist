@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Objects;
 
 /**
@@ -50,26 +51,31 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
                 .whenNotNull(target, c -> c.maxLength(target.strip(), IdentifyRow.MAX_TARGET_LENGTH, "target"))
                 .valueObjectOrNull(newPhoto, "newPhoto"))
                 .throwWhenInvalid();
-        PendingIdentification stored = EcologyEntries.ownedBy(methodObserver, requests.getByName(id),
-                PendingIdentification::naturalist, viewer);
+        Optional<PendingIdentification> found = requests.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().naturalist()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        PendingIdentification stored = found.get();
         methodObserver.state(s -> s.namedEntity(stored, "request")).throwWhenInvalid();
         // only a settled request is asked about again; one whose photo showed an address needs a new photo
         methodObserver.state(s -> s
                 .isTrue(!stored.waiting(), "settled")
                 .isTrue(stored.photo() != null || newPhoto != null, "photoGiven"))
                 .throwWhenInvalid();
-        pendingIdentifications.requireBelowCap(methodObserver, viewer);
+        pendingIdentifications.requireBelowCap(viewer);
         FileName photo = newPhoto == null
                 ? stored.photo()
-                : pendingIdentifications.storePhoto(methodObserver, newPhoto.withoutMetadata());
+                : pendingIdentifications.storePhoto(newPhoto.withoutMetadata());
         // a new submit: waiting again, unclaimed, its answer or failure gone, and its 30 days counted from now
         PendingIdentification again = new PendingIdentification(stored.id(), stored.naturalist(), stored.searched(),
                 stored.interactions(), stored.observedOn(), stored.zone(), stored.subZone(), stored.area(),
                 stored.notes(), target.strip(), stored.count(), stored.stage(), stored.location(), stored.correcting(),
                 photo, PendingIdentification.Status.WAITING, pendingIdentifications.now(), null, null, null);
-        pendingIdentifications.resubmit(methodObserver, again, newPhoto != null);
+        pendingIdentifications.resubmit(again, newPhoto != null);
         if (newPhoto != null && stored.photo() != null) {
-            pendingIdentifications.deletePhoto(methodObserver, stored.photo());
+            pendingIdentifications.deletePhoto(stored.photo());
         }
         return again.id();
     }
@@ -81,9 +87,14 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
                 .identifier(viewer, "viewer")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        PendingIdentification stored = EcologyEntries.ownedBy(methodObserver, requests.getByName(id),
-                PendingIdentification::naturalist, viewer);
-        remove(methodObserver, stored);
+        Optional<PendingIdentification> found = requests.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().naturalist()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        PendingIdentification stored = found.get();
+        remove(stored);
     }
 
     @Override
@@ -130,15 +141,15 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
             return;
         }
         if (request.photo() != null) {
-            pendingIdentifications.deletePhoto(methodObserver, request.photo());
+            pendingIdentifications.deletePhoto(request.photo());
         }
     }
 
     /** Deletes the request, then its photo; a photo that cannot be deleted is counted and left behind. */
-    private void remove(MethodObserver methodObserver, PendingIdentification request) {
+    private void remove(PendingIdentification request) {
         requests.delete(request.id());
         if (request.photo() != null) {
-            pendingIdentifications.deletePhoto(methodObserver, request.photo());
+            pendingIdentifications.deletePhoto(request.photo());
         }
     }
 }

@@ -7,6 +7,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.JournalEntityCollections.StakeoutCollection;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
@@ -39,7 +40,15 @@ class EcologyStakeoutQueryImpl implements JournalQuery.StakeoutQuery {
                 .identifier(observedBy, "observedBy")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        return EcologyEntries.visibleTo(methodObserver, infos.getByName(id), StakeoutInfo::observedBy, observedBy)
+        Optional<StakeoutInfo> found = infos.getByName(id);
+        // a missing entry and another naturalist's answer alike, each counted under its own name
+        return methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(observedBy.equals(found.get().observedBy()), "ownedByViewer")))
+                .observe(Level.INFO)
+                .whenValid(() -> found)
+                .otherwise(Optional::empty)
                 .map(info -> factory.assemble(List.of(info)).get(0));
     }
 

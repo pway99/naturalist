@@ -5,6 +5,7 @@ import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.journal.JournalEntityCollections.PendingIdentificationCollection;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
@@ -41,7 +42,14 @@ class EcologyPendingIdentificationQueryImpl implements JournalQuery.PendingIdent
                 .identifier(naturalist, "naturalist")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        return EcologyEntries.visibleTo(methodObserver, requests.getByName(id), PendingIdentification::naturalist,
-                naturalist);
+        Optional<PendingIdentification> found = requests.getByName(id);
+        // a missing entry and another naturalist's answer alike, each counted under its own name
+        return methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(naturalist.equals(found.get().naturalist()), "ownedByViewer")))
+                .observe(Level.INFO)
+                .whenValid(() -> found)
+                .otherwise(Optional::empty);
     }
 }

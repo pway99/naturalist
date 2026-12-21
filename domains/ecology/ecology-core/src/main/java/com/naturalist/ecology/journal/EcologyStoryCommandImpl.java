@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
@@ -61,8 +62,13 @@ class EcologyStoryCommandImpl implements JournalCommand.StoryCommand {
                 .identifier(viewer, "viewer")
                 .namedEntity(revised, "revised"))
                 .throwWhenInvalid();
-        Story stored = EcologyEntries.ownedBy(methodObserver, stories.getByName(revised.id()),
-                Story::writtenBy, viewer);
+        Optional<Story> found = stories.getByName(revised.id());
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().writtenBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Story stored = found.get();
         store(methodObserver, viewer, stored, revised);
     }
 
@@ -74,7 +80,13 @@ class EcologyStoryCommandImpl implements JournalCommand.StoryCommand {
                 .entityId(id, "id")
                 .notNull(change, "change"))
                 .throwWhenInvalid();
-        Story stored = EcologyEntries.ownedBy(methodObserver, stories.getByName(id), Story::writtenBy, viewer);
+        Optional<Story> found = stories.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().writtenBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Story stored = found.get();
         Story revised = change.apply(stored);
         methodObserver.state(s -> s.namedEntity(revised, "revised")).throwWhenInvalid();
         store(methodObserver, viewer, stored, revised);
@@ -99,7 +111,12 @@ class EcologyStoryCommandImpl implements JournalCommand.StoryCommand {
                 .identifier(viewer, "viewer")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        EcologyEntries.ownedBy(methodObserver, stories.getByName(id), Story::writtenBy, viewer);
+        Optional<Story> found = stories.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().writtenBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
         stories.delete(id);
     }
 

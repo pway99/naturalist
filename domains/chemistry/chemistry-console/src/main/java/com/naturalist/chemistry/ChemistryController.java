@@ -79,8 +79,12 @@ public class ChemistryController {
     String list(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("list");
         PageRequest request = pageRequest(methodObserver, page);
-        Page<Compound> compoundsPage = Pages.validRows(methodObserver, request,
-                compoundQuery.compounds().findPage(request), "compound");
+        Page<Compound> compoundRows = compoundQuery.compounds().findPage(request);
+        Page<Compound> compoundsPage = methodObserver.state(s -> s.valueObject(compoundRows, "compoundPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(compoundRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "compound"))))
+                .otherwise(() -> Pages.empty(request));
         // a missing set is counted and read as no depictions; a stored name that fails is counted and left out
         EntityNameSet<CompoundName> depicted = compoundQuery.depictions().allDepictedCompounds();
         Set<String> depictableSlugs = methodObserver.state(s -> s
@@ -221,7 +225,12 @@ public class ChemistryController {
     String elementList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("elementList");
         PageRequest request = pageRequest(methodObserver, page);
-        Page<Element> elementsPage = Pages.validRows(methodObserver, request, elementQuery.findPage(request), "element");
+        Page<Element> elementRows = elementQuery.findPage(request);
+        Page<Element> elementsPage = methodObserver.state(s -> s.valueObject(elementRows, "elementPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(elementRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "element"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("elementsPage", elementsPage);
         return "chemistry/elements/list";
     }
@@ -257,7 +266,12 @@ public class ChemistryController {
     String productList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("productList");
         PageRequest request = pageRequest(methodObserver, page);
-        Page<Product> productsPage = Pages.validRows(methodObserver, request, productQuery.findPage(request), "product");
+        Page<Product> productRows = productQuery.findPage(request);
+        Page<Product> productsPage = methodObserver.state(s -> s.valueObject(productRows, "productPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(productRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "product"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("productsPage", productsPage);
         return "chemistry/products/list";
     }
