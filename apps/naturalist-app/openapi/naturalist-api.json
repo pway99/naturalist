@@ -19,6 +19,235 @@
         "required" : [ "elementary", "preschool", "secondary", "university" ],
         "type" : "object"
       },
+      "InsectCardBroods" : {
+        "properties" : {
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "pattern" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "notes", "pattern" ],
+        "type" : "object"
+      },
+      "InsectCardDefence" : {
+        "properties" : {
+          "mechanism" : {
+            "type" : "string"
+          },
+          "sourceCompounds" : {
+            "type" : [ "string", "null" ]
+          },
+          "warningSignal" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "mechanism", "sourceCompounds", "warningSignal" ],
+        "type" : "object"
+      },
+      "InsectCardFieldMarks" : {
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "marks" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rank" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "label", "marks", "rank" ],
+        "type" : "object"
+      },
+      "InsectCardLink" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "label" ],
+        "type" : "object"
+      },
+      "InsectCardPhoto" : {
+        "properties" : {
+          "added" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "observedOn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "photo" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "yours" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "added", "observedOn", "photo", "yours" ],
+        "type" : "object"
+      },
+      "InsectCardRank" : {
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "rank" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "label", "rank", "slug" ],
+        "type" : "object"
+      },
+      "InsectCardStage" : {
+        "properties" : {
+          "defence" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/InsectCardStageDefence"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "description" : {
+            "$ref" : "#/components/schemas/Description"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "defence", "description", "kind", "label" ],
+        "type" : "object"
+      },
+      "InsectCardStageDefence" : {
+        "properties" : {
+          "compounds" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InsectCardLink"
+            },
+            "type" : "array"
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "compounds", "note", "role" ],
+        "type" : "object"
+      },
+      "InsectCardViewer" : {
+        "properties" : {
+          "collected" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "signedIn" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "collected", "signedIn" ],
+        "type" : "object"
+      },
+      "InsectSpeciesView" : {
+        "properties" : {
+          "beneficial" : {
+            "type" : "boolean"
+          },
+          "broods" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/InsectCardBroods"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "commonName" : {
+            "type" : "string"
+          },
+          "defence" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/InsectCardDefence"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "description" : {
+            "$ref" : "#/components/schemas/Description"
+          },
+          "fieldMarks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InsectCardFieldMarks"
+            },
+            "type" : "array"
+          },
+          "guilds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "kindLabel" : {
+            "type" : "string"
+          },
+          "nectarSources" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InsectCardLink"
+            },
+            "type" : "array"
+          },
+          "photoCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InsectCardPhoto"
+            },
+            "type" : "array"
+          },
+          "ranks" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InsectCardRank"
+            },
+            "type" : "array"
+          },
+          "scientificName" : {
+            "type" : "string"
+          },
+          "sightingNote" : {
+            "type" : [ "string", "null" ]
+          },
+          "stages" : {
+            "items" : {
+              "$ref" : "#/components/schemas/InsectCardStage"
+            },
+            "type" : "array"
+          },
+          "viewer" : {
+            "$ref" : "#/components/schemas/InsectCardViewer"
+          }
+        },
+        "required" : [ "beneficial", "broods", "commonName", "defence", "description", "fieldMarks", "guilds", "id", "kindLabel", "nectarSources", "photoCount", "photos", "ranks", "scientificName", "sightingNote", "stages", "viewer" ],
+        "type" : "object"
+      },
       "ProblemDetail" : {
         "properties" : {
           "detail" : {
@@ -192,6 +421,62 @@
           }
         },
         "tags" : [ "graph-rest-controller" ]
+      }
+    },
+    "/api/v1/insects/species/{slug}" : {
+      "get" : {
+        "operationId" : "species",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InsectSpeciesView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Internal Server Error"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "A problem (RFC 9457): the route refused the call, or failed."
+          }
+        },
+        "tags" : [ "insect-species-rest-controller" ]
       }
     }
   },

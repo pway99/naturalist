@@ -20,6 +20,7 @@
         <module>insects-core</module>
         <module>insects-repository-test</module>
         <module>insects-repository-rdbms</module>
+        <module>insects-rest-api</module>
         <module>insects-test-context</module>
     </modules>
 

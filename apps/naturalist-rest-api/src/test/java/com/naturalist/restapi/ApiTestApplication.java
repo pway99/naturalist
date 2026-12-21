@@ -3,12 +3,17 @@ package com.naturalist.restapi;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
-import com.naturalist.catalog.GraphQuery;
+import com.naturalist.catalog.AppRefLinker;
+import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.catalog.RelationshipGraph;
+import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.infrastructure.RestApi;
+import com.naturalist.insects.InsectViewQuery;
+import com.naturalist.insects.InsectsTestContext;
 import com.naturalist.resilience.Resilience;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.SpringBootConfiguration;
@@ -22,14 +27,25 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * The module's own beans, composed as the app composes them, over a small graph: the pipevine swallowtail, the
+ * The module's own beans and every domain rest-api's {@link RestApi} controllers, composed as the app composes them.
+ * The graph runs over a small graph of its own: the pipevine swallowtail, the
  * pipevine its larva eats (catalogued), the buckeye its adult drinks from (not catalogued yet), and the starthistle a
- * link its family owns reaches (inherited by the species, and not catalogued either). No console and no domain module is on this classpath.
+ * link its family owns reaches (inherited by the species, and not catalogued either). No console is on this classpath; the domains' queries come from their test contexts.
  */
 @SpringBootConfiguration
 @EnableAutoConfiguration
 @ComponentScan(basePackages = {"com.naturalist.restapi", "com.naturalist.catalog"})
+@ComponentScan(basePackages = "com.naturalist.insects", useDefaultFilters = false,
+        includeFilters = @ComponentScan.Filter(RestApi.class))
 public class ApiTestApplication {
+
+    /** The insects routes read the real insects queries, from the in-memory test context. */
+    static final NaturalistTestExtension DATABASE = NaturalistTestExtension.create();
+
+    @Bean
+    InsectViewQuery insectViewQuery() {
+        return InsectsTestContext.create(DATABASE).insectViewQuery();
+    }
 
     record Domain(String value, @Nullable String naturalKind) implements DomainId {
     }
@@ -55,7 +71,7 @@ public class ApiTestApplication {
     static final EntityRef STARTHISTLE = new EntityRef(PLANTS, new Slug("centaurea-solstitialis"));
 
     @Bean
-    GraphQuery graphQuery() {
+    RelationshipGraph relationshipGraph() {
         Description eats = new Description("It munches the vine.", "The caterpillar eats only pipevine.",
                 "The larva feeds on Aristolochia and stores its acids.", "Larvae sequester aristolochic acids.");
         EntityRelations insects = new Fixture(INSECTS,
@@ -66,8 +82,20 @@ public class ApiTestApplication {
         EntityRelations plants = new Fixture(PLANTS, List.of(),
                 List.of(new NodeSummary(PIPEVINE, "plant", "California pipevine", "Aristolochia californica", null,
                         true)));
-        RelationshipGraph graph = new RelationshipGraph(List.of(insects, plants), Resilience.noOp());
-        return new GraphQuery(graph, ref -> ref.equals(SWALLOWTAIL) ? "/insects/battus-philenor" : null);
+        return new RelationshipGraph(List.of(insects, plants), Resilience.noOp());
+    }
+
+    /** The console's pages: the swallowtail and the pipevine have one. */
+    @Bean
+    EntityRefLinker consoleLinker() {
+        return ref -> ref.equals(SWALLOWTAIL) ? "/insects/battus-philenor"
+                : ref.equals(PIPEVINE) ? "/plants/aristolochia-californica" : null;
+    }
+
+    /** The app's pages: the swallowtail has a card. */
+    @Bean
+    AppRefLinker appLinker() {
+        return ref -> ref.equals(SWALLOWTAIL) ? "/app/insects/battus-philenor" : null;
     }
 
     private record Fixture(DomainId domain, List<Relation> owned, List<NodeSummary> summaries)

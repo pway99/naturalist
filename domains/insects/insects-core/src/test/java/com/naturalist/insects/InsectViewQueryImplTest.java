@@ -100,6 +100,65 @@ class InsectViewQueryImplTest {
     }
 
     @Test
+    void speciesView_anonymous_wordsTheSpeciesForTheCard() {
+        InsectSpeciesView view = views.speciesView(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name, null)
+                .orElseThrow();
+
+        assertThat(view.id()).isEqualTo("insects/battus-philenor");
+        assertThat(view.ranks()).extracting(InsectCardRank::rank)
+                .containsExactly("Order", "Family", "Genus", "Species");
+        assertThat(view.ranks().getLast().label()).isEqualTo("Battus philenor");
+        assertThat(view.scientificName()).isEqualTo("Battus philenor");
+        assertThat(view.kindLabel()).isEqualTo("Insect");
+        assertThat(view.guilds()).containsExactly("Keystone");
+        assertThat(view.beneficial()).isTrue();
+        assertThat(view.stages()).extracting(InsectCardStage::kind).containsExactly("egg", "larva", "pupa", "adult");
+        assertThat(view.nectarSources()).extracting(InsectCardLink::id).contains("plants/raphanus-sativus");
+        assertThat(view.broods()).isNotNull();
+        assertThat(view.broods().pattern()).isEqualTo("Indeterminate");
+        assertThat(view.photoCount()).isEqualTo(view.photos().size());
+        assertThat(view.photos()).noneMatch(InsectCardPhoto::yours);
+        assertThat(view.viewer()).isEqualTo(new InsectCardViewer(false, null));
+    }
+
+    @Test
+    void speciesView_signedInWithoutObservations_saysNotCollected() {
+        InsectSpeciesView view = views.speciesView(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name, FLORA)
+                .orElseThrow();
+
+        assertThat(view.viewer()).isEqualTo(new InsectCardViewer(true, false));
+    }
+
+    @Test
+    void speciesView_viewersOwnPhoto_comesFirstAndIsMarked() {
+        InsectObservationId observationId = observed(species, "on the pipevine");
+        PhotoId photo = PhotoId.create();
+        insectCommand.images().insert(new OrganismImage<>(InsectImageId.create(), species, Instant.parse("2020-01-01T00:00:00Z"),
+                photo, observationId));
+
+        InsectSpeciesView view = views.speciesView(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name, FLORA)
+                .orElseThrow();
+
+        assertThat(view.photos().getFirst().photo()).isEqualTo(photo);
+        assertThat(view.photos().getFirst().yours()).isTrue();
+        assertThat(view.photos().getFirst().observedOn()).isNotNull();
+        assertThat(view.photos()).filteredOn(InsectCardPhoto::yours).hasSize(1);
+        assertThat(view.viewer()).isEqualTo(new InsectCardViewer(true, true));
+        assertThat(views.speciesView(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name, null).orElseThrow()
+                .photos()).noneMatch(InsectCardPhoto::yours);
+    }
+
+    @Test
+    void speciesView_unknownSpecies_isEmpty() {
+        assertThat(views.speciesView(InsectSpeciesName.of("no-such-insect"), null)).isEmpty();
+    }
+
+    @Test
+    void speciesView_nullSpecies_isRefused() {
+        assertThatThrownBy(() -> views.speciesView(null, FLORA)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
     void speciesCards_firstPage_carriesLabelsRoleAndImages() {
         InsectViews.SpeciesCard card = views.speciesCards(PageRequest.first(100), null).content().stream()
                 .filter(c -> c.species().name().equals(species)).findFirst().orElseThrow();

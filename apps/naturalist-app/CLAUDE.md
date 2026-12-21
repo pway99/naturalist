@@ -41,6 +41,9 @@ subpath imports); the `$lib` alias is deprecated.
   imported in the root layout.
 - **Imports name their file.** `#lib/...` is a package subpath import, so it carries the extension:
   `#lib/api/index.ts`, `#lib/web.ts`, `#lib/components/home/Home.svelte`.
+- **Links the API hands over.** A `url` under `/app/` is a page of this client and opens in place
+  (`#lib/web.ts` reads its route back, then `resolve`); any other is a console page, a full page load with
+  `rel="external"`. Which entries the client has a page for is the API's call (`AppRefLinker`), never the client's.
 - **Motion stops under `prefers-reduced-motion`.** Text contrast at least 4.5:1.
 
 ## Commands

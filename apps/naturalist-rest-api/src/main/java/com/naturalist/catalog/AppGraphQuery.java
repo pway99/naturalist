@@ -1,0 +1,39 @@
+package com.naturalist.catalog;
+
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * The relationship graph as the naturalist app reads it: the same {@link GraphQuery} as the console's, except that an
+ * entry the app has a page for links there ({@link AppRefLinker}) and every other entry links to the console page. So
+ * the app opens what it can show itself, and nothing else changes for the console's own graph.
+ */
+@Component
+class AppGraphQuery {
+
+    private final GraphQuery graphQuery;
+
+    AppGraphQuery(RelationshipGraph graph, EntityRefLinker consoleLinker, List<AppRefLinker> appLinkers) {
+        Objects.requireNonNull(graph, "graph");
+        Objects.requireNonNull(consoleLinker, "consoleLinker");
+        List<AppRefLinker> linkers = List.copyOf(Objects.requireNonNull(appLinkers, "appLinkers"));
+        this.graphQuery = new GraphQuery(graph, ref -> linkers.stream()
+                .map(linker -> linker.appLinkFor(ref))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseGet(() -> consoleLinker.linkFor(ref)));
+    }
+
+    /** {@link GraphQuery#around}, with the app's links. */
+    Optional<RelationshipView> around(String focus) {
+        return graphQuery.around(focus);
+    }
+
+    /** {@link GraphQuery#featured}, with the app's links. */
+    Optional<RelationshipView> featured() {
+        return graphQuery.featured();
+    }
+}

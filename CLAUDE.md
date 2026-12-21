@@ -86,6 +86,9 @@ domains/
   identifiers/        — typed names (EntityName subclasses), typed ids (EntityId subclasses)
                         and the named values several domains share (EolPageId)
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
+                      — and, for a domain the naturalist app reads, <domain>-rest-api (insects-rest-api first:
+                        the species card at /api/v1/insects/species/{slug}, and the AppRefLinker that sends the
+                        app's graph to /app/insects/<slug>)
   ecology/            — a naturalist's private journal: sightings, stakeouts and stories, and the admin's
                         review queue through which a shared journal photo reaches an organism page
                         (ecology-api, -core, -repository-test, -repository-rdbms, -test-context, -console)
@@ -169,9 +172,13 @@ eol-repository-rdbms        →  eol-api
 eol-console                 →  eol-api, library-api (TreeOfLifeQuery: a taxon page's clade and rank rows),
                                spring-web
 eol-importer                →  eol-api, eol-repository-rdbms (for the schema file), persistence
-naturalist-rest-api         →  catalog, framework, field-notes, spring-web, spring-webmvc, spring-context, springdoc
-                               (and, as they arrive, every <domain>-rest-api and the apis its cross-domain routes
-                               read); never management-console or any *-console
+naturalist-rest-api         →  catalog, framework, field-notes, spring-web, spring-webmvc, spring-context, springdoc,
+                               insects-rest-api (and, as they arrive, every other <domain>-rest-api and the apis its
+                               cross-domain routes read); insects-test-context in its tests only; never
+                               management-console or any *-console
+insects-rest-api            →  insects-api, catalog (AppRefLinker), framework, identifiers, spring-web, spring-webmvc,
+                               spring-context; insects-test-context in its tests only; never naturalist-rest-api,
+                               insects-core or a console
 management-console          →  naturalist-rest-api, besides every domain, kernel and adapter it composes
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers, field-notes

@@ -37,7 +37,7 @@ export const pipevine = {
 			},
 			"known": true,
 			"focusable": true,
-			"url": "/insects/battus-philenor"
+			"url": "/app/insects/battus-philenor"
 		},
 		{
 			"id": "chemistry/aristolochic-acid-i",

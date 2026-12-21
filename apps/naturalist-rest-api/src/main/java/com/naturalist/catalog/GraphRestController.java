@@ -18,7 +18,8 @@ import java.util.Optional;
 
 /**
  * The relationship graph for the naturalist app: {@code GET /api/v1/graph?focus=<domain>/<slug>}, the
- * {@link RelationshipView} the console's home page draws too, from the same {@link GraphQuery} (ADR-030 D4).
+ * {@link RelationshipView} the console's home page draws too, from the same {@link GraphQuery} (ADR-030 D4), with
+ * each entry linked to the app's page for it where the app has one ({@link AppGraphQuery}).
  */
 @RestController
 @RestApi
@@ -28,9 +29,9 @@ class GraphRestController {
 
     private static final String NOT_FOUND = "No entry the graph can centre on has that name.";
 
-    private final GraphQuery graphQuery;
+    private final AppGraphQuery graphQuery;
 
-    GraphRestController(GraphQuery graphQuery) {
+    GraphRestController(AppGraphQuery graphQuery) {
         this.graphQuery = Objects.requireNonNull(graphQuery, "graphQuery");
     }
 

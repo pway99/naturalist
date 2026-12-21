@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.hamcrest.Matchers;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -49,6 +50,23 @@ class ApiSecurityTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.focus").value("insects/battus-philenor"))
                 .andExpect(jsonPath("$.nodes[0].kindLabel").value("Insect"));
+    }
+
+    @Test
+    void insectSpecies_anonymous_isServedUncached() throws Exception {
+        mockMvc.perform(get("/api/v1/insects/species/battus-philenor"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("Cache-Control", Matchers.containsString("no-store")))
+                .andExpect(jsonPath("$.id").value("insects/battus-philenor"))
+                .andExpect(jsonPath("$.viewer.signedIn").value(false));
+    }
+
+    @Test
+    void insectSpecies_unknown_isAProblem404() throws Exception {
+        mockMvc.perform(get("/api/v1/insects/species/unobtainium-moth"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test

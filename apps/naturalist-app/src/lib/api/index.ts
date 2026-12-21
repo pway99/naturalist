@@ -7,5 +7,10 @@ export type GraphNode = components['schemas']['RelationshipNode'];
 export type GraphLink = components['schemas']['RelationshipLink'];
 export type Description = components['schemas']['Description'];
 export type Problem = components['schemas']['ProblemDetail'];
+export type InsectSpeciesView = components['schemas']['InsectSpeciesView'];
+export type InsectCardPhoto = components['schemas']['InsectCardPhoto'];
+export type InsectCardStage = components['schemas']['InsectCardStage'];
+export type InsectCardLink = components['schemas']['InsectCardLink'];
 
 export { loadGraph, type GraphAnswer } from './graph';
+export { loadInsectSpecies, type SpeciesAnswer } from './insects';

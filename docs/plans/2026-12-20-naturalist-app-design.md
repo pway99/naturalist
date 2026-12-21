@@ -256,6 +256,7 @@ One concern per PR (ADR-019). Each slice is shippable and leaves the console unt
    generation end to end. Decide Q2 first.
 3. **First new read: the species card.** The card's read model and its route in `insects-rest-api` (Q1), then
    the screen in `insect-card.jpg`: photos from `/photos/{id}`, depths, life stages.
+   Planned and built in [the slice 3 plan](2026-12-20-naturalist-app-slice-3-plan.md).
 4. **Insect orders.** The lineage in three views and the orders list, as in `insect-orders.jpg`.
 5. **The key as a game.** Depends on the couplet model being available through an api.
 6. **First write.** Adding a sighting or a photo from the client. Decides the CSRF mechanism (D8)

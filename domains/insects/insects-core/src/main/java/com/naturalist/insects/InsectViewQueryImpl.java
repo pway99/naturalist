@@ -4,6 +4,8 @@ import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -29,6 +31,24 @@ class InsectViewQueryImpl implements InsectViewQuery {
                 .entityNameOrNull(viewer, "viewer"))
                 .throwWhenInvalid();
         return viewFactory.buildRankPage(name, viewer);
+    }
+
+    @Override
+    public Optional<InsectSpeciesView> speciesView(InsectSpeciesName species, @Nullable NaturalistName viewer) {
+        MethodObserver methodObserver = observer.forMethod("speciesView");
+        methodObserver.arguments(i -> i
+                .entityName(species, "species")
+                .entityNameOrNull(viewer, "viewer"))
+                .throwWhenInvalid();
+        Optional<InsectViews.RankPage> page = viewFactory.buildRankPage(species, viewer);
+        // a species page always carries its species; one that does not is a defect of the factory, not of the caller
+        if (page.isPresent() && methodObserver.state(s -> s
+                .notNull(page.get().insect().species(), "speciesPresent"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        return page.map(found -> InsectSpeciesViews.of(found, viewer != null));
     }
 
     @Override

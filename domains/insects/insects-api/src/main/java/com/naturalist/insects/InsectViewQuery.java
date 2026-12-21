@@ -19,6 +19,13 @@ public interface InsectViewQuery {
      */
     Optional<InsectViews.RankPage> rankPage(InsectRankName name, @Nullable NaturalistName viewer);
 
+    /**
+     * The species card for {@code species} as {@code viewer} sees it, for the naturalist app; {@code viewer} null means
+     * anonymous. Built from the {@link #rankPage rank page}, so it reads what that reads. Empty when the catalogue has
+     * no such species.
+     */
+    Optional<InsectSpeciesView> speciesView(InsectSpeciesName species, @Nullable NaturalistName viewer);
+
     /** A page of the species catalogue as cards; {@code viewer} null means anonymous (no card is collected). */
     Page<InsectViews.SpeciesCard> speciesCards(PageRequest request, @Nullable NaturalistName viewer);
 

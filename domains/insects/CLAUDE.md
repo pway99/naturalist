@@ -18,6 +18,17 @@ below. The persistence stack keeps the rank subject (`InsectSpeciesQueryImpl`,
 `InsectQuery`; nothing in the biology refers to them. The console's read handlers bind,
 call one `InsectViewQuery` method and render.
 
+**InsectSpeciesView** — the naturalist app's species card (ADR-030 D4), a top-level `ReadModel` with top-level
+`InsectCard*` parts (one OpenAPI schema each), built by `InsectViewQuery.speciesView(species, viewer)` from the same
+`RankPage` the console reads (`InsectSpeciesViews` in insects-core words it; it reads nothing more). Words, not
+catalogue records: enum constants in words ("Apex predator"), one stage per kind (the most specific rank's), nectar
+plants and stage compounds as `<domain>/<slug>` links labelled from the slug, the viewer's own photos first, then the
+newest, at most `MAX_PHOTOS`. Served by **insects-rest-api** at `GET /api/v1/insects/species/{slug}`
+(`InsectSpeciesRestController`, which reads the viewer from the same request attribute as the console and answers a
+malformed or unknown slug with a `404` problem it builds itself, since no domain rest-api depends on
+`naturalist-rest-api`). The module's `InsectsAppLinker` (catalog's `AppRefLinker`) links an insect species in the
+app's graph to `/app/insects/<slug>`.
+
 **area / location** — *area* is the `GridCell` (kernel `observation`), the only place the domain keeps
 for an observation; the field observation's `OrganismObservation.area` is nullable. *location* is the
 naturalist's own typed words, untouched.

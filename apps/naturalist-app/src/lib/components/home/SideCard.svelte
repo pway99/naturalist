@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { GraphNode, RelationshipView } from '#lib/api/index.ts';
 	import type { Depth } from '#lib/depth.ts';
-	import { labelOf, linksBetween } from '#lib/web.ts';
+	import { insectCardSlug, labelOf, linksBetween } from '#lib/web.ts';
 	import { resolve } from '$app/paths';
 	import { kindClass } from './kinds';
 
@@ -9,6 +9,7 @@
 
 	const isFocus = $derived(node.id === view.focus);
 	const links = $derived(isFocus ? [] : linksBetween(view, view.focus, node.id));
+	const cardSlug = $derived(insectCardSlug(node.url));
 
 </script>
 
@@ -41,7 +42,10 @@
 		{#if !isFocus && node.focusable}
 			<a class="follow" href={resolve(`/?focus=${encodeURIComponent(node.id)}`)}>Follow this thread</a>
 		{/if}
-		{#if node.url}
+		{#if cardSlug}
+			<!-- A page of this client: opened in place. -->
+			<a href={resolve('/insects/[slug]', { slug: cardSlug })}>Open the card</a>
+		{:else if node.url}
 			<!-- A console page, outside the client: a full page load. -->
 			<a href={node.url} rel="external">Open the full page</a>
 		{/if}
