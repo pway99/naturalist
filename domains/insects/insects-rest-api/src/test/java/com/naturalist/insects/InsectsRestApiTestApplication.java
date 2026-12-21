@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Import;
  */
 @SpringBootConfiguration
 @EnableAutoConfiguration
-@Import(InsectSpeciesRestController.class)
+@Import({InsectSpeciesRestController.class, InsectOrdersRestController.class})
 class InsectsRestApiTestApplication {
 
     /** The one database the beans read, registered by the test so JUnit resets it per test. */

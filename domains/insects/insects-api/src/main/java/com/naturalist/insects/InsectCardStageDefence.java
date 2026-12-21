@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
@@ -15,12 +15,12 @@ import java.util.function.Consumer;
  * @param compounds the compounds it carries, each a link into the relationship graph
  */
 public record InsectCardStageDefence(String role, @Nullable String note, List<InsectCardLink> compounds)
-        implements ValueObject {
+        implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(role, "role")
-                .valueObjectCollection(compounds, "compounds");
+                .observableCollection(compounds, "compounds");
     }
 }

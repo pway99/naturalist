@@ -1,7 +1,7 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
@@ -27,7 +27,7 @@ import java.util.function.Consumer;
  */
 public record RelationshipNode(String id, @Nullable String kind, String kindLabel, String label,
                                @Nullable String scientificName, @Nullable Description description, boolean known,
-                               boolean focusable, @Nullable String url) implements ValueObject {
+                               boolean focusable, @Nullable String url) implements ReadModel {
 
     private static final Observer observer = Observer.forClass(RelationshipNode.class);
 

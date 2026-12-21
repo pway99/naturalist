@@ -29,6 +29,19 @@ malformed or unknown slug with a `404` problem it builds itself, since no domain
 `naturalist-rest-api`). The module's `InsectsAppLinker` (catalog's `AppRefLinker`) links an insect species in the
 app's graph to `/app/insects/<slug>`.
 
+**InsectOrdersView** — the naturalist app's orders list, built by `InsectViewQuery.ordersView(PageRequest)`
+(`InsectOrdersViews`): a page of `InsectOrderCard`s (names, description, `InsectOrderGrowth` in words from the
+order's `Metaboly`, read once per distinct placement, and the newest gallery photo, one batched gallery read) and the
+`InsectTrees` down to Insecta. Served by `InsectOrdersRestController` at `GET /api/v1/insects/orders?page=N`, the same
+for everyone (`Cache-Control: no-cache`; a negative page reads as the first).
+
+**InsectTrees** — the console's three-row context bar in insects' own records, for the app: `lineage` (EOL's ladder,
+each step with its rank in words or none), `clades` (the field-guide clades, `betweenRungs` and `narrower`), `ranks`
+(the Linnaean rungs, each with the peer catalogues at that rank) and `gap` (the entity's label when it has no clade of
+its own). `InsectTreeBuilder` (insects-core, package-private) builds them from library's `TreeOfLifeQuery`, which reads
+from its snapshot; the console keeps its own copy in `InsectsController` until it moves onto the builder.
+`InsectSpeciesView.trees` anchors on the species' own clade.
+
 **area / location** — *area* is the `GridCell` (kernel `observation`), the only place the domain keeps
 for an observation; the field observation's `OrganismObservation.area` is nullable. *location* is the
 naturalist's own typed words, untouched.

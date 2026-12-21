@@ -6,28 +6,376 @@ import type { InsectSpeciesView } from '../index';
  */
 export const battus = {
 	"id": "insects/battus-philenor",
-	"ranks": [
-		{
-			"rank": "Order",
-			"slug": "lepidoptera",
-			"label": "Lepidoptera"
-		},
-		{
-			"rank": "Family",
-			"slug": "papilionidae",
-			"label": "Papilionidae"
-		},
-		{
-			"rank": "Genus",
-			"slug": "battus",
-			"label": "Battus"
-		},
-		{
-			"rank": "Species",
-			"slug": "battus-philenor",
-			"label": "Battus philenor"
-		}
-	],
+	"trees": {
+		"lineage": [
+			{
+				"label": "Eukaryota",
+				"rank": null,
+				"clade": "eukaryota",
+				"eolPage": "2908256"
+			},
+			{
+				"label": "Opisthokonta",
+				"rank": null,
+				"clade": null,
+				"eolPage": "2910700"
+			},
+			{
+				"label": "Animalia",
+				"rank": "Kingdom",
+				"clade": "animalia",
+				"eolPage": "1"
+			},
+			{
+				"label": "Bilateria",
+				"rank": null,
+				"clade": null,
+				"eolPage": "3014411"
+			},
+			{
+				"label": "Protostomia",
+				"rank": null,
+				"clade": null,
+				"eolPage": "10459935"
+			},
+			{
+				"label": "Ecdysozoa",
+				"rank": null,
+				"clade": null,
+				"eolPage": "8880788"
+			},
+			{
+				"label": "Arthropoda",
+				"rank": "Phylum",
+				"clade": "arthropoda",
+				"eolPage": "164"
+			},
+			{
+				"label": "Pancrustacea",
+				"rank": null,
+				"clade": null,
+				"eolPage": "10578120"
+			},
+			{
+				"label": "Hexapoda",
+				"rank": null,
+				"clade": null,
+				"eolPage": "2634370"
+			},
+			{
+				"label": "Insecta",
+				"rank": "Class",
+				"clade": "insecta",
+				"eolPage": "344"
+			},
+			{
+				"label": "Pterygota",
+				"rank": null,
+				"clade": null,
+				"eolPage": "2634372"
+			},
+			{
+				"label": "Neoptera",
+				"rank": null,
+				"clade": null,
+				"eolPage": "1327472"
+			},
+			{
+				"label": "Holometabola",
+				"rank": null,
+				"clade": "holometabola",
+				"eolPage": "3016961"
+			},
+			{
+				"label": "Amphiesmenoptera",
+				"rank": null,
+				"clade": null,
+				"eolPage": "10588138"
+			},
+			{
+				"label": "Lepidoptera",
+				"rank": "Order",
+				"clade": "lepidoptera",
+				"eolPage": "747"
+			},
+			{
+				"label": "Glossata",
+				"rank": null,
+				"clade": null,
+				"eolPage": "10591871"
+			},
+			{
+				"label": "Coelolepida",
+				"rank": null,
+				"clade": null,
+				"eolPage": "42386804"
+			},
+			{
+				"label": "Myoglossata",
+				"rank": null,
+				"clade": null,
+				"eolPage": "12087032"
+			},
+			{
+				"label": "Neolepidoptera",
+				"rank": null,
+				"clade": null,
+				"eolPage": "7027213"
+			},
+			{
+				"label": "Heteroneura",
+				"rank": null,
+				"clade": null,
+				"eolPage": "1331575"
+			},
+			{
+				"label": "Eulepidoptera",
+				"rank": null,
+				"clade": null,
+				"eolPage": "42386808"
+			},
+			{
+				"label": "Ditrysia",
+				"rank": null,
+				"clade": null,
+				"eolPage": "3017645"
+			},
+			{
+				"label": "Apoditrysia",
+				"rank": null,
+				"clade": null,
+				"eolPage": "11554376"
+			},
+			{
+				"label": "Obtectomera",
+				"rank": null,
+				"clade": null,
+				"eolPage": "11564941"
+			},
+			{
+				"label": "Papilionoidea",
+				"rank": null,
+				"clade": "papilionoidea",
+				"eolPage": "854"
+			},
+			{
+				"label": "Papilionidae",
+				"rank": "Family",
+				"clade": "papilionidae",
+				"eolPage": "884"
+			}
+		],
+		"clades": [
+			{
+				"label": "Eukaryota",
+				"clade": "eukaryota",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Animalia",
+						"rank": "Kingdom",
+						"clade": "animalia",
+						"eolPage": "1"
+					},
+					{
+						"label": "Plantae",
+						"rank": "Kingdom",
+						"clade": "plantae",
+						"eolPage": "42430800"
+					}
+				]
+			},
+			{
+				"label": "Animalia",
+				"clade": "animalia",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Arthropoda",
+						"rank": "Phylum",
+						"clade": "arthropoda",
+						"eolPage": "164"
+					}
+				]
+			},
+			{
+				"label": "Arthropoda",
+				"clade": "arthropoda",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Arachnida",
+						"rank": "Class",
+						"clade": "arachnida",
+						"eolPage": "165"
+					},
+					{
+						"label": "Insecta",
+						"rank": "Class",
+						"clade": "insecta",
+						"eolPage": "344"
+					}
+				]
+			},
+			{
+				"label": "Insecta",
+				"clade": "insecta",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Blattodea",
+						"rank": "Order",
+						"clade": "blattodea",
+						"eolPage": "413"
+					},
+					{
+						"label": "Hemiptera",
+						"rank": "Order",
+						"clade": "hemiptera",
+						"eolPage": "539"
+					},
+					{
+						"label": "Holometabola",
+						"rank": null,
+						"clade": "holometabola",
+						"eolPage": "3016961"
+					}
+				]
+			},
+			{
+				"label": "Holometabola",
+				"clade": "holometabola",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Apoidea",
+						"rank": null,
+						"clade": "apoidea",
+						"eolPage": "676"
+					},
+					{
+						"label": "Drosophilinae",
+						"rank": null,
+						"clade": "drosophilinae",
+						"eolPage": null
+					},
+					{
+						"label": "Lepidoptera",
+						"rank": "Order",
+						"clade": "lepidoptera",
+						"eolPage": "747"
+					}
+				]
+			},
+			{
+				"label": "Lepidoptera",
+				"clade": "lepidoptera",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Papilionoidea",
+						"rank": null,
+						"clade": "papilionoidea",
+						"eolPage": "854"
+					}
+				]
+			},
+			{
+				"label": "Papilionoidea",
+				"clade": "papilionoidea",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Papilionidae",
+						"rank": "Family",
+						"clade": "papilionidae",
+						"eolPage": "884"
+					}
+				]
+			},
+			{
+				"label": "Papilionidae",
+				"clade": "papilionidae",
+				"betweenRungs": false,
+				"narrower": [
+					{
+						"label": "Troidini",
+						"rank": null,
+						"clade": "troidini",
+						"eolPage": null
+					}
+				]
+			},
+			{
+				"label": "Troidini",
+				"clade": "troidini",
+				"betweenRungs": true,
+				"narrower": []
+			}
+		],
+		"ranks": [
+			{
+				"rank": "Kingdom",
+				"label": "Animalia",
+				"clade": "animalia",
+				"slug": null,
+				"peers": [
+					{
+						"label": "Plantae",
+						"catalogue": "plantae"
+					}
+				]
+			},
+			{
+				"rank": "Phylum",
+				"label": "Arthropoda",
+				"clade": "arthropoda",
+				"slug": null,
+				"peers": []
+			},
+			{
+				"rank": "Class",
+				"label": "Insecta",
+				"clade": "insecta",
+				"slug": null,
+				"peers": [
+					{
+						"label": "Arachnida",
+						"catalogue": "arachnida"
+					}
+				]
+			},
+			{
+				"rank": "Order",
+				"label": "Lepidoptera",
+				"clade": null,
+				"slug": "lepidoptera",
+				"peers": []
+			},
+			{
+				"rank": "Family",
+				"label": "Papilionidae",
+				"clade": null,
+				"slug": "papilionidae",
+				"peers": []
+			},
+			{
+				"rank": "Genus",
+				"label": "Battus",
+				"clade": null,
+				"slug": "battus",
+				"peers": []
+			},
+			{
+				"rank": "Species",
+				"label": "Battus philenor",
+				"clade": null,
+				"slug": "battus-philenor",
+				"peers": []
+			}
+		],
+		"gap": null
+	},
 	"commonName": "Pipevine Swallowtail",
 	"scientificName": "Battus philenor",
 	"kindLabel": "Insect",

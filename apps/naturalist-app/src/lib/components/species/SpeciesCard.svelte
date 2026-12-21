@@ -2,6 +2,7 @@
 	import type { InsectSpeciesView } from '#lib/api/index.ts';
 	import DepthPills from '#lib/components/home/DepthPills.svelte';
 	import { kindClass } from '#lib/components/home/kinds.ts';
+	import ContextBar from '#lib/components/trees/ContextBar.svelte';
 	import { DEFAULT_DEPTH, type Depth } from '#lib/depth.ts';
 	import { resolve } from '$app/paths';
 	import PhotoViewer from './PhotoViewer.svelte';
@@ -18,13 +19,7 @@
 </svelte:head>
 
 <article class="species">
-	<nav class="breadcrumb" aria-label="Classification">
-		<ol>
-			{#each card.ranks as rank (rank.slug)}
-				<li><span class="rank">{rank.rank}</span> <i>{rank.label}</i></li>
-			{/each}
-		</ol>
-	</nav>
+	<ContextBar trees={card.trees} title="Where it sits in the tree of life" linkCatalogue />
 
 	<div class="top">
 		<PhotoViewer photos={card.photos} total={card.photoCount} name={card.commonName} />
@@ -103,25 +98,6 @@
 		flex-direction: column;
 		gap: 1.5rem;
 		padding-bottom: 2rem;
-	}
-	.breadcrumb ol {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 0.5rem;
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		color: #4a5547;
-		font-size: 0.9rem;
-	}
-	.breadcrumb li + li::before {
-		content: '›';
-		margin-right: 0.5rem;
-	}
-	.rank {
-		font-size: 0.75rem;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 	}
 	.top {
 		display: grid;

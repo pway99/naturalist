@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import org.junit.jupiter.api.extension.RegisterExtension;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -105,9 +106,10 @@ class InsectViewQueryImplTest {
                 .orElseThrow();
 
         assertThat(view.id()).isEqualTo("insects/battus-philenor");
-        assertThat(view.ranks()).extracting(InsectCardRank::rank)
-                .containsExactly("Order", "Family", "Genus", "Species");
-        assertThat(view.ranks().getLast().label()).isEqualTo("Battus philenor");
+        assertThat(view.trees().ranks()).extracting(InsectRankStep::rank)
+                .endsWith("Class", "Order", "Family", "Genus", "Species");
+        assertThat(view.trees().ranks().getLast().label()).isEqualTo("Battus philenor");
+        assertThat(view.trees().ranks().getLast().slug()).isEqualTo("battus-philenor");
         assertThat(view.scientificName()).isEqualTo("Battus philenor");
         assertThat(view.kindLabel()).isEqualTo("Insect");
         assertThat(view.guilds()).containsExactly("Keystone");
@@ -337,5 +339,77 @@ class InsectViewQueryImplTest {
             assertThat(card.parentLabel()).isNull();
         }
         assertThat(page.content()).anyMatch(c -> !c.images().stream().toList().isEmpty());
+    }
+
+    @Test
+    void speciesView_treesAnchorOnTheSpeciesOwnClade() {
+        InsectTrees trees = views.speciesView(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name, null)
+                .orElseThrow().trees();
+
+        assertThat(trees.clades().getFirst().label()).isEqualTo("Eukaryota");
+        assertThat(trees.clades().getLast().clade()).isEqualTo("troidini");
+        assertThat(trees.clades()).extracting(InsectCladeStep::clade).contains("insecta");
+        assertThat(trees.lineage().getFirst().label()).isEqualTo("Eukaryota");
+        assertThat(trees.gap()).isNull();
+    }
+
+    @Test
+    void ordersView_wordsEachOrderForTheScreen() {
+        InsectOrdersView view = views.ordersView(PageRequest.first(100));
+
+        assertThat(view.pageNumber()).isZero();
+        assertThat(view.hasMore()).isFalse();
+        assertThat(view.orders()).extracting(InsectOrderCard::slug).contains("lepidoptera", "hemiptera", "odonata");
+        InsectOrderCard lepidoptera = order(view, "lepidoptera");
+        assertThat(lepidoptera.id()).isEqualTo("insects/lepidoptera");
+        assertThat(lepidoptera.commonName()).isEqualTo("butterflies and moths");
+        assertThat(lepidoptera.scientificName()).isEqualTo("Lepidoptera");
+        assertThat(lepidoptera.growth()).isEqualTo(new InsectOrderGrowth("complete", "Four stages",
+                List.of("egg", "larva", "pupa", "adult")));
+        assertThat(lepidoptera.photo()).isNotNull();
+        assertThat(order(view, "hemiptera").growth().kind()).isEqualTo("gradual");
+        assertThat(order(view, "hemiptera").growth().stages()).containsExactly("egg", "nymph", "adult");
+        InsectOrderCard odonata = order(view, "odonata");
+        assertThat(odonata.commonName()).isNull();
+        assertThat(odonata.growth()).isNull();
+    }
+
+    @Test
+    void ordersView_treesRunDownToInsecta() {
+        InsectTrees trees = views.ordersView(PageRequest.first(100)).trees();
+
+        assertThat(trees.lineage().getFirst().label()).isEqualTo("Eukaryota");
+        assertThat(trees.lineage().getLast().clade()).isEqualTo("insecta");
+        assertThat(trees.lineage()).anyMatch(step -> step.rank() == null);
+        assertThat(trees.clades()).extracting(InsectCladeStep::label)
+                .startsWith("Eukaryota").endsWith("Insecta");
+        assertThat(trees.clades().getLast().narrower()).isNotEmpty();
+        InsectRankStep insecta = trees.ranks().getLast();
+        assertThat(insecta.rank()).isEqualTo("Class");
+        assertThat(insecta.label()).isEqualTo("Insecta");
+        assertThat(insecta.clade()).isEqualTo("insecta");
+        assertThat(insecta.peers()).extracting(InsectRankPeer::catalogue).contains("arachnida");
+        assertThat(trees.ranks()).extracting(InsectRankStep::slug).containsOnlyNulls();
+        assertThat(trees.gap()).isNull();
+    }
+
+    @Test
+    void ordersView_pages() {
+        InsectOrdersView first = views.ordersView(PageRequest.first(2));
+        InsectOrdersView second = views.ordersView(PageRequest.of(1, 2, PageRequest.DEFAULT_LOOKAHEAD));
+
+        assertThat(first.orders()).hasSize(2);
+        assertThat(first.hasMore()).isTrue();
+        assertThat(second.pageNumber()).isEqualTo(1);
+        assertThat(second.orders()).doesNotContainAnyElementsOf(first.orders());
+    }
+
+    @Test
+    void ordersView_rejectsNullRequest() {
+        assertThatThrownBy(() -> views.ordersView(null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    private static InsectOrderCard order(InsectOrdersView view, String slug) {
+        return view.orders().stream().filter(card -> card.slug().equals(slug)).findFirst().orElseThrow();
     }
 }

@@ -1,25 +1,45 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { InsectSpeciesView } from '#lib/api/index.ts';
 import { battus } from '#lib/api/fixtures/battus.ts';
 import SpeciesCard from './SpeciesCard.svelte';
+
+// Svelte reads the reduced-motion query once, when svelte/motion loads, so it is answered before any import.
+vi.hoisted(() => {
+	Object.defineProperty(window, 'matchMedia', {
+		configurable: true,
+		value: (query: string) => ({
+			matches: false,
+			media: query,
+			onchange: null,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+			addListener: () => {},
+			removeListener: () => {},
+			dispatchEvent: () => false
+		})
+	});
+});
 
 function variant(change: Partial<InsectSpeciesView>): InsectSpeciesView {
 	return { ...battus, ...change };
 }
 
 describe('SpeciesCard', () => {
-	it('names the species and walks its ranks', () => {
-		render(SpeciesCard, { card: battus });
+	it('names the species and shows where it sits in the tree, from its own clade', () => {
+		const { container } = render(SpeciesCard, { card: battus });
 
 		expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pipevine Swallowtail');
-		const crumbs = within(screen.getByRole('navigation', { name: 'Classification' })).getAllByRole('listitem');
-		expect(crumbs.map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-			'Order Lepidoptera',
-			'Family Papilionidae',
-			'Genus Battus',
-			'Species Battus philenor'
-		]);
+		expect(container.querySelector('.box.current')?.textContent).toContain('Troidini');
+	});
+
+	it('walks its ranks, and leads from Class Insecta back to the orders', async () => {
+		render(SpeciesCard, { card: battus });
+
+		await fireEvent.click(screen.getByRole('radio', { name: 'Linnaean ranks' }));
+		const ranks = within(screen.getByRole('list', { name: 'Linnaean ranks' }));
+		expect(ranks.getByText('Battus philenor')).toBeTruthy();
+		expect(ranks.getByRole('link', { name: 'Insecta' }).getAttribute('href')).toBe('/app/insects');
 	});
 
 	it('shows its kind and role, and says nothing of a collection to an anonymous viewer', () => {

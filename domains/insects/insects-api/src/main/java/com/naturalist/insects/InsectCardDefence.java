@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
@@ -13,7 +13,7 @@ import java.util.function.Consumer;
  * @param warningSignal   how the species shows it to a predator
  */
 public record InsectCardDefence(String mechanism, @Nullable String sourceCompounds, @Nullable String warningSignal)
-        implements ValueObject {
+        implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

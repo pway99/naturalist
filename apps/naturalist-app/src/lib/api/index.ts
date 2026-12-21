@@ -11,6 +11,13 @@ export type InsectSpeciesView = components['schemas']['InsectSpeciesView'];
 export type InsectCardPhoto = components['schemas']['InsectCardPhoto'];
 export type InsectCardStage = components['schemas']['InsectCardStage'];
 export type InsectCardLink = components['schemas']['InsectCardLink'];
+export type InsectTrees = components['schemas']['InsectTrees'];
+export type InsectTreeStep = components['schemas']['InsectTreeStep'];
+export type InsectCladeStep = components['schemas']['InsectCladeStep'];
+export type InsectRankStep = components['schemas']['InsectRankStep'];
+export type InsectOrdersView = components['schemas']['InsectOrdersView'];
+export type InsectOrderCard = components['schemas']['InsectOrderCard'];
+export type InsectOrderGrowth = components['schemas']['InsectOrderGrowth'];
 
 export { loadGraph, type GraphAnswer } from './graph';
-export { loadInsectSpecies, type SpeciesAnswer } from './insects';
+export { loadInsectOrders, loadInsectSpecies, type OrdersAnswer, type SpeciesAnswer } from './insects';

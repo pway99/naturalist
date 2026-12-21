@@ -37,6 +37,12 @@ public interface InsectViewQuery {
     Page<InsectViews.SpeciesCard> collectedBy(NaturalistName viewer, Set<InsectSpeciesName> recordedElsewhere,
                                               PageRequest request);
 
+    /**
+     * The naturalist app's orders screen: the tree rows down to Class Insecta and the page of orders {@code request}
+     * names, each with its growth and a gallery photo.
+     */
+    InsectOrdersView ordersView(PageRequest request);
+
     /** A page of orders as list cards (no parent). */
     Page<InsectViews.RankCard> orderCards(PageRequest request);
 

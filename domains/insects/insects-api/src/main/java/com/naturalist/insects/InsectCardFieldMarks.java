@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.function.Consumer;
  * @param label the rank's scientific name ("Lepidoptera")
  * @param marks the marks, in the catalogue's order
  */
-public record InsectCardFieldMarks(String rank, String label, List<String> marks) implements ValueObject {
+public record InsectCardFieldMarks(String rank, String label, List<String> marks) implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

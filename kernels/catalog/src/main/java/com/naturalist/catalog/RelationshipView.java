@@ -101,8 +101,8 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(focus, "focus")
-                .valueObjectCollection(nodes, "nodes")
-                .valueObjectCollection(links, "links")
+                .observableCollection(nodes, "nodes")
+                .observableCollection(links, "links")
                 .isTrue(focusFirst(), "focusFirst")
                 .isTrue(linkEndsAreNodes(), "linkEndsAreNodes");
     }

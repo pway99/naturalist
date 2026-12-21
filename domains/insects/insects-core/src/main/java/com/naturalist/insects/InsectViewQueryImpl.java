@@ -3,6 +3,8 @@ package com.naturalist.insects;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.insects.lifestage.InsectLifeStages;
+import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -18,10 +20,16 @@ class InsectViewQueryImpl implements InsectViewQuery {
     private static final Observer observer = Observer.forClass(InsectViewQueryImpl.class);
 
     private final InsectViewFactory viewFactory;
+    private final InsectTreeBuilder trees;
+    private final InsectOrdersViews ordersViews;
 
-    InsectViewQueryImpl(InsectQuery insectQuery) {
+    InsectViewQueryImpl(InsectQuery insectQuery, TreeOfLifeQuery treeOfLifeQuery, InsectLifeStages lifeStages) {
         Objects.requireNonNull(insectQuery, "insectQuery");
+        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
+        Objects.requireNonNull(lifeStages, "lifeStages");
         this.viewFactory = new InsectViewFactory(insectQuery);
+        this.trees = new InsectTreeBuilder(treeOfLifeQuery);
+        this.ordersViews = new InsectOrdersViews(insectQuery, lifeStages, trees);
     }
 
     @Override
@@ -48,7 +56,7 @@ class InsectViewQueryImpl implements InsectViewQuery {
                 .isNotValid()) {
             return Optional.empty();
         }
-        return page.map(found -> InsectSpeciesViews.of(found, viewer != null));
+        return page.map(found -> InsectSpeciesViews.of(found, viewer != null, trees.forSpecies(found.insect())));
     }
 
     @Override
@@ -69,6 +77,12 @@ class InsectViewQueryImpl implements InsectViewQuery {
                 .valueObject(request, "request"))
                 .throwWhenInvalid();
         return viewFactory.collectedBy(viewer, recordedElsewhere, request);
+    }
+
+    @Override
+    public InsectOrdersView ordersView(PageRequest request) {
+        observer.arguments("ordersView", i -> i.valueObject(request, "request")).throwWhenInvalid();
+        return ordersViews.of(request);
     }
 
     @Override

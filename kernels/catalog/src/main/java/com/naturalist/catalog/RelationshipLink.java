@@ -1,6 +1,6 @@
 package com.naturalist.catalog;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * @param inherited the label of the genus or family that owns the link when it was re-sourced to a species, else null
  */
 public record RelationshipLink(String from, String to, String label, @Nullable Description why,
-                               @Nullable String inherited) implements ValueObject {
+                               @Nullable String inherited) implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

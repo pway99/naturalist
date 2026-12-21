@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import com.naturalist.photos.PhotoId;
 import org.jspecify.annotations.Nullable;
@@ -16,7 +16,7 @@ import java.util.function.Consumer;
  * @param observedOn when the viewer saw it, for their own photo only
  */
 public record InsectCardPhoto(PhotoId photo, Instant added, boolean yours, @Nullable Instant observedOn)
-        implements ValueObject {
+        implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { battus } from './fixtures/battus';
-import { loadInsectSpecies } from './insects';
+import { orders } from './fixtures/orders';
+import { loadInsectOrders, loadInsectSpecies } from './insects';
 
 function answering(status: number, body: unknown, contentType = 'application/json') {
 	return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -40,5 +41,34 @@ describe('loadInsectSpecies', () => {
 		vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))));
 
 		expect(await loadInsectSpecies('battus-philenor')).toEqual({ kind: 'failed' });
+	});
+});
+
+describe('loadInsectOrders', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('asks for the page it is given', async () => {
+		const fetch = answering(200, orders);
+		vi.stubGlobal('fetch', fetch);
+
+		expect(await loadInsectOrders(1)).toEqual({ kind: 'orders', view: orders });
+		const input = fetch.mock.calls[0]?.[0];
+		if (!(input instanceof Request)) throw new Error('fetch was not called with a Request');
+		const url = new URL(input.url);
+		expect(url.pathname).toBe('/api/v1/insects/orders');
+		expect(url.searchParams.get('page')).toBe('1');
+	});
+
+	it('reports a refusal as a failure, with its problem', async () => {
+		const problem = { status: 500, title: 'Internal Server Error' };
+		vi.stubGlobal('fetch', answering(500, problem, 'application/problem+json'));
+
+		expect(await loadInsectOrders(0)).toEqual({ kind: 'failed', problem });
+	});
+
+	it('reports a network failure as a failure', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))));
+
+		expect(await loadInsectOrders(0)).toEqual({ kind: 'failed' });
 	});
 });

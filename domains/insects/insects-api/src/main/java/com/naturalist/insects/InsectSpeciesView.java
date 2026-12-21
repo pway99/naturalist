@@ -9,13 +9,14 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * One species as the naturalist app's card shows it to one viewer (ADR-030 D4): its ranks, names, role, photos,
+ * One species as the naturalist app's card shows it to one viewer (ADR-030 D4): its place in the tree, names, role, photos,
  * description, life stages and the stage-by-stage defence, where the adults drink, its field marks and its broods.
  * Words, not the catalogue's records: a field the card does not show is not here, and a catalogue change that does
  * not change the card does not change this. Built by {@link InsectViewQuery#speciesView}; never stored.
  *
  * @param id          {@code insects/<slug>}, the id the relationship graph gives the species
- * @param ranks       order, family, genus and species, in that order, as many as the catalogue places
+ * @param trees       the three tree rows of the console's context bar, its Linnaean ranks ending with the species'
+ *                    own order, family, genus and species
  * @param guilds      the species' functional guilds in words ("Keystone", "Apex predator")
  * @param sightingNote the catalogue's own note on where and how it has been seen; not the viewer's journal
  * @param photos      the photos the card shows: the viewer's own first, then the newest; at most {@link #MAX_PHOTOS}
@@ -24,7 +25,7 @@ import java.util.function.Consumer;
  */
 public record InsectSpeciesView(
         String id,
-        List<InsectCardRank> ranks,
+        InsectTrees trees,
         String commonName,
         String scientificName,
         String kindLabel,
@@ -49,20 +50,20 @@ public record InsectSpeciesView(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(id, "id")
-                .valueObjectCollection(ranks, "ranks")
+                .readModel(trees, "trees")
                 .notBlank(commonName, "commonName")
                 .notBlank(scientificName, "scientificName")
                 .notBlank(kindLabel, "kindLabel")
                 .noNullElements(guilds, "guilds")
                 .valueObject(description, "description")
-                .valueObjectCollection(photos, "photos")
+                .observableCollection(photos, "photos")
                 .atLeast(photoCount, photos == null ? 0 : photos.size(), "photoCount")
                 .isTrue(photos == null || photos.size() <= MAX_PHOTOS, "photosWithinMax")
-                .valueObjectCollection(stages, "stages")
-                .valueObjectOrNull(defence, "defence")
-                .valueObjectCollection(nectarSources, "nectarSources")
-                .valueObjectCollection(fieldMarks, "fieldMarks")
-                .valueObjectOrNull(broods, "broods")
+                .observableCollection(stages, "stages")
+                .readModelOrNull(defence, "defence")
+                .observableCollection(nectarSources, "nectarSources")
+                .observableCollection(fieldMarks, "fieldMarks")
+                .readModelOrNull(broods, "broods")
                 .valueObject(viewer, "viewer");
     }
 }

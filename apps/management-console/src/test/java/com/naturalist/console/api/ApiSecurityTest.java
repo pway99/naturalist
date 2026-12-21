@@ -63,6 +63,16 @@ class ApiSecurityTest {
     }
 
     @Test
+    void insectOrders_anonymous_isServed() throws Exception {
+        mockMvc.perform(get("/api/v1/insects/orders"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().string("Cache-Control", "no-cache"))
+                .andExpect(jsonPath("$.orders").isNotEmpty())
+                .andExpect(jsonPath("$.trees.ranks").isNotEmpty());
+    }
+
+    @Test
     void insectSpecies_unknown_isAProblem404() throws Exception {
         mockMvc.perform(get("/api/v1/insects/species/unobtainium-moth"))
                 .andExpect(status().isNotFound())

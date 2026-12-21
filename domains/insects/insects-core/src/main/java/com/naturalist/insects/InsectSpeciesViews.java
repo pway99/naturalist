@@ -21,7 +21,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Words a {@link InsectViews.RankPage} into the naturalist app's {@link InsectSpeciesView}. It reads nothing: every
+ * Words a {@link InsectViews.RankPage}, and the tree rows {@link InsectTreeBuilder} built for it, into the naturalist app's {@link InsectSpeciesView}. It reads nothing: every
  * fact comes from the page {@link InsectViewFactory} built, so the card answers what the console's species page
  * answers.
  */
@@ -30,14 +30,17 @@ final class InsectSpeciesViews {
     private InsectSpeciesViews() {
     }
 
-    /** The card for a page whose insect has a species; {@code signedIn} tells an anonymous viewer from one who has collected nothing. */
-    static InsectSpeciesView of(InsectViews.RankPage page, boolean signedIn) {
+    /**
+     * The card for a page whose insect has a species, with the tree rows {@code trees} built for it; {@code signedIn}
+     * tells an anonymous viewer from one who has collected nothing.
+     */
+    static InsectSpeciesView of(InsectViews.RankPage page, boolean signedIn, InsectTrees trees) {
         Insect insect = page.insect();
         InsectSpeciesInfo species = Objects.requireNonNull(insect.species(), "species").info();
         List<LifeStage> stages = stagesOf(insect);
         return new InsectSpeciesView(
                 "insects/" + NamedValues.value(species.name()),
-                ranks(insect),
+                trees,
                 insect.speciesDisplayName(),
                 insect.binomial(),
                 "Insect",
@@ -53,25 +56,6 @@ final class InsectSpeciesViews {
                 fieldMarks(insect.features()),
                 broods(species.voltinism()),
                 viewer(page.viewer(), signedIn));
-    }
-
-    private static List<InsectCardRank> ranks(Insect insect) {
-        List<InsectCardRank> ranks = new ArrayList<>();
-        if (insect.order() != null) {
-            InsectOrderInfo order = insect.order().info();
-            ranks.add(new InsectCardRank("Order", NamedValues.value(order.name()), NamedValues.value(order.order())));
-        }
-        if (insect.family() != null) {
-            InsectFamilyInfo family = insect.family().info();
-            ranks.add(new InsectCardRank("Family", NamedValues.value(family.name()), NamedValues.value(family.family())));
-        }
-        if (insect.genus() != null) {
-            InsectGenusInfo genus = insect.genus().info();
-            ranks.add(new InsectCardRank("Genus", NamedValues.value(genus.name()), NamedValues.value(genus.genus())));
-        }
-        InsectSpeciesInfo species = Objects.requireNonNull(insect.species(), "species").info();
-        ranks.add(new InsectCardRank("Species", NamedValues.value(species.name()), insect.binomial()));
-        return List.copyOf(ranks);
     }
 
     private static List<String> guilds(@Nullable InsectFunctionalRole role) {

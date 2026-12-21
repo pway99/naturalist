@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
 
@@ -11,7 +11,7 @@ import java.util.function.Consumer;
  *
  * @param pattern the voltinism pattern in words: "Univoltine", "Indeterminate"
  */
-public record InsectCardBroods(String pattern, @Nullable String notes) implements ValueObject {
+public record InsectCardBroods(String pattern, @Nullable String notes) implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

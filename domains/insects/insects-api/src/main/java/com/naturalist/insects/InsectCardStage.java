@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
@@ -15,7 +15,7 @@ import java.util.function.Consumer;
  * @param defence what the stage does with the defence chemistry, when it takes part
  */
 public record InsectCardStage(String kind, String label, Description description, @Nullable InsectCardStageDefence defence)
-        implements ValueObject {
+        implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -23,6 +23,6 @@ public record InsectCardStage(String kind, String label, Description description
                 .notBlank(kind, "kind")
                 .notBlank(label, "label")
                 .valueObject(description, "description")
-                .valueObjectOrNull(defence, "defence");
+                .readModelOrNull(defence, "defence");
     }
 }

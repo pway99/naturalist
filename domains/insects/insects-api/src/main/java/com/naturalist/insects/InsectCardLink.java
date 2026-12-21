@@ -1,6 +1,6 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 
 import java.util.function.Consumer;
@@ -11,7 +11,7 @@ import java.util.function.Consumer;
  * @param id    {@code <domain>/<slug>}, which the relationship graph takes as its focus
  * @param label the entry's name read from its slug; the card does not ask its domain
  */
-public record InsectCardLink(String id, String label) implements ValueObject {
+public record InsectCardLink(String id, String label) implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

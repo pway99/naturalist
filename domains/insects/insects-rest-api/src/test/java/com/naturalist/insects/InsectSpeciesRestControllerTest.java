@@ -19,6 +19,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.time.Instant;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -53,7 +54,7 @@ class InsectSpeciesRestControllerTest {
                 .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(jsonPath("$.id").value("insects/battus-philenor"))
                 .andExpect(jsonPath("$.scientificName").value("Battus philenor"))
-                .andExpect(jsonPath("$.ranks[0].rank").value("Order"))
+                .andExpect(jsonPath("$.trees.ranks[-1:].rank").value(hasItem("Species")))
                 .andExpect(jsonPath("$.guilds[0]").value("Keystone"))
                 .andExpect(jsonPath("$.description.preschool").isString())
                 .andExpect(jsonPath("$.stages[3].kind").value("adult"))
