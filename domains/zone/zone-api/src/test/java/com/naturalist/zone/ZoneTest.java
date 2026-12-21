@@ -225,7 +225,7 @@ class ZoneTest {
     }
 
     @Test
-    void malformedSubZoneName_subZone_isCountedAndStillFindsTheStoredSubZone() {
+    void malformedSubZoneName_subZone_isCountedAndFindsNothing() {
         SubZoneName malformed = SubZoneName.of("North End");
         SubZone stored = new SubZone(malformed, ZONE, RelativePosition.NORTH_END,
                 AreaSquareFeet.of(new BigDecimal("20")), ThripsHabitatRisk.LOW, null, List.of(thrips()));
@@ -234,12 +234,25 @@ class ZoneTest {
 
         Optional<SubZone> found = zone.subZone(malformed);
 
-        assertThat(found).containsSame(stored);
-        assertThat(counts.violationsUnder("Zone.subZone.subZoneNameFormat")).hasSize(1);
-        assertThat(counts.violations("Zone.subZone.subZoneNameFormat")).singleElement()
+        assertThat(found).isEmpty();
+        assertThat(counts.violations("Zone.subZone.subZoneName")).singleElement()
                 .extracting(ObserverCount::level).isEqualTo("warn");
-        assertThat(counts.violations("Zone.subZone.subZoneNameFormat")).singleElement()
-                .extracting(ObserverCount::kind).isEqualTo("argument");
+    }
+
+    @Test
+    void malformedSubZoneName_withPestPressureRecord_stillAppendsToTheStoredSubZone() {
+        SubZoneName malformed = SubZoneName.of("North End");
+        SubZone stored = new SubZone(malformed, ZONE, RelativePosition.NORTH_END,
+                AreaSquareFeet.of(new BigDecimal("20")), ThripsHabitatRisk.LOW, null, List.of(thrips()));
+        Zone zone = new Zone(new ZoneInfo(ZONE, ZoneName.of("Backyard"), ZoneType.IN_GROUND_BED, NaturalistName.of("patrick-way"), ZoneSharing.PRIVATE), null, null, null, null, null, null,
+                List.of(stored));
+
+        Zone updated = zone.withPestPressureRecord(malformed, thrips());
+
+        assertThat(updated.subZones()).singleElement().satisfies(subZone -> {
+            assertThat(subZone.position()).isEqualTo(RelativePosition.NORTH_END);
+            assertThat(subZone.pestPressureHistory()).hasSize(2);
+        });
     }
 
     @Test

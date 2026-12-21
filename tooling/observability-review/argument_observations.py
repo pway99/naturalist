@@ -584,8 +584,16 @@ def unchecked_elements(engine):
     return {'counts': {'collectionArguments': collections, 'ELEMENTS_NOT_CHECKED': len(findings)}, 'cannotSee': sorted(unread), 'found': findings}
 
 
+def handed_to_super(engine, row):
+    """The lines of a constructor's super(...) or this(...) call: what it hands there is used before the class's own
+    observer exists, so it is not used before its check (Pat, 2026-12-20)."""
+    return [(st['startLine'], st['endLine']) for st in statements(engine, row)
+            if st['text'].lstrip().startswith(('super(', 'this('))]
+
+
 def used_before_check(engine):
-    """Step 6. A use inside any check of the method is not one: a check may read several arguments."""
+    """Step 6. A use inside any check of the method is not one: a check may read several arguments, and nor is an
+    argument handed to super(...) or this(...)."""
     methods, findings = defaultdict(list), []
     for check in engine.checks:
         methods[check['id']].append(check)
@@ -598,6 +606,8 @@ def used_before_check(engine):
             first = min((a for a, b in spans for u in p['uses'] if u['kind'] == 'CAPTURED' and a <= u['line'] <= b), default=None)
             early = sorted({u['line'] for u in p['uses'] if first and row['line'] <= u['line'] < first
                             and not any(a <= u['line'] <= b for a, b in spans)})
+            if early and '<init>' in method:
+                early = [line for line in early if not any(a <= line <= b for a, b in handed_to_super(engine, row))]
             if early:
                 findings.append({'rule': 'ARGUMENT_USED_BEFORE_CHECK', **row, 'argument': p['name'], 'usedAt': early, 'checkLine': first})
     findings.sort(key=lambda r: (r['file'], r['line'], r['id'], r['argument']))

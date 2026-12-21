@@ -42,8 +42,6 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
                         .notNull(neighbourhood.nodes(), "nodes")
                         .notNull(neighbourhood.relations(), "relations")))
                 .throwWhenInvalid();
-        methodObserver.arguments(i -> i.isTrue(neighbourhood, Neighbourhood::focusFirst, "focusFirst"))
-                .observe(Level.WARN);
 
         Map<EntityRef, String> labels = new HashMap<>();
         Set<EntityRef> drawn = new HashSet<>();

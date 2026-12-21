@@ -235,6 +235,9 @@ Script: `ELEMENTS_NOT_CHECKED`. For a map it asks that the keys or the values ar
 
 The check comes first. A value used earlier in the method was used unchecked, even when that use allows for null.
 
+An argument a constructor hands to `super(...)` or `this(...)` is excepted (Pat, 2026-12-20). The class's own observer
+is named for the concrete class and does not exist until that call returns, so the check comes after it.
+
 Script: `ARGUMENT_USED_BEFORE_CHECK`, with the lines in `usedAt`.
 
 ## Rules for state

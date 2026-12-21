@@ -203,3 +203,16 @@ of these are Pat's:
   that a consumer can pick its rule is package-private by preference, else public. Design:
   [`docs/plans/2026-12-20-partial-observation-design.md`](../plans/2026-12-20-partial-observation-design.md). Pat,
   2026-12-20.
+- A method checks only the part of an argument its work needs, and decides from that check (3). A flaw in a part it
+  does not use is not its concern: the owner of that part counts it. No exception to rule 3 for "count and carry on".
+  Applied to `RelationshipView.of` (`focusFirst`, a `Neighbourhood` invariant), `RankLabel.of` (the slug) and
+  `Zone.subZone` (the name's format). Pat, 2026-12-20.
+- A model that cannot yet answer says so with a WARN refusal on each call. First case:
+  `ChemistryRelations.relationsTouching.relationsModelled`, since chemistry keeps no relations yet. Pat, 2026-12-20.
+- An argument a constructor hands to `super(...)` or `this(...)` is excepted from being checked first (8): the class's
+  own observer is named for the concrete class and does not exist until that call returns. First case: the
+  `BehavioralMap(Map)` constructor. Pat, 2026-12-20.
+- A name is checked with `entityName` (or `identifier`) even where the method only compares it or reads its rank, and
+  a malformed one is refused (5). `RankLabel.of` answers no label; `Zone.subZone` answers empty.
+  `withPestPressureRecord` still appends to a SubZone stored under a malformed name, through a private lookup, so
+  no history is replaced. Pat, 2026-12-20.

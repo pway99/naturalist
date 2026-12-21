@@ -157,11 +157,9 @@ public record Zone(
     /**
      * Finds a SubZone within this Zone by its natural key.
      * <p>
-     * A missing name or a Zone with no {@code subZones} has nothing to find: it is counted at {@code WARN} and
-     * answers empty. A malformed name is counted at {@code WARN} as {@code subZoneNameFormat} and still finds the
-     * SubZone stored under it, so {@link #withPestPressureRecord} appends to that SubZone instead of replacing it
-     * with a new one. A null or nameless SubZone in the list matches nothing; the zone's {@link #invariants()}
-     * report it.
+     * A missing or malformed name, or a Zone with no {@code subZones}, has nothing to find: it is counted at
+     * {@code WARN} and answers empty. A null or nameless SubZone in the list matches nothing; the zone's
+     * {@link #invariants()} report it.
      *
      * @param subZoneName the name to look up
      * @return the matching SubZone, or empty if no SubZone with that name exists
@@ -169,7 +167,7 @@ public record Zone(
     public Optional<SubZone> subZone(SubZoneName subZoneName) {
         MethodObserver methodObserver = observer.forMethod("subZone");
         if (methodObserver.arguments(i -> i
-                .notNull(subZoneName, "subZoneName"))
+                .entityName(subZoneName, "subZoneName"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return Optional.empty();
@@ -180,9 +178,14 @@ public record Zone(
                 .isNotValid()) {
             return Optional.empty();
         }
-        methodObserver.arguments(i -> i
-                .entityName(subZoneName, "subZoneNameFormat"))
-                .observe(Level.WARN);
+        return stored(subZoneName);
+    }
+
+    /**
+     * The SubZone stored under this name, malformed or not, so {@link #withPestPressureRecord} appends to a
+     * SubZone stored under a malformed name instead of replacing it with a new one.
+     */
+    private Optional<SubZone> stored(SubZoneName subZoneName) {
         return subZones.stream()
                 .filter(s -> s != null && s.name() != null && s.name().equals(subZoneName))
                 .findFirst();
@@ -307,7 +310,7 @@ public record Zone(
                 .isNotValid()) {
             return this;
         }
-        SubZone target = subZone(subZoneName)
+        SubZone target = stored(subZoneName)
                 .orElseGet(() -> new SubZone(subZoneName, zone(), null, null, null, null, List.of()));
         return withUpdatedSubZone(target.withAddedPestPressureRecord(record));
     }
