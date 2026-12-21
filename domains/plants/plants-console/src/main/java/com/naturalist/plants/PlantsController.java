@@ -117,8 +117,12 @@ public class PlantsController {
     String species(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("species");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PlantSpecies> plantsPage = Pages.validRows(methodObserver, request,
-                plantQuery.species().findPage(request), "species");
+        Page<PlantSpecies> speciesRows = plantQuery.species().findPage(request);
+        Page<PlantSpecies> plantsPage = methodObserver.state(s -> s.valueObject(speciesRows, "speciesPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(speciesRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "species"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("plantsPage", plantsPage);
         // Roles are a separate cross-rank record, so the badges need a lookup rather than
         // an accessor. Keyed by slug because the template holds a PlantSpecies, not a rank name.
@@ -455,7 +459,12 @@ public class PlantsController {
     String orderList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("orderList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PlantOrder> ordersPage = Pages.validRows(methodObserver, request, plantQuery.orders().findPage(request), "order");
+        Page<PlantOrder> orderRows = plantQuery.orders().findPage(request);
+        Page<PlantOrder> ordersPage = methodObserver.state(s -> s.valueObject(orderRows, "orderPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(orderRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "order"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("ordersPage", ordersPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -585,7 +594,12 @@ public class PlantsController {
     String familyList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("familyList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PlantFamily> familiesPage = Pages.validRows(methodObserver, request, plantQuery.families().findPage(request), "family");
+        Page<PlantFamily> familyRows = plantQuery.families().findPage(request);
+        Page<PlantFamily> familiesPage = methodObserver.state(s -> s.valueObject(familyRows, "familyPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(familyRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "family"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("familiesPage", familiesPage);
         model.addAttribute("breadcrumb", plantaeRoot());
         model.addAttribute("cladeTrail", catalogCladeRoot());
@@ -727,8 +741,13 @@ public class PlantsController {
                 .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
                 .observe(Level.INFO)
                 .isNotValid() ? 0 : journalPage);
-        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
-                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest), "sighting");
+        Page<Sighting> sightingRows =
+                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest);
+        Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(sightingRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "sighting"))))
+                .otherwise(() -> Pages.empty(pageRequest));
         Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
         List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
                 .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))
@@ -849,8 +868,13 @@ public class PlantsController {
     String phytochemistryList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("phytochemistryList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<PhytochemicalConstituent> constituentsPage = Pages.validRows(methodObserver, request,
-                phytochemicalConstituentQuery.findPage(request), "constituent");
+        Page<PhytochemicalConstituent> constituentRows = phytochemicalConstituentQuery.findPage(request);
+        Page<PhytochemicalConstituent> constituentsPage = methodObserver
+                .state(s -> s.valueObject(constituentRows, "constituentPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(constituentRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "constituent"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("constituentsPage", constituentsPage);
         return "plants/phytochemistry/list";
     }

@@ -119,13 +119,13 @@ public final class FilesystemImageStore implements ImageStore {
                 // a body that does not decode comes back as the refusal of the user's photo, uncounted, and is counted
                 // below where it is thrown; an encode fault (ReencodeFailedException) is a fault, counted by fitJpeg
                 // (jpegEncode), and propagates
-                PhotoScaler.Fitted fittedPhoto = photo(methodObserver, stripped.bytes(), declared, keepsBytes, orientation);
+                PhotoScaler.Fitted fittedPhoto = photo(stripped.bytes(), declared, keepsBytes, orientation);
                 if (fittedPhoto.undecodable()) {
-                    return fittedPhoto.refusal();
+                    return methodObserver.refused("decodable");
                 }
-                PhotoScaler.Fitted fittedTile = tile(methodObserver, stripped.bytes(), declared, orientation);
+                PhotoScaler.Fitted fittedTile = tile(stripped.bytes(), declared, orientation);
                 if (fittedTile.undecodable()) {
-                    return fittedTile.refusal();
+                    return methodObserver.refused("decodable");
                 }
                 byte[] photo = fittedPhoto.bytes();
                 byte[] tile = fittedTile.bytes();
@@ -487,14 +487,23 @@ public final class FilesystemImageStore implements ImageStore {
         return declared.longestEdge() <= PhotoScaler.PHOTO_EDGE;
     }
 
-    /** The photo kept for {@code bytes}: the bytes themselves when {@code keepsBytes}, else an upright JPEG fitted to {@link PhotoScaler#PHOTO_EDGE}, or the caller's uncounted refusal of a body that does not decode. */
-    private static PhotoScaler.Fitted photo(MethodObserver methodObserver, byte[] bytes, PhotoScaler.Dimensions declared, boolean keepsBytes, int orientation) {
-        return keepsBytes ? PhotoScaler.Fitted.of(bytes) : PhotoScaler.fitJpeg(methodObserver, bytes, declared, PhotoScaler.PHOTO_EDGE, orientation);
+    /**
+     * The photo kept for {@code bytes}: the bytes themselves when {@code keepsBytes}, else an upright JPEG fitted to
+     * {@link PhotoScaler#PHOTO_EDGE}, or no bytes for a body that does not decode.
+     */
+    private static PhotoScaler.Fitted photo(byte[] bytes, PhotoScaler.Dimensions declared, boolean keepsBytes,
+                                            int orientation) {
+        return keepsBytes
+                ? PhotoScaler.Fitted.of(bytes)
+                : PhotoScaler.fitJpeg(bytes, declared, PhotoScaler.PHOTO_EDGE, orientation);
     }
 
-    /** The tile kept for {@code bytes}: always an upright JPEG fitted to {@link PhotoScaler#TILE_EDGE}, or the caller's uncounted refusal of a body that does not decode. */
-    private static PhotoScaler.Fitted tile(MethodObserver methodObserver, byte[] bytes, PhotoScaler.Dimensions declared, int orientation) {
-        return PhotoScaler.fitJpeg(methodObserver, bytes, declared, PhotoScaler.TILE_EDGE, orientation);
+    /**
+     * The tile kept for {@code bytes}: always an upright JPEG fitted to {@link PhotoScaler#TILE_EDGE}, or no bytes for
+     * a body that does not decode.
+     */
+    private static PhotoScaler.Fitted tile(byte[] bytes, PhotoScaler.Dimensions declared, int orientation) {
+        return PhotoScaler.fitJpeg(bytes, declared, PhotoScaler.TILE_EDGE, orientation);
     }
 
     /** What conforming one photo did: rewrote it within the edge, wrote its missing tile, both or neither; and whether it was left as it was because it does not decode. */
@@ -561,9 +570,9 @@ public final class FilesystemImageStore implements ImageStore {
                 PhotoScaler.Fitted fittedPhoto;
                 PhotoScaler.@Nullable Fitted fittedTile = null;
                 try {
-                    fittedPhoto = photo(methodObserver, bytes, declared, keepsBytes, orientation);
+                    fittedPhoto = photo(bytes, declared, keepsBytes, orientation);
                     if (!fittedPhoto.undecodable() && tileMissing) {
-                        fittedTile = tile(methodObserver, bytes, declared, orientation);
+                        fittedTile = tile(bytes, declared, orientation);
                     }
                 } catch (ReencodeFailedException fault) {
                     // counted by fitJpeg too (jpegEncode); wrapped so the failure that stops the run names the photo an
@@ -575,7 +584,7 @@ public final class FilesystemImageStore implements ImageStore {
                 if (undecodable != null && undecodable.undecodable()) {
                     // the header decoded but the image did not: left as it is, like a file whose header does not decode;
                     // a decoded image that cannot be re-encoded is a fault (ReencodeFailedException) and stops the run
-                    undecodable.refusal()
+                    methodObserver.refused("decodable")
                             .observe(Level.WARN);
                     return new Conformed(false, false, true);
                 }

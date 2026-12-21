@@ -51,7 +51,13 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
                 .notNull(takenOn, "takenOn")
                 .valueObjectCollection(uploads, "uploads"))
                 .throwWhenInvalid();
-        ZoneInfo owned = ZoneOwnership.owned(methodObserver, infos.getByName(zone), owner);
+        Optional<ZoneInfo> found = infos.getByName(zone);
+        methodObserver.state(s -> s
+                .isPresent(found, "zoneFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(owner.equals(found.get().owner()), "ownedByCaller")))
+                .throwWhenInvalid(NotZoneOwnerException::new);
+        ZoneInfo owned = found.get();
         // a photo of a zone shared with everyone is as visible as the zone
         Visibility visibility = owned.sharing() == ZoneSharing.EVERYONE ? Visibility.PUBLIC : Visibility.PRIVATE;
         List<ZonePhotoId> stored = new ArrayList<>();
@@ -100,7 +106,12 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
                 .entityId(zone, "zone")
                 .entityId(photoId, "photoId"))
                 .throwWhenInvalid();
-        ZoneOwnership.owned(methodObserver, infos.getByName(zone), owner);
+        Optional<ZoneInfo> foundZone = infos.getByName(zone);
+        methodObserver.state(s -> s
+                .isPresent(foundZone, "zoneFound")
+                .when(foundZone.isPresent(), c -> c
+                        .isTrue(owner.equals(foundZone.get().owner()), "ownedByCaller")))
+                .throwWhenInvalid(NotZoneOwnerException::new);
         // a photo reached through another zone's address is no photo of that zone, and a missing one is the same answer
         Optional<ZonePhoto> found = photos.getByName(photoId);
         methodObserver

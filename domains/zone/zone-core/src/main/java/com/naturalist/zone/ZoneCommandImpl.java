@@ -11,6 +11,7 @@ import com.naturalist.photos.PhotoId;
 import com.naturalist.photos.Visibility;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -128,7 +129,13 @@ class ZoneCommandImpl implements ZoneCommand {
 
     /** The zone, once it is known to exist and to be the owner's: one refusal for a stranger's zone and a missing one. */
     private ZoneInfo owned(MethodObserver methodObserver, NaturalistName owner, ZoneId zone) {
-        return ZoneOwnership.owned(methodObserver, repository.getByName(zone), owner);
+        Optional<ZoneInfo> found = repository.getByName(zone);
+        methodObserver.state(s -> s
+                .isPresent(found, "zoneFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(owner.equals(found.get().owner()), "ownedByCaller")))
+                .throwWhenInvalid(NotZoneOwnerException::new);
+        return found.get();
     }
 
     /** Refuses a name the owner already gives to a zone other than {@code except}. */

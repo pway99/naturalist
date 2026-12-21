@@ -36,12 +36,13 @@ public record NutrientLine(
     public NutrientLine {
         // lenient: a missing verdict carries on as not comparable, counted so the caller that passed it can be found
         OptimumComparison comparisonGiven = comparison;
-        observer.arguments("constructor", i -> i
+        comparison = observer.arguments("constructor", i -> i
                 .notNull(comparisonGiven, "comparison"))
-                .observe(Level.WARN);
+                .observe(Level.WARN)
+                .whenValid(() -> comparisonGiven)
+                .otherwise(OptimumComparison::notComparable);
         reading = reading == null ? Optional.empty() : reading;
         optimum = optimum == null ? Optional.empty() : optimum;
-        comparison = comparison == null ? OptimumComparison.notComparable() : comparison;
     }
 
     /** Pairs a nutrient's measurement with its printed optimum and compares them. */

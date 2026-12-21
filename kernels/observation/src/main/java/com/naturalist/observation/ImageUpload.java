@@ -2,8 +2,6 @@ package com.naturalist.observation;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
-import com.naturalist.observability.MethodObserver;
-import com.naturalist.observability.Observer;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -17,8 +15,6 @@ import java.util.function.Consumer;
  */
 public record ImageUpload(byte[] bytes) implements ValueObject {
     public static final int MAX_BYTES = 20 * 1024 * 1024;
-
-    private static final Observer observer = Observer.forClass(ImageUpload.class);
 
     private static final byte[] JPEG_MAGIC = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
 
@@ -58,8 +54,7 @@ public record ImageUpload(byte[] bytes) implements ValueObject {
      * observed, never thrown and never handed on.
      */
     public Optional<Coordinates> gps() {
-        MethodObserver methodObserver = observer.forMethod("gps");
-        return ImageMetadataSegments.exifTiff(bytes, methodObserver).flatMap(tiff -> ImageMetadataSegments.gps(tiff, methodObserver));
+        return ImageMetadataSegments.exifTiff(bytes).flatMap(ImageMetadataSegments::gps);
     }
 
     /**
@@ -81,7 +76,7 @@ public record ImageUpload(byte[] bytes) implements ValueObject {
      */
     public ImageUpload withoutMetadata() {
         if (mediaType() == null) return this;
-        byte[] stripped = ImageMetadataSegments.withoutMetadata(bytes, observer.forMethod("withoutMetadata"));
+        byte[] stripped = ImageMetadataSegments.withoutMetadata(bytes);
         return Arrays.equals(stripped, bytes) ? this : new ImageUpload(stripped);
     }
 
@@ -139,7 +134,6 @@ public record ImageUpload(byte[] bytes) implements ValueObject {
      * tag holds; one outside 1 to 8 is the caller's to treat as 1.
      */
     public Optional<Integer> orientation() {
-        MethodObserver methodObserver = observer.forMethod("orientation");
-        return ImageMetadataSegments.exifTiff(bytes, methodObserver).flatMap(tiff -> ImageMetadataSegments.orientation(tiff, methodObserver));
+        return ImageMetadataSegments.exifTiff(bytes).flatMap(ImageMetadataSegments::orientation);
     }
 }

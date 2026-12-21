@@ -117,8 +117,12 @@ public class EolController {
                 .filter(methodObserver.validState(Level.WARN, (i, read) -> i
                         .readModel(read, "lineage")))
                 .orElse(null);
-        Page<EolTaxon> children = Pages.validRows(methodObserver, request,
-                hierarchy.taxa().children(taxon.name(), request), "child");
+        Page<EolTaxon> childRows = hierarchy.taxa().children(taxon.name(), request);
+        Page<EolTaxon> children = methodObserver.state(s -> s.valueObject(childRows, "childPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(childRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "child"))))
+                .otherwise(() -> Pages.empty(request));
         EolPageTraits facts = traits.pageTraits().forPage(pageId)
                 .filter(methodObserver.validState(Level.WARN, (i, read) -> i
                         .readModel(read, "pageTraits")))
@@ -128,7 +132,7 @@ public class EolController {
                 .toList();
         EolTaxonPage view = new EolTaxonPage(taxon, lineage, lineage == null ? null : contextBar(lineage),
                 children, facts,
-                EolNames.of(facts == null ? Map.of() : facts.terms(), pages.pages(methodObserver, entries)));
+                EolNames.of(facts == null ? Map.of() : facts.terms(), pages.pages(entries)));
         if (methodObserver.state(i -> i
                 .readModel(view, "view"))
                 .observe(Level.WARN)
@@ -185,8 +189,12 @@ public class EolController {
             return notFound(response, model, "No such EOL facts", "/eol");
         }
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<EolTrait> read = Pages.validRows(methodObserver, request,
-                traits.traits().forPage(pageId, predicate.get().uri(), request), "trait");
+        Page<EolTrait> traitRows = traits.traits().forPage(pageId, predicate.get().uri(), request);
+        Page<EolTrait> read = methodObserver.state(s -> s.valueObject(traitRows, "traitPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(traitRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "trait"))))
+                .otherwise(() -> Pages.empty(request));
         AttributionCollection attributions = read.content().isEmpty()
                 ? AttributionCollection.empty()
                 : traits.traits().attributions(TraitCollection.of(read.content()));
@@ -206,7 +214,7 @@ public class EolController {
         Page<EolPageTraits.Entry> facts = new Page<>(entries, read.pageNumber(), read.pageSize(),
                 read.pagesAheadKnown(), read.moreBeyondLookahead());
         EolFactsPage view = new EolFactsPage(found.get(), predicate.get(), facts,
-                EolNames.of(pages.terms(methodObserver, entries), pages.pages(methodObserver, entries)));
+                EolNames.of(pages.terms(entries), pages.pages(entries)));
         if (methodObserver.state(i -> i
                 .readModel(view, "view"))
                 .observe(Level.WARN)
@@ -226,16 +234,16 @@ public class EolController {
                   @RequestParam(required = false) @Nullable EolRank rank, Model model,
                   HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("lookup");
-        model.addAttribute("name", name == null ? "" : NamedValues.value(name));
-        // the form always sends its rank field; left blank, it narrows nothing (any other rank is checked as given)
-        String rankText = rank == null ? "" : NamedValues.value(rank);
-        EolRank narrowing = rankText == null || rankText.isBlank() ? null : rank;
-        model.addAttribute("rank", rankText == null ? "" : rankText);
-        if (methodObserver.arguments(i -> i
+        boolean refused = methodObserver.arguments(i -> i
                 .namedValue(name, "name")
-                .namedValueOrNull(narrowing, "rank"))
+                .when(narrows(rank), c -> c.namedValue(rank, "rank")))
                 .observe(Level.INFO)
-                .isNotValid()) {
+                .isNotValid();
+        EolRank narrowing = narrows(rank) ? rank : null;
+        // the form shows again what was typed, refused or not
+        model.addAttribute("name", name == null ? "" : NamedValues.value(name));
+        model.addAttribute("rank", narrowing == null ? "" : NamedValues.value(narrowing));
+        if (refused) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             model.addAttribute("matches", List.of());
             return "eol/lookup";
@@ -259,12 +267,22 @@ public class EolController {
         return "eol/lookup";
     }
 
+    /** The form always sends its rank field; left blank, it narrows nothing. */
+    private static boolean narrows(@Nullable EolRank rank) {
+        String text = rank == null ? null : NamedValues.value(rank);
+        return text != null && !text.isBlank();
+    }
+
     @GetMapping("/resources")
     String resources(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("resources");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        model.addAttribute("resources", Pages.validRows(methodObserver, request,
-                traits.resources().all(request), "resource"));
+        Page<EolResource> resourceRows = traits.resources().all(request);
+        model.addAttribute("resources", methodObserver.state(s -> s.valueObject(resourceRows, "resourcePage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(resourceRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "resource"))))
+                .otherwise(() -> Pages.empty(request)));
         return "eol/resources";
     }
 

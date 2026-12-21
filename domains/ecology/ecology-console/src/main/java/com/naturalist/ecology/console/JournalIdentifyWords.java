@@ -4,7 +4,6 @@ import com.naturalist.ecology.journal.JournalSettings;
 import com.naturalist.ecology.journal.PendingIdentification;
 import com.naturalist.identification.IdentificationRefused;
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +39,8 @@ final class JournalIdentifyWords {
     private static final String PER_USER = "PER_USER";
     /** What a not-kept answer calls an organism the model gave no name for. */
     private static final String UNNAMED = "this organism";
+    /** The one {@code ?limit=} value the identify flow sends a viewer back with. */
+    static final String RATE = "RATE";
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH);
 
     private JournalIdentifyWords() {
@@ -47,16 +48,18 @@ final class JournalIdentifyWords {
 
     /**
      * The notice a form shows when the per-client rate limit sent the viewer back with {@code ?limit=RATE}, worded as the
-     * identify page words it; none shows no notice, and any other value (a hand-edited or stale link) is counted under
-     * the caller's {@code methodObserver} at INFO and shows no notice.
+     * identify page words it; none shows no notice. The endpoint checks the link's value itself (none, or
+     * {@link #RATE}); any other value handed here unchecked is counted under {@code limitNotice} and shows no
+     * notice.
      */
-    static List<String> limitNotice(MethodObserver methodObserver, @Nullable String limit) {
-        methodObserver.arguments(i -> i
-                .isTrue(limit == null || "RATE".equals(limit), "limit"))
-                .observe(Level.INFO);
-        return "RATE".equals(limit)
-                ? List.of("Too many identification requests right now. Please wait a moment and try again.")
-                : List.of();
+    static List<String> limitNotice(@Nullable String limit) {
+        return observer.arguments("limitNotice", i -> i
+                .isTrue(limit == null || RATE.equals(limit), "limit"))
+                .observe(Level.INFO)
+                .whenValid(() -> RATE.equals(limit)
+                        ? List.of("Too many identification requests right now. Please wait a moment and try again.")
+                        : List.<String>of())
+                .otherwise(List::of);
     }
 
     /**

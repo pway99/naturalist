@@ -99,8 +99,12 @@ public class ArachnidsController {
     String speciesList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("speciesList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<ArachnidSpecies> speciesPage = Pages.validRows(methodObserver, request,
-                arachnidQuery.species().findPage(request), "species");
+        Page<ArachnidSpecies> speciesRows = arachnidQuery.species().findPage(request);
+        Page<ArachnidSpecies> speciesPage = methodObserver.state(s -> s.valueObject(speciesRows, "speciesPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(speciesRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "species"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("speciesPage", speciesPage);
         addCatalogContext(model);
         return "arachnids/list";
@@ -110,8 +114,12 @@ public class ArachnidsController {
     String orderList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("orderList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<ArachnidOrder> ordersPage = Pages.validRows(methodObserver, request,
-                arachnidQuery.orders().findPage(request), "order");
+        Page<ArachnidOrder> orderRows = arachnidQuery.orders().findPage(request);
+        Page<ArachnidOrder> ordersPage = methodObserver.state(s -> s.valueObject(orderRows, "orderPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(orderRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "order"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("ordersPage", ordersPage);
         addCatalogContext(model);
         return "arachnids/orders/list";
@@ -121,8 +129,12 @@ public class ArachnidsController {
     String familyList(@RequestParam(defaultValue = "0") Integer page, Model model) {
         MethodObserver methodObserver = observer.forMethod("familyList");
         PageRequest request = PageRequest.console(pageOrFirst(methodObserver, page));
-        Page<ArachnidFamily> familiesPage = Pages.validRows(methodObserver, request,
-                arachnidQuery.families().findPage(request), "family");
+        Page<ArachnidFamily> familyRows = arachnidQuery.families().findPage(request);
+        Page<ArachnidFamily> familiesPage = methodObserver.state(s -> s.valueObject(familyRows, "familyPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(familyRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "family"))))
+                .otherwise(() -> Pages.empty(request));
         model.addAttribute("familiesPage", familiesPage);
         addCatalogContext(model);
         return "arachnids/families/list";
@@ -355,8 +367,13 @@ public class ArachnidsController {
                 .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
                 .observe(Level.INFO)
                 .isNotValid() ? 0 : journalPage);
-        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
-                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest), "sighting");
+        Page<Sighting> sightingRows =
+                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest);
+        Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(sightingRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "sighting"))))
+                .otherwise(() -> Pages.empty(pageRequest));
         Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
         List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
                 .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))

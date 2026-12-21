@@ -88,10 +88,6 @@ public class InsectsController {
         return session != null && Boolean.TRUE.equals(session.getAttribute(COLLECTION_LENS_ATTRIBUTE));
     }
 
-    private static String safeReturn(@Nullable String returnTo) {
-        return returnTo != null && isSafeReturn(returnTo) ? returnTo : "/insects/species";
-    }
-
     /** True when {@code returnTo} is one of this console's insect pages other than the lens endpoint itself. */
     private static boolean isSafeReturn(String returnTo) {
         return returnTo.startsWith("/insects")
@@ -934,8 +930,13 @@ public class InsectsController {
                 .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
                 .observe(Level.INFO)
                 .isNotValid() ? 0 : journalPage);
-        Page<Sighting> sightings = Pages.validRows(methodObserver, pageRequest,
-                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest), "sighting");
+        Page<Sighting> sightingRows =
+                journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest);
+        Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(sightingRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "sighting"))))
+                .otherwise(() -> Pages.empty(pageRequest));
         Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
         List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
                 .filter(methodObserver.validState(Level.WARN, (c, photo) -> c.namedEntity(photo, "sightingPhoto")))
@@ -1037,10 +1038,11 @@ public class InsectsController {
                           HttpServletRequest request) {
         MethodObserver methodObserver = observer.forMethod("collectionLens");
         // a return target off this console's insect pages is refused: the caller lands on the species list
-        methodObserver.arguments(i -> i
+        String destination = "redirect:" + methodObserver.arguments(i -> i
                 .isTrue(returnTo, InsectsController::isSafeReturn, "returnTo"))
-                .observe(Level.INFO);
-        String destination = "redirect:" + safeReturn(returnTo);
+                .observe(Level.INFO)
+                .whenValid(() -> Objects.requireNonNullElse(returnTo, "/insects/species"))
+                .otherwise(() -> "/insects/species");
         if (methodObserver.arguments(i -> i
                 .notNull(on, "on"))
                 .observe(Level.INFO)
@@ -1140,10 +1142,12 @@ public class InsectsController {
                 .isNotValid();
         String fallback = nameRefused ? "/insects/species" : "/insects/" + name;
         // a return path off this console's insect pages is refused: the caller lands on the fallback
-        methodObserver.arguments(i -> i
+        String safeReturnPath = methodObserver.arguments(i -> i
                 .isTrue(returnPath, InsectsController::isSafeReturnPath, "returnPath"))
-                .observe(Level.INFO);
-        String destination = safeReturnPath(returnPath, fallback);
+                .observe(Level.INFO)
+                .whenValid(() -> returnPath)
+                .otherwise(() -> null);
+        String destination = StringUtils.defaultIfBlank(safeReturnPath, fallback);
         if (notesTooLong(methodObserver, notes)) {
             return "redirect:" + destination + (destination.contains("?") ? "&" : "?") + "error=notes";
         }
@@ -1187,7 +1191,7 @@ public class InsectsController {
             // the return path names the page of a slug the catalog does not hold
             landing = parent.get();
         } else {
-            landing = safeReturnPath(returnPath, asGiven.get());
+            landing = StringUtils.defaultIfBlank(safeReturnPath, asGiven.get());
         }
         try {
             insectCommand.sightings().updateNotes(observationId, me.get(), notes);
@@ -1239,16 +1243,8 @@ public class InsectsController {
     }
 
     /**
-     * Constrains a caller-supplied redirect target to this console's own insect
-     * pages. A form field is untrusted input; without the prefix check it is an
-     * open redirect.
-     */
-    private static String safeReturnPath(@Nullable String candidate, String fallback) {
-        return StringUtils.isNotBlank(candidate) && isSafeReturnPath(candidate) ? candidate : fallback;
-    }
-
-    /**
-     * True when {@code candidate} is blank (no return path asked for) or one of this console's insect pages.
+     * True when {@code candidate} is blank (no return path asked for) or one of this console's insect pages. A form
+     * field is untrusted input: without the prefix check it is an open redirect.
      */
     private static boolean isSafeReturnPath(String candidate) {
         if (StringUtils.isBlank(candidate)) {

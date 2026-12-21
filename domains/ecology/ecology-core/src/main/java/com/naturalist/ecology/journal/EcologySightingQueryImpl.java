@@ -9,6 +9,7 @@ import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.JournalEntityCollections.SightingCollection;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.zone.ZoneId;
 
@@ -44,7 +45,15 @@ class EcologySightingQueryImpl
                 .identifier(observedBy, "observedBy")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        return EcologyEntries.visibleTo(methodObserver, repository().getByName(id), Sighting::observedBy, observedBy);
+        Optional<Sighting> found = repository().getByName(id);
+        // a missing entry and another naturalist's answer alike, each counted under its own name
+        return methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(observedBy.equals(found.get().observedBy()), "ownedByViewer")))
+                .observe(Level.INFO)
+                .whenValid(() -> found)
+                .otherwise(Optional::empty);
     }
 
     @Override

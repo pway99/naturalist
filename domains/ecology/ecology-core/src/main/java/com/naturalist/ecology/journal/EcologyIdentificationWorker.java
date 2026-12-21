@@ -245,7 +245,7 @@ class EcologyIdentificationWorker implements AutoCloseable {
             return;
         }
         if (request.photo() != null) {
-            pendingIdentifications.deletePhoto(methodObserver, request.photo());
+            pendingIdentifications.deletePhoto(request.photo());
         }
     }
 
@@ -258,7 +258,7 @@ class EcologyIdentificationWorker implements AutoCloseable {
         }
         // the row stops referring to the photo before the photo goes; a discarded request took its photo with it
         if (settle(methodObserver, request.asNotKept(answer).withPhoto(null)) && request.photo() != null) {
-            pendingIdentifications.deletePhoto(methodObserver, request.photo());
+            pendingIdentifications.deletePhoto(request.photo());
         }
     }
 

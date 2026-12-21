@@ -6,6 +6,7 @@ import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 
 import java.util.Set;
@@ -32,6 +33,11 @@ class EolTraitResourceQueryImpl
         methodObserver.arguments(i -> i
                 .valueObject(request, "request"))
                 .throwWhenInvalid();
-        return Pages.validRows(methodObserver, request, repository().getPage(request), "resource");
+        Page<EolResource> resourceRows = repository().getPage(request);
+        return methodObserver.state(s -> s.valueObject(resourceRows, "resourcePage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(resourceRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "resource"))))
+                .otherwise(() -> Pages.empty(request));
     }
 }

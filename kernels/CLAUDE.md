@@ -189,8 +189,8 @@ controller (identify and add-photo) and the identify command call it before any 
 decode passes it and is refused by `store` itself with the port's `ImageRefusedException` (an
 `InvariantViolationException` subtype, violation `FilesystemImageStore.store.decodable`, nothing written).
 That is a refusal of the user's photo, counted once, at ERROR, where `store` throws it (J2). `PhotoScaler.fitJpeg`
-builds the `decodable` refusal on its caller's observer and returns it uncounted (a `Fitted` holding the JPEG or the
-refusal, never a throw); the store's worker hands it back, and `store` throws it past its failure handler and the timeout adapter, so it is
+answers a body that does not decode without counting it (a `Fitted` holding the JPEG, or `undecodable` and no bytes, never
+a throw); the store's worker builds the `decodable` refusal and hands it back, and `store` throws it past its failure handler and the timeout adapter, so it is
 never counted as a fault. A refusal the worker reaches after the timeout has fired is not counted: the caller was
 answered with the timeout, which is. `conform` counts the same refusal at WARN and leaves the file alone. A decoded image that `fitJpeg`
 cannot draw upright or re-encode is a fault: a `ReencodeFailedException` (package-private, an

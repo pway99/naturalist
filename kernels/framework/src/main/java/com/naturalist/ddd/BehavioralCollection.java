@@ -4,6 +4,7 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
@@ -59,13 +60,16 @@ public abstract class BehavioralCollection<T extends Observable> implements Obse
      * that matters to it (ADR-017, producer vs. consumer).
      */
     protected BehavioralCollection(Collection<T> elements) {
-        observer.arguments("constructor", i -> i
+        this.elements = observer.arguments("constructor", i -> i
                 .notNull(elements, "elements")
                 .isFalse(containsNull(elements), "containsNull"))
-                .observe(Level.WARN);
-        this.elements = elements == null
-                ? List.of()
-                : elements.stream().filter(Objects::nonNull).toList();
+                .observe(Level.WARN)
+                .whenValid(() -> List.copyOf(elements))
+                .otherwise(() -> withoutNulls(elements));
+    }
+
+    private static <T> List<T> withoutNulls(@Nullable Collection<T> elements) {
+        return elements == null ? List.of() : elements.stream().filter(Objects::nonNull).toList();
     }
 
     /**

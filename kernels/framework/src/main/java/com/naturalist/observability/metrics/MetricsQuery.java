@@ -3,6 +3,7 @@ package com.naturalist.observability.metrics;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -49,21 +50,27 @@ public record MetricsQuery(Source source, String by, SequencedMap<String, String
     public MetricsQuery {
         SequencedMap<String, String> given = filters;
         SequencedMap<String, List<String>> givenHidden = hidden;
-        observer.arguments("constructor", i -> i
-                .notNull(given, "filters")
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        filters = Collections.unmodifiableSequencedMap(methodObserver.arguments(i -> i
+                .notNull(given, "filters"))
+                .observe(Level.WARN)
+                .whenValid(() -> new LinkedHashMap<>(given))
+                .otherwise(LinkedHashMap::new));
+        hidden = Collections.unmodifiableSequencedMap(methodObserver.arguments(i -> i
                 .notNull(givenHidden, "hidden"))
-                .observe(Level.WARN);
-        filters = Collections.unmodifiableSequencedMap(
-                given == null ? new LinkedHashMap<>() : new LinkedHashMap<>(given));
-        SequencedMap<String, List<String>> copy = new LinkedHashMap<>();
-        if (givenHidden != null) {
-            for (Map.Entry<String, List<String>> entry : givenHidden.entrySet()) {
-                // A null list is held as an empty one; null prefixes stay, for invariants() to name.
-                copy.put(entry.getKey(), entry.getValue() == null
-                        ? List.of() : Collections.unmodifiableList(new ArrayList<>(entry.getValue())));
-            }
+                .observe(Level.WARN)
+                .whenValid(() -> copyOf(givenHidden))
+                .otherwise(LinkedHashMap::new));
+    }
+
+    /** A null list is held as an empty one; null prefixes stay, for {@link #invariants()} to name. */
+    private static LinkedHashMap<String, List<String>> copyOf(SequencedMap<String, List<String>> hidden) {
+        LinkedHashMap<String, List<String>> copy = new LinkedHashMap<>();
+        for (Map.Entry<String, List<String>> entry : hidden.entrySet()) {
+            copy.put(entry.getKey(), entry.getValue() == null
+                    ? List.of() : Collections.unmodifiableList(new ArrayList<>(entry.getValue())));
         }
-        hidden = Collections.unmodifiableSequencedMap(copy);
+        return copy;
     }
 
     /** As {@link #MetricsQuery(Source, String, SequencedMap, Window, SequencedMap)}, hiding nothing. */

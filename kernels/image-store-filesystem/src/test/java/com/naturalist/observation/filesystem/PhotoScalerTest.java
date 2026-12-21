@@ -1,8 +1,6 @@
 package com.naturalist.observation.filesystem;
 
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
-import com.naturalist.observability.Observer;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.filesystem.PhotoScaler.Dimensions;
@@ -36,9 +34,6 @@ class PhotoScalerTest {
 
     @RegisterExtension
     final ObserverCounts counts = ObserverCounts.create();
-
-    /** The caller a refusal is built for, as the store passes its own. */
-    private static final MethodObserver methodObserver = Observer.forClass(PhotoScalerTest.class).forMethod("caller");
 
     @Test
     void fitJpeg_scalesTheLongestEdgeTo640() {
@@ -278,24 +273,21 @@ class PhotoScalerTest {
 
     /** {@code bytes} through {@link PhotoScaler#fitJpeg}, with the dimensions its header declares, as the store passes them. */
     private static byte[] fit(byte[] bytes, int edge, int orientation) {
-        return PhotoScaler.fitJpeg(methodObserver, bytes, PhotoScaler.declared(bytes).orElseThrow(), edge, orientation).bytes();
+        return PhotoScaler.fitJpeg(bytes, PhotoScaler.declared(bytes).orElseThrow(), edge, orientation).bytes();
     }
 
     /**
-     * A body that does not decode is a refusal of the input, never a fault: {@code fitJpeg} answers the caller's
-     * {@code decodable} refusal, uncounted, for the caller to count once (J2), and throws nothing.
+     * A body that does not decode is a refusal of the input, never a fault: {@code fitJpeg} answers that it did not
+     * decode, uncounted, for the caller to decide and count once (J2), and throws nothing.
      */
     @Test
-    void fitJpeg_handsOnTheCallersRefusalOfABodyThatDoesNotDecodeUncounted() {
+    void fitJpeg_answersABodyThatDoesNotDecode_uncounted() {
         byte[] corrupt = ImageFixtures.corruptBodyPng();
         Dimensions declared = PhotoScaler.declared(corrupt).orElseThrow();
-        PhotoScaler.Fitted fitted = PhotoScaler.fitJpeg(methodObserver, corrupt, declared, PhotoScaler.TILE_EDGE, 1);
+        PhotoScaler.Fitted fitted = PhotoScaler.fitJpeg(corrupt, declared, PhotoScaler.TILE_EDGE, 1);
 
         assertThat(fitted.undecodable()).as("refused").isTrue();
         assertThat(fitted.bytes()).as("no JPEG").isNull();
-        assertThat(fitted.refusal().violations())
-                .extracting(c -> c.name())
-                .containsExactly("PhotoScalerTest.caller.decodable");
         assertThat(counts.all()).as("nothing counted").isEmpty();
     }
 
@@ -307,7 +299,7 @@ class PhotoScalerTest {
     @Test
     void fitJpeg_reportsAFailureAfterTheDecodeAsAFault() {
         byte[] png = image("png", 10, 10, BufferedImage.TYPE_INT_RGB);
-        assertThatThrownBy(() -> PhotoScaler.fitJpeg(methodObserver, png, new Dimensions(0, 10), PhotoScaler.TILE_EDGE, 1))
+        assertThatThrownBy(() -> PhotoScaler.fitJpeg(png, new Dimensions(0, 10), PhotoScaler.TILE_EDGE, 1))
                 .isInstanceOf(ReencodeFailedException.class);
 
         assertThat(counts.checks("PhotoScaler.fitJpeg.jpegEncode"))

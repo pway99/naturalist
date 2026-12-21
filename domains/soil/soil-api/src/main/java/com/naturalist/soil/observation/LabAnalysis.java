@@ -44,16 +44,19 @@ public record LabAnalysis(
         // lenient: a missing collection carries on as empty, counted so the caller that passed it can be found
         ReportedOptimumCollection optimaGiven = reportedOptima;
         ReportedRecommendationCollection recommendationsGiven = reportedRecommendations;
-        observer.arguments("constructor", i -> i
-                .notNull(optimaGiven, "reportedOptima")
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        reportedOptima = methodObserver.arguments(i -> i
+                .notNull(optimaGiven, "reportedOptima"))
+                .observe(Level.WARN)
+                .whenValid(() -> optimaGiven)
+                .otherwise(ReportedOptimumCollection::empty);
+        reportedRecommendations = methodObserver.arguments(i -> i
                 .notNull(recommendationsGiven, "reportedRecommendations"))
-                .observe(Level.WARN);
+                .observe(Level.WARN)
+                .whenValid(() -> recommendationsGiven)
+                .otherwise(ReportedRecommendationCollection::empty);
         physicalCharacteristics =
                 physicalCharacteristics == null ? Optional.empty() : physicalCharacteristics;
-        reportedOptima = reportedOptima == null ? ReportedOptimumCollection.empty() : reportedOptima;
-        reportedRecommendations = reportedRecommendations == null
-                ? ReportedRecommendationCollection.empty()
-                : reportedRecommendations;
     }
 
     /**

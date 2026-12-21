@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -123,7 +124,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         Sighting awaiting = new Sighting(SightingId.create(), naturalist, searched, interactions, observedOn, zone,
                 subZone, sightingArea, StringUtils.defaultIfBlank(notes, null), null);
         requireRecordable(methodObserver, awaiting, awaiting.invariantsAwaitingIdentified());
-        return submit(methodObserver, awaiting, null, row);
+        return submit(awaiting, null, row);
     }
 
     @Override
@@ -136,7 +137,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .notNull(change, "change")
                 .valueObject(row, "row"))
                 .throwWhenInvalid();
-        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
+        Optional<Sighting> found = sightings.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting stored = found.get();
         // the change sees the stored sighting first, so a caller that shows its form again needs no second read
         Sighting awaiting = change.apply(stored);
         // one identification per sighting: a sighting that has one is refused before another is asked for
@@ -146,23 +153,22 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         methodObserver.state(s -> s.notNull(awaiting, "corrected")).throwWhenInvalid();
         methodObserver.state(awaiting.invariantsAwaitingIdentified()).throwWhenInvalid();
         requireCorrectable(methodObserver, stored, awaiting);
-        return submit(methodObserver, awaiting, id, row);
+        return submit(awaiting, id, row);
     }
 
     /**
      * Saves the checked sighting, still awaiting its identified participant, as a {@code WAITING} request and
      * publishes it: the cap first, then the photo stripped and stored, then the request. Nothing is identified here.
      */
-    private PendingIdentificationId submit(MethodObserver methodObserver, Sighting awaiting,
-                                           @Nullable SightingId correcting, IdentifyRow row) {
-        pendingIdentifications.requireBelowCap(methodObserver, awaiting.observedBy());
-        FileName photo = pendingIdentifications.storePhoto(methodObserver, row.photo().withoutMetadata());
+    private PendingIdentificationId submit(Sighting awaiting, @Nullable SightingId correcting, IdentifyRow row) {
+        pendingIdentifications.requireBelowCap(awaiting.observedBy());
+        FileName photo = pendingIdentifications.storePhoto(row.photo().withoutMetadata());
         PendingIdentification request = new PendingIdentification(PendingIdentificationId.create(),
                 awaiting.observedBy(), awaiting.participants(), awaiting.interactions(), awaiting.observedOn(),
                 awaiting.zone(), awaiting.subZone(), awaiting.area(), awaiting.notes(), row.target().strip(),
                 row.count(), row.stage(), StringUtils.defaultIfBlank(row.location(), null), correcting, photo,
                 PendingIdentification.Status.WAITING, pendingIdentifications.now(), null, null, null);
-        pendingIdentifications.submitNew(methodObserver, request);
+        pendingIdentifications.submitNew(request);
         return request.id();
     }
 
@@ -204,8 +210,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     private Sighting correctKept(MethodObserver methodObserver, PendingIdentification request,
                                  IdentificationOutcome.Received received) {
-        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(request.correcting()),
-                Sighting::observedBy, request.naturalist());
+        Optional<Sighting> found = sightings.getByName(request.correcting());
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(request.naturalist().equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting stored = found.get();
         // one identification per sighting: one identified since the request was submitted is not identified again
         methodObserver.state(s -> s
                 .isTrue(stored.identification() == null, "notYetIdentified"))
@@ -255,7 +266,7 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
      */
     private void addPhoto(MethodObserver methodObserver, Sighting sighting, ImageUpload photo, EntityRef landing) {
         try {
-            photoCommand.storeShowing(methodObserver, sighting, photo, List.of(landing));
+            photoCommand.storeShowing(sighting, photo, List.of(landing));
         } catch (BulkheadFullException busy) {
             methodObserver.refused("notBusy").observe(Level.WARN);
         } catch (RuntimeException notKept) {
@@ -271,8 +282,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .identifier(viewer, "viewer")
                 .namedEntity(corrected, "corrected"))
                 .throwWhenInvalid();
-        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(corrected.id()),
-                Sighting::observedBy, viewer);
+        Optional<Sighting> found = sightings.getByName(corrected.id());
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting stored = found.get();
         store(methodObserver, stored, corrected);
     }
 
@@ -284,7 +300,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .entityId(id, "id")
                 .notNull(change, "change"))
                 .throwWhenInvalid();
-        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
+        Optional<Sighting> found = sightings.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting stored = found.get();
         Sighting corrected = change.apply(stored);
         methodObserver.state(s -> s.namedEntity(corrected, "corrected")).throwWhenInvalid();
         store(methodObserver, stored, corrected);
@@ -404,7 +426,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
     private void correctIdentification(MethodObserver methodObserver, NaturalistName viewer, SightingId id,
                                        EntityRef from, boolean catalogued,
                                        Function<Set<EntityRef>, EntityRef> target) {
-        Sighting stored = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id), Sighting::observedBy, viewer);
+        Optional<Sighting> found = sightings.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting stored = found.get();
         methodObserver.state(s -> s
                 .namedEntity(stored, "stored"))
                 .throwWhenInvalid();
@@ -562,8 +590,13 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .identifier(viewer, "viewer")
                 .entityId(id, "id"))
                 .throwWhenInvalid();
-        Sighting sighting = EcologyEntries.ownedBy(methodObserver, sightings.getByName(id),
-                Sighting::observedBy, viewer);
+        Optional<Sighting> found = sightings.getByName(id);
+        methodObserver.state(s -> s
+                .isPresent(found, "entryFound")
+                .when(found.isPresent(), c -> c
+                        .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
+                .throwWhenInvalid(EntryNotFoundException::new);
+        Sighting sighting = found.get();
         List<SightingPhoto> attached = photos.getBySightings(Set.of(id));
         SightingRemoval removal = new SightingRemoval(sighting, attached);
         methodObserver.state(s -> s.aggregate(removal, "removal")).throwWhenInvalid();
@@ -601,6 +634,11 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         methodObserver
                 .state(s -> s.isTrue(unknown.isEmpty(), "participantsCatalogued"))
                 .throwWhenInvalid(UnknownParticipantException::new);
-        zones.require(methodObserver, viewer, sighting.zone(), sighting.subZone(), keptZone);
+        EcologyZones.Place place = zones.place(viewer, sighting.zone(), sighting.subZone(), keptZone);
+        methodObserver
+                .state(s -> s
+                        .when(sighting.zone() != null, c -> c.isTrue(place.zoneKnown(), "zoneExists"))
+                        .when(sighting.subZone() != null, c -> c.isTrue(place.subZoneInZone(), "subZoneInZone")))
+                .throwWhenInvalid(UnknownZoneException::new);
     }
 }

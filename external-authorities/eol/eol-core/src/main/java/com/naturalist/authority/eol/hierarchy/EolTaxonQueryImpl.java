@@ -129,7 +129,12 @@ class EolTaxonQueryImpl
                 .entityName(parent, "parent")
                 .valueObject(request, "request"))
                 .throwWhenInvalid();
-        return Pages.validRows(methodObserver, request, repository().getChildren(parent, request), "child");
+        Page<EolTaxon> childRows = repository().getChildren(parent, request);
+        return methodObserver.state(s -> s.valueObject(childRows, "childPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(childRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "child"))))
+                .otherwise(() -> Pages.empty(request));
     }
 
     @Override
@@ -144,7 +149,12 @@ class EolTaxonQueryImpl
         if (found.isEmpty()) {
             return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
         }
-        return Pages.validRows(methodObserver, request, repository().getChildren(found.get().name(), request), "child");
+        Page<EolTaxon> childRows = repository().getChildren(found.get().name(), request);
+        return methodObserver.state(s -> s.valueObject(childRows, "childPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(childRows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "child"))))
+                .otherwise(() -> Pages.empty(request));
     }
 
     @Override
@@ -363,8 +373,8 @@ class EolTaxonQueryImpl
          * The matches of one name: its accepted taxa first, then each taxon reached only through a synonym, once.
          * {@code reached} holds the synonyms' accepted taxa; it may hold more.
          */
-        static List<EolNameMatch> matchesOf(MethodObserver methodObserver, List<EolTaxon> accepted,
-                                            List<EolSynonym> viaSynonyms, Map<EolTaxonName, EolTaxon> reached) {
+        private static List<EolNameMatch> matchesOf(MethodObserver methodObserver, List<EolTaxon> accepted,
+                                                    List<EolSynonym> viaSynonyms, Map<EolTaxonName, EolTaxon> reached) {
             Set<EolTaxonName> matched = accepted.stream().map(EolTaxon::name).collect(Collectors.toSet());
             List<EolNameMatch> matches = new ArrayList<>();
             for (EolTaxon taxon : accepted) {
@@ -388,10 +398,10 @@ class EolTaxonQueryImpl
         }
 
         /** Each proposed name's matches among the rows read for all of them, in the order the names are given. */
-        static List<List<EolNameMatch>> matchesByName(MethodObserver methodObserver,
-                                                      List<Map.Entry<EolRank, String>> deepestFirst,
-                                                      List<EolTaxon> taxa, List<EolSynonym> viaSynonyms,
-                                                      Map<EolTaxonName, EolTaxon> reached) {
+        private static List<List<EolNameMatch>> matchesByName(MethodObserver methodObserver,
+                                                              List<Map.Entry<EolRank, String>> deepestFirst,
+                                                              List<EolTaxon> taxa, List<EolSynonym> viaSynonyms,
+                                                              Map<EolTaxonName, EolTaxon> reached) {
             List<List<EolNameMatch>> matches = new ArrayList<>();
             for (Map.Entry<EolRank, String> entry : deepestFirst) {
                 String key = EolSearchName.of(entry.getValue()).matchKey();
@@ -418,9 +428,10 @@ class EolTaxonQueryImpl
          * names; the first left with one match places the proposal. Names below it are unknown or ambiguous,
          * names above it are compared with its lineage.
          */
-        static EolPlacement placement(MethodObserver methodObserver, List<Map.Entry<EolRank, String>> deepestFirst,
-                                      List<List<EolNameMatch>> matches, Map<EolTaxonName, EolLineage> lineages,
-                                      EolReleaseName release) {
+        private static EolPlacement placement(MethodObserver methodObserver,
+                                              List<Map.Entry<EolRank, String>> deepestFirst,
+                                              List<List<EolNameMatch>> matches, Map<EolTaxonName, EolLineage> lineages,
+                                              EolReleaseName release) {
             EolFinding[] findings = new EolFinding[deepestFirst.size()];
             EolNameMatch placed = null;
             int placedAt = deepestFirst.size();

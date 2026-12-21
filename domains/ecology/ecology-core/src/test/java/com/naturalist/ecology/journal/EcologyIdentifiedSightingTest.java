@@ -125,7 +125,7 @@ class EcologyIdentifiedSightingTest {
                 .isInstanceOf(TooManyPendingIdentificationsException.class);
 
         assertThat(store.stored()).as("nothing is stored for a refused submit").isEqualTo(storedBefore);
-        assertThat(nte.counts().violations("EcologySightingCommandImpl.recordIdentified.fewerThanMaxWaiting"))
+        assertThat(nte.counts().violations("EcologyPendingIdentifications.requireBelowCap.fewerThanMaxWaiting"))
                 .hasSize(1);
         assertThat(query.identifications().forNaturalist(PATRICK, PageRequest.console(0)).stream()
                 .filter(PendingIdentification::waiting).count()).isEqualTo(3);

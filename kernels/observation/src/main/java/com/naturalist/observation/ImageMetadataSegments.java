@@ -22,10 +22,9 @@ import java.util.Set;
  * <p>Every read is bounds-checked against the bytes actually present, so a truncated, corrupt or
  * hostile file never throws. A read that loses its footing comes back empty; a strip keeps what
  * it walked and decides about the rest by what the walk broke on (see {@link #withoutMetadata}).
- * Either is observed as a violation of {@code wellFormed} through the caller's
- * {@link MethodObserver}, so it is scoped to the {@link ImageUpload} method a reader can open. An
- * image that simply carries no Exif, or Exif without the tag asked for, is empty and not
- * observed.
+ * Either is observed as a violation of {@code wellFormed} under the method here that read it, the
+ * place a fix to the reading would go; the bad bytes are the file's own. An image that simply
+ * carries no Exif, or Exif without the tag asked for, is empty and not observed.
  */
 final class ImageMetadataSegments {
 
@@ -87,19 +86,29 @@ final class ImageMetadataSegments {
      * a PNG {@code eXIf} chunk or a WebP {@code EXIF} chunk. Empty for any other format and for an
      * image without one.
      */
-    static Optional<byte[]> exifTiff(byte[] image, MethodObserver methodObserver) {
-        Blocks blocks = Blocks.of(image, methodObserver);
-        if (blocks == null) return Optional.empty();
-        for (Block block; (block = blocks.next()) != null; ) {
-            if (block.type().equals(SOS)) return Optional.empty();
-            Optional<byte[]> tiff = blocks.exif(block);
-            if (tiff.isPresent()) return tiff;
+    static Optional<byte[]> exifTiff(byte[] image) {
+        MethodObserver methodObserver = observer.forMethod("exifTiff");
+        if (methodObserver.arguments(i -> i.notNull(image, "image")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
         }
-        return blocks.stop().broke() ? malformed(methodObserver) : Optional.empty();
+        Blocks blocks = Blocks.of(image);
+        if (blocks == null) return Optional.empty();
+        Optional<byte[]> tiff = Optional.empty();
+        for (Block block; tiff.isEmpty() && (block = blocks.next()) != null; ) {
+            if (block.type().equals(SOS)) break;
+            tiff = blocks.exif(block);
+        }
+        junk(methodObserver, blocks);
+        if (tiff.isPresent()) return tiff;
+        return blocks.stop() != null && blocks.stop().broke() ? malformed(methodObserver) : Optional.empty();
     }
 
     /** The orientation tag ({@code 0x0112}) of IFD0, the value a viewer rotates the picture by. */
-    static Optional<Integer> orientation(byte[] tiff, MethodObserver methodObserver) {
+    static Optional<Integer> orientation(byte[] tiff) {
+        MethodObserver methodObserver = observer.forMethod("orientation");
+        if (methodObserver.arguments(i -> i.notNull(tiff, "tiff")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
         try {
             Bytes t = tiffBytes(tiff);
             long entry = find(t, t.u32(4), TAG_ORIENTATION);
@@ -119,7 +128,11 @@ final class ImageMetadataSegments {
      * no point on the globe, which is what a zero denominator or a corrupt rational gives, is
      * observed against the {@link Coordinates} invariants and returned empty, never handed on.
      */
-    static Optional<Coordinates> gps(byte[] tiff, MethodObserver methodObserver) {
+    static Optional<Coordinates> gps(byte[] tiff) {
+        MethodObserver methodObserver = observer.forMethod("gps");
+        if (methodObserver.arguments(i -> i.notNull(tiff, "tiff")).observe(Level.WARN).isNotValid()) {
+            return Optional.empty();
+        }
         Coordinates fix;
         try {
             Bytes t = tiffBytes(tiff);
@@ -166,8 +179,12 @@ final class ImageMetadataSegments {
      * one; the caller validates what comes back. Returns {@code image} itself when there was
      * nothing to remove, and for any other format.
      */
-    static byte[] withoutMetadata(byte[] image, MethodObserver methodObserver) {
-        Blocks blocks = Blocks.of(image, methodObserver);
+    static byte[] withoutMetadata(byte[] image) {
+        MethodObserver methodObserver = observer.forMethod("withoutMetadata");
+        if (methodObserver.arguments(i -> i.notNull(image, "image")).observe(Level.WARN).isNotValid()) {
+            return image;
+        }
+        Blocks blocks = Blocks.of(image);
         if (blocks == null) return image;
         Format format = blocks.format();
         byte[] window = blocks.image();
@@ -183,7 +200,7 @@ final class ImageMetadataSegments {
                 Optional<byte[]> tiff = format == Format.JPEG && !exifSeen ? blocks.exif(block) : Optional.empty();
                 if (tiff.isPresent()) {
                     exifSeen = true;
-                    orientation = orientation(tiff.get(), methodObserver);
+                    orientation = orientation(tiff.get());
                 }
                 continue;
             }
@@ -194,6 +211,7 @@ final class ImageMetadataSegments {
             if (block.type().equals("VP8X") && block.payloadEnd() > block.payload()) flagsAt = kept.size() + 8;
             block.copyTo(window, kept);
         }
+        junk(methodObserver, blocks);
         boolean droppedRest = finish(blocks.stop(), window, image.length, format, kept, methodObserver);
         if (!removed && !droppedRest && !blocks.skippedJunk()) return image;
 
@@ -324,8 +342,6 @@ final class ImageMetadataSegments {
 
         private final Bytes b;
 
-        private final MethodObserver methodObserver;
-
         private boolean skippedJunk;
 
         private final long start;
@@ -338,27 +354,26 @@ final class ImageMetadataSegments {
 
         private Stop stop;
 
-        private Blocks(Format format, Bytes b, long start, MethodObserver methodObserver) {
+        private Blocks(Format format, Bytes b, long start) {
             this.format = format;
             this.b = b;
             this.start = start;
-            this.methodObserver = methodObserver;
             this.pos = start;
         }
 
         /**
          * The walk over {@code image}, or {@code null} when it is not a JPEG, PNG or WebP; what it
-         * skips is observed through {@code methodObserver}.
+         * skips is answered by {@link #skippedJunk}, for the reader to count.
          */
-        static Blocks of(byte[] image, MethodObserver methodObserver) {
+        private static Blocks of(byte[] image) {
             Bytes bytes = new Bytes(image == null ? new byte[0] : image, ByteOrder.BIG_ENDIAN);
-            if (bytes.startsWith(0, JPEG_SOI)) return new Blocks(Format.JPEG, bytes, JPEG_SOI.length, methodObserver);
-            if (bytes.startsWith(0, PNG_SIGNATURE)) return new Blocks(Format.PNG, bytes, PNG_SIGNATURE.length, methodObserver);
+            if (bytes.startsWith(0, JPEG_SOI)) return new Blocks(Format.JPEG, bytes, JPEG_SOI.length);
+            if (bytes.startsWith(0, PNG_SIGNATURE)) return new Blocks(Format.PNG, bytes, PNG_SIGNATURE.length);
             if (bytes.startsWith(0, RIFF) && bytes.startsWith(8, WEBP)) {
                 Bytes le = bytes.withOrder(ByteOrder.LITTLE_ENDIAN);
                 long extent = Math.max(12, Math.min(8 + le.u32(4), image.length));
                 byte[] riff = extent < image.length ? Arrays.copyOf(image, (int) extent) : image;
-                return new Blocks(Format.WEBP, new Bytes(riff, ByteOrder.LITTLE_ENDIAN), 12, methodObserver);
+                return new Blocks(Format.WEBP, new Bytes(riff, ByteOrder.LITTLE_ENDIAN), 12);
             }
             return null;
         }
@@ -431,7 +446,6 @@ final class ImageMetadataSegments {
             if (b.u8(at) != 0xFF || b.u8(at + 1) == 0x00) {
                 long marker = nextMarker(at);
                 if (marker < 0) throw new Malformed();
-                violation(methodObserver, "junk");
                 skippedJunk = true;
                 pos = marker;
                 at = marker;
@@ -562,6 +576,11 @@ final class ImageMetadataSegments {
 
     private static double rational(Bytes t, long at) {
         return (double) t.u32(at) / (double) t.u32(at + 4);
+    }
+
+    /** Bytes the walk skipped between blocks, counted once per walk however many runs there were. */
+    private static void junk(MethodObserver methodObserver, Blocks blocks) {
+        if (blocks.skippedJunk()) violation(methodObserver, "junk");
     }
 
     private static <T> Optional<T> malformed(MethodObserver methodObserver) {

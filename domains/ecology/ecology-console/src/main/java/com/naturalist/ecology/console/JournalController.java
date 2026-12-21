@@ -335,6 +335,12 @@ public class JournalController {
         if (found.isEmpty()) {
             return notFound(response);
         }
+        // a link's ?limit= is the endpoint's own: a stale or hand-edited one is counted here and shows no notice
+        List<String> limitNotice = methodObserver.arguments(i -> i
+                .isTrue(limit == null || JournalIdentifyWords.RATE.equals(limit), "limit"))
+                .observe(Level.INFO)
+                .whenValid(() -> JournalIdentifyWords.limitNotice(limit))
+                .otherwise(List::of);
         List<String> errors = List.of();
         if (error != null && !methodObserver.arguments(i -> i
                 .isTrue(RETRY_ERRORS.containsKey(error), "error"))
@@ -342,7 +348,7 @@ public class JournalController {
                 .isNotValid()) {
             errors = List.of(RETRY_ERRORS.get(error));
         }
-        return requestPage(found.get(), errors, JournalIdentifyWords.limitNotice(methodObserver, limit), request, model);
+        return requestPage(found.get(), errors, limitNotice, request, model);
     }
 
     /**
@@ -576,11 +582,17 @@ public class JournalController {
         if (me.isEmpty()) {
             return LOGIN;
         }
+        // a link's ?limit= is the endpoint's own: a stale or hand-edited one is counted here and shows no notice
+        List<String> limitNotice = methodObserver.arguments(i -> i
+                .isTrue(limit == null || JournalIdentifyWords.RATE.equals(limit), "limit"))
+                .observe(Level.INFO)
+                .whenValid(() -> JournalIdentifyWords.limitNotice(limit))
+                .otherwise(List::of);
         model.addAttribute("form", new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting",
                 "/journal", FIELD.format(ZonedDateTime.now(JournalSettings.GARDEN)),
                 prefilled(methodObserver, organism), List.of(),
                 places(me.get(), preselected(methodObserver, me.get(), zone), "", null, true), "", kinds(),
-                JournalIdentifyWords.limitNotice(methodObserver, limit), true, hasVision(request), ""));
+                limitNotice, true, hasVision(request), ""));
         model.addAttribute("lookingFor", lookingFor(methodObserver, lookingFor));
         chrome(model, request);
         return "ecology/sightingForm";
@@ -592,16 +604,13 @@ public class JournalController {
      * dropped.
      */
     private @Nullable String lookingFor(MethodObserver methodObserver, @Nullable String lookingFor) {
-        if (lookingFor == null || lookingFor.isBlank()) {
-            return null;
-        }
         if (methodObserver.arguments(i -> i
-                .maxLength(lookingFor, LOOKING_FOR_MAX, "lookingFor"))
+                .whenNotNull(lookingFor, c -> c.maxLength(lookingFor, LOOKING_FOR_MAX, "lookingFor")))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return null;
         }
-        return lookingFor.strip();
+        return lookingFor == null || lookingFor.isBlank() ? null : lookingFor.strip();
     }
 
     /**
@@ -825,13 +834,19 @@ public class JournalController {
                 .map(interaction -> new JournalViews.InteractionRow(encode(interaction.subject()),
                         interaction.kind().name(), encode(interaction.object())))
                 .toList();
+        // a link's ?limit= is the endpoint's own: a stale or hand-edited one is counted here and shows no notice
+        List<String> limitNotice = methodObserver.arguments(i -> i
+                .isTrue(limit == null || JournalIdentifyWords.RATE.equals(limit), "limit"))
+                .observe(Level.INFO)
+                .whenValid(() -> JournalIdentifyWords.limitNotice(limit))
+                .otherwise(List::of);
         model.addAttribute("form", new JournalViews.SightingForm("/journal/sightings/" + NamedValues.value(id) + "/edit",
                 "Edit this sighting", "/journal/sightings/" + NamedValues.value(id),
                 FIELD.format(sighting.observedOn().atZone(JournalSettings.GARDEN)), participants, interactions,
                 places(me.get(), zoneText(sighting.zone()),
                         sighting.subZone() == null ? "" : NamedValues.value(sighting.subZone()), sighting.zone(),
                         false),
-                sighting.notes() == null ? "" : sighting.notes(), kinds(), JournalIdentifyWords.limitNotice(methodObserver, limit), false,
+                sighting.notes() == null ? "" : sighting.notes(), kinds(), limitNotice, false,
                 hasVision(request) && sighting.identification() == null, ""));
         chrome(model, request);
         return "ecology/sightingForm";
@@ -853,7 +868,9 @@ public class JournalController {
         String action = "/journal/sightings/" + NamedValues.value(id) + "/edit";
         String cancel = "/journal/sightings/" + NamedValues.value(id);
         boolean vision = hasVision(request);
-        StoredSighting stored = new StoredSighting(methodObserver, me.get(), id);
+        // a stored sighting that is not well formed is counted here, when the form first reads it
+        StoredSighting stored = new StoredSighting(me.get(), id,
+                methodObserver.validState(Level.WARN, (s, sighting) -> s.namedEntity(sighting, "storedSighting")));
         SightingFormAgain again = (errors, searchAgain) -> sightingFormAgain(form, errors, action,
                 "Edit this sighting", cancel, false, request, response, model, stored.zone(), me.get(),
                 vision && stored.unidentified(), searchAgain);
@@ -967,19 +984,25 @@ public class JournalController {
     /**
      * The viewer's own stored sighting, read at most once per request, for the edit form shown again: the zone it
      * labels, and whether a row may still identify. A correction hands over the command's own read through
-     * {@link #seen}, so the form does not read the sighting a second time.
+     * {@link #seen}, so the form does not read the sighting a second time. {@code wellFormed} is the endpoint's own
+     * check, so a stored sighting that is not well formed is counted under the endpoint that showed the form.
      */
     private final class StoredSighting {
 
-        private final MethodObserver methodObserver;
+        private final Predicate<Sighting> wellFormed;
         private final NaturalistName viewer;
         private final SightingId id;
         private @Nullable Sighting sighting;
         private boolean read;
         private boolean invalid;
 
-        StoredSighting(MethodObserver methodObserver, NaturalistName viewer, SightingId id) {
-            this.methodObserver = methodObserver;
+        StoredSighting(NaturalistName viewer, SightingId id, Predicate<Sighting> wellFormed) {
+            observer.arguments("constructor", i -> i
+                    .entityName(viewer, "viewer")
+                    .entityId(id, "id")
+                    .notNull(wellFormed, "wellFormed"))
+                    .throwWhenInvalid();
+            this.wellFormed = wellFormed;
             this.viewer = viewer;
             this.id = id;
         }
@@ -994,7 +1017,7 @@ public class JournalController {
             if (!read) {
                 sighting = journalQuery.sightings().forNaturalistAndId(viewer, id).orElse(null);
                 read = true;
-                if (sighting != null && unusable(methodObserver, sighting, "storedSighting")) {
+                if (sighting != null && !wellFormed.test(sighting)) {
                     invalid = true;
                 }
             }
@@ -1225,17 +1248,16 @@ public class JournalController {
                 .filter(candidate -> candidate != IdentificationRefused.Reason.UNPLACEABLE)
                 .filter(candidate -> candidate.name().equals(reason))
                 .findFirst();
-        boolean readableDetail = detail == null || refusalWord(detail);
-        methodObserver.arguments(a -> a
-                .isTrue(readableDetail, "detail"))
-                .observe(Level.INFO);
-        methodObserver.state(s -> s
+        String shownDetail = methodObserver.arguments(a -> a
+                .isTrue(detail, JournalController::refusalWord, "detail"))
+                .observe(Level.INFO)
+                .whenValid(() -> detail)
+                .otherwise(() -> null);
+        return methodObserver.state(s -> s
                 .isPresent(known, "reason"))
-                .observe(Level.INFO);
-        if (known.isEmpty()) {
-            return CORRECT_PAGE_TEXT;
-        }
-        return JournalIdentifyWords.refusal(known.get(), readableDetail ? detail : null, "");
+                .observe(Level.INFO)
+                .whenValid(() -> JournalIdentifyWords.refusal(known.get(), shownDetail, ""))
+                .otherwise(() -> CORRECT_PAGE_TEXT);
     }
 
     @PostMapping("/sightings/{id}/delete")
@@ -1818,12 +1840,15 @@ public class JournalController {
             return LOGIN;
         }
         // the link's own parts, as sent: a link we did not write is counted, and answered as not found
-        methodObserver.arguments(i -> i
+        if (methodObserver.arguments(i -> i
                 .notBlank(subject, "subject")
                 .whenNotNull(kind, c -> c.notBlank(kind, "kind"))
                 .whenNotNull(object, c -> c.notBlank(object, "object")))
-                .observe(Level.INFO);
-        EntityRef subjectRef = subject == null ? null : refOf(subject);
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response);
+        }
+        EntityRef subjectRef = refOf(subject);
         InteractionKind interactionKind = kindOf(kind);
         EntityRef objectRef = object == null ? null : refOf(object);
         boolean between = kind != null || object != null;

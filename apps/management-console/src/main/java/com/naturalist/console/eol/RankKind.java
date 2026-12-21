@@ -8,6 +8,7 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Named;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -19,6 +20,8 @@ import java.util.function.Function;
  * catalogue, the page a rank already holds, the lineage that places it on EOL, and the write that gives it a page.
  */
 final class RankKind<R extends Named<? extends EntityName>> {
+
+    private static final Observer observer = Observer.forClass(RankKind.class);
 
     private final String kind;
     private final Function<PageRequest, Page<R>> page;
@@ -49,11 +52,13 @@ final class RankKind<R extends Named<? extends EntityName>> {
 
     /**
      * The ranks on a page that hold no EOL page yet, each with its lineage and its write. A stored rank that fails
-     * its invariants is counted at WARN under the caller's scope and left out.
+     * its invariants is counted at WARN under its kind and left out.
      */
-    List<EolPageBackfill.Candidate> candidates(MethodObserver methodObserver, Page<R> read) {
+    List<EolPageBackfill.Candidate> candidates(Page<R> read) {
+        MethodObserver methodObserver = observer.forMethod("candidates");
+        methodObserver.arguments(i -> i.valueObject(read, "read")).throwWhenInvalid();
         return read.content().stream()
-                .filter(methodObserver.validState(Level.WARN, (s, rank) -> s.namedEntity(rank, kind)))
+                .filter(methodObserver.validArguments(Level.WARN, (i, rank) -> i.namedEntity(rank, kind)))
                 .filter(rank -> eolPage.apply(rank) == null)
                 .map(rank -> new EolPageBackfill.Candidate(rank.key(), lineage.apply(rank),
                         found -> write.accept(rank, found)))

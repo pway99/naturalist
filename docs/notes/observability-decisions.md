@@ -187,6 +187,15 @@ of these are Pat's:
   works out itself and passes to a private one may fail there uncounted. Checks already there stay. Supersedes "private
   methods observe their own arguments" and, for private methods, "a `MethodObserver` is never shared". Pat, 2026-12-20.
 - The scripts ask the engine wherever it has an answer, and use Python only where it has none. Pat, 2026-12-20.
+- A shared helper does not take its caller's `MethodObserver` to count the caller's data (2). The caller observes what it
+  acquired under its own name; the helper checks its own arguments under its own name, so it counts only what a caller
+  left unchecked and would fail further down. Applied to `Pages.validRows`: each of its 21 callers checks the page it
+  read (`<kind>Page`) and filters the rows with its own `validState`; `validRows(page, keep)` refuses an unchecked page
+  as `Pages.validRows.page`. The same reasoning had each journal and zone command check ownership itself, and gave the
+  six identification steps and the photo metadata readers their own names. Pat, 2026-12-20.
+- A private constructor is excepted from checking its arguments as a private method is (1, 2, 4): only its own file
+  calls it. It replaces "nor may a constructor, whatever its visibility" for private constructors. First case: the
+  private `Blocks` constructor in `ImageMetadataSegments`. Pat, 2026-12-20.
 - A process that needs only a subset of an observable's constraints observes it by that subset (5). It follows from "the
   consumer decides" (26): only the consumer knows what its process requires, and a partial entity may be viable for it.
   The consumer picks the rules; the type does not declare sets of them. Pat, 2026-12-20.

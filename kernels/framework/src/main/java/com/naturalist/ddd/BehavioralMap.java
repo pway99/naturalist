@@ -45,13 +45,17 @@ public abstract class BehavioralMap<K, V extends Observable> extends BehavioralC
     protected BehavioralMap(Collection<V> elements, Function<V, K> keyExtractor) {
         super(elements);
         MethodObserver methodObserver = observer().forMethod("constructor");
-        methodObserver.arguments(i -> i.notNull(keyExtractor, "keyExtractor"))
-                .observe(Level.WARN);
+        this.index = methodObserver.arguments(i -> i
+                .notNull(keyExtractor, "keyExtractor"))
+                .observe(Level.WARN)
+                .whenValid(() -> groupedBy(keyExtractor))
+                .otherwise(Map::of);
         methodObserver.state(i -> i.isFalse(hasNullKey(keyExtractor), "hasNullKey"))
                 .observe(Level.WARN);
-        this.index = keyExtractor == null
-                ? Map.of()
-                : stream()
+    }
+
+    private Map<K, List<V>> groupedBy(Function<V, K> keyExtractor) {
+        return stream()
                 .filter(e -> keyExtractor.apply(e) != null)
                 .collect(Collectors.groupingBy(keyExtractor,
                         Collectors.toUnmodifiableList()));
@@ -114,12 +118,11 @@ public abstract class BehavioralMap<K, V extends Observable> extends BehavioralC
      * {@link Observer#arguments} with {@code .observe()} (no throw) and returns empty.
      */
     protected List<V> elementsForKey(K key) {
-        observer().arguments("elementsForKey", i -> i.notNull(key, "key"))
-                .observe(Level.WARN);
-        if (key == null) {
-            return List.of();
-        }
-        return index.getOrDefault(key, List.of());
+        return observer().arguments("elementsForKey", i -> i
+                .notNull(key, "key"))
+                .observe(Level.WARN)
+                .whenValid(() -> index.getOrDefault(key, List.of()))
+                .otherwise(List::of);
     }
 
     public boolean hasKey(K key) {

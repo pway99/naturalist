@@ -2,8 +2,8 @@
 """Argument observations: whether every method observes its arguments, the first of the observability scripts.
 
 Step 0  refresh the engine's model of the checkout, when it is stale or missing.
-Step 1  list every non-JUnit method whose arguments are not observed under its own name. A private method need not
-        observe them, and may be handed a MethodObserver. Each finding carries one rule:
+Step 1  list every non-JUnit method whose arguments are not observed under its own name. A private method or private
+        constructor need not observe them, and may be handed a MethodObserver. Each finding carries one rule:
           TAKES_METHOD_OBSERVER   it is handed a MethodObserver
           SHARED_METHOD_OBSERVER  it observes its arguments through a MethodObserver it did not create
           ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them
@@ -90,12 +90,14 @@ def supplied_by_the_caller(engine, module, path):
 
 
 def private_methods(engine, module, path):
-    """The private methods a file declares, constructors aside."""
+    """The private methods and private constructors a file declares (Pat, 2026-12-20: a private constructor is exempt
+    as a private method is)."""
     def walk(types):
         for t in types:
             for m in t.get('members', []):
-                if m['kind'] == 'method' and m['name'] != t['name'] and re.search(r'\bprivate\b', m['signature'].split(m['name'] + '(')[0]):
-                    yield module, t['fqn'], m['name'] + m['erasedDescriptor']
+                if m['kind'] in ('method', 'constructor') and re.search(r'\bprivate\b', m['signature'].split(m['name'] + '(')[0]):
+                    name = '<init>' if m['kind'] == 'constructor' or m['name'] == t['name'] else m['name']
+                    yield module, t['fqn'], name + m['erasedDescriptor']
             yield from walk(t.get('nestedTypes', []))
 
     return set(walk(engine.outline(path=f'{module}/src/main/java/{path}')['types']))
@@ -276,7 +278,7 @@ def unobserved_arguments(engine):
     direct, through, creates = callers(by_observer, True), callers(by_method_observer, True), callers(creating)
 
     source = {n['fqn']: n['sourcePath'] for n in classes}
-    declaring = {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments'] and r['method'] != '<init>'}
+    declaring = {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
     hidden = set().union(*pool.map(lambda f: private_methods(engine, *f), sorted(declaring)))
     private = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hidden}
 

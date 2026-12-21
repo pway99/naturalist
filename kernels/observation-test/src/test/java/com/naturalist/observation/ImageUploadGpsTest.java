@@ -1,7 +1,5 @@
 package com.naturalist.observation;
 
-import com.naturalist.observability.MethodObserver;
-import com.naturalist.observability.Observer;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.test.ImageFixtures;
 import org.junit.jupiter.api.Test;
@@ -34,7 +32,6 @@ import static org.assertj.core.api.Assertions.within;
  */
 class ImageUploadGpsTest {
 
-    private static final Observer observer = Observer.forClass(ImageUploadGpsTest.class);
 
     private static final ImageUpload GPS_JPEG_AT_PORTLAND =
             ImageUpload.of(jpeg(app0Jfif(), app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68)));
@@ -64,8 +61,7 @@ class ImageUploadGpsTest {
     void jpeg_exifWithoutGpsIfd_isEmpty() {
         byte[] image = jpeg(app1Exif(ByteOrder.BIG_ENDIAN, 6, null, null));
         assertThat(ImageUpload.of(image).gps()).isEmpty();
-        MethodObserver methodObserver = observer.forMethod("jpeg_exifWithoutGpsIfd_isEmpty");
-        assertThat(ImageMetadataSegments.exifTiff(image, methodObserver).flatMap(t -> ImageMetadataSegments.orientation(t, methodObserver)))
+        assertThat(ImageMetadataSegments.exifTiff(image).flatMap(ImageMetadataSegments::orientation))
                 .contains(6);
         assertThat(counts.violations()).isEmpty();
     }
@@ -77,11 +73,17 @@ class ImageUploadGpsTest {
     }
 
     @Test
+    void noImage_isEmpty_andObserved() {
+        assertThat(ImageMetadataSegments.exifTiff(null)).isEmpty();
+        assertThat(counts.violations("ImageMetadataSegments.exifTiff.image")).hasSize(1);
+    }
+
+    @Test
     void jpeg_truncatedApp1_isEmpty_andObserved() {
         byte[] whole = jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68));
         byte[] truncated = Arrays.copyOf(whole, 40);
         assertThat(ImageUpload.of(truncated).gps()).isEmpty();
-        assertThat(counts.violations("ImageUpload.gps.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.exifTiff.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -91,7 +93,7 @@ class ImageUploadGpsTest {
         byte[] payload = concat("Exif\0\0".getBytes(StandardCharsets.US_ASCII), garbage);
         byte[] app1 = concat(new byte[]{(byte) 0xFF, (byte) 0xE1, 0, (byte) (payload.length + 2)}, payload);
         assertThat(ImageUpload.of(jpeg(app1)).gps()).isEmpty();
-        assertThat(counts.violations("ImageUpload.gps.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.gps.wellFormed")).hasSize(1);
     }
 
     @Test
@@ -141,7 +143,7 @@ class ImageUploadGpsTest {
     @Test
     void fixOffTheGlobe_isEmpty_andObserved() {
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 95.0, -122.68))).gps()).isEmpty();
-        assertThat(counts.violations("ImageUpload.gps.fix.latitude")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.gps.fix.latitude")).hasSize(1);
     }
 
     @Test
@@ -151,17 +153,17 @@ class ImageUploadGpsTest {
         int degrees = indexOf(tiff, new byte[]{0, 0, 0, 45, 0, 0, 0, 1});
         tiff[degrees + 7] = 0;
         assertThat(ImageUpload.of(png(ihdr(), exif(tiff), idat(), iend())).gps()).isEmpty();
-        assertThat(counts.violations("ImageUpload.gps.fix.latitude")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.gps.fix.latitude")).hasSize(1);
     }
 
     @Test
     void jpeg_zeroZeroFix_isNoFix() {
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 0.0, 0.0))).gps()).isEmpty();
-        assertThat(counts.violations("ImageUpload.gps.noFix")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.gps.noFix")).hasSize(1);
         // The equator or the prime meridian alone is a real place.
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.BIG_ENDIAN, null, 0.0, 9.19))).gps()).isPresent();
         assertThat(ImageUpload.of(jpeg(app1Exif(ByteOrder.LITTLE_ENDIAN, null, 51.48, 0.0))).gps()).isPresent();
-        assertThat(counts.violations("ImageUpload.gps.noFix")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.gps.noFix")).hasSize(1);
     }
 
     @Test
@@ -179,7 +181,7 @@ class ImageUploadGpsTest {
                 app1Exif(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68))).gps();
         assertThat(fix).isPresent();
         assertThat(fix.get().longitude()).isCloseTo(-122.68, within(1e-6));
-        assertThat(counts.violations("ImageUpload.gps.junk")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.exifTiff.junk")).hasSize(1);
     }
 
     @Test

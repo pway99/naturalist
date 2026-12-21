@@ -103,6 +103,10 @@ class PasswordResetController {
     String request(@RequestParam(value = "email", required = false) EmailAddress email,
                    HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("request");
+        // counted first, answered after the challenge: an unverified browser learns nothing about the address it sent
+        boolean emailRefused = methodObserver.arguments(i -> i.emailAddress(email, "email"))
+                .observe(Level.INFO)
+                .isNotValid();
         // Before the command and its rate limits (ADR-027 D7): a failed challenge spends none of
         // the budget honest requests share.
         ChallengeVerdict verdict = challenge.verify(request, CHALLENGE_ACTION);
@@ -116,9 +120,7 @@ class PasswordResetController {
             return requestPage(model, request, false, "Please complete the verification and try again.", email);
         }
 
-        if (methodObserver.arguments(i -> i.emailAddress(email, "email"))
-                .observe(Level.INFO)
-                .isNotValid()) {
+        if (emailRefused) {
             return requestPage(model, request, false, INVALID_EMAIL_MESSAGE, email);
         }
 
