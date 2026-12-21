@@ -81,20 +81,21 @@ Caveats on the mockups, so nothing in them is mistaken for a decision:
 ### Layout
 
 ```
-ui/
-  CLAUDE.md                 — conventions for the tree (runes only, view state only, generated types)
+apps/
   naturalist-app/
+    CLAUDE.md               — conventions (runes only, view state only, generated types)
     package.json            — exact versions, no ranges
     package-lock.json
-    svelte.config.js        — static adapter, SPA fallback, base path
+    vite.config.ts          — SvelteKit 3's config: static adapter, SPA fallback, base path
     src/
       lib/api/              — generated types and a thin fetch wrapper; nothing else calls fetch
       lib/components/
       routes/
 ```
 
-`ui/` is a new top-level tree beside `apps/`. It is not an `apps/` member: it has no `main` and is
-not a deployment on its own (`apps/CLAUDE.md`, placement rule). It is not a Maven module.
+The client lives in `apps/` because that is where Pat looks for the things people use (2026-12-20).
+It was first built in a top-level `ui/` tree, since it has no `main` and is not deployed on its own.
+It is the one `apps/` member that is not a Maven module: `apps/pom.xml` does not list it.
 
 ### Serving and routing
 
@@ -152,16 +153,15 @@ test proves current, and the client's build reads the file.
 
 - `Dockerfile`: a `ui-build` stage on a pinned Node image runs `npm ci --ignore-scripts` and the
   static build. The `app` stage copies its output. `db-init` is unaffected.
-- The `ui-build` stage copies only `ui/naturalist-app/`, manifest and lockfile first, so the npm
+- The `ui-build` stage copies only `apps/naturalist-app/`, manifest and lockfile first, so the npm
   install layer is cached across source changes.
-- The Maven `build` stage copies the whole context (`COPY . .`), so today any change under `ui/`
-  invalidates its layer and rebuilds the jar. Its copy must leave `ui/` out (copy the reactor's own
-  directories, or give the Maven stage a context without `ui/`); slice 1 settles which.
+- The Maven `build` stage copies the context without the client (`COPY --exclude=apps/naturalist-app`),
+  so a client change does not rebuild the jar.
 - `.dockerignore` already excludes `docs`; add the client's `node_modules` and build output.
 - `ci.yml`: a `ui` job (install, type-check, lint, unit tests, build). It does not need Maven.
-- `image.yml`: add `ui/**` to its paths. Add a check that the built image answers the client's
+- `image.yml`: add `apps/naturalist-app/**` to its paths. Add a check that the built image answers the client's
   index at its prefix and falls back on a deep link, in the spirit of `PackagedJarIT`.
-- `dependabot.yml`: an `npm` entry for `ui/naturalist-app`, grouped.
+- `dependabot.yml`: an `npm` entry for `apps/naturalist-app`, grouped.
 - The build host needs the npm registry. The app container does not: ADR-029's allowlist is
   unchanged, and no proxy entry is added.
 
@@ -236,7 +236,7 @@ Two rules to add as build-time checks when the first JSON controller lands, in t
 
 One concern per PR (ADR-019). Each slice is shippable and leaves the console untouched.
 
-1. **Skeleton.** `ui/` tree with one static screen; the `ui-build` stage; the static location, the
+1. **Skeleton.** The client's tree with one static screen; the `ui-build` stage; the static location, the
    narrow fallback and cache headers; the `ui` CI job; the image check; Dependabot. No API yet.
    Done when the built image serves the screen at the client's prefix and every existing test passes.
 2. **Home, from the route that exists.** The relationship web on `GET /graph`, as in `home.jpg`.
@@ -251,8 +251,8 @@ One concern per PR (ADR-019). Each slice is shippable and leaves the console unt
 7. **The swap** (D9), when Pat says the client covers enough. Its own ADR amendment: the client
    takes `/`, the console's remaining pages move under `/admin` (Q3), and Q7 is decided.
 
-When slice 1 lands, add to the root `CLAUDE.md` module layout a `ui/` entry and a pointer to
-`ui/CLAUDE.md`, amend its non-negotiable "Every third-party version lives in the root `pom.xml`"
+When slice 1 lands, add to the root `CLAUDE.md` module layout an entry for the client and a pointer to
+its `CLAUDE.md`, amend its non-negotiable "Every third-party version lives in the root `pom.xml`"
 to name the second manifest and its exact-version rule (ADR-030 D7), and move ADR-030 to Accepted.
 Not before: those files describe what exists.
 

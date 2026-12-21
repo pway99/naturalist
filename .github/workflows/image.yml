@@ -13,7 +13,7 @@ on:
       - .dockerignore
       - 'compose*.yaml'
       - 'deploy/egress-proxy/**'
-      - 'ui/**'
+      - 'apps/naturalist-app/**'
       - .github/workflows/image.yml
   push:
     branches: [main]
@@ -22,7 +22,7 @@ on:
       - .dockerignore
       - 'compose*.yaml'
       - 'deploy/egress-proxy/**'
-      - 'ui/**'
+      - 'apps/naturalist-app/**'
       - .github/workflows/image.yml
   workflow_dispatch:
 permissions:

@@ -6,6 +6,9 @@ Status: built (2026-12-20), approved by Pat. Design:
 
 As built, where it differs from the plan below:
 
+- **The client lives in `apps/naturalist-app/`,** not `ui/naturalist-app/` (moved by Pat's ruling after
+  the slice merged). Read `ui/` below as `apps/`; `ui/CLAUDE.md` is now `apps/naturalist-app/CLAUDE.md`.
+
 - **Node 26, not 24.** Node 26 has been the active LTS line since October 2026; 24 is in maintenance.
   `.nvmrc` and the `Dockerfile` pin 26.15.1, and the `ui` CI job fails when the two differ.
 - **SvelteKit 3.** Configured in `vite.config.ts` (no `svelte.config.js`), and `src/lib/` is imported as

@@ -12,6 +12,6 @@ data
 temp
 docs
 *.iml
-ui/naturalist-app/node_modules
-ui/naturalist-app/build
-ui/naturalist-app/.svelte-kit
+apps/naturalist-app/node_modules
+apps/naturalist-app/build
+apps/naturalist-app/.svelte-kit

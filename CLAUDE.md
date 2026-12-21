@@ -120,10 +120,9 @@ apps/
   management-console/ — composition-root deployment artifact (Spring Boot); also the SharedPhotoReceiver
                         adapters that hand an approved journal photo to its organism domain
   eol-importer/       — plain main(): loads an EOL Dynamic Hierarchy release into Postgres
-ui/
   naturalist-app/     — the naturalists' app (ADR-030): a SvelteKit static client, built by the Dockerfile's
-                        ui-build stage and served by management-console under /app. Not a Maven module;
-                        conventions in ui/CLAUDE.md
+                        ui-build stage and served by management-console under /app. The one apps/ member
+                        that is not a Maven module; conventions in apps/naturalist-app/CLAUDE.md
 ```
 
 ## DAG (no cycles)
@@ -269,7 +268,7 @@ boundary. Per-domain `CLAUDE.md` files show each domain's sub-context layout.
   Second, prefer importing a library's own BOM in root `dependencyManagement` when its
   artifacts version independently (Jackson does: since 2.20 `jackson-annotations` releases on
   its own track, so no single flat property can name the whole set). The one other manifest is
-  the client's `ui/naturalist-app/package.json` (ADR-030 D7): every version exact (no `^` or
+  the client's `apps/naturalist-app/package.json` (ADR-030 D7): every version exact (no `^` or
   `~`), the lockfile committed, installed with `npm ci --ignore-scripts`, and its Node line in
   `.nvmrc` equal to the `Dockerfile`'s `ui-build` image (CI checks it).
 - **Never name a credential.** No code, test, config or doc names an API key or other

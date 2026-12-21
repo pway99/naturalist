@@ -20,6 +20,17 @@ A module belongs in `apps/` when **all** of the following are true:
    library that happens to contribute templates, beans, or static assets
    is not an app.
 
+**One exception: `naturalist-app/` is not a Maven module.** It is the
+naturalists' browser client (ADR-030), and it lives here because this is
+where the things people use are found (Pat, 2026-12-20). It meets none of
+the three rules above: it has no `main`, it reaches the system only
+through the JSON API, and it ships inside `management-console`'s image. It
+has its own toolchain (Node, npm), is not listed in `apps/pom.xml`, and
+neither `mvn` nor the reactor's rules (DAG, root `pom.xml` versions,
+`EnforceArchitecture`) reach it: its conventions are in
+`naturalist-app/CLAUDE.md`, and the `Dockerfile`'s `ui-build` stage and the
+`ui` CI job build it.
+
 ## What does NOT belong here
 
 - **Per-domain `*-console` libraries.** `domains/<d>/<d>-console/` is a
@@ -38,6 +49,9 @@ A module belongs in `apps/` when **all** of the following are true:
 
 ## Members
 
+- `naturalist-app/` — **not a Maven module** (see the exception above). The
+  naturalists' SvelteKit static client, served by `management-console` under
+  `/app`; see "The naturalist app beside the jar" below.
 - `management-console/` — Spring Boot fat jar. Domain catalog UI for
   insects, plants, chemistry. Composes every active domain plus the
   catalog kernel, the spring-runtime adapter, and the
@@ -152,7 +166,7 @@ Development mode (`spring-boot:run` and the app's tests) compiles from source in
 
 ## The naturalist app beside the jar
 
-The naturalists' app (`ui/naturalist-app/`, ADR-030) is static files, served by `management-console`
+The naturalists' app (`naturalist-app/`, ADR-030) is static files, served by `management-console`
 under `/app` from the directory `naturalist.client.root` names (`com.naturalist.console.client`). The
 `Dockerfile` builds them in its `ui-build` stage and copies them to `/opt/naturalist/client`, with
 `NATURALIST_CLIENT_ROOT` pointing there. They are never packaged into the fat jar.

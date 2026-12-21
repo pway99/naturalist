@@ -1,10 +1,12 @@
-# ui/
+# naturalist-app
 
-Browser clients of the system. Today one: `naturalist-app/`, the naturalists' app (ADR-030). It is
-not a Maven module and not an `apps/` member: it has no `main` and is not deployed on its own. The
-`Dockerfile`'s `ui-build` stage builds it, and the app serves the output under `/app`.
+The naturalists' app (ADR-030): a browser client of the system. It lives in `apps/` because that is
+where the things people use are found, but it is **not a Maven module**: `apps/pom.xml` does not list
+it, and `mvn` never builds or needs it. The `Dockerfile`'s `ui-build` stage builds it, and
+`management-console` serves the output under `/app` (`apps/CLAUDE.md`, "The naturalist app beside
+the jar").
 
-Design and slices: [`docs/plans/2026-12-20-naturalist-app-design.md`](../docs/plans/2026-12-20-naturalist-app-design.md).
+Design and slices: [`docs/plans/2026-12-20-naturalist-app-design.md`](../../docs/plans/2026-12-20-naturalist-app-design.md).
 
 ## Stack
 
@@ -31,7 +33,7 @@ subpath imports); the `$lib` alias is deprecated.
 
 ## Commands
 
-In `ui/naturalist-app/`:
+In `apps/naturalist-app/`:
 
 ```bash
 npm ci --ignore-scripts

@@ -68,9 +68,12 @@ The API is described by an OpenAPI document produced from the Java side. The cli
 types are generated from it. A change to a `ReadModel` that breaks the client fails the client's
 build in the same PR. How the document is produced is open (design, question Q2).
 
-### D6. Source lives in a top-level `ui/` tree; Maven does not know about it
+### D6. Source lives in `apps/naturalist-app/`; Maven does not know about it
 
-- `ui/naturalist-app/` holds the client, with its own `package.json`, lockfile and `CLAUDE.md`.
+- `apps/naturalist-app/` holds the client, with its own `package.json`, lockfile and `CLAUDE.md`.
+  It sits in `apps/` because that is where Pat looks for the things people use (2026-12-20; it was
+  first built in a top-level `ui/` tree). It is the one `apps/` member that is not a Maven module:
+  `apps/pom.xml` does not list it.
 - The `Dockerfile` gains a Node build stage. Its output is copied into the `app` image as a
   directory beside the jar and served by a resource handler for the client's prefix alone, leaving
   Spring's default static locations, and so the console's assets, as they are. It is **not** packaged into
@@ -81,7 +84,7 @@ build in the same PR. How the document is produced is open (design, question Q2)
 
 The root `pom.xml` remains the only place a Maven version lives. For the client:
 
-- `ui/naturalist-app/package.json` pins every dependency to an exact version (no `^`, no `~`), and
+- `apps/naturalist-app/package.json` pins every dependency to an exact version (no `^`, no `~`), and
   the lockfile is committed. The image and CI install with `npm ci --ignore-scripts`.
 - The Node build image is pinned by full version in the `Dockerfile`, like the Temurin runtime.
 - Dependabot gains an `npm` entry for the client, grouped like the others.

@@ -4,19 +4,19 @@
 #   docker build --target db-init -t naturalist-db-init .
 
 # The naturalist app (ADR-030): static files, built here and copied beside the jar. Node runs only at build time; the
-# runtime image stays JRE only. Pinned by full version; keep it equal to ui/naturalist-app/.nvmrc.
+# runtime image stays JRE only. Pinned by full version; keep it equal to apps/naturalist-app/.nvmrc.
 FROM node:26.15.1-trixie-slim AS ui-build
 WORKDIR /ui
 # Manifest and lockfile first, so the install layer is reused while only the client's source changes.
-COPY ui/naturalist-app/package.json ui/naturalist-app/package-lock.json ui/naturalist-app/.npmrc ./
+COPY apps/naturalist-app/package.json apps/naturalist-app/package-lock.json apps/naturalist-app/.npmrc ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
-COPY ui/naturalist-app/ ./
+COPY apps/naturalist-app/ ./
 RUN npm run build
 
 FROM maven:3.9.16-eclipse-temurin-25-noble AS build
 WORKDIR /src
 # The client is not part of the reactor: leaving it out keeps a client change from rebuilding the jar.
-COPY --exclude=ui . .
+COPY --exclude=apps/naturalist-app . .
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -q -B -DskipTests package -pl apps/management-console,apps/test-db-seeder -am \
     && mkdir /out \
