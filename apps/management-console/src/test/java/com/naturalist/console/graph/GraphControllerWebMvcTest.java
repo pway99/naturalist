@@ -1,5 +1,6 @@
 package com.naturalist.console.graph;
 
+import com.naturalist.catalog.GraphFocus;
 import com.naturalist.console.auth.NaturalistPrincipal;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.test.observability.ObserverCounts;

@@ -16,6 +16,7 @@
     <name>amateur-naturalist :: apps</name>
 
     <modules>
+        <module>naturalist-rest-api</module>
         <module>management-console</module>
         <module>test-db-seeder</module>
         <module>eol-importer</module>

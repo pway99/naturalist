@@ -2,6 +2,7 @@ package com.naturalist.catalog;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -43,6 +44,15 @@ public interface DomainId extends ValueObject {
      * {@code DomainId} instances registered with a single catalog assembly.
      */
     String value();
+
+    /**
+     * The kind an entry of this domain is drawn as when no domain describes it yet ({@code insect}, {@code plant},
+     * {@code compound}), or null when this domain's uncatalogued entries have none. An entry with a natural kind can
+     * be the focus of the relationship graph before it is catalogued.
+     */
+    default @Nullable String naturalKind() {
+        return null;
+    }
 
     @Override
     default Consumer<? extends Constraints> invariants() {

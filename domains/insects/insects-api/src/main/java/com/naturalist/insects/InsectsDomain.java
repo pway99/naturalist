@@ -21,6 +21,12 @@ public record InsectsDomain() implements DomainId {
         return "insects";
     }
 
+    /** An uncatalogued insect a link names is still drawn as one, and can be the focus. */
+    @Override
+    public String naturalKind() {
+        return "insect";
+    }
+
     @Override
     public String toString() {
         return value();

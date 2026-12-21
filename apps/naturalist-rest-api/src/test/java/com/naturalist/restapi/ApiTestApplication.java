@@ -1,0 +1,96 @@
+package com.naturalist.restapi;
+
+import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.EntityRelations;
+import com.naturalist.catalog.GraphQuery;
+import com.naturalist.catalog.NodeSummary;
+import com.naturalist.catalog.Relation;
+import com.naturalist.catalog.RelationshipGraph;
+import com.naturalist.ddd.EntityName;
+import com.naturalist.fieldnotes.Description;
+import com.naturalist.resilience.Resilience;
+import org.jspecify.annotations.Nullable;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * The module's own beans, composed as the app composes them, over a small graph: the pipevine swallowtail, the
+ * pipevine its larva eats (catalogued), the buckeye its adult drinks from (not catalogued yet), and the starthistle a
+ * link its family owns reaches (inherited by the species, and not catalogued either). No console and no domain module is on this classpath.
+ */
+@SpringBootConfiguration
+@EnableAutoConfiguration
+@ComponentScan(basePackages = {"com.naturalist.restapi", "com.naturalist.catalog"})
+public class ApiTestApplication {
+
+    record Domain(String value, @Nullable String naturalKind) implements DomainId {
+    }
+
+    static final class Slug extends EntityName {
+        Slug(String value) {
+            super(value);
+        }
+
+        @Override
+        protected int maxLength() {
+            return 96;
+        }
+    }
+
+    static final DomainId INSECTS = new Domain("insects", "insect");
+    static final DomainId PLANTS = new Domain("plants", "plant");
+
+    static final EntityRef SWALLOWTAIL = new EntityRef(INSECTS, new Slug("battus-philenor"));
+    static final EntityRef PAPILIONIDAE = new EntityRef(INSECTS, new Slug("papilionidae"));
+    static final EntityRef PIPEVINE = new EntityRef(PLANTS, new Slug("aristolochia-californica"));
+    static final EntityRef BUCKEYE = new EntityRef(PLANTS, new Slug("aesculus-californica"));
+    static final EntityRef STARTHISTLE = new EntityRef(PLANTS, new Slug("centaurea-solstitialis"));
+
+    @Bean
+    GraphQuery graphQuery() {
+        Description eats = new Description("It munches the vine.", "The caterpillar eats only pipevine.",
+                "The larva feeds on Aristolochia and stores its acids.", "Larvae sequester aristolochic acids.");
+        EntityRelations insects = new Fixture(INSECTS,
+                List.of(new Relation(SWALLOWTAIL, "larva eats", PIPEVINE, eats, null),
+                        new Relation(SWALLOWTAIL, "adult drinks nectar", BUCKEYE, null, null),
+                        new Relation(SWALLOWTAIL, "adult visits", STARTHISTLE, null, PAPILIONIDAE)),
+                List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", eats, true)));
+        EntityRelations plants = new Fixture(PLANTS, List.of(),
+                List.of(new NodeSummary(PIPEVINE, "plant", "California pipevine", "Aristolochia californica", null,
+                        true)));
+        RelationshipGraph graph = new RelationshipGraph(List.of(insects, plants), Resilience.noOp());
+        return new GraphQuery(graph, ref -> ref.equals(SWALLOWTAIL) ? "/insects/battus-philenor" : null);
+    }
+
+    private record Fixture(DomainId domain, List<Relation> owned, List<NodeSummary> summaries)
+            implements EntityRelations {
+
+        @Override
+        public Optional<EntityRef> resolve(String slug) {
+            return summaries.stream().map(NodeSummary::ref).filter(r -> r.displayLabel().equals(slug)).findFirst();
+        }
+
+        @Override
+        public Optional<EntityRef> named(String slug) {
+            return Optional.of(new EntityRef(domain, new Slug(slug)));
+        }
+
+        @Override
+        public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+            return owned.stream().filter(r -> refs.contains(r.from()) || refs.contains(r.to()));
+        }
+
+        @Override
+        public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+            return summaries.stream().filter(s -> refs.contains(s.ref()));
+        }
+    }
+}

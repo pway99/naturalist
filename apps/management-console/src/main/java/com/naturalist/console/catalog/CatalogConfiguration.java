@@ -3,8 +3,10 @@ package com.naturalist.console.catalog;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.EntityReferences;
 import com.naturalist.catalog.EntityRelations;
+import com.naturalist.catalog.GraphQuery;
 import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.resilience.Resilience;
@@ -50,5 +52,11 @@ public class CatalogConfiguration {
     @Bean
     RelationshipGraph relationshipGraph(List<EntityRelations> providers, Resilience resilience) {
         return new RelationshipGraph(providers, resilience);
+    }
+
+    /** The one query behind the console's graph and the API's (ADR-030 D4); the linker is the composite. */
+    @Bean
+    GraphQuery graphQuery(RelationshipGraph relationshipGraph, EntityRefLinker linker) {
+        return new GraphQuery(relationshipGraph, linker);
     }
 }

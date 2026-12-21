@@ -26,6 +26,11 @@
     </dependencyManagement>
 
     <dependencies>
+        <!-- The naturalist app's JSON API (ADR-030 D4): served from this deployment until it has its own. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>naturalist-rest-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

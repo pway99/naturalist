@@ -31,6 +31,17 @@ neither `mvn` nor the reactor's rules (DAG, root `pom.xml` versions,
 `naturalist-app/CLAUDE.md`, and the `Dockerfile`'s `ui-build` stage and the
 `ui` CI job build it.
 
+**A second exception: `naturalist-rest-api/` has no `main` yet.** It is the
+naturalist app's JSON API (ADR-030 D4, amended), a library that
+`management-console` depends on (Pat, 2026-12-20). It stays here because
+this is where it is intuitive to find, and because it is a deployment in
+waiting: a Spring Boot application class makes it a bootable jar of its
+own. To keep that door open, nothing in it assumes the console: it never
+depends on `management-console` or a `*-console` (`RestApiBoundaryComplianceTest`).
+A standalone API would still need what the app gives it today, and is not
+built: its own security chain (the `/api/**` 401 and 403, `permitAll` for
+public reads), session handling and the `Catalog` and `GraphQuery` beans.
+
 ## What does NOT belong here
 
 - **Per-domain `*-console` libraries.** `domains/<d>/<d>-console/` is a
@@ -52,6 +63,13 @@ neither `mvn` nor the reactor's rules (DAG, root `pom.xml` versions,
 - `naturalist-app/` — **not a Maven module** (see the exception above). The
   naturalists' SvelteKit static client, served by `management-console` under
   `/app`; see "The naturalist app beside the jar" below.
+- `naturalist-rest-api/` — library, **no `main` yet** (see the second
+  exception above). The JSON API under `/api/v1`: the graph route
+  (`com.naturalist.catalog.GraphRestController`), the problem shape
+  (`com.naturalist.restapi`), and the OpenAPI document, which
+  `OpenApiDocumentTest` writes to `naturalist-app/openapi/naturalist-api.json`
+  (`-Dnaturalist.openapi.write=true`) and fails on when it is stale. The
+  running app serves no document (`springdoc.api-docs.enabled: false`).
 - `management-console/` — Spring Boot fat jar. Domain catalog UI for
   insects, plants, chemistry. Composes every active domain plus the
   catalog kernel, the spring-runtime adapter, and the
@@ -90,6 +108,9 @@ Each future app is a new module under `apps/` with its own composition.
   adapters it wires (`adapters/spring-runtime/`,
   `adapters/resilience-resilience4j/`, future infrastructure adapters).
 - Apps do **not** depend on apps. Each app is a standalone deployment.
+  The one edge is `management-console → naturalist-rest-api`, a library
+  until it gains a `main` (the second exception above); nothing depends on
+  `management-console`.
   Code shared between two apps lives in a kernel or an adapter, not in
   another app.
 - Adapters do not depend on apps. The dependency direction is one-way:

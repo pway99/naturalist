@@ -1,10 +1,9 @@
 package com.naturalist.console;
 
-import com.naturalist.catalog.EntityRef;
-import com.naturalist.catalog.EntityRefLinker;
-import com.naturalist.catalog.RelationshipGraph;
+import com.naturalist.catalog.GraphFocus;
+import com.naturalist.catalog.GraphQuery;
+import com.naturalist.catalog.RelationshipView;
 import com.naturalist.console.challenge.ChallengeGate;
-import com.naturalist.console.graph.GraphFocus;
 import com.naturalist.console.graph.GraphView;
 import com.naturalist.console.graph.ZoneScopedGraphQuery;
 import com.naturalist.observability.Level;
@@ -29,16 +28,13 @@ class HomeController {
     private static final Observer observer = Observer.forClass(HomeController.class);
 
     private final ChallengeGate challenge;
-    private final RelationshipGraph graph;
-    private final EntityRefLinker linker;
+    private final GraphQuery graphQuery;
     private final JsonMapper json;
     private final ZoneScopedGraphQuery zoneScope;
 
-    HomeController(ChallengeGate challenge, RelationshipGraph graph, EntityRefLinker linker, JsonMapper json,
-                   ZoneScopedGraphQuery zoneScope) {
+    HomeController(ChallengeGate challenge, GraphQuery graphQuery, JsonMapper json, ZoneScopedGraphQuery zoneScope) {
         this.challenge = Objects.requireNonNull(challenge, "challenge");
-        this.graph = Objects.requireNonNull(graph, "graph");
-        this.linker = Objects.requireNonNull(linker, "linker");
+        this.graphQuery = Objects.requireNonNull(graphQuery, "graphQuery");
         this.json = Objects.requireNonNull(json, "json");
         this.zoneScope = Objects.requireNonNull(zoneScope, "zoneScope");
     }
@@ -69,24 +65,16 @@ class HomeController {
                 .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
                 .observe(Level.INFO)
                 .isNotValid();
-        Optional<EntityRef> resolved = focusWellFormed ? GraphFocus.resolve(graph, focus) : Optional.empty();
-        boolean focusResolved = focusWellFormed && !methodObserver.state(s -> s.isPresent(resolved, "focusResolvable"))
-                .observe(Level.INFO)
-                .isNotValid();
-        boolean focusUsable = focusResolved && !methodObserver.state(s -> s.valueObject(resolved.get(), "resolvedFocus"))
-                .observe(Level.WARN)
-                .isNotValid();
-        boolean focusMissing = focus != null && !focusUsable;
-        Optional<EntityRef> centre = focusUsable ? resolved : GraphFocus.resolve(graph, GraphFocus.DEFAULT);
+        // an entry that names nothing focusable, or resolves to a broken ref, is counted by the query
+        Optional<RelationshipView> asked = focusWellFormed ? graphQuery.around(focus) : Optional.empty();
+        boolean focusMissing = focus != null && asked.isEmpty();
+        Optional<RelationshipView> centre = asked.isPresent() ? asked : graphQuery.featured();
         // our own catalog lost its starting entry, or resolved it to a broken ref: the page still renders,
         // without a graph
-        boolean centreUsable = !methodObserver.state(s -> s
-                .isPresent(centre, "defaultFocusResolvable")
-                .whenNotNull(centre.orElse(null), c -> c.valueObject(centre.get(), "centre")))
+        boolean centreUsable = !methodObserver.state(s -> s.isPresent(centre, "defaultFocusResolvable"))
                 .observe(Level.WARN)
                 .isNotValid();
-        GraphView view = centreUsable
-                ? zoneScope.scoped(GraphView.of(graph.around(centre.get()), linker), scope, request) : null;
+        GraphView view = centreUsable ? zoneScope.scoped(GraphView.of(centre.get()), scope, request) : null;
         model.addAttribute("graphView", view);
         model.addAttribute("graphJson", view == null ? "" : scriptSafe(json.writeValueAsString(view)));
         model.addAttribute("focusMissing", focusMissing);

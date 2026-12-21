@@ -1,7 +1,7 @@
 package com.naturalist.console;
 
 import com.naturalist.console.auth.NaturalistPrincipal;
-import com.naturalist.console.graph.GraphFocus;
+import com.naturalist.catalog.GraphFocus;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;

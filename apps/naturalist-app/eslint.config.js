@@ -4,7 +4,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 export default ts.config(
-	{ ignores: ['build/', '.svelte-kit/', 'node_modules/'] },
+	{ ignores: ['build/', '.svelte-kit/', 'node_modules/', 'src/lib/api/schema.d.ts'] },
 	js.configs.recommended,
 	...ts.configs.strict,
 	...svelte.configs.recommended,
@@ -23,6 +23,18 @@ export default ts.config(
 			'no-restricted-globals': [
 				'error',
 				{ name: 'fetch', message: 'Call the API only through src/lib/api/.' }
+			],
+			// The generated types are read through #lib/api, never the schema itself (ADR-030 D5).
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: ['**/api/schema', '**/api/schema.d.ts', '#lib/api/schema*'],
+							message: 'Import API types from #lib/api.'
+						}
+					]
+				}
 			]
 		}
 	},

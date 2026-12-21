@@ -87,6 +87,12 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
 
+# The naturalist API's OpenAPI document (ADR-030 D5) is written by a test in apps/naturalist-rest-api and committed
+# beside the client; the running app serves no /v3/api-docs.
+springdoc:
+  api-docs:
+    enabled: false
+
 naturalist:
   # Where the DH release watch asks for the newest published release: zenodo (the real feed, through the
   # egress proxy, ADR-029) or fixture (the in-process EolHierarchyPublicationsMock, a standing WARN). Required.

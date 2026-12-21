@@ -25,7 +25,7 @@ import java.util.List;
 
 /**
  * Counts every 403 the security chain answers a signed-in caller with, then answers it exactly as
- * Spring's default handler does. Without it an authorization refusal left no count at all (rule B1):
+ * Spring's default handler does, or, under {@code /api/}, in the problem shape. Without it an authorization refusal left no count at all (rule B1):
  * a thousand unverified write attempts in a night would look like silence.
  *
  * <p>The refusal is observed under the rule that refused it, as a fact about the caller: {@code
@@ -60,7 +60,21 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
     private final RequestMatcher identify = posts(IDENTIFY);
     private final RequestMatcher memberWrites = posts(MEMBER_WRITES);
     private final RequestMatcher admin = PathPatternRequestMatcher.withDefaults().matcher(ADMIN);
-    private final AccessDeniedHandler delegate = new AccessDeniedHandlerImpl();
+    private final AccessDeniedHandler delegate;
+
+    /** Counts each refusal, then answers it as Spring's default handler does. */
+    public ObservedAccessDeniedHandler() {
+        this(new AccessDeniedHandlerImpl());
+    }
+
+    /**
+     * Counts each refusal, then answers it with {@code delegate}: the API's refusals are counted the same way and
+     * answered in the problem shape (ADR-030 D8).
+     */
+    public ObservedAccessDeniedHandler(AccessDeniedHandler delegate) {
+        observer.arguments("constructor", i -> i.notNull(delegate, "delegate")).throwWhenInvalid();
+        this.delegate = delegate;
+    }
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException denied)

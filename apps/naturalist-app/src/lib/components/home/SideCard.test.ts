@@ -1,0 +1,87 @@
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { describe, expect, it } from 'vitest';
+import { pipevine } from '#lib/api/fixtures/pipevine.ts';
+import { nodeOf, pipevineWithUnknown } from '#lib/api/fixtures/variants.ts';
+import { DEPTHS, type Depth } from '#lib/depth.ts';
+import DepthPills from './DepthPills.svelte';
+import Home from './Home.svelte';
+import SideCard from './SideCard.svelte';
+
+const focus = nodeOf(pipevine, 'plants/aristolochia-californica');
+const swallowtail = nodeOf(pipevine, 'insects/battus-philenor');
+const unknown = nodeOf(pipevineWithUnknown, 'insects/papilio-zelicaon');
+
+function text(node: { description: Record<Depth, string> | null }, depth: Depth): string {
+	if (!node.description) throw new Error('no description');
+	return node.description[depth].slice(0, 40);
+}
+
+describe('SideCard', () => {
+	for (const { key, label } of DEPTHS) {
+		it(`shows the ${label} level's text`, () => {
+			render(SideCard, { view: pipevine, node: focus, depth: key });
+
+			expect(screen.getByText(text(focus, key), { exact: false })).toBeTruthy();
+		});
+	}
+
+	it('shows the relationship to the focus, at the depth', () => {
+		render(SideCard, { view: pipevine, node: swallowtail, depth: 'preschool' });
+
+		expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(
+			"Pipevine Swallowtail larva eats California Dutchman's pipe"
+		);
+		const eats = pipevine.links.find((link) => link.label === 'larva eats');
+		expect(screen.getByText(text({ description: eats?.why ?? null }, 'preschool'), { exact: false })).toBeTruthy();
+	});
+
+	it('an uncatalogued node says so instead of a description', () => {
+		render(SideCard, { view: pipevineWithUnknown, node: unknown, depth: 'elementary' });
+
+		expect(screen.getByText('Not catalogued yet.')).toBeTruthy();
+		expect(screen.queryByRole('link', { name: 'Open the full page' })).toBeNull();
+	});
+
+	it('an inherited link names its owner', () => {
+		render(SideCard, { view: pipevineWithUnknown, node: unknown, depth: 'elementary' });
+
+		expect(screen.getByText('Inherited from Papilionidae.')).toBeTruthy();
+	});
+
+	it('opens the full page with a full page load', () => {
+		render(SideCard, { view: pipevine, node: swallowtail, depth: 'elementary' });
+
+		const open = screen.getByRole('link', { name: 'Open the full page' });
+		expect(open.getAttribute('href')).toBe('/insects/battus-philenor');
+		expect(open.getAttribute('rel')).toBe('external');
+	});
+
+	it('offers no thread to follow from the focus itself', () => {
+		render(SideCard, { view: pipevine, node: focus, depth: 'elementary' });
+
+		expect(screen.queryByRole('link', { name: 'Follow this thread' })).toBeNull();
+	});
+});
+
+describe('DepthPills', () => {
+	it('labels each pill with its words and ages', () => {
+		render(DepthPills, { depth: 'elementary' });
+
+		const pills = screen.getAllByRole('radio');
+		expect(pills.map((pill) => pill.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+			'Wonder under 6',
+			'Relationships 6 to 11',
+			'How it works 12 to 18',
+			'Science 18 and up'
+		]);
+		expect(screen.getByRole('radio', { checked: true }).textContent).toContain('Relationships');
+	});
+
+	it('re-words the card when a pill is pressed', async () => {
+		render(Home, { view: pipevine });
+
+		await fireEvent.click(screen.getByRole('radio', { name: /Science/ }));
+
+		expect(screen.getByText(text(focus, 'university'), { exact: false })).toBeTruthy();
+	});
+});

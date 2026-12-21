@@ -9,6 +9,7 @@ import com.naturalist.console.auth.NaturalistPrincipal;
 import com.naturalist.console.auth.ObservedAccessDeniedHandler;
 import com.naturalist.console.challenge.ChallengeGate;
 import com.naturalist.resilience.Resilience;
+import com.naturalist.restapi.ProblemResponses;
 import com.naturalist.usage.IdentificationBudget;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
@@ -16,6 +17,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -24,12 +26,20 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.RequestMatcherDelegatingAccessDeniedHandler;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.context.support.WebApplicationContextUtils;
 import jakarta.servlet.http.HttpServletRequest;
+
+import java.util.LinkedHashMap;
 
 @Configuration
 @EnableWebSecurity
@@ -41,7 +51,14 @@ class SecurityConfiguration {
                                     CurrentNaturalist currentNaturalist,
                                     IdentificationBudget identificationBudget,
                                     ChallengeGate challengeGate,
-                                    SessionRegistry sessionRegistry) throws Exception {
+                                    SessionRegistry sessionRegistry,
+                                    ProblemResponses problems) throws Exception {
+        // The naturalist app's API (ADR-030 D8): a refusal there is a 401 or 403 in the problem shape, never a
+        // redirect to the login page or an HTML error page.
+        RequestMatcher api = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
+        LinkedHashMap<RequestMatcher, AccessDeniedHandler> deniedHandlers = new LinkedHashMap<>();
+        deniedHandlers.put(api, new ObservedAccessDeniedHandler((request, response, denied) ->
+                problems.write(response, HttpStatus.FORBIDDEN, "You may not do this.")));
         return http
                 // Global ceiling on POST /login (auth.login): caps the BCrypt CPU a
                 // credential-stuffing run can burn; rejections are observed as withinRate.
@@ -60,6 +77,8 @@ class SecurityConfiguration {
                                 // reporting the failure, and a broken login page redirects to itself.
                                 .requestMatchers("/", "/css/**", "/js/**", "/images/**", "/error",
                                         "/login", "/register", "/verify", "/reset/**", "/graph").permitAll()
+                                // The naturalist app's public reads (ADR-030): the relationship graph.
+                                .requestMatchers(HttpMethod.GET, "/api/v1/graph").permitAll()
                                 // The paid vision feature: identification requires the VISION entitlement.
                                 // (Anonymous callers are bounced to login; a signed-in BROWSE_ONLY
                                 // naturalist gets 403 — they lack the authority.)
@@ -111,7 +130,9 @@ class SecurityConfiguration {
                 // Every 403 to a signed-in caller (and every CSRF refusal) is counted under the rule
                 // that refused it, then answered as Spring's default handler would.
                 .exceptionHandling(exceptions -> exceptions
-                        .accessDeniedHandler(new ObservedAccessDeniedHandler()))
+                        .authenticationEntryPoint(entryPoint(api, problems))
+                        .accessDeniedHandler(new RequestMatcherDelegatingAccessDeniedHandler(deniedHandlers,
+                                new ObservedAccessDeniedHandler())))
                 .formLogin(form -> form
                                 .loginPage("/login")
                                 .failureUrl("/login?error")
@@ -129,6 +150,23 @@ class SecurityConfiguration {
                         .sessionRegistry(sessionRegistry)
                         .expiredUrl("/login?expired"))
                 .build();
+    }
+
+    /**
+     * An anonymous caller refused under {@code /api/} gets a 401 problem; anyone else is sent to the login page, as
+     * form login alone did. Spelled out rather than left to {@code defaultAuthenticationEntryPointFor}: with two
+     * entry points registered, Spring picks the first for a request neither matches, and that would answer a
+     * console request that does not ask for HTML with the API's 401.
+     */
+    private static AuthenticationEntryPoint entryPoint(RequestMatcher api, ProblemResponses problems) {
+        AuthenticationEntryPoint login = new LoginUrlAuthenticationEntryPoint("/login");
+        return (request, response, refused) -> {
+            if (api.matches(request)) {
+                problems.write(response, HttpStatus.UNAUTHORIZED, "Sign in to do this.");
+            } else {
+                login.commence(request, response, refused);
+            }
+        };
     }
 
     @Bean

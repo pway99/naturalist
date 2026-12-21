@@ -62,11 +62,25 @@ contribution library like `*-console`, with no `main`, depends on `*-api` surfac
 `*-console` does, and never on a `*-console`; the DAG gains no edge from one domain's
 `<domain>-rest-api` to another's. A domain gains one when the client first needs a route of it.
 
+*Amended (Pat, 2026-12-20, slice 2):* the `<domain>-rest-api` modules are composed by
+`apps/naturalist-rest-api`, a library the deployable depends on. It holds the routes no domain owns
+(the first is the relationship graph, `GET /api/v1/graph`, in the catalog kernel's package) and the
+pieces every route shares (the problem shape, the `/api/**` fallback, the OpenAPI configuration). It
+never holds composition logic: a cross-domain answer is composed by a Java query and the controller
+returns that query's `ReadModel`. Dependencies point one way, `management-console →
+naturalist-rest-api → <domain>-rest-api → <domain>-api`, and no rest-api module depends on a
+console. `RestApiBoundaryComplianceTest` (management-console) holds these rules, and every `/api/`
+controller carries the `@RestApi` marker (`kernels/framework`).
+
 ### D5. The client's types are generated, never written by hand
 
 The API is described by an OpenAPI document produced from the Java side. The client's TypeScript
 types are generated from it. A change to a `ReadModel` that breaks the client fails the client's
-build in the same PR. How the document is produced is open (design, question Q2).
+build in the same PR. *Decided (Pat, 2026-12-20, design Q2):* springdoc-openapi derives the
+document from the controllers. A test in `apps/naturalist-rest-api` (`OpenApiDocumentTest`) writes
+it to the committed `apps/naturalist-app/openapi/naturalist-api.json` and fails when that file is
+stale. The running app serves no document. The client generates its types from the file with
+`openapi-typescript`, and does not commit them.
 
 ### D6. Source lives in `apps/naturalist-app/`; Maven does not know about it
 

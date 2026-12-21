@@ -120,6 +120,10 @@ apps/
   management-console/ — composition-root deployment artifact (Spring Boot); also the SharedPhotoReceiver
                         adapters that hand an approved journal photo to its organism domain
   eol-importer/       — plain main(): loads an EOL Dynamic Hierarchy release into Postgres
+  naturalist-rest-api/ — the naturalist app's JSON API (ADR-030 D4): a library management-console depends on,
+                        composing the <domain>-rest-api modules; holds the routes no domain owns (the graph,
+                        in package com.naturalist.catalog) and the API-wide pieces (com.naturalist.restapi:
+                        problems, the /api/** fallback, OpenAPI). A deployment in waiting; see apps/CLAUDE.md
   naturalist-app/     — the naturalists' app (ADR-030): a SvelteKit static client, built by the Dockerfile's
                         ui-build stage and served by management-console under /app. The one apps/ member
                         that is not a Maven module; conventions in apps/naturalist-app/CLAUDE.md
@@ -165,6 +169,10 @@ eol-repository-rdbms        →  eol-api
 eol-console                 →  eol-api, library-api (TreeOfLifeQuery: a taxon page's clade and rank rows),
                                spring-web
 eol-importer                →  eol-api, eol-repository-rdbms (for the schema file), persistence
+naturalist-rest-api         →  catalog, framework, field-notes, spring-web, spring-webmvc, spring-context, springdoc
+                               (and, as they arrive, every <domain>-rest-api and the apis its cross-domain routes
+                               read); never management-console or any *-console
+management-console          →  naturalist-rest-api, besides every domain, kernel and adapter it composes
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
@@ -226,6 +234,12 @@ Rules:
    through public query/service classes.
 6. Repository behavior contracts live in repository-test; both in-memory and rdms
    adapters implement them.
+7. Rest-api modules (`naturalist-rest-api`, every `<domain>-rest-api`) are the naturalist app's JSON API
+   (ADR-030 D4). Their controllers carry `@RestApi` and answer a `ReadModel` from a public query or command:
+   never a repository, a `@DomainService` class or a Dbo, never a console class or JTE. Nothing but the app
+   depends on them, and no `<domain>-rest-api` depends on `naturalist-rest-api`. Only `com.naturalist.restapi`
+   uses springdoc. `RestApiBoundaryComplianceTest` (management-console) enforces all of it; rule 1 does not
+   cover a `<domain>-rest-api`.
 
 Package-private visibility is the primary enforcement; ArchUnit tests may verify at build time.
 

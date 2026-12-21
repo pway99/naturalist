@@ -202,6 +202,9 @@ Two rules to add as build-time checks when the first JSON controller lands, in t
   root `CLAUDE.md`. The name ends in `-api` like the domain's `<domain>-api`, which is a different
   thing (the in-process surface): the DAG rules name `<domain>-rest-api` in full wherever they mean
   it, and rule 1 of the root `CLAUDE.md` ("api modules depend only on ...") does not cover it.
+  *Added (Pat, 2026-12-20, slice 2):* `apps/naturalist-rest-api` composes the `<domain>-rest-api`
+  modules. It holds the routes no domain owns and the API-wide pieces, never composition logic
+  (ADR-030 D4, amended).
 - **Q2. How is the OpenAPI document produced?** Options: (a) a library that derives it from the
   controllers, written to a committed file by a test in the app, with the test failing when the
   file is stale; (b) the same library serving it at runtime only, fetched by the client build from
@@ -210,6 +213,11 @@ Two rules to add as build-time checks when the first JSON controller lands, in t
   dependency and its version goes in the root pom. It is never a dependency of a `*-api` or
   `*-core`: the app, or the JSON controller modules of Q1, carry it, and no annotation of its goes
   on a `ReadModel`.
+  *Decided (Pat, 2026-12-20):* (a), with springdoc-openapi 3.x (3.3.0 is built on Boot 4.2.0), the
+  webmvc API starter only, in the app only. The document is committed in the client's tree and a test
+  in the app fails when it is stale; production serves no `/v3/api-docs`. The client generates its
+  types with openapi-typescript (not committed) and calls through openapi-fetch. Details in the
+  [slice 2 plan](2026-12-20-naturalist-app-slice-2-plan.md).
 - **Q3. Path prefixes.** `/app` and `/api/v1`, or other names. Neither collides with a console route
   today. *Decided (Pat, 2026-12-20):* the console keeps every route it has until the swap (D9). Its
   naturalist-facing pages (the journal, zones, `/identify`, the organism pages, sign-in) are in use
@@ -217,6 +225,7 @@ Two rules to add as build-time checks when the first JSON controller lands, in t
   curation and operations, moves under `/admin`, which already holds the admin surface and its
   `hasRole("ADMIN")` matcher. Not `/management`: in this app that word is the actuator's
   (`management.server.port`), a private port that is not the admin portal.
+  *Decided (Pat, 2026-12-20):* `/app` for the client and `/api/v1` for the API.
 - **Q7. How the admin portal is closed off, at the swap.** Options: (a) `/admin/**` behind Cloudflare
   Access on the edge that exists (ADR-027), with the app's own `ROLE_ADMIN` check kept behind it;
   (b) the admin portal on a private port the tunnel does not reach, like the actuator's. (b) keeps the
@@ -227,7 +236,10 @@ Two rules to add as build-time checks when the first JSON controller lands, in t
 - **Q4. Does the app keep one Spring Boot deployment name?** `management-console` will be serving
   the naturalist app. Renaming the module is churn; not renaming leaves a misleading name. Not
   needed for slice 1.
-- **Q5. One vocabulary for the four reading depths** in the client.
+- **Q5. One vocabulary for the four reading depths** in the client. *Decided (Pat, 2026-12-20):*
+  Wonder / Relationships / How it works / Science everywhere in the client, each pill hinting its age
+  range (under 6, 6 to 11, 12 to 18, 18 and up). The JSON keeps `Description`'s field names
+  (`preschool` ... `university`), and the console keeps its labels until its pages retire.
 - **Q6. Sign-in inside the client.** Reuse the console's `/login` page and return to the client, or
   build a sign-in screen in the client. The first is nearly free and keeps Turnstile and the login
   limiters exactly as they are. Recommendation: reuse it until the swap.

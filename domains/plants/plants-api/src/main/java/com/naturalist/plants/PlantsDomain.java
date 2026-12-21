@@ -21,6 +21,12 @@ public record PlantsDomain() implements DomainId {
         return "plants";
     }
 
+    /** An uncatalogued plant a link names is still drawn as one, and can be the focus. */
+    @Override
+    public String naturalKind() {
+        return "plant";
+    }
+
     @Override
     public String toString() {
         return value();

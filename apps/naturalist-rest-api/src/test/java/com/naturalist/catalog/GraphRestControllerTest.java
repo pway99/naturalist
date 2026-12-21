@@ -1,0 +1,94 @@
+package com.naturalist.catalog;
+
+import com.naturalist.restapi.ApiTestApplication;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** {@code GET /api/v1/graph}, and the problem shape of what the API refuses. */
+@SpringBootTest(classes = ApiTestApplication.class)
+class GraphRestControllerTest {
+
+    @Autowired
+    WebApplicationContext context;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
+
+    @Test
+    void graph_namedFocus_answersTheViewAroundIt() throws Exception {
+        mockMvc.perform(get("/api/v1/graph").param("focus", "insects/battus-philenor"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.focus").value("insects/battus-philenor"))
+                .andExpect(jsonPath("$.nodes[0].id").value("insects/battus-philenor"))
+                .andExpect(jsonPath("$.nodes[0].kindLabel").value("Insect"))
+                .andExpect(jsonPath("$.nodes[0].url").value("/insects/battus-philenor"))
+                .andExpect(jsonPath("$.nodes[0].description.preschool").value("It munches the vine."))
+                .andExpect(jsonPath("$.nodes[?(@.id == 'plants/aesculus-californica')].label")
+                        .value("Aesculus californica"))
+                .andExpect(jsonPath("$.nodes[?(@.id == 'plants/aesculus-californica')].known").value(false))
+                .andExpect(jsonPath("$.nodes[?(@.id == 'plants/aesculus-californica')].focusable").value(true))
+                .andExpect(jsonPath("$.links[?(@.to == 'plants/centaurea-solstitialis')].inherited")
+                        .value("Papilionidae"));
+    }
+
+    @Test
+    void graph_noFocus_answersTheFeaturedEntry() throws Exception {
+        mockMvc.perform(get("/api/v1/graph"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.focus").value(GraphFocus.DEFAULT));
+    }
+
+    @Test
+    void graph_uncataloguedFocusALinkTouches_centresOnIt() throws Exception {
+        mockMvc.perform(get("/api/v1/graph").param("focus", "plants/aesculus-californica"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes[0].known").value(false));
+    }
+
+    @Test
+    void graph_unknownFocus_isAProblem404() throws Exception {
+        mockMvc.perform(get("/api/v1/graph").param("focus", "insects/unobtainium"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Not Found"));
+    }
+
+    @Test
+    void graph_malformedFocus_isAProblem404() throws Exception {
+        mockMvc.perform(get("/api/v1/graph").param("focus", "Not A Focus"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void unknownApiPath_isAProblem404() throws Exception {
+        mockMvc.perform(get("/api/v1/nothing-here"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("No API route answers this path."));
+    }
+
+    @Test
+    void graph_post_isNotAnsweredWithTheGraph() throws Exception {
+        mockMvc.perform(post("/api/v1/graph"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+}

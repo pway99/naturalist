@@ -22,6 +22,12 @@ public record ChemistryDomain() implements DomainId {
         return "chemistry";
     }
 
+    /** An uncatalogued compound a link names is still drawn as one, and can be the focus. */
+    @Override
+    public String naturalKind() {
+        return "compound";
+    }
+
     @Override
     public String toString() {
         return value();

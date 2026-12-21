@@ -1,0 +1,102 @@
+<script lang="ts">
+	import type { GraphNode, RelationshipView } from '#lib/api/index.ts';
+	import type { Depth } from '#lib/depth.ts';
+	import { labelOf, linksBetween } from '#lib/web.ts';
+	import { resolve } from '$app/paths';
+	import { kindClass } from './kinds';
+
+	let { view, node, depth }: { view: RelationshipView; node: GraphNode; depth: Depth } = $props();
+
+	const isFocus = $derived(node.id === view.focus);
+	const links = $derived(isFocus ? [] : linksBetween(view, view.focus, node.id));
+
+</script>
+
+<article class="card" aria-live="polite">
+	<span class="chip {kindClass(node.kind)}">{node.kindLabel}</span>
+	<h2>{node.label}</h2>
+	{#if node.scientificName}
+		<p class="scientific"><i>{node.scientificName}</i></p>
+	{/if}
+
+	{#if !node.known}
+		<p class="unknown">Not catalogued yet.</p>
+	{:else if node.description}
+		<p class="description">{node.description[depth]}</p>
+	{/if}
+
+	{#each links as link (`${link.from} ${link.label} ${link.to}`)}
+		<section class="relation">
+			<h3>{labelOf(view, link.from)} {link.label} {labelOf(view, link.to)}</h3>
+			{#if link.why}
+				<p>{link.why[depth]}</p>
+			{/if}
+			{#if link.inherited}
+				<p class="inherited">Inherited from {link.inherited}.</p>
+			{/if}
+		</section>
+	{/each}
+
+	<div class="actions">
+		{#if !isFocus && node.focusable}
+			<a class="follow" href={resolve(`/?focus=${encodeURIComponent(node.id)}`)}>Follow this thread</a>
+		{/if}
+		{#if node.url}
+			<!-- A console page, outside the client: a full page load. -->
+			<a href={node.url} rel="external">Open the full page</a>
+		{/if}
+	</div>
+</article>
+
+<style>
+	.card {
+		background: #fffdf7;
+		border: 1px solid #d8d3c4;
+		border-radius: 12px;
+		padding: 1.25rem;
+	}
+	.chip {
+		display: inline-block;
+		border-radius: 999px;
+		padding: 0.15rem 0.6rem;
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: #fffdf7;
+		background: var(--kind-colour-dark);
+	}
+	h2 {
+		font-family: var(--display-font);
+		margin: 0.5rem 0 0;
+	}
+	.scientific {
+		margin: 0.25rem 0 0;
+		color: #4a5547;
+	}
+	.description,
+	.relation p {
+		line-height: 1.55;
+		white-space: pre-line;
+	}
+	.relation h3 {
+		font-size: 1rem;
+		margin: 1rem 0 0.25rem;
+	}
+	.inherited,
+	.unknown {
+		font-style: italic;
+		color: #4a5547;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-top: 1rem;
+	}
+	.follow {
+		background: #2f5d2a;
+		color: #fffdf7;
+		border-radius: 8px;
+		padding: 0.4rem 0.9rem;
+		text-decoration: none;
+	}
+</style>

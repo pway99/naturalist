@@ -3,25 +3,16 @@ package com.naturalist.console.graph;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
-import com.naturalist.catalog.GraphNode;
 import com.naturalist.catalog.Neighbourhood;
 import com.naturalist.catalog.NodeSummary;
-import com.naturalist.ddd.NamedValues;
+import com.naturalist.catalog.RelationshipNode;
+import com.naturalist.catalog.RelationshipView;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
-import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-
-import static com.naturalist.observability.Rules.only;
 
 /**
  * The JSON shape of a {@link Neighbourhood}: what {@code GET /graph} answers and what the home page
@@ -81,40 +72,21 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
     }
 
     /**
-     * A broken node or link our own graph handed over is counted at WARN and left out, so the rest still draws;
-     * only what the view cannot be built without (the neighbourhood, its focus and lists, the linker) throws.
+     * The view of a neighbourhood, as the kernel's {@link RelationshipView} draws it: a broken node or link is counted
+     * there and left out, so the rest still draws.
      */
     public static GraphView of(Neighbourhood neighbourhood, EntityRefLinker linker) {
-        MethodObserver methodObserver = observer.forMethod("of");
-        methodObserver.arguments(i -> i
-                .notNull(linker, "linker")
-                .readModel(neighbourhood, "neighbourhood", only(Neighbourhood::focus))
-                .whenNotNull(neighbourhood, n -> n
-                        .notNull(neighbourhood.nodes(), "nodes")
-                        .notNull(neighbourhood.relations(), "relations")))
-                .throwWhenInvalid();
-        methodObserver.arguments(i -> i.isTrue(neighbourhood, Neighbourhood::focusFirst, "focusFirst"))
-                .observe(Level.WARN);
+        return of(RelationshipView.of(neighbourhood, linker));
+    }
 
-        Map<EntityRef, String> labels = new HashMap<>();
-        Set<EntityRef> drawn = new HashSet<>();
-        List<Node> nodes = new ArrayList<>();
-        neighbourhood.nodes().stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, node) -> s.valueObject(node, "node")))
-                .forEach(node -> {
-                    nodes.add(nodeOf(node, linker));
-                    drawn.add(node.ref());
-                    NodeSummary summary = node.summary();
-                    if (summary != null) labels.put(node.ref(), summary.label());
-                });
-        List<Link> links = new ArrayList<>();
-        neighbourhood.relations().stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, relation) -> s.valueObject(relation, "relation")))
-                .filter(methodObserver.validState(Level.WARN, (s, relation) -> s.isTrue(
-                        drawn.contains(relation.from()) && drawn.contains(relation.to()), "relationEndsAreNodes")))
-                .forEach(relation -> links.add(new Link(idOf(relation.from()), idOf(relation.to()), relation.label(),
-                        relation.why(), inheritedLabel(relation.inheritedFrom(), labels), null)));
-        return new GraphView(idOf(neighbourhood.focus()), List.copyOf(nodes), List.copyOf(links), null);
+    /** The kernel's view in the console's JSON shape, unscoped: the same nodes and links, without the kind words. */
+    public static GraphView of(RelationshipView view) {
+        observer.arguments("of", i -> i.notNull(view, "view")).throwWhenInvalid();
+        List<Node> nodes = view.nodes().stream().map(GraphView::nodeOf).toList();
+        List<Link> links = view.links().stream()
+                .map(link -> new Link(link.from(), link.to(), link.label(), link.why(), link.inherited(), null))
+                .toList();
+        return new GraphView(view.focus(), nodes, links, null);
     }
 
     /** The node with this id, or null when the graph has none; the home page's link list reads labels here. */
@@ -130,68 +102,21 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
 
     /** A node kind as the legend and the side panel name it. */
     public static String kindName(@Nullable String kind) {
-        if (kind == null) return "Entry";
-        return switch (kind) {
-            case "insect" -> "Insect";
-            case "plant" -> "Plant";
-            case "compound" -> "Compound";
-            case "garden-program" -> "Garden program";
-            default -> "Entry";
-        };
+        return RelationshipNode.kindLabel(kind);
     }
 
     /** {@code domain/slug}, the id a node carries and {@code ?focus=} takes. */
     public static String idOf(EntityRef ref) {
-        observer.arguments("idOf", i -> i.valueObject(ref, "ref")).throwWhenInvalid();
-        return ref.domain().value() + "/" + NamedValues.value(ref.name());
-    }
-
-    private static Node nodeOf(GraphNode node, EntityRefLinker linker) {
-        return nodeOf(node.ref(), node.summary(), linker);
+        return RelationshipNode.idOf(ref);
     }
 
     /** The node for {@code ref}: as its domain describes it, or read from its slug when no domain does. */
     static Node nodeOf(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker) {
-        observer.arguments("nodeOf", i -> i
-                .valueObject(ref, "ref")
-                .valueObjectOrNull(summary, "summary")
-                .notNull(linker, "linker"))
-                .throwWhenInvalid();
-        if (summary == null) {
-            // not catalogued yet, and still somewhere to go: an entry of a domain that names its uncatalogued species
-            // or compounds can be the focus, drawn from the links that reach it
-            String kind = naturalKind(ref);
-            return new Node(idOf(ref), kind, readable(ref.displayLabel()), null, null, false, kind != null, null,
-                    null);
-        }
-        return new Node(idOf(ref), summary.kind(), summary.label(), summary.scientificName(),
-                summary.description(), true, Boolean.TRUE.equals(summary.focusable()), linker.linkFor(ref), null);
+        return nodeOf(RelationshipNode.of(ref, summary, linker));
     }
 
-    /**
-     * An uncatalogued entry still colours by its domain, and can be the focus; null for a domain with no natural kind.
-     */
-    private static @Nullable String naturalKind(EntityRef ref) {
-        return switch (ref.domain().value()) {
-            case "plants" -> "plant";
-            case "insects" -> "insect";
-            case "chemistry" -> "compound";
-            default -> null;
-        };
-    }
-
-    /** A slug read as words for an entry no domain describes: hyphens as spaces, the first letter upper-cased. */
-    private static String readable(String slug) {
-        String words = slug.replace('-', ' ');
-        return words.isEmpty() ? words : words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
-    }
-
-    /** The owner's label when it is a node, else its slug with the first letter capitalised. */
-    private static @Nullable String inheritedLabel(@Nullable EntityRef owner, Map<EntityRef, String> labels) {
-        if (owner == null) return null;
-        String label = labels.get(owner);
-        if (label != null) return label;
-        String slug = owner.displayLabel();
-        return slug.isEmpty() ? slug : slug.substring(0, 1).toUpperCase(Locale.ROOT) + slug.substring(1);
+    private static Node nodeOf(RelationshipNode node) {
+        return new Node(node.id(), node.kind(), node.label(), node.scientificName(), node.description(), node.known(),
+                node.focusable(), node.url(), null);
     }
 }

@@ -68,6 +68,9 @@
 
         <!-- Web / templating -->
         <jte.version>3.2.5</jte.version>
+        <!-- The API's OpenAPI document (ADR-030 D5). The 3.x line is springdoc's Spring Boot 4 line;
+             3.3.0 is built on spring-boot-starter-parent 4.2.0. Used by apps/naturalist-rest-api only. -->
+        <springdoc-openapi.version>3.3.0</springdoc-openapi.version>
 
         <!-- Cross-cutting libraries -->
         <micrometer-version>1.18.0</micrometer-version>        <!-- Boot-managed -->
@@ -194,6 +197,11 @@
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                <version>${springdoc-openapi.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.mybatis.spring.boot</groupId>
@@ -960,6 +968,11 @@
             <dependency>
                 <groupId>com.naturalist</groupId>
                 <artifactId>management-console</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>naturalist-rest-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -1,6 +1,8 @@
-/* System fonts until the first designed screen bundles its own (ADR-030 D8: nothing from a font host). */
+/* Bundled fonts, imported in the root layout (ADR-030 D8: nothing from a font host). */
 :root {
+	--display-font: 'Fraunces Variable', Georgia, serif;
 	font-family:
+		'Source Sans 3 Variable',
 		system-ui,
 		-apple-system,
 		'Segoe UI',
@@ -12,6 +14,28 @@
 
 a {
 	color: #2f5d2a;
+}
+
+/* The console's domain colours; the dark shade carries white text at 4.5:1 or better. */
+.kind-insect {
+	--kind-colour: #c9822b;
+	--kind-colour-dark: #8a5414;
+}
+.kind-plant {
+	--kind-colour: #4f8a3c;
+	--kind-colour-dark: #3a6a2b;
+}
+.kind-compound {
+	--kind-colour: #7b5ea7;
+	--kind-colour-dark: #634a8c;
+}
+.kind-garden-program {
+	--kind-colour: #5b6b7a;
+	--kind-colour-dark: #4a5866;
+}
+.kind-other {
+	--kind-colour: #8a8a8a;
+	--kind-colour-dark: #5c5c5c;
 }
 
 body {

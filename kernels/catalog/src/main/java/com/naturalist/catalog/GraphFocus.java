@@ -1,7 +1,5 @@
-package com.naturalist.console.graph;
+package com.naturalist.catalog;
 
-import com.naturalist.catalog.EntityRef;
-import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 

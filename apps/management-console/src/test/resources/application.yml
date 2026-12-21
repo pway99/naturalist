@@ -24,6 +24,11 @@ spring:
 
 # The main application.yml's client-identity block, repeated because this file replaces it
 # (ForwardedClientAddressTest proves the trust boundary against it).
+# As in the main application.yml: the running app serves no OpenAPI document.
+springdoc:
+  api-docs:
+    enabled: false
+
 server:
   request:
     header:
