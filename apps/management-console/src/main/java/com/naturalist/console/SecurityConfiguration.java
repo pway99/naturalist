@@ -85,6 +85,10 @@ class SecurityConfiguration {
                                 // anyone; a private one only to its owner, and anyone else gets the 404 a missing photo
                                 // gets (PhotosController), so the route never reveals that a private photo exists.
                                 .requestMatchers(HttpMethod.GET, "/photos/**").permitAll()
+                                // The naturalist app's static files (ADR-030). Without this matcher an anonymous
+                                // visitor is sent to /login before the client loads; what a visitor may read is the
+                                // API's decision, not the client's.
+                                .requestMatchers(HttpMethod.GET, "/app", "/app/**").permitAll()
                                 // Admin console (GET and POST).
                                 .requestMatchers(ObservedAccessDeniedHandler.ADMIN).hasRole("ADMIN")
                                 // A naturalist's own profile / handle management.

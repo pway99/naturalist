@@ -30,7 +30,7 @@ Closed decisions are not revisited without a new ADR.
 | [ADR-027](ADR-027-cloudflare-edge-and-abuse-protection.md)         | Cloudflare at the Edge; Abuse Protection for Login and Registration                       | Accepted              |
 | [ADR-028](ADR-028-secrets-and-model-spend-protection.md) | Deployment Secrets and Model Spend Protection                                      | Accepted              |
 | [ADR-029](ADR-029-egress-allowlist.md) | Egress Allowlist for the App Container | Accepted |
-| [ADR-030](ADR-030-naturalist-app-static-client.md) | The Naturalist App Is a Static Client of a JSON API; the Console Becomes the Admin Portal | Proposed |
+| [ADR-030](ADR-030-naturalist-app-static-client.md) | The Naturalist App Is a Static Client of a JSON API; the Console Becomes the Admin Portal | Accepted |
 
 ## Archived (rationale only, not in active read path)
 

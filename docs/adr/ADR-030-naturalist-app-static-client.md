@@ -3,7 +3,8 @@
 > Design, with the repo survey, mockups, open questions and the slice order:
 > [`docs/plans/2026-12-20-naturalist-app-design.md`](../plans/2026-12-20-naturalist-app-design.md)
 
-Status: Proposed (2026-12-20), awaiting Pat's approval. Nothing here is built.
+Status: Accepted (2026-12-20). Slice 1, the skeleton served at `/app`, is built
+([plan](../plans/2026-12-20-naturalist-app-slice-1-plan.md)); the rest is not.
 
 Relates to [ADR-004](ADR-004-modular-monolith.md) (the module DAG this must not bend),
 [ADR-027](ADR-027-cloudflare-edge-and-abuse-protection.md) and
@@ -55,9 +56,11 @@ JSON controllers and console controllers call the same public commands and queri
 surface. Neither holds logic the other lacks. A JSON controller returns `ReadModel`s; it does not
 assemble domain objects into new shapes of its own.
 
-Where JSON controllers live is open (design, question Q1). Whatever the answer, it is a
-contribution library like `*-console`, with no `main`, and the DAG gains no edge from one
-domain's HTTP module to another's.
+JSON controllers live in a `<domain>-rest-api` module per domain, beside its `*-console` (Pat,
+2026-12-20; design, Q1). It holds the Open Host contract between the domain and the client. It is a
+contribution library like `*-console`, with no `main`, depends on `*-api` surfaces and kernels as a
+`*-console` does, and never on a `*-console`; the DAG gains no edge from one domain's
+`<domain>-rest-api` to another's. A domain gains one when the client first needs a route of it.
 
 ### D5. The client's types are generated, never written by hand
 
@@ -69,7 +72,8 @@ build in the same PR. How the document is produced is open (design, question Q2)
 
 - `ui/naturalist-app/` holds the client, with its own `package.json`, lockfile and `CLAUDE.md`.
 - The `Dockerfile` gains a Node build stage. Its output is copied into the `app` image as a
-  directory beside the jar and served as an external static location. It is **not** packaged into
+  directory beside the jar and served by a resource handler for the client's prefix alone, leaving
+  Spring's default static locations, and so the console's assets, as they are. It is **not** packaged into
   the fat jar, so the jar's resource discipline (`apps/CLAUDE.md`) and `PackagedJarIT` are untouched.
 - `mvn verify` neither needs nor runs Node.
 
@@ -87,7 +91,10 @@ The root `pom.xml` remains the only place a Maven version lives. For the client:
 - The client is served from the app's own origin and calls the API there. No CORS configuration is
   added, and `connect-src 'self'` already covers it.
 - Sign-in stays the existing session. API reads that are public today stay public; member and admin
-  rules are the same matchers.
+  rules are the same matchers. The client's own prefix is public; what a visitor may read is the
+  API's decision.
+- The security chain never answers an API request with HTML: an unauthenticated or refused API
+  call gets `401` or `403` in the API's problem shape, not a redirect to `/login`.
 - State-changing API calls carry Spring Security's CSRF token. The mechanism for a script client is
   decided with the first write slice, not before.
 - Every limiter and spend ceiling of ADR-027 and ADR-028 applies to an API route exactly as to the

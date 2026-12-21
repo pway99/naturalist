@@ -1,7 +1,8 @@
 # The naturalist app: a Svelte client beside the console
 
-Status: design, awaiting Pat's approval (2026-12-20). Decisions in
-[ADR-030](../adr/ADR-030-naturalist-app-static-client.md) (Proposed). Nothing here is built.
+Status: design, approved (2026-12-20). Decisions in
+[ADR-030](../adr/ADR-030-naturalist-app-static-client.md) (Accepted). Slice 1 is built
+([plan](2026-12-20-naturalist-app-slice-1-plan.md)); nothing else here is.
 
 Written in a chat session from a walk through the running console and a read of this repo at
 `803a599`. It is a brief for a fresh code session: read ADR-030, then this, then propose a plan for
@@ -107,8 +108,15 @@ Phase one, beside the console (ADR-030 D9):
 
 The prefix names (`/app`, `/api/v1`) are proposals (Q3).
 
-- The client's build output is copied into the image at a fixed directory and added to Spring's
-  static resource locations as a `file:` location, scoped to the client's prefix.
+- The client's build output is copied into the image at a fixed directory and served by a resource
+  handler registered for the client's prefix only (`addResourceHandlers` in the app's
+  `WebConfiguration`), from a `file:` location. Do not set `spring.web.resources.static-locations`:
+  it replaces Spring's defaults, drops `classpath:/static/`, and with it the console's `/css`, `/js`
+  and `/images`.
+- The security chain opens the prefix: `GET` on the client's prefix is `permitAll`. Without that
+  matcher the prefix falls through to `anyRequest().authenticated()` and an anonymous visitor is sent
+  to `/login` before the client loads. The client's own screens decide what a visitor sees; the API
+  decides what a visitor may read.
 - Cache headers: hashed asset files are immutable and cached for a year; `index.html` is never
   cached. Cloudflare then serves the assets from its edge.
 - The deep-link fallback must be narrow: only `GET`, only under the client's prefix, only for
@@ -123,6 +131,14 @@ The prefix names (`/app`, `/api/v1`) are proposals (Q3).
   the browser.
 - Errors use one JSON problem shape for every route. The console's HTML error page must not answer
   an API request.
+- That includes the security chain's own answers. Under form login an anonymous request to a
+  protected route is redirected to `/login`, and a refused one gets the default 403 page; both are
+  HTML. Under the API prefix the chain answers instead with `401` or `403` in the problem shape: an
+  authentication entry point and an access-denied handler scoped to the API prefix
+  (`defaultAuthenticationEntryPointFor` with a path matcher, and the same for the denied handler),
+  so the console's redirect to `/login` is unchanged everywhere else. A refusal there is still
+  counted under its rule, as `ObservedAccessDeniedHandler` counts the console's. Lands with the
+  first API route (slice 2), and is tested there.
 - Identifiers cross as the typed names and ids' string forms. No database key appears in a payload.
 - Observability rules apply to the new controllers as to any other (`docs/observability-standards.md`).
 
@@ -136,6 +152,11 @@ test proves current, and the client's build reads the file.
 
 - `Dockerfile`: a `ui-build` stage on a pinned Node image runs `npm ci --ignore-scripts` and the
   static build. The `app` stage copies its output. `db-init` is unaffected.
+- The `ui-build` stage copies only `ui/naturalist-app/`, manifest and lockfile first, so the npm
+  install layer is cached across source changes.
+- The Maven `build` stage copies the whole context (`COPY . .`), so today any change under `ui/`
+  invalidates its layer and rebuilds the jar. Its copy must leave `ui/` out (copy the reactor's own
+  directories, or give the Maven stage a context without `ui/`); slice 1 settles which.
 - `.dockerignore` already excludes `docs`; add the client's `node_modules` and build output.
 - `ci.yml`: a `ui` job (install, type-check, lint, unit tests, build). It does not need Maven.
 - `image.yml`: add `ui/**` to its paths. Add a check that the built image answers the client's
@@ -143,6 +164,14 @@ test proves current, and the client's build reads the file.
 - `dependabot.yml`: an `npm` entry for `ui/naturalist-app`, grouped.
 - The build host needs the npm registry. The app container does not: ADR-029's allowlist is
   unchanged, and no proxy entry is added.
+
+### Content Security Policy
+
+The response policy has no `script-src` today, so the client runs under it unchanged. A SvelteKit
+SPA build writes one inline bootstrap script into `index.html`. When the client gets a stricter
+policy of its own (`script-src 'self'` and no `'unsafe-inline'`), that script needs its hash in the
+policy, or SvelteKit's `csp` option to emit one. The stricter policy is not part of slice 1; it is
+recorded so nobody adds `'unsafe-inline'` to make it work.
 
 ### Development
 
@@ -156,28 +185,45 @@ test proves current, and the client's build reads the file.
 Two rules to add as build-time checks when the first JSON controller lands, in the house style
 (ArchUnit or an `Enforce*` recipe, never a comment):
 
-1. A JSON controller module depends on `*-api` surfaces and kernels by the same DAG rules as a
-   `*-console` module, and never on a `*-console` module. A console module never depends on a JSON
-   controller module.
+1. A `<domain>-rest-api` module depends on `*-api` surfaces and kernels by the same DAG rules as a
+   `*-console` module, and never on a `*-console` module. A console module never depends on a
+   `<domain>-rest-api` module, and no `<domain>-api` or `*-core` does either.
 2. On the client side, `fetch` is called only inside `src/lib/api/`, and API types are imported
    only from the generated file. A lint rule in the client's own toolchain carries this.
 
 ## Open questions for Pat
 
-- **Q1. Where do JSON controllers live?** Options: (a) a new per-domain contribution module beside
-  `*-console` (for example `insects-http`), composed by the app like the console libraries; (b) in
-  the existing `*-console` modules, as a second controller per page; (c) in the app. Recommendation:
-  (a). It keeps JTE out of the API's classpath and makes rule 1 above a module-level fact. It also
-  adds one module per domain that gets an API, and a line to the DAG block in the root `CLAUDE.md`
-  for each.
+- **Q1. Where do JSON controllers live?** *Decided (Pat, 2026-12-20):* each domain gains a
+  `<domain>-rest-api` module beside its `*-console`, holding the Open Host contract between the
+  domain and the client: its JSON routes, and the payloads and problem shape the client is generated
+  from. It is a contribution library composed by the app, as a `*-console` is, with no `main`, and
+  it keeps JTE off the API's classpath, which makes rule 1 above a module-level fact. A domain gains
+  one only when the client first needs a route of it; each one adds a line to the DAG block in the
+  root `CLAUDE.md`. The name ends in `-api` like the domain's `<domain>-api`, which is a different
+  thing (the in-process surface): the DAG rules name `<domain>-rest-api` in full wherever they mean
+  it, and rule 1 of the root `CLAUDE.md` ("api modules depend only on ...") does not cover it.
 - **Q2. How is the OpenAPI document produced?** Options: (a) a library that derives it from the
   controllers, written to a committed file by a test in the app, with the test failing when the
   file is stale; (b) the same library serving it at runtime only, fetched by the client build from
   a running app; (c) a hand-kept document. Recommendation: (a). (b) couples the Node stage to a
   running JVM and a database. (c) drifts. Whichever library is chosen is an adapter-side
-  dependency and its version goes in the root pom.
-- **Q3. Path prefixes.** `/app` and `/api/v1`, or other names. And at the swap (D9), where the
-  remaining console pages go: all under `/admin`, or a second prefix for member-facing curation.
+  dependency and its version goes in the root pom. It is never a dependency of a `*-api` or
+  `*-core`: the app, or the JSON controller modules of Q1, carry it, and no annotation of its goes
+  on a `ReadModel`.
+- **Q3. Path prefixes.** `/app` and `/api/v1`, or other names. Neither collides with a console route
+  today. *Decided (Pat, 2026-12-20):* the console keeps every route it has until the swap (D9). Its
+  naturalist-facing pages (the journal, zones, `/identify`, the organism pages, sign-in) are in use
+  and are retired as the client replaces them, not moved ahead of time. At the swap, what remains,
+  curation and operations, moves under `/admin`, which already holds the admin surface and its
+  `hasRole("ADMIN")` matcher. Not `/management`: in this app that word is the actuator's
+  (`management.server.port`), a private port that is not the admin portal.
+- **Q7. How the admin portal is closed off, at the swap.** Options: (a) `/admin/**` behind Cloudflare
+  Access on the edge that exists (ADR-027), with the app's own `ROLE_ADMIN` check kept behind it;
+  (b) the admin portal on a private port the tunnel does not reach, like the actuator's. (b) keeps the
+  surface off the internet entirely, but a Spring Boot child context on its own port exists only for
+  the actuator, so it means a second connector and a filter that refuses routes by port, or a second
+  deployment; a browser sends the session cookie to every port of a host, so the port separates no
+  sessions; and an admin needs a private way in. Decided in the swap's ADR amendment, not before.
 - **Q4. Does the app keep one Spring Boot deployment name?** `management-console` will be serving
   the naturalist app. Renaming the module is churn; not renaming leaves a misleading name. Not
   needed for slice 1.
@@ -196,16 +242,19 @@ One concern per PR (ADR-019). Each slice is shippable and leaves the console unt
 2. **Home, from the route that exists.** The relationship web on `GET /graph`, as in `home.jpg`.
    This needs no new Java beyond describing `/graph` in the OpenAPI document, so it proves type
    generation end to end. Decide Q2 first.
-3. **First new read: the species card.** The card's read model and route (decide Q1 first), then
+3. **First new read: the species card.** The card's read model and its route in `insects-rest-api` (Q1), then
    the screen in `insect-card.jpg`: photos from `/photos/{id}`, depths, life stages.
 4. **Insect orders.** The lineage in three views and the orders list, as in `insect-orders.jpg`.
 5. **The key as a game.** Depends on the couplet model being available through an api.
 6. **First write.** Adding a sighting or a photo from the client. Decides the CSRF mechanism (D8)
    and proves a limiter on an API route.
-7. **The swap** (D9), when Pat says the client covers enough. Its own ADR amendment.
+7. **The swap** (D9), when Pat says the client covers enough. Its own ADR amendment: the client
+   takes `/`, the console's remaining pages move under `/admin` (Q3), and Q7 is decided.
 
 When slice 1 lands, add to the root `CLAUDE.md` module layout a `ui/` entry and a pointer to
-`ui/CLAUDE.md`, and move ADR-030 to Accepted. Not before: those files describe what exists.
+`ui/CLAUDE.md`, amend its non-negotiable "Every third-party version lives in the root `pom.xml`"
+to name the second manifest and its exact-version rule (ADR-030 D7), and move ADR-030 to Accepted.
+Not before: those files describe what exists.
 
 ## Things said in the chat that this repo contradicts
 

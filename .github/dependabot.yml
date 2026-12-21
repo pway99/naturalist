@@ -17,6 +17,10 @@ updates:
       # Dependabot proposed a floating 3.9-eclipse-temurin-26 tag (PR #5). Bump it by hand with a
       # Temurin move; only the runtime image above ships.
       - dependency-name: maven
+      # The client's build image (ADR-030 D7). Stay on the Node LTS line in ui/naturalist-app/.nvmrc; a new
+      # major is moved by hand, with .nvmrc and engines in package.json.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
     groups:
       base-images:
         patterns: ["*"]
@@ -83,5 +87,18 @@ updates:
           - "org.openrewrite*"
           - "gg.jte:*"
       libraries:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # The naturalist app (ADR-030 D7). package.json pins every version exactly and the lockfile is committed;
+  # Dependabot keeps both in step. Node itself moves with the Dockerfile's ui-build image, above.
+  - package-ecosystem: npm
+    directory: /ui/naturalist-app
+    schedule:
+      interval: weekly
+      day: monday
+    versioning-strategy: increase
+    groups:
+      ui:
         patterns: ["*"]
         update-types: ["minor", "patch"]

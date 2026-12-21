@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PackagedJarIT {
 
     private static final Duration STARTUP_LIMIT = Duration.ofSeconds(90);
+    private static final String CLIENT_INDEX = "<!doctype html><title>naturalist app from the jar</title>";
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(Duration.ofSeconds(2))
@@ -49,6 +50,11 @@ class PackagedJarIT {
             managementPort = management.getLocalPort();
         }
         output = workingDirectory.resolve("app.log");
+        // The naturalist app's files sit beside the jar, as the image puts them (ADR-030 D6)
+        Path client = workingDirectory.resolve("client");
+        Files.createDirectories(client.resolve("_app/immutable/entry"));
+        Files.writeString(client.resolve("index.html"), CLIENT_INDEX);
+        Files.writeString(client.resolve("_app/immutable/entry/start.abc123.js"), "export {};");
         String java = ProcessHandle.current().info().command().orElseThrow();
         app = new ProcessBuilder(List.of(java, "-jar", System.getProperty("packagedJar"),
                 "--server.port=" + port,
@@ -61,7 +67,8 @@ class PackagedJarIT {
                 // The purge must never run against the standing test database
                 "--naturalist.accounts.purge-cron=-",
                 // The release check runs at startup: read the in-process fixture, never ask Zenodo
-                "--naturalist.eol.release-feed=fixture"))
+                "--naturalist.eol.release-feed=fixture",
+                "--naturalist.client.root=" + client))
                 .directory(workingDirectory.toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(output.toFile())
@@ -120,6 +127,27 @@ class PackagedJarIT {
 
         assertThat(page.statusCode()).as(log()).isEqualTo(200);
         assertThat(page.body()).contains("Apis mellifera").contains("https://eol.org/records/");
+    }
+
+    /** The jar serves the naturalist app from the directory beside it: the index at the prefix and for a route. */
+    @Test
+    void theClient_isServedFromBesideTheJar() throws Exception {
+        HttpResponse<String> index = get("/app/");
+        HttpResponse<String> deepLink = get("/app/insects/papilio-troilus");
+
+        assertThat(index.statusCode()).as(log()).isEqualTo(200);
+        assertThat(index.body()).isEqualTo(CLIENT_INDEX);
+        assertThat(deepLink.statusCode()).as(log()).isEqualTo(200);
+        assertThat(deepLink.body()).isEqualTo(CLIENT_INDEX);
+    }
+
+    @Test
+    void theClientsHashedFiles_areCachedForGood() throws Exception {
+        HttpResponse<String> asset = get("/app/_app/immutable/entry/start.abc123.js");
+
+        assertThat(asset.statusCode()).as(log()).isEqualTo(200);
+        assertThat(asset.headers().firstValue("Cache-Control")).hasValueSatisfying(
+                cache -> assertThat(cache).contains("max-age=31536000").contains("immutable"));
     }
 
     /** A console module missing from the POM's gather-templates would otherwise fail only when a page renders. */

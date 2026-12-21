@@ -1,0 +1,30 @@
+/* System fonts until the first designed screen bundles its own (ADR-030 D8: nothing from a font host). */
+:root {
+	font-family:
+		system-ui,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		sans-serif;
+	color: #1f2a1d;
+	background: #f7f5ee;
+}
+
+a {
+	color: #2f5d2a;
+}
+
+body {
+	margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

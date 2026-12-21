@@ -150,6 +150,21 @@ Development mode (`spring-boot:run` and the app's tests) compiles from source in
   source tree and needs the standing test database. Everything else here runs on a plain classpath
   and cannot see a jar that starts cleanly and then fails to render.
 
+## The naturalist app beside the jar
+
+The naturalists' app (`ui/naturalist-app/`, ADR-030) is static files, served by `management-console`
+under `/app` from the directory `naturalist.client.root` names (`com.naturalist.console.client`). The
+`Dockerfile` builds them in its `ui-build` stage and copies them to `/opt/naturalist/client`, with
+`NATURALIST_CLIENT_ROOT` pointing there. They are never packaged into the fat jar.
+
+- **Unset, there is no client.** Development and the app's tests run without one; `/app` is a 404.
+- **Two handlers, nothing else.** `/app/_app/immutable/**` is SvelteKit's hashed files, cached for a year;
+  everything else under `/app` is `no-cache`, and a path whose last segment has no extension answers
+  `index.html`, so a deep link survives a refresh. Spring's default static locations are untouched: never
+  set `spring.web.resources.static-locations`, which would drop the console's `/css`, `/js` and `/images`.
+- **Public.** `GET /app/**` is `permitAll`; what a visitor may read is the API's decision.
+- **Tests.** `ClientServingTest` on a real port; `PackagedJarIT` serves a client directory from the jar.
+
 ## Resource discipline
 
 The deployment artifact ships only the app's own resources under
