@@ -120,7 +120,7 @@ observer.arguments("describe", i -> i
         .throwWhenInvalid();
 ```
 
-Ten exceptions, here and in rule 1. The first three are arguments a framework supplies:
+Twelve exceptions, here and in rule 1. The first three are arguments a framework supplies:
 
 - **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
   annotated with a request mapping or `@ExceptionHandler`. A helper that is not private checks it like any other
@@ -155,6 +155,15 @@ Ten exceptions, here and in rule 1. The first three are arguments a framework su
   mean none, the check is the `...OrNull` form.
 - **to `equals(Object)`:** a method that overrides `Object.equals` answers `false` for a null or for another type, so no
   argument is invalid, and a check would count ordinary comparisons as failures.
+- **to a comparison:** the arguments of a method whose whole body answers `true` or `false`, and that does nothing with
+  them but hand them to `equals(...)` or `Objects.equals(...)`, or test them for null. It answers the same with a check
+  as without one, and one called for each element of a collection would count one bad value many times. One that calls
+  anything on an argument (`nodes.refs()`) would throw for a null, so it checks it. Whoever looks something up by such a
+  comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5).
+- **to a method that only passes them on:** the arguments of a method whose whole body is one statement that hands them,
+  as they are, to a method of ours that observes its own, and uses them nowhere else. It may check its own state first,
+  as `Zone.subZone` does. A second check would count the same mistake twice. Handing them to a private method, to an
+  interface or to someone else's class does not count, since none of these observes them.
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.

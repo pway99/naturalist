@@ -219,3 +219,8 @@ of these are Pat's:
 - Null can have a meaning of its own. Where a missing collection means "not known" and an empty one means "none", the
   record keeps the null and a method on it says so; a check asks that method instead of repeating `notNull` on the
   parts. First cases: `Zone.subZonesKnown`, and `hasItsParts` on `Neighbourhood` and `Surroundings`. Pat, 2026-12-21.
+- A method that only compares its arguments, or only passes them on to a method of ours that observes them, does not
+  check them (1, 4). The first answers the same either way; the second would count one mistake twice. It narrows "a
+  name is checked with `entityName` even where the method only compares it" to the method that looks something up by the
+  name. First cases: `SubZone.matchesName` and `GraphNodeCollection.startsWith`; `Zone.subZone` and
+  `Zone.hasActivePressure`. Pat, 2026-12-21.

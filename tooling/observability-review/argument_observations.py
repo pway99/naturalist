@@ -35,7 +35,9 @@ Step 7  list what is wrong with the rules that only(...) and except(...) pick, i
         constructor whose whole body passes them, unchanged, to super(...) or this(...). Nor are those of an exception's
         constructor that only keeps them and puts them in its message. Nor are those of a record's compact constructor
         that leaves a null as it is, where the record's invariants() still see it. Nor is
-        that of equals(Object), which answers false for whatever it is given.
+        that of equals(Object), which answers false for whatever it is given. Nor are those of a one-statement method that
+        only compares them with equals and answers true or false, or that only passes them, unchanged, to methods of
+        ours that observe their own.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards.md
@@ -144,6 +146,48 @@ def only_records(engine, row):
 
     body = syntax(engine, row)['children'][-1]
     return not row['unnamedArguments'] and harmless(body, body)
+
+
+def only_uses(engine, row, harmless):
+    """Whether a method is one statement that uses each argument, and harmless(use, the node around it) for every use."""
+    def uses(n, around):
+        if n['kind'] == 'Identifier' and n['text'] in row['arguments'] and not n.keys() & {'fieldName', 'methodName', 'typeFqn'}:
+            yield n, around
+        for c in n['children']:
+            yield from uses(c, n)
+
+    body = syntax(engine, row)['children'][-1]
+    if row['unnamedArguments'] or body['kind'] != 'Block' or len(body['children']) != 1:
+        return False
+    found = list(uses(body, body))
+    return {n['text'] for n, _ in found} == set(row['arguments']) and all(harmless(n, around) for n, around in found)
+
+
+def called_by(n):
+    """The name node of a method call: its owner is methodOwnerFqn, its name methodName."""
+    return n['children'][0]['children'][-1] if n['children'][0]['kind'] == 'FieldAccess' else n['children'][0]
+
+
+def only_compares(engine, row):
+    """Whether a method answers true or false and only hands its arguments to equals, or tests them for null."""
+    def compared(n, around):
+        if around['kind'] == 'Binary':
+            return any(c['text'] == 'null' for c in around['children'])
+        return around['kind'] == 'MethodInvocation' and called_by(around).get('methodName') == 'equals'
+
+    return row['id'].endswith(')Z') and only_uses(engine, row, compared)
+
+
+def only_hands_on(engine, row, observing):
+    """Whether a method only passes its arguments, as they are, to methods that observe their own: observing answers
+    that for an owner, a name and a number of arguments."""
+    def handed_on(n, around):
+        if around['kind'] != 'MethodInvocation':
+            return False
+        called = called_by(around)
+        return observing(called.get('methodOwnerFqn'), called.get('methodName'), len(around['children']) - 1)
+
+    return row['method'] != '<init>' and only_uses(engine, row, handed_on)
 
 
 def leaves_nulls(engine, row):
@@ -327,9 +371,20 @@ def unobserved_arguments(engine):
     passing_on = {r['id'] for r, only in zip(one_statement, pool.map(lambda r: only_passes_on(engine, r), one_statement)) if only}
     raised = [r for r in in_doubt if r['method'] == '<init>' and r['owner'] in exceptions and r['id'] not in passing_on]
     recording = {r['id'] for r, only in zip(raised, pool.map(lambda r: only_records(engine, r), raised)) if only}
+    named = defaultdict(list)
+    for r in methods.values():
+        named[(r['owner'], r['method'])].append(r)
+
+    def observing(owner, name, count):  # every overload the call could mean
+        meant = [r for r in named[(owner, name)] if len(parameter_types(r['id'])) == count]
+        return bool(meant) and all(r['id'] in (direct | through) - private and not rule(r) for r in meant)
+
+    rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in passing_on | recording]
+    comparisons = {r['id'] for r, only in zip(rest, pool.map(lambda r: only_compares(engine, r), rest)) if only}
+    handing_on = {r['id'] for r, only in zip(rest, pool.map(lambda r: only_hands_on(engine, r, observing), rest)) if only}
     compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
     keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
-    for i in at_startup | keeping | copying | called_back | hooked | comparing | passing_on | recording:
+    for i in at_startup | keeping | copying | called_back | hooked | comparing | passing_on | recording | comparisons | handing_on:
         methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
@@ -341,7 +396,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'onlyCompare': len(comparisons), 'onlyHandOn': len(handing_on), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
