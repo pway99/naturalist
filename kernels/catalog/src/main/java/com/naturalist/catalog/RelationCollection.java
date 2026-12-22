@@ -1,6 +1,7 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.observability.Level;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -25,8 +26,18 @@ public final class RelationCollection extends BehavioralCollection<Relation> {
         return new RelationCollection(List.of());
     }
 
-    /** True when both ends of every link are among {@code nodes}; true when there are no links. */
+    /**
+     * True when both ends of every link are among {@code nodes}; true when there are no links. Missing nodes are
+     * counted at {@code WARN} and hold no end, so the answer is false. Only their absence is checked: a broken node
+     * still says which entry it stands for, and the record that holds the nodes judges it.
+     */
     public boolean endsAreAmong(GraphNodeCollection nodes) {
+        if (observer().arguments("endsAreAmong", i -> i
+                .notNull(nodes, "nodes"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
         // a HashSet, since a broken link may have a null end, which an unmodifiable set refuses to look up
         Set<EntityRef> refs = new HashSet<>(nodes.refs());
         return stream().allMatch(relation -> refs.contains(relation.from()) && refs.contains(relation.to()));
