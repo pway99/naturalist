@@ -168,6 +168,31 @@ class Parts:
         return {a[1]['children'][-1]['methodName'] for constraint, a, _ in constraint_calls(self.tree(method))
                 if constraint in CONDITIONS and len(a) > 1 and is_value(a[0], argument) and a[1]['kind'] == 'MemberReference'}
 
+    def found_there(self, method, argument):
+        """The parts that isTrue(view, View::hasItsParts, ...) checks for being there, as notNull on each would."""
+        named = [a[1]['children'][-1] for constraint, a, _ in constraint_calls(self.tree(method)) if constraint == 'isTrue'
+                 and len(a) > 1 and is_value(a[0], argument) and a[1]['kind'] == 'MemberReference']
+        return set().union(*(self.requires(n['methodOwnerFqn'], n['methodName']) for n in named))
+
+    def requires(self, owner, name):
+        """The parts that are there whenever a type's method answers true: each x of return x != null && y != null."""
+        def required(n):
+            if n['kind'] == 'Parenthesized':
+                return required(n['children'][0])
+            if n['kind'] != 'Binary':
+                return set()
+            left, right = n['children']
+            operator = n['text'][len(left['text']):].lstrip()
+            if operator.startswith('&&'):
+                return required(left) | required(right)
+            part = left['children'][-1] if left['kind'] == 'FieldAccess' and left['text'].startswith('this.') else left
+            return {part['fieldName']} if operator.startswith('!=') and right['text'] == 'null' and part.get('fieldOwnerFqn') == owner else set()
+
+        bodies = [t['children'][-1]['children'] for _, t in self.bodies(owner, name)]
+        if len(bodies) != 1 or len(bodies[0]) != 1 or bodies[0][0]['kind'] != 'Return':
+            return set()
+        return required(bodies[0][0]['children'][0])
+
     def checked_by_hand(self, method, argument):
         """{part: constraints} for the parts of the argument the method's own constraints are about."""
         found = defaultdict(set)
@@ -257,7 +282,7 @@ def unpicked_parts(engine):
                 ran |= set(names)
             else:
                 left_out = set(names) if left_out is None else left_out & set(names)
-        by_hand = {*parts.checked_by_hand(method, argument), *parts.conditions(method, argument)}
+        by_hand = {*parts.checked_by_hand(method, argument), *parts.conditions(method, argument), *parts.found_there(method, argument)}
         declared = parts.rules(row['type'])
         if declared is None:
             continue

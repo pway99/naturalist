@@ -181,7 +181,8 @@ its process needs (rule 26), and an object that is wrong elsewhere may still ser
 names; `except(...)` runs all the others, for an object that is whole but for something known. The rules are the type's
 own, named by method reference; a method does not write out a part's rules by hand. It picks every part it reads, and
 every rule across parts that it relies on. A part the type allows to be null, and the method does not, is also checked
-for being there.
+for being there: with `notNull`, or by asking the object a question that says so, as
+`isTrue(neighbourhood, Neighbourhood::hasItsParts, "hasItsParts")` does.
 
 A rule across parts is picked by the method that computes it. The type opens that method when a consumer needs it,
 package-private by preference, and `public` only for a consumer in another package.
