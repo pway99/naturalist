@@ -118,9 +118,7 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
                         .notNull(seen.participants(), "participants")
                         .notNull(seen.pairs(), "pairs"))
                 .notNull(catalogue, "catalogue")
-                .whenNotNull(catalogue, c -> c
-                        .notNull(catalogue.nodes(), "nodes")
-                        .notNull(catalogue.relations(), "relations"))
+                .isTrue(catalogue, Surroundings::hasItsParts, "hasItsParts")
                 .notNull(summaries, "summaries")
                 .notNull(linker, "linker"))
                 .throwWhenInvalid();

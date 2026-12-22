@@ -7,6 +7,7 @@ import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -166,9 +167,9 @@ class RelationshipGraphTest {
         Neighbourhood around = graph.around(a);
 
         assertThat(around.focus()).isEqualTo(a);
-        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p, c);
-        assertThat(around.relations()).containsExactlyInAnyOrder(larvaEats, makes, armour);
-        assertThat(around.nodes()).allMatch(GraphNode::known);
+        assertThat(around.nodes().stream()).extracting(GraphNode::ref).containsExactly(a, p, c);
+        assertThat(around.relations().stream()).containsExactlyInAnyOrder(larvaEats, makes, armour);
+        assertThat(around.nodes().stream()).allMatch(GraphNode::known);
     }
 
     @Test
@@ -182,8 +183,8 @@ class RelationshipGraphTest {
 
         Neighbourhood around = graph.around(a);
 
-        assertThat(around.relations()).containsExactly(fromFocus);
-        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(around.relations().stream()).containsExactly(fromFocus);
+        assertThat(around.nodes().stream()).extracting(GraphNode::ref).containsExactly(a, p);
     }
 
     @Test
@@ -193,10 +194,10 @@ class RelationshipGraphTest {
 
         Neighbourhood around = graph.around(a);
 
-        GraphNode nectarPlant = around.nodes().get(1);
+        GraphNode nectarPlant = around.nodes().stream().toList().get(1);
         assertThat(nectarPlant).isEqualTo(new GraphNode(p, null));
         assertThat(nectarPlant.known()).isFalse();
-        assertThat(around.nodes().get(0).known()).isTrue();
+        assertThat(around.nodes().stream().toList().get(0).known()).isTrue();
     }
 
     @Test
@@ -208,9 +209,9 @@ class RelationshipGraphTest {
 
         Neighbourhood around = graph.around(a);
 
-        assertThat(around.relations()).containsExactly(larvaEats);
-        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
-        assertThat(around.nodes().get(1).known()).isFalse();
+        assertThat(around.relations().stream()).containsExactly(larvaEats);
+        assertThat(around.nodes().stream()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(around.nodes().stream().toList().get(1).known()).isFalse();
         assertThat(counts.checks("RelationshipGraph.invokeQuietly.relationsTouching"))
                 .filteredOn(r -> "swallowed".equals(r.handling()) && "IllegalStateException".equals(r.exception()))
                 .isNotEmpty();
@@ -223,7 +224,7 @@ class RelationshipGraphTest {
 
         Neighbourhood around = graph.around(a);
 
-        assertThat(around.relations()).containsExactly(larvaEats);
+        assertThat(around.relations().stream()).containsExactly(larvaEats);
     }
 
     @Test
@@ -237,9 +238,9 @@ class RelationshipGraphTest {
 
         Neighbourhood around = graph.around(a);
 
-        assertThat(around.relations()).containsExactly(larvaEats);
-        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
-        assertThat(around.nodes().get(1).known()).isFalse();
+        assertThat(around.relations().stream()).containsExactly(larvaEats);
+        assertThat(around.nodes().stream()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(around.nodes().stream().toList().get(1).known()).isFalse();
         assertThat(counts.violationsUnder("RelationshipGraph.relationsFrom")).isNotEmpty();
         assertThat(counts.violationsUnder("RelationshipGraph.describeAll")).isNotEmpty();
     }
@@ -263,8 +264,8 @@ class RelationshipGraphTest {
 
         Neighbourhood around = graph.around(a);
 
-        assertThat(around.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
-        assertThat(around.nodes().get(1).known()).isTrue();
+        assertThat(around.nodes().stream()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(around.nodes().stream().toList().get(1).known()).isTrue();
         assertThat(counts.violations("RelationshipGraph.describeAll.summaryAsked")).hasSize(1);
     }
 
@@ -281,14 +282,51 @@ class RelationshipGraphTest {
 
     @Test
     void neighbourhood_invariantsRequireTheFocusFirstAndLinkEndsAmongTheNodes() {
-        Neighbourhood broken = new Neighbourhood(a, List.of(new GraphNode(p, null), new GraphNode(a, null)),
-                List.of(link(a, "stores as armour", c)));
+        Neighbourhood broken = new Neighbourhood(a, GraphNodeCollection.of(List.of(new GraphNode(p, null), new GraphNode(a, null))),
+                RelationCollection.of(List.of(link(a, "stores as armour", c))));
 
         assertThat(broken.focusFirst()).isFalse();
         assertThat(broken.relationEndsAreNodes()).isFalse();
         assertThat(graph(new Fake(INSECTS, List.of(link(a, "larva eats", p)), List.of(), false)).around(a))
                 .matches(Neighbourhood::focusFirst)
                 .matches(Neighbourhood::relationEndsAreNodes);
+    }
+
+    @Test
+    void hasItsParts_isFalseOnlyWhenTheNodesOrTheRelationsAreMissing() {
+        GraphNodeCollection nodes = GraphNodeCollection.of(List.of(new GraphNode(a, null)));
+        RelationCollection broken = RelationCollection.of(List.of(link(a, null, a)));
+
+        assertThat(new Neighbourhood(a, nodes, broken).hasItsParts()).isTrue();
+        assertThat(new Neighbourhood(a, null, broken).hasItsParts()).isFalse();
+        assertThat(new Neighbourhood(a, nodes, null).hasItsParts()).isFalse();
+        assertThat(new Surroundings(nodes, broken).hasItsParts()).isTrue();
+        assertThat(new Surroundings(null, broken).hasItsParts()).isFalse();
+        assertThat(new Surroundings(nodes, null).hasItsParts()).isFalse();
+    }
+
+    @Test
+    void relationshipView_ofANeighbourhoodMissingAPart_isRefusedAndCountedOnce() {
+        Neighbourhood noRelations = new Neighbourhood(a, GraphNodeCollection.of(List.of(new GraphNode(a, null))), null);
+
+        assertThatThrownBy(() -> RelationshipView.of(noRelations, ref -> null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("RelationshipView.of.hasItsParts")).hasSize(1);
+    }
+
+    @Test
+    void relationshipView_leavesOutABrokenLinkAndANullNode_andDrawsTheRest() {
+        Neighbourhood neighbourhood = new Neighbourhood(a,
+                GraphNodeCollection.of(Arrays.asList(new GraphNode(a, null), new GraphNode(p, null), null)),
+                RelationCollection.of(List.of(link(a, "larva eats", p), link(a, null, p))));
+
+        RelationshipView view = RelationshipView.of(neighbourhood, ref -> null);
+
+        assertThat(view.nodes()).hasSize(2);
+        assertThat(view.links()).hasSize(1);
+        assertThat(counts.violationsUnder("GraphNodeCollection.constructor.containsNull")).hasSize(1);
+        assertThat(counts.violationsUnder("RelationshipView.of.relation")).hasSize(1);
     }
 
     @Test
@@ -320,9 +358,9 @@ class RelationshipGraphTest {
 
         Surroundings surroundings = graph.touching(Set.of(a, bee));
 
-        assertThat(surroundings.relations()).containsExactly(larvaEats, visits);
-        assertThat(surroundings.nodes()).extracting(GraphNode::ref).containsExactly(a, p, bee);
-        assertThat(surroundings.nodes()).allMatch(GraphNode::known);
+        assertThat(surroundings.relations().stream()).containsExactly(larvaEats, visits);
+        assertThat(surroundings.nodes().stream()).extracting(GraphNode::ref).containsExactly(a, p, bee);
+        assertThat(surroundings.nodes().stream()).allMatch(GraphNode::known);
         assertThat(surroundings.relationEndsAreNodes()).isTrue();
     }
 
@@ -332,7 +370,7 @@ class RelationshipGraphTest {
 
         Surroundings surroundings = graph.touching(Set.of(a));
 
-        assertThat(surroundings.nodes()).containsExactly(new GraphNode(a, summary(a, "insect")), new GraphNode(p, null));
+        assertThat(surroundings.nodes().stream()).containsExactly(new GraphNode(a, summary(a, "insect")), new GraphNode(p, null));
     }
 
     @Test
@@ -347,7 +385,7 @@ class RelationshipGraphTest {
 
         Surroundings surroundings = graph.touching(Set.of(a, p));
 
-        assertThat(surroundings.relations()).containsExactly(fromTheSet, owned);
+        assertThat(surroundings.relations().stream()).containsExactly(fromTheSet, owned);
     }
 
     @Test
@@ -357,7 +395,7 @@ class RelationshipGraphTest {
                 new Fake(INSECTS, List.of(larvaEats), List.of(), false),
                 new Fake(PLANTS, List.of(link(a, "larva eats", p)), List.of(), false));
 
-        assertThat(graph.touching(Set.of(a, p)).relations()).containsExactly(larvaEats);
+        assertThat(graph.touching(Set.of(a, p)).relations().stream()).containsExactly(larvaEats);
     }
 
     @Test
@@ -382,9 +420,9 @@ class RelationshipGraphTest {
 
         Surroundings surroundings = graph.touching(Set.of(a, p));
 
-        assertThat(surroundings.relations()).containsExactly(larvaEats);
-        assertThat(surroundings.nodes()).extracting(GraphNode::ref).containsExactly(a, p);
-        assertThat(surroundings.nodes().get(1).known()).isFalse();
+        assertThat(surroundings.relations().stream()).containsExactly(larvaEats);
+        assertThat(surroundings.nodes().stream()).extracting(GraphNode::ref).containsExactly(a, p);
+        assertThat(surroundings.nodes().stream().toList().get(1).known()).isFalse();
         assertThat(counts.checks("RelationshipGraph.invokeQuietly.relationsTouching"))
                 .filteredOn(r -> "swallowed".equals(r.handling()) && "IllegalStateException".equals(r.exception()))
                 .isNotEmpty();
@@ -396,8 +434,8 @@ class RelationshipGraphTest {
 
         Surroundings surroundings = graph(insects).touching(Set.of());
 
-        assertThat(surroundings.nodes()).isEmpty();
-        assertThat(surroundings.relations()).isEmpty();
+        assertThat(surroundings.nodes().stream()).isEmpty();
+        assertThat(surroundings.relations().stream()).isEmpty();
         assertThat(insects.relationsCalls).isZero();
         assertThat(insects.describeCalls).isZero();
     }
@@ -446,7 +484,7 @@ class RelationshipGraphTest {
 
     @Test
     void surroundings_invariantsRequireLinkEndsAmongTheNodes() {
-        Surroundings broken = new Surroundings(List.of(new GraphNode(a, null)), List.of(link(a, "larva eats", p)));
+        Surroundings broken = new Surroundings(GraphNodeCollection.of(List.of(new GraphNode(a, null))), RelationCollection.of(List.of(link(a, "larva eats", p))));
 
         assertThat(broken.relationEndsAreNodes()).isFalse();
     }

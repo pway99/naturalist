@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -163,6 +164,10 @@ public record SubZone(
         ArrayList<PestPressureRecord> updated = new ArrayList<>(history);
         updated.add(record);
         return withPestPressureHistory(Collections.unmodifiableList(updated));
+    }
+
+    public boolean matchesName(SubZoneName subZoneName) {
+        return Objects.equals(name, subZoneName);
     }
 
     @Override

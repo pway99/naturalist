@@ -101,7 +101,7 @@ public final class RelationshipGraph {
      */
     public Surroundings touching(Set<EntityRef> refs) {
         observer.arguments("touching", i -> i.valueObjectCollection(refs, "refs")).throwWhenInvalid();
-        if (refs.isEmpty()) return new Surroundings(List.of(), List.of());
+        if (refs.isEmpty()) return new Surroundings(GraphNodeCollection.empty(), RelationCollection.empty());
 
         List<Relation> kept = new ArrayList<>();
         for (Relation relation : relationsFrom(Set.copyOf(refs))) {
@@ -109,12 +109,12 @@ public final class RelationshipGraph {
                 kept.add(relation);
             }
         }
-        List<Relation> relations = deduped(kept);
+        RelationCollection relations = deduped(kept);
         Set<EntityRef> nodeSet = new LinkedHashSet<>();
-        for (Relation relation : relations) {
+        relations.stream().forEach(relation -> {
             nodeSet.add(relation.from());
             nodeSet.add(relation.to());
-        }
+        });
         return new Surroundings(nodesOf(nodeSet), relations);
     }
 
@@ -125,21 +125,21 @@ public final class RelationshipGraph {
         return describeAll(refs);
     }
 
-    private static List<Relation> deduped(List<Relation> relations) {
+    private static RelationCollection deduped(List<Relation> relations) {
         Map<List<Object>, Relation> deduped = new LinkedHashMap<>();
         for (Relation relation : relations) {
             deduped.putIfAbsent(List.of(relation.from(), relation.label(), relation.to()), relation);
         }
-        return List.copyOf(deduped.values());
+        return RelationCollection.of(deduped.values());
     }
 
-    private List<GraphNode> nodesOf(Set<EntityRef> nodeSet) {
+    private GraphNodeCollection nodesOf(Set<EntityRef> nodeSet) {
         Map<EntityRef, NodeSummary> summaries = describeAll(nodeSet);
         List<GraphNode> nodes = new ArrayList<>();
         for (EntityRef ref : nodeSet) {
             nodes.add(new GraphNode(ref, summaries.get(ref)));
         }
-        return List.copyOf(nodes);
+        return GraphNodeCollection.of(nodes);
     }
 
     private List<Relation> relationsFrom(Set<EntityRef> refs) {
