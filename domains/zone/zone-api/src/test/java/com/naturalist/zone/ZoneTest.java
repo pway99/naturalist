@@ -26,8 +26,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@link Zone#withPestPressureRecord} is a wither (C1): it never throws. It attaches the record as given, to the
- * named sub-zone, and the consumer observing the zone it gets back decides about anything invalid.
+ * A write to a {@link Zone}'s sub-zones never throws, and checks what it is given in full: anything invalid is counted
+ * and the zone comes back unchanged.
  */
 class ZoneTest {
 
@@ -51,38 +51,27 @@ class ZoneTest {
     }
 
     @Test
-    void unknownSubZone_recordIsAttachedAndTheZoneReportsIt() {
-        MethodObserver methodObserver = observer.forMethod("unknownSubZone_recordIsAttachedAndTheZoneReportsIt");
-        PestPressureRecord record = thrips();
+    void unknownSubZone_isCountedAndTheZoneIsUnchanged() {
+        Zone zone = zone();
 
-        Zone updated = zone().withPestPressureRecord(UNKNOWN, record);
+        Zone updated = zone.withPestPressureRecord(UNKNOWN, thrips());
 
-        Optional<SubZone> attached = updated.subZone(UNKNOWN);
-        assertThat(attached).isPresent();
-        assertThat(attached.orElseThrow().pestPressureHistory()).containsExactly(record);
-        assertThat(attached.orElseThrow().parentZone()).isEqualTo(ZONE);
-        assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
-                ".zone.subZones.elements.position",
-                ".zone.subZones.elements.areaSqft",
-                ".zone.subZones.elements.surfaceHabitatRisk");
-        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
-        assertThat(counts.violationsUnder("SubZoneCollection.withPestPressureRecord")).isEmpty();
+        assertThat(updated).isSameAs(zone);
+        assertThat(counts.violations("SubZoneCollection.withPestPressureRecord.subZoneFound")).singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("warn", "state");
     }
 
     @Test
-    void invalidRecord_isHandedOnAsGiven() {
-        MethodObserver methodObserver = observer.forMethod("invalidRecord_isHandedOnAsGiven");
+    void invalidRecord_isCountedAndTheZoneIsUnchanged() {
+        Zone zone = zone();
         PestPressureRecord undated = new PestPressureRecord(PestPressureRecord.Pathogen.THRIPS, null, null, null,
                 2026, null);
 
-        Zone updated = zone().withPestPressureRecord(NORTH, undated);
+        Zone updated = zone.withPestPressureRecord(NORTH, undated);
 
-        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(undated);
-        assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
-                ".zone.subZones.elements.pestPressureHistory.[0].severity",
-                ".zone.subZones.elements.pestPressureHistory.[0].detectedDate");
-        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
-        assertThat(counts.violationsUnder("SubZoneCollection.withPestPressureRecord")).isEmpty();
+        assertThat(updated).isSameAs(zone);
+        assertThat(counts.violations("SubZoneCollection.withPestPressureRecord.record.severity")).hasSize(1);
+        assertThat(counts.violations("SubZoneCollection.withPestPressureRecord.record.detectedDate")).hasSize(1);
     }
 
     @Test
@@ -104,12 +93,8 @@ class ZoneTest {
         Zone updated = malformed.withPestPressureRecord(NORTH, thrips());
 
         assertThat(updated).isSameAs(malformed);
-        assertThat(counts.violationsUnder("Zone.withPestPressureRecord.zoneInfo")).hasSize(1);
-        assertThat(counts.violationsUnder("Zone.withPestPressureRecord.subZonesKnown")).hasSize(1);
-        assertThat(counts.violations("Zone.withPestPressureRecord.zoneInfo")).singleElement()
-                .extracting(ObserverCount::level).isEqualTo("warn");
-        assertThat(counts.violations("Zone.withPestPressureRecord.zoneInfo")).singleElement()
-                .extracting(ObserverCount::kind).isEqualTo("state");
+        assertThat(counts.violations("Zone.withPestPressureRecord.subZonesKnown")).singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("warn", "state");
     }
 
     @Test
@@ -174,20 +159,40 @@ class ZoneTest {
     }
 
     @Test
-    void nullPestPressureHistoryElement_isHandedOnAndTheZoneReportsIt() {
-        MethodObserver methodObserver = observer.forMethod("nullPestPressureHistoryElement_isHandedOnAndTheZoneReportsIt");
-        PestPressureRecord record = thrips();
+    void subZoneWithANullInItsHistory_isCountedAndTheZoneIsUnchanged() {
         List<PestPressureRecord> history = new ArrayList<>();
         history.add(null);
         Zone zone = zone().withSubZones(SubZoneCollection.of(List.of(north(history))));
 
-        Zone updated = zone.withPestPressureRecord(NORTH, record);
+        Zone updated = zone.withPestPressureRecord(NORTH, thrips());
 
-        assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(null, record);
-        assertThat(subZoneViolations(methodObserver, updated)).containsExactly(".zone.subZones.elements.pestPressureHistory");
-        assertThat(counts.violationsUnder("Zone.withPestPressureRecord")).isEmpty();
+        assertThat(updated).isSameAs(zone);
         assertThat(counts.violationsUnder("SubZoneCollection.withPestPressureRecord")).isEmpty();
-        assertThat(counts.violationsUnder("SubZone.withAddedPestPressureRecord")).isEmpty();
+        assertThat(counts.violationsUnder("SubZoneCollection.withReplaced.updated")).hasSize(1);
+    }
+
+    @Test
+    void invalidUpdatedSubZone_isCountedAndTheZoneIsUnchanged() {
+        Zone zone = zone();
+        SubZone unplaced = new SubZone(NORTH, ZONE, null, AreaSquareFeet.of(new BigDecimal("20")),
+                ThripsHabitatRisk.LOW, null, List.of());
+
+        Zone updated = zone.withUpdatedSubZone(unplaced);
+
+        assertThat(updated).isSameAs(zone);
+        assertThat(counts.violations("SubZoneCollection.withReplaced.updated.position")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+    }
+
+    @Test
+    void updatedSubZone_replacesTheOneOfItsName_orIsAdded() {
+        SubZone north = stored(NORTH);
+        SubZone south = stored(UNKNOWN);
+
+        Zone updated = zone().withUpdatedSubZone(north).withUpdatedSubZone(south);
+
+        assertThat(updated.subZones().stream()).containsExactly(north, south);
+        assertThat(counts.violationsUnder("SubZoneCollection.withReplaced")).isEmpty();
     }
 
     @Test
@@ -226,13 +231,12 @@ class ZoneTest {
     }
 
     @Test
-    void knownToHaveNoSubZones_withPestPressureRecord_attachesTheRecordToANewSubZone() {
+    void knownToHaveNoSubZones_withPestPressureRecord_isCountedAndTheZoneIsUnchanged() {
         Zone none = zone().withSubZones(SubZoneCollection.empty());
 
-        Zone updated = none.withPestPressureRecord(NORTH, thrips());
+        assertThat(none.withPestPressureRecord(NORTH, thrips())).isSameAs(none);
 
-        assertThat(updated.subZones().size()).isEqualTo(1);
-        assertThat(updated.subZone(NORTH)).isPresent();
+        assertThat(counts.violations("SubZoneCollection.withPestPressureRecord.subZoneFound")).hasSize(1);
     }
 
     @Test
@@ -262,16 +266,14 @@ class ZoneTest {
     }
 
     @Test
-    void malformedSubZoneName_withPestPressureRecord_stillAppendsToTheStoredSubZone() {
+    void malformedSubZoneName_withPestPressureRecord_isCountedAndTheZoneIsUnchanged() {
         SubZoneName malformed = SubZoneName.of("North End");
         Zone zone = zone().withSubZones(SubZoneCollection.of(List.of(stored(malformed))));
 
         Zone updated = zone.withPestPressureRecord(malformed, thrips());
 
-        assertThat(updated.subZones().size()).isEqualTo(1);
-        SubZone only = updated.subZones().stream().findFirst().orElseThrow();
-        assertThat(only.position()).isEqualTo(RelativePosition.NORTH_END);
-        assertThat(only.pestPressureHistory()).hasSize(2);
+        assertThat(updated).isSameAs(zone);
+        assertThat(counts.violationsUnder("SubZoneCollection.withPestPressureRecord.subZoneName")).hasSize(1);
     }
 
     @Test

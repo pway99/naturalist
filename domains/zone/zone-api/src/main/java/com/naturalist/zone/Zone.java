@@ -210,11 +210,11 @@ public record Zone(
 
     /**
      * Returns a new Zone with the given SubZone replacing the existing SubZone of the same name, or appended if
-     * none has it. A wither (C1): it never throws; see {@link SubZoneCollection#withReplaced}. A Zone
+     * none has it. It never throws: {@link SubZoneCollection#withReplaced} refuses an invalid SubZone, and a Zone
      * whose sub-zones are not known is counted at {@code WARN} and returned unchanged.
      *
      * @param updated the SubZone to insert or replace; matched by {@link SubZone#name()}
-     * @return a new Zone containing the updated SubZone, or this Zone when there is nothing to insert
+     * @return a new Zone containing the updated SubZone, or this Zone when the write was refused
      */
     public Zone withUpdatedSubZone(SubZone updated) {
         if (observer.state("withUpdatedSubZone", s -> s
@@ -227,28 +227,23 @@ public record Zone(
     }
 
     /**
-     * Returns a new Zone with a pest pressure record appended to the named SubZone. A wither (C1): it never throws,
-     * and its "cannot hold" check is {@code notNull} only (M14, Pat 2026-11-29): it hands the record on as given,
-     * and the {@code invariants()} of the consumer observing the zone it gets back judge it.
-     * <p>
-     * Which SubZone the record goes to is {@link SubZoneCollection#withPestPressureRecord}'s decision. This Zone answers
-     * only for its own state: with no {@code zoneInfo} it has no id to give a new SubZone, and while its sub-zones are
-     * not known it may already have the SubZone. Either is counted at {@code WARN} and this Zone is returned unchanged.
+     * Returns a new Zone with a pest pressure record appended to the named SubZone. It never throws: what
+     * {@link SubZoneCollection#withPestPressureRecord} refuses (an invalid name or record, a name no SubZone has) is
+     * counted there, and a Zone whose sub-zones are not known is counted here, at {@code WARN}. Either way this Zone is
+     * returned unchanged.
      *
      * @param subZoneName the natural key of the target SubZone
-     * @param record      the pest pressure record to append, as given
-     * @return a new Zone whose target SubZone holds the appended record, or this Zone when there is nothing to
-     * attach
+     * @param record      the pest pressure record to append
+     * @return a new Zone whose target SubZone holds the appended record, or this Zone when the write was refused
      */
     public Zone withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
         if (observer.state("withPestPressureRecord", s -> s
-                .notNull(zoneInfo, "zoneInfo")
                 .isTrue(subZonesKnown(), "subZonesKnown"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return this;
         }
-        return holding(subZones.withPestPressureRecord(zone(), subZoneName, record));
+        return holding(subZones.withPestPressureRecord(subZoneName, record));
     }
 
     /** This Zone when a write left its sub-zones as they were, else a new Zone holding the changed ones. */

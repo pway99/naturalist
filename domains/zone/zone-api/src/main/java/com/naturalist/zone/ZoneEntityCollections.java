@@ -2,6 +2,7 @@ package com.naturalist.zone;
 
 import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.zone.subzone.PestPressureRecord;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
@@ -68,7 +69,9 @@ public interface ZoneEntityCollections {
                     .isNotValid()) {
                 return Optional.empty();
             }
-            return storedUnder(subZoneName);
+            return stream()
+                    .filter(s -> s.matchesName(subZoneName))
+                    .findFirst();
         }
 
         /** Whether any sub-zone has documented TSWV pressure in any season. */
@@ -89,18 +92,18 @@ public interface ZoneEntityCollections {
         }
 
         /**
-         * These sub-zones with {@code updated} in place of the one of the same name, or added when none has it. A
-         * missing {@code updated} has nothing to insert: it is counted at {@code WARN} and this collection is
-         * returned unchanged. A nameless sub-zone is never replaced.
+         * These sub-zones with {@code updated} in place of the one of the same name, or added when none has it. A write
+         * checks what it is given in full: a missing or invalid {@code updated} is counted at {@code WARN} and this
+         * collection is returned unchanged.
          */
         public SubZoneCollection withReplaced(SubZone updated) {
             if (observer().arguments("withReplaced", i -> i
-                    .notNull(updated, "updated"))
+                    .namedEntity(updated, "updated"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 return this;
             }
-            Predicate<SubZone> sameName = s -> updated.name() != null && s.matchesName(updated.name());
+            Predicate<SubZone> sameName = s -> s.matchesName(updated.name());
             boolean replaced = stream().anyMatch(sameName);
             return new SubZoneCollection(replaced
                     ? stream().map(s -> sameName.test(s) ? updated : s).toList()
@@ -108,32 +111,26 @@ public interface ZoneEntityCollections {
         }
 
         /**
-         * These sub-zones with {@code record} appended to the history of the one stored under the name. The name is
-         * taken as given, a malformed one included, so the sub-zone's history is added to and not started again. A name
-         * no sub-zone holds gets a new sub-zone of {@code parentZone}, which records nothing else (no position, area or
-         * surface habitat risk), for the zone's {@code invariants()} to report. A missing argument leaves nothing to
-         * attach: it is counted at {@code WARN} and this collection is returned unchanged.
+         * These sub-zones with {@code record} appended to the history of the one with this name. A write checks what it
+         * is given in full: a missing or invalid name or record, or a name no sub-zone has, is counted at {@code WARN}
+         * and this collection is returned unchanged. A sub-zone that is itself invalid is refused by
+         * {@link #withReplaced}.
          */
-        public SubZoneCollection withPestPressureRecord(ZoneId parentZone, SubZoneName subZoneName,
-                                                        PestPressureRecord record) {
-            if (observer().arguments("withPestPressureRecord", i -> i
-                    .notNull(parentZone, "parentZone")
-                    .notNull(subZoneName, "subZoneName")
-                    .notNull(record, "record"))
+        public SubZoneCollection withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
+            MethodObserver methodObserver = observer().forMethod("withPestPressureRecord");
+            if (methodObserver.arguments(i -> i
+                    .entityName(subZoneName, "subZoneName")
+                    .valueObject(record, "record"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 return this;
             }
-            SubZone target = storedUnder(subZoneName)
-                    .orElseGet(() -> new SubZone(subZoneName, parentZone, null, null, null, null, List.of()));
-            return withReplaced(target.withAddedPestPressureRecord(record));
-        }
-
-        /** The sub-zone stored under this name, whether or not the name is well formed. */
-        private Optional<SubZone> storedUnder(SubZoneName subZoneName) {
-            return stream()
-                    .filter(s -> s.matchesName(subZoneName))
-                    .findFirst();
+            Optional<SubZone> found = findByName(subZoneName);
+            return methodObserver.state(s -> s
+                    .isPresent(found, "subZoneFound"))
+                    .observe(Level.WARN)
+                    .whenValid(() -> withReplaced(found.get().withAddedPestPressureRecord(record)))
+                    .otherwise(() -> this);
         }
     }
 

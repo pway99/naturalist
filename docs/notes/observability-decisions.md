@@ -214,8 +214,8 @@ of these are Pat's:
   `BehavioralMap(Map)` constructor. Pat, 2026-12-20.
 - A name is checked with `entityName` (or `identifier`) even where the method only compares it or reads its rank, and
   a malformed one is refused (5). `RankLabel.of` answers no label; `Zone.subZone` answers empty.
-  `withPestPressureRecord` still appends to a SubZone stored under a malformed name, through
-  `SubZoneCollection.withPestPressureRecord`, so no history is replaced. Pat, 2026-12-20.
+  `withPestPressureRecord` first still appended to a SubZone stored under a malformed name; the ruling on writes below
+  replaced that. Pat, 2026-12-20.
 - Null can have a meaning of its own. Where a missing collection means "not known" and an empty one means "none", the
   record keeps the null and a method on it says so; a check asks that method instead of repeating `notNull` on the
   parts. First cases: `Zone.subZonesKnown`, and `hasItsParts` on `Neighbourhood` and `Surroundings`. Pat, 2026-12-21.
@@ -224,3 +224,7 @@ of these are Pat's:
   name is checked with `entityName` even where the method only compares it" to the method that looks something up by the
   name. First cases: `SubZone.matchesName` and `GraphNodeCollection.startsWith`; `Zone.subZone` and
   `Zone.hasActivePressure`. Pat, 2026-12-21.
+- A write to a behavioral collection checks what it is given in full, each argument by its own kind's constraint, and
+  returns the collection unchanged when anything is invalid (5). "`notNull` only" stays for a record's `withX(...)`
+  copy, which decides nothing. Applied to `SubZoneCollection.withReplaced` and `withPestPressureRecord`, which refuses a
+  malformed name, and a name no sub-zone has instead of making an incomplete one. Pat, 2026-12-21.
