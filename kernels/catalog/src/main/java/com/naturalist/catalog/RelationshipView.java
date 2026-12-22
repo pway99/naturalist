@@ -38,9 +38,7 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
         methodObserver.arguments(i -> i
                 .notNull(linker, "linker")
                 .readModel(neighbourhood, "neighbourhood", only(Neighbourhood::focus))
-                .whenNotNull(neighbourhood, n -> n
-                        .notNull(neighbourhood.nodes(), "nodes")
-                        .notNull(neighbourhood.relations(), "relations")))
+                .isTrue(neighbourhood, Neighbourhood::hasItsParts, "hasItsParts"))
                 .throwWhenInvalid();
 
         Map<EntityRef, String> labels = new HashMap<>();

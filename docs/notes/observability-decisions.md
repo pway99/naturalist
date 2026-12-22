@@ -214,5 +214,8 @@ of these are Pat's:
   `BehavioralMap(Map)` constructor. Pat, 2026-12-20.
 - A name is checked with `entityName` (or `identifier`) even where the method only compares it or reads its rank, and
   a malformed one is refused (5). `RankLabel.of` answers no label; `Zone.subZone` answers empty.
-  `withPestPressureRecord` still appends to a SubZone stored under a malformed name, through a private lookup, so
-  no history is replaced. Pat, 2026-12-20.
+  `withPestPressureRecord` still appends to a SubZone stored under a malformed name, through
+  `SubZoneCollection.withPestPressureRecord`, so no history is replaced. Pat, 2026-12-20.
+- Null can have a meaning of its own. Where a missing collection means "not known" and an empty one means "none", the
+  record keeps the null and a method on it says so; a check asks that method instead of repeating `notNull` on the
+  parts. First cases: `Zone.subZonesKnown`, and `hasItsParts` on `Neighbourhood` and `Surroundings`. Pat, 2026-12-21.
