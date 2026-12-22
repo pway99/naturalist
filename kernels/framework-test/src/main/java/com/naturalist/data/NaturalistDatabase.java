@@ -12,6 +12,10 @@ import java.util.Map;
  * usable from any context (main-wired controllers during pre-RDBMS development,
  * tests, CLI tools). For the JUnit per-method reset behavior, use
  * {@link NaturalistTestExtension}.
+ *
+ * <p>Safe for threads that share it, such as a test and the app's background worker. This instance is the one
+ * lock for the registry and for every source in it: a source being built reads its foreign sources, so a lock
+ * per source could deadlock.
  */
 public class NaturalistDatabase {
     final Map<Class<?>, Object> sourceMap = new HashMap<>();
@@ -23,11 +27,11 @@ public class NaturalistDatabase {
         return new NaturalistDatabase();
     }
 
-    public void clear() {
+    public synchronized void clear() {
         sourceMap.clear();
     }
 
-    public <NTS extends TestEntitySource<?, ?>> NTS getNamed(Class<NTS> sourceClass) {
+    public synchronized <NTS extends TestEntitySource<?, ?>> NTS getNamed(Class<NTS> sourceClass) {
         @SuppressWarnings("unchecked")
         NTS cached = (NTS) sourceMap.get(sourceClass);
         if (cached != null) {
