@@ -51,6 +51,9 @@ import java.util.stream.Stream;
  * {@code TestEntitySource} peers through {@link NaturalistDatabase#getNamed}. The reference
  * is held even for sources that declare no foreign-key constraints — the wiring is uniform.
  *
+ * <p>Every read and write holds the lock of that {@link NaturalistDatabase}, and a stream runs over a copy of
+ * the rows, so a test may read while a background worker writes.
+ *
  * @param <NAME>   the entity's key type ({@code EntityName} or {@code EntityId} subtype)
  * @param <ENTITY> the entity type
  */
@@ -100,7 +103,9 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
      * never consults the data, a role gate say, by asserting it stays zero, without a stub of the query.
      */
     public int reads() {
-        return reads;
+        synchronized (database) {
+            return reads;
+        }
     }
 
     /** One read: counted here and handed to the N+1 select gate. */
@@ -110,20 +115,26 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
     }
 
     public Stream<ENTITY> entityStream() {
-        read();
-        return entityMap.values().stream();
+        synchronized (database) {
+            read();
+            return List.copyOf(entityMap.values()).stream();
+        }
     }
 
     public Optional<ENTITY> getByName(NAME name) {
-        read();
-        return Optional.ofNullable(entityMap.get(name));
+        synchronized (database) {
+            read();
+            return Optional.ofNullable(entityMap.get(name));
+        }
     }
 
     public List<ENTITY> getByEntityNameSet(Set<NAME> nameSet) {
-        read();
-        return entityMap.values().stream()
-                .filter(e -> nameSet.contains(e.key()))
-                .toList();
+        synchronized (database) {
+            read();
+            return entityMap.values().stream()
+                    .filter(e -> nameSet.contains(e.key()))
+                    .toList();
+        }
     }
 
     /**
@@ -144,12 +155,15 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
      * Section 2).
      */
     public Page<ENTITY> pageOf(PageRequest pageRequest) {
-        if (pageRequest.pageNumber() == 0) { // later pages continue one read
-            read();
+        List<ENTITY> sorted;
+        synchronized (database) {
+            if (pageRequest.pageNumber() == 0) { // later pages continue one read
+                read();
+            }
+            sorted = entityMap.values().stream()
+                    .sorted(Comparator.comparing(e -> e.key().toString()))
+                    .toList();
         }
-        List<ENTITY> sorted = entityMap.values().stream()
-                .sorted(Comparator.comparing(e -> e.key().toString()))
-                .toList();
         int total = sorted.size();
         int offset = pageRequest.offset();
         int pageSize = pageRequest.pageSize();
@@ -234,15 +248,17 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
     }
 
     public void insert(ENTITY entity) {
-        SelectTrace.recordWrite();
-        requireNew(observer.forMethod("insert"), entity);
-        preSaveChecks(entity, null);
-        NAME name = entity.key();
-        entityMap.put(name, entity);
-        if (!originFile.containsKey(name)) {
-            originFile.put(name, defaultInsertFile);
+        synchronized (database) {
+            SelectTrace.recordWrite();
+            requireNew(observer.forMethod("insert"), entity);
+            preSaveChecks(entity, null);
+            NAME name = entity.key();
+            entityMap.put(name, entity);
+            if (!originFile.containsKey(name)) {
+                originFile.put(name, defaultInsertFile);
+            }
+            flushIfWritable();
         }
-        flushIfWritable();
     }
 
     /** Refuses a null or invalid {@code entity}, or one whose key is taken, observing under the caller's method. */
@@ -255,15 +271,17 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
     }
 
     public void update(ENTITY entity) {
-        SelectTrace.recordWrite();
-        observer.arguments("update", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
-        NAME name = entity.key();
-        if (name == null || !entityMap.containsKey(name)) {
-            throw new EntityNotFoundException(entity);
+        synchronized (database) {
+            SelectTrace.recordWrite();
+            observer.arguments("update", i -> i.namedEntity(entity, "entity")).throwWhenInvalid();
+            NAME name = entity.key();
+            if (name == null || !entityMap.containsKey(name)) {
+                throw new EntityNotFoundException(entity);
+            }
+            preSaveChecks(entity, name);
+            entityMap.replace(name, entity);
+            flushIfWritable();
         }
-        preSaveChecks(entity, name);
-        entityMap.replace(name, entity);
-        flushIfWritable();
     }
 
     /**
@@ -277,34 +295,36 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
      * parent acquires its child sources first.
      */
     public int delete(Set<NAME> names) {
-        SelectTrace.recordWrite();
-        MethodObserver methodObserver = observer.forMethod("delete");
-        methodObserver.arguments(i -> i.notNull(names, "names")).throwWhenInvalid();
-        @Nullable ForeignKeyConstraintException referenced = null;
-        for (Object registered : database.sourceMap.values()) {
-            if (referenced == null) {
-                referenced = inboundReference((TestEntitySource<?, ?>) registered, names);
+        synchronized (database) {
+            SelectTrace.recordWrite();
+            MethodObserver methodObserver = observer.forMethod("delete");
+            methodObserver.arguments(i -> i.notNull(names, "names")).throwWhenInvalid();
+            @Nullable ForeignKeyConstraintException referenced = null;
+            for (Object registered : database.sourceMap.values()) {
+                if (referenced == null) {
+                    referenced = inboundReference((TestEntitySource<?, ?>) registered, names);
+                }
             }
-        }
-        final boolean unreferenced = referenced == null;
-        methodObserver.state(i -> i.isTrue(unreferenced, "noInboundReference")).observe(Level.WARN);
-        if (referenced != null) {
-            throw referenced;
-        }
-        Set<String> touchedFiles = names.stream()
-                .filter(entityMap::containsKey)
-                .map(originFile::get)
-                .filter(file -> file != null)
-                .collect(Collectors.toSet());
-        int removed = 0;
-        for (NAME name : names) {
-            if (entityMap.remove(name) != null) {
-                originFile.remove(name);
-                removed++;
+            final boolean unreferenced = referenced == null;
+            methodObserver.state(i -> i.isTrue(unreferenced, "noInboundReference")).observe(Level.WARN);
+            if (referenced != null) {
+                throw referenced;
             }
+            Set<String> touchedFiles = names.stream()
+                    .filter(entityMap::containsKey)
+                    .map(originFile::get)
+                    .filter(file -> file != null)
+                    .collect(Collectors.toSet());
+            int removed = 0;
+            for (NAME name : names) {
+                if (entityMap.remove(name) != null) {
+                    originFile.remove(name);
+                    removed++;
+                }
+            }
+            flushIfWritable(touchedFiles);
+            return removed;
         }
-        flushIfWritable(touchedFiles);
-        return removed;
     }
 
     /** The refusal for the first row of {@code child} referencing one of {@code names}, or {@code null} if none does. */
@@ -365,29 +385,31 @@ public abstract class TestEntitySource<NAME, ENTITY extends Named<NAME>> {
      * it is the caller's responsibility.
      */
     public ENTITY save(ENTITY entity) {
-        SelectTrace.recordWrite();
-        final ENTITY argument = entity;
-        observer.arguments("save", i -> i.namedEntity(argument, "entity")).throwWhenInvalid();
+        synchronized (database) {
+            SelectTrace.recordWrite();
+            final ENTITY argument = entity;
+            observer.arguments("save", i -> i.namedEntity(argument, "entity")).throwWhenInvalid();
 
-        NAME name = entity.key();
-        if (name != null && entityMap.containsKey(name)) {
-            preSaveChecks(entity, name);
-            entityMap.replace(name, entity);
-            flushIfWritable();
+            NAME name = entity.key();
+            if (name != null && entityMap.containsKey(name)) {
+                preSaveChecks(entity, name);
+                entityMap.replace(name, entity);
+                flushIfWritable();
+                return entity;
+            }
+
+            NAME matchedKey = findUniqueConstraintMatch(entity);
+            if (matchedKey != null) {
+                ENTITY reconciled = matchedKey.equals(entity.key()) ? entity : withKey(entity, matchedKey);
+                preSaveChecks(reconciled, matchedKey);
+                entityMap.replace(matchedKey, reconciled);
+                flushIfWritable();
+                return reconciled;
+            }
+
+            insert(entity);
             return entity;
         }
-
-        NAME matchedKey = findUniqueConstraintMatch(entity);
-        if (matchedKey != null) {
-            ENTITY reconciled = matchedKey.equals(entity.key()) ? entity : withKey(entity, matchedKey);
-            preSaveChecks(reconciled, matchedKey);
-            entityMap.replace(matchedKey, reconciled);
-            flushIfWritable();
-            return reconciled;
-        }
-
-        insert(entity);
-        return entity;
     }
 
     /**
