@@ -103,15 +103,21 @@ CREATE TABLE product_property (
 );
 
 -- Cross-domain catalog search fan-in contribution (see kernels/catalog-rdbms). Chemistry is
--- FLAT — no rank hierarchy, no common-name child tables — element and compound carry their
--- own tokens as direct columns, so this view needs no joins.
+-- FLAT — no rank hierarchy, no common-name child tables — element, compound and product carry
+-- their own tokens as direct columns, so this view needs no joins.
 CREATE OR REPLACE VIEW chemistry_catalog_token AS
       SELECT name AS token, name AS slug, true AS is_slug, 'chemistry' AS domain, 'element' AS entity_type FROM element
 UNION ALL SELECT symbol,      name, false, 'chemistry', 'element'  FROM element
 UNION ALL SELECT name,        name, true,  'chemistry', 'compound' FROM compound
-UNION ALL SELECT common_name, name, false, 'chemistry', 'compound' FROM compound;
+UNION ALL SELECT common_name, name, false, 'chemistry', 'compound' FROM compound
+UNION ALL SELECT formula,     name, false, 'chemistry', 'compound' FROM compound
+UNION ALL SELECT name,        name, true,  'chemistry', 'product'  FROM product
+UNION ALL SELECT display_name, name, false, 'chemistry', 'product' FROM product;
 
 CREATE INDEX IF NOT EXISTS element_name_trgm    ON element  USING gin (lower(name) public.gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS element_symbol_trgm  ON element  USING gin (lower(symbol) public.gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS compound_name_trgm   ON compound USING gin (lower(name) public.gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS compound_common_trgm ON compound USING gin (lower(common_name) public.gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS compound_formula_trgm ON compound USING gin (lower(formula) public.gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS product_name_trgm    ON product  USING gin (lower(name) public.gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS product_display_trgm ON product  USING gin (lower(display_name) public.gin_trgm_ops);

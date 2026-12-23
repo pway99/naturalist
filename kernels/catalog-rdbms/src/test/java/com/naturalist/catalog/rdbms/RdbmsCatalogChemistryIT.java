@@ -5,11 +5,9 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.persistence.test.RdbmsTestExtension;
-import com.naturalist.resilience.Resilience;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,9 +19,7 @@ class RdbmsCatalogChemistryIT {
     static RdbmsTestExtension rdbms = RdbmsTestExtension.shared();
 
     private Catalog catalog() {
-        return RdbmsCatalogAssembly.from(rdbms.mapper(CatalogSearchMapper.class),
-                CatalogTestRegistry.domains(), CatalogTestRegistry.reconstructors(),
-                List.of(), Resilience.noOp());
+        return CatalogTestRegistry.catalog(rdbms.mapper(CatalogSearchMapper.class));
     }
 
     @Test

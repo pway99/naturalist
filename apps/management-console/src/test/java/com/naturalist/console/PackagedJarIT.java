@@ -265,6 +265,19 @@ class PackagedJarIT {
     }
 
     /**
+     * Search reads the live tables. The in-memory catalog indexes them once, at startup, so an organism identified
+     * while the app ran was not found until the next restart; it is for tests, and stays out of the deployable.
+     */
+    @Test
+    void thePostgresCatalog_isTheOnlyOneInTheJar() throws Exception {
+        try (ZipFile zip = new ZipFile(System.getProperty("packagedJar"))) {
+            assertThat(zip.stream().map(ZipEntry::getName))
+                    .anyMatch(name -> name.startsWith("BOOT-INF/lib/catalog-rdbms-"))
+                    .noneMatch(name -> name.startsWith("BOOT-INF/lib/catalog-inmem-"));
+        }
+    }
+
+    /**
      * framework-test ships for TestEntitySource (see the POM), but the test graph's subclass proxies never run in
      * the app, so the library that generates them stays out of the deployable.
      */

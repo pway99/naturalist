@@ -4,7 +4,6 @@ import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.SearchResults;
 import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.test.observability.ObserverCounts;
-import com.naturalist.resilience.Resilience;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -24,10 +23,9 @@ class RdbmsCatalogKindDriftTest {
 
     @Test
     void anUnknownKindIsSkippedAndCounted() {
-        Catalog catalog = RdbmsCatalogAssembly.from(new FixedMapper(List.of(
-                        row("apis-mellifera", "insect-species", "EXACT_SLUG"),
-                        row("apis", "insect-genus", "RENAMED_KIND"))),
-                CatalogTestRegistry.domains(), CatalogTestRegistry.reconstructors(), List.of(), Resilience.noOp());
+        Catalog catalog = CatalogTestRegistry.catalog(new FixedMapper(List.of(
+                row("apis-mellifera", "insect-species", "EXACT_SLUG"),
+                row("apis", "insect-genus", "RENAMED_KIND"))));
 
         SearchResults results = catalog.search("apis");
 

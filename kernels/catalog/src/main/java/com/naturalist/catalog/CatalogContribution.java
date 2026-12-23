@@ -1,9 +1,12 @@
 package com.naturalist.catalog;
 
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -18,7 +21,9 @@ import java.util.stream.Stream;
  * assembly time and answers {@link Catalog#search(String)} from the
  * resulting index — for the in-memory adapter shipped in
  * {@code kernels/catalog-inmem}, that index is a token map built once
- * at assembly.
+ * at assembly. The app's Postgres adapter ({@code kernels/catalog-rdbms}) searches the domain's
+ * {@code <domain>_catalog_token} view instead, which must hold a row for each of the same tokens,
+ * and takes {@link #entityNames()} from here.
  *
  * <h2>Derive, do not register</h2>
  * The canonical implementation computes tokens live from the domain's
@@ -61,6 +66,17 @@ public interface CatalogContribution {
      * themselves.
      */
     Stream<SearchableEntity> searchableEntities();
+
+    /**
+     * How to rebuild the typed name of each entity type this domain stores, keyed by the {@code entity_type} its
+     * {@code <domain>_catalog_token} view tags a row with ({@code "insect-species"}). An adapter that searches stored
+     * rows reads a slug and a type, and needs this to answer a typed {@link EntityRef}; the in-memory adapter
+     * indexes typed references and never calls it. Empty for a domain without a token view: a domain that has one and
+     * leaves a type out stops the Postgres adapter from starting.
+     */
+    default Map<String, Function<String, EntityName>> entityNames() {
+        return Map.of();
+    }
 
     /**
      * A single (entity, tokens) pair. {@code target} is the typed

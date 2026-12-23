@@ -5,18 +5,24 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.chemistry.ChemistryDomain;
 import com.naturalist.chemistry.compound.Compound;
+import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.compound.CompoundQuery;
 import com.naturalist.chemistry.element.Element;
+import com.naturalist.chemistry.element.ElementName;
 import com.naturalist.chemistry.element.ElementQuery;
 import com.naturalist.chemistry.product.Product;
+import com.naturalist.chemistry.product.ProductName;
 import com.naturalist.chemistry.product.ProductQuery;
 import com.naturalist.data.Pages;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -72,6 +78,14 @@ public class ChemistryCatalogContribution implements CatalogContribution {
     @Override
     public DomainId domain() {
         return DOMAIN;
+    }
+
+    @Override
+    public Map<String, Function<String, EntityName>> entityNames() {
+        return Map.of(
+                "element", ElementName::of,
+                "compound", CompoundName::of,
+                "product", ProductName::of);
     }
 
     @Override

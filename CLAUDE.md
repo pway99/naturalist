@@ -77,7 +77,8 @@ kernels/
   field-notes/        — Description (four-level Durrell description, and the placeholder a rank holds until it is written)
   taxonomy/           — TaxonomicClassification (organism domains only)
   catalog/            — cross-domain reference resolution (DomainId, Catalog)
-  catalog-inmem/      — in-memory reference adapter for catalog
+  catalog-inmem/      — in-memory reference adapter for catalog (test-scoped by consumers, never in the app)
+  catalog-rdbms/      — the app's catalog: search over the live tables through the domains' token views
   image-store-filesystem/ — ImageStore over a directory root (seed photos are copied in by the seeder)
   image-store-mock/   — ImageStoreMock, the one ImageStore every test shares: a real filesystem store that records
                         its calls and fails on request (test-scoped by consumers)

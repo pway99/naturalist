@@ -256,6 +256,8 @@ UNION ALL SELECT g.taxonomic_genus, g.name, false, 'plants', 'plant-genus'   FRO
 UNION ALL SELECT cn.label, g.name, false, 'plants', 'plant-genus'   FROM plant_genus_common_name  cn JOIN plant_genus  g ON cn.genus_id  = g.id
 UNION ALL SELECT s.name, s.name, true,  'plants', 'plant-species' FROM plant_species s
 UNION ALL SELECT s.epithet, s.name, false, 'plants', 'plant-species' FROM plant_species s
+UNION ALL SELECT (g.taxonomic_genus || ' ' || s.epithet)::varchar, s.name, false, 'plants', 'plant-species' FROM plant_species s JOIN plant_genus g ON s.genus_id = g.id
+UNION ALL SELECT (left(g.taxonomic_genus, 1) || '. ' || s.epithet)::varchar, s.name, false, 'plants', 'plant-species' FROM plant_species s JOIN plant_genus g ON s.genus_id = g.id
 UNION ALL SELECT cn.label, s.name, false, 'plants', 'plant-species' FROM plant_species_common_name cn JOIN plant_species s ON cn.species_id = s.id;
 
 -- Operator class is schema-qualified (public.gin_trgm_ops) rather than relying on search_path:

@@ -106,7 +106,7 @@ Each future app is a new module under `apps/` with its own composition.
 
 - An app depends on every domain it composes (`*-api` and `*-core`
   modules), the kernels it uses (`framework`, `framework-test`,
-  `field-notes`, `taxonomy`, `catalog`, `catalog-inmem`), and the
+  `field-notes`, `taxonomy`, `catalog`, `catalog-rdbms`), and the
   adapters it wires (`adapters/spring-runtime/`,
   `adapters/resilience-resilience4j/`, future infrastructure adapters).
 - Apps do **not** depend on apps. Each app is a standalone deployment.
@@ -119,8 +119,8 @@ Each future app is a new module under `apps/` with its own composition.
   apps → adapters → kernels.
 - An app's composition root (`@Configuration` classes, the `main`
   class, runtime-strategy registrations) is the only place that wires
-  named resilience strategies, registers `DomainServiceScan`, and
-  declares the `Catalog` `@Bean`. Domain modules contribute the parts;
+  named resilience strategies and registers `DomainServiceScan`.
+  Domain modules contribute the parts;
   the app composes them.
 
 ## Composition pattern
@@ -130,7 +130,8 @@ Apps follow the same shape as `apps/management-console/`:
 1. **`@Import(DomainServiceScan.class)`** on a configuration class
    activates the marker-based bean discovery (ADR-025). Every
    `@DomainService`-annotated class on the classpath is registered.
-2. **A single `Catalog` `@Bean`** assembles the catalog from injected
+2. **A single `Catalog` bean**: `catalog-rdbms`'s `RdbmsCatalog`, found by
+   the scan and constructed from the injected mapper,
    `List<DomainId>`, `List<CatalogContribution>`,
    `List<EntityReferences<?>>`, and `Resilience` (ADR-023).
 3. **`ResilienceConfiguration`** registers each named

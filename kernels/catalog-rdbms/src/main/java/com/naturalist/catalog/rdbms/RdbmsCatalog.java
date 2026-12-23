@@ -1,8 +1,10 @@
 package com.naturalist.catalog.rdbms;
 
 import com.naturalist.catalog.Catalog;
+import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.EntityReferences;
 import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.ReferenceRouting;
 import com.naturalist.catalog.SearchHit;
@@ -11,15 +13,18 @@ import com.naturalist.catalog.SearchResults;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -31,8 +36,14 @@ import org.apache.commons.lang3.StringUtils;
  * inverse back-reference routing delegates to the storage-independent
  * {@link ReferenceRouting} shared with the in-memory adapter.
  * <p>
- * Package-private — consumers obtain an instance via {@link RdbmsCatalogAssembly}.
+ * Package-private and marked {@link DomainService}, as every rdbms adapter is: an app that has this jar on its
+ * classpath gets its {@link Catalog} from the scan, and one that does not has none. Searches read the live rows, so an
+ * entity catalogued while the app runs is found at once.
+ * <p>
+ * Construction reads the entity types the view emits and refuses, counted, one no contribution names, so a domain
+ * missing from the wiring stops the app from starting instead of dropping its rows from every search.
  */
+@DomainService
 final class RdbmsCatalog implements Catalog {
 
     private static final Observer observer = Observer.forClass(RdbmsCatalog.class);
@@ -44,13 +55,54 @@ final class RdbmsCatalog implements Catalog {
     private final SearchMisses searchMisses = new SearchMisses();
 
     RdbmsCatalog(CatalogSearchMapper mapper,
-                 Map<String, DomainId> domainsBySlug,
-                 Map<String, Function<String, EntityName>> reconstructors,
-                 ReferenceRouting routing) {
+                 List<DomainId> domains,
+                 List<CatalogContribution> contributions,
+                 List<EntityReferences<?>> providers,
+                 Resilience resilience) {
+        Objects.requireNonNull(mapper, "mapper");
+        Objects.requireNonNull(domains, "domains");
+        Objects.requireNonNull(contributions, "contributions");
+        Objects.requireNonNull(providers, "providers");
+        Objects.requireNonNull(resilience, "resilience");
         this.mapper = mapper;
-        this.domainsBySlug = Map.copyOf(domainsBySlug);
-        this.reconstructors = Map.copyOf(reconstructors);
-        this.routing = routing;
+        this.domainsBySlug = bySlug(domains);
+        this.reconstructors = reconstructorsOf(contributions);
+        this.routing = new ReferenceRouting(providers, resilience);
+        refuseUnregisteredTypes();
+    }
+
+    private static Map<String, DomainId> bySlug(List<DomainId> domains) {
+        Map<String, DomainId> bySlug = new LinkedHashMap<>();
+        for (DomainId domain : domains) {
+            DomainId previous = bySlug.putIfAbsent(domain.value(), domain);
+            observer.state("bySlug", s -> s
+                    .isTrue(previous == null || previous.equals(domain), "uniqueDomainSlug"))
+                    .throwWhenInvalid();
+        }
+        return Map.copyOf(bySlug);
+    }
+
+    private static Map<String, Function<String, EntityName>> reconstructorsOf(List<CatalogContribution> contributions) {
+        Map<String, Function<String, EntityName>> byType = new LinkedHashMap<>();
+        for (CatalogContribution contribution : contributions) {
+            contribution.entityNames().forEach((entityType, reconstructor) -> {
+                Function<String, EntityName> previous = byType.putIfAbsent(entityType, reconstructor);
+                observer.state("reconstructorsOf", s -> s
+                        .isTrue(previous == null, "uniqueEntityType"))
+                        .throwWhenInvalid();
+            });
+        }
+        return Map.copyOf(byType);
+    }
+
+    /** Every (domain, entity_type) the view can emit must resolve, or a search would silently drop its rows. */
+    private void refuseUnregisteredTypes() {
+        for (CatalogTokenRow row : mapper.distinctDomainTypes()) {
+            observer.state("refuseUnregisteredTypes", s -> s
+                    .isTrue(domainsBySlug.containsKey(row.domain), "registeredDomain")
+                    .isTrue(reconstructors.containsKey(row.entityType), "registeredEntityType"))
+                    .throwWhenInvalid();
+        }
     }
 
     @Override

@@ -262,6 +262,20 @@ If common-name tokens are wanted but the entity does not yet carry
 so `CommonName` is reachable) — that is its own change, not a piece
 of this skill.
 
+### The domain's token view
+
+The running app does not index `searchableEntities()`: it searches Postgres
+(`kernels/catalog-rdbms`). A contribution without the matching view works in
+tests and finds nothing in the app, so these belong to the same change:
+
+- `<domain>_catalog_token` in the domain's `schema/<domain>.sql`: one row per
+  entity for each token above, tagged with its `entity_type`, with a
+  `pg_trgm` index per searched column. `insects.sql` is the reference.
+- A `UNION ALL` branch in `apps/test-db-seeder/.../schema/catalog.sql`.
+- `entityNames()` on the contribution, one entry per `entity_type`; the app
+  refuses to start when a type the view emits is missing.
+- A hand-run script in `deploy/migrations/` for databases that already exist.
+
 ### Test for the contribution
 
 Create

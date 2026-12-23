@@ -237,7 +237,7 @@ Skeletal organism domains awaiting activation, built on the same blueprint:
 | [framework-test](kernels/framework-test/README.md) | `TestEntitySource`, the in-memory database, the contract harness, the N+1 gate |
 | [field-notes](kernels/field-notes/README.md) | The four-level `Description` attached to every describable entity |
 | [taxonomy](kernels/taxonomy/README.md) | Linnaean classification and cross-rank ancestry |
-| [catalog](kernels/catalog/README.md) + [catalog-inmem](kernels/catalog-inmem/README.md) | Cross-domain reference resolution by slug |
+| [catalog](kernels/catalog/README.md) + [catalog-rdbms](kernels/catalog-rdbms/) (the app's) + [catalog-inmem](kernels/catalog-inmem/README.md) (tests) | Cross-domain reference resolution by slug |
 | [observation](kernels/observation/README.md) | Generic organism observation and image records |
 | [authority](kernels/authority/README.md) | The external-authority seam (e.g. Encyclopedia of Life) |
 | [habitat](kernels/habitat/README.md) + [biogeography](kernels/biogeography/README.md) | Habitat profiles and bioregion vocabularies |

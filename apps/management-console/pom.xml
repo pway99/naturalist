@@ -64,6 +64,11 @@
         </dependency>
 
         <!-- KERNELS -->
+        <!-- The app's Catalog: search over the live tables. Off the test classpath, like the *-repository-rdbms jars. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>catalog-rdbms</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>image-store-filesystem</artifactId>
@@ -343,6 +348,13 @@
 
         <!-- TEST -->
 
+        <!-- Test scope only: its index is built once, at startup, so in the running app it never finds an entity
+             catalogued later (guarded by PackagedJarIT). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>catalog-inmem</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- In-memory @MockDomainService doubles. Test scope only: they replace the rdbms
              adapters under the `mock-data` profile so app-level tests never touch the standing
              naturalist_test Postgres (see MockDataConfiguration). -->
@@ -534,6 +546,7 @@
                          half arrives the same way, as the test-scoped spring-test-data jar.
                          Guarded by MockPersistenceWiringTest. -->
                     <classpathDependencyExcludes>
+                        <exclude>com.naturalist:catalog-rdbms</exclude>
                         <exclude>com.naturalist:accounts-repository-rdbms</exclude>
                         <exclude>com.naturalist:arachnids-repository-rdbms</exclude>
                         <exclude>com.naturalist:chemistry-repository-rdbms</exclude>

@@ -139,6 +139,9 @@ only in narrative records.
 
 ### catalog-inmem  (`com.naturalist.catalog.inmem`)
 
+For tests only: its index is built once, at construction, so in a running app it never finds an entity
+catalogued later. Every consumer declares it test-scoped; the app's catalog is `catalog-rdbms`.
+
 Reference adapter for `Catalog` that fans out across registered
 `EntityReferences` providers in-process. Light dependencies (only the
 framework's existing third-party set) — that is why it lives in `kernels/`
@@ -248,10 +251,11 @@ records its calls and fails on request. A *main* source set, consumed at test sc
 
 Postgres/MyBatis adapter for `Catalog`: per-domain `<domain>_catalog_token`
 SQL views unioned into `catalog_search_token`, queried by `RdbmsCatalog` with
-`pg_trgm` fuzzy/type-ahead search. `RdbmsCatalogAssembly` is the
-composition-root factory (mirrors `CatalogAssembly` in `catalog-inmem`) and
+`pg_trgm` fuzzy/type-ahead search. It is the app's catalog: `RdbmsCatalog` is a
+`@DomainService`, found by the scan when the jar is on the classpath. At construction it
 validates that every `(domain, entity_type)` the view can emit resolves
-against the registered `DomainId`s and `EntityName` reconstructors. Its
+against the registered `DomainId`s and each `CatalogContribution#entityNames()`.
+A new searchable name goes in both the contribution's tokens and the domain's view. Its
 matching semantics differ deliberately from the in-memory reference adapter
 — see the adapter-defined section of `Catalog#search`'s Javadoc
 (`kernels/catalog`).

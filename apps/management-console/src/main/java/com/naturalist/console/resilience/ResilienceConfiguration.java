@@ -121,7 +121,7 @@ import java.util.List;
  * is protected only where a class takes a {@link Resilience} constructor
  * parameter and wraps the call through the facade itself. The annotation
  * declares <em>where the boundary is</em>, which the call site then honours —
- * a split that lets {@code InMemoryCatalog} apply its strategy per-provider
+ * a split that lets {@code RdbmsCatalog} apply its strategy per-provider
  * inside the fan-out loop rather than around the whole method, and keeps
  * request-path calls off the timeout adapter's worker pool except where that
  * hop is intended.

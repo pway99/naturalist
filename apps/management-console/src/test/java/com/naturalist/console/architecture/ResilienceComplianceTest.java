@@ -141,7 +141,7 @@ class ResilienceComplianceTest {
      *
      * <h2>The {@code EntityReferences} carve-out</h2>
      * A provider is wrapped <em>by its caller</em>:
-     * {@code InMemoryCatalog.findReferencesTo} applies {@code catalog.fanout}'s
+     * {@code RdbmsCatalog.findReferencesTo} applies {@code catalog.fanout}'s
      * timeout and breaker around each provider invocation individually, so that
      * one wedged domain degrades only its own slice of the response. The
      * providers' own {@code @Resilient(name = "catalog.fanout")} declares

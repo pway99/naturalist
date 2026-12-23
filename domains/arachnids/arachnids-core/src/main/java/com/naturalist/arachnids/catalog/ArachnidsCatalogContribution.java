@@ -1,16 +1,20 @@
 package com.naturalist.arachnids.catalog;
 
 import com.naturalist.arachnids.ArachnidFamily;
+import com.naturalist.arachnids.ArachnidFamilyName;
 import com.naturalist.arachnids.ArachnidGenus;
 import com.naturalist.arachnids.ArachnidGenusName;
 import com.naturalist.arachnids.ArachnidOrder;
+import com.naturalist.arachnids.ArachnidOrderName;
 import com.naturalist.arachnids.ArachnidQuery;
 import com.naturalist.arachnids.ArachnidSpecies;
+import com.naturalist.arachnids.ArachnidSpeciesName;
 import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.Pages;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
@@ -74,6 +78,15 @@ public class ArachnidsCatalogContribution implements CatalogContribution {
     @Override
     public DomainId domain() {
         return DOMAIN;
+    }
+
+    @Override
+    public Map<String, Function<String, EntityName>> entityNames() {
+        return Map.of(
+                "arachnid-order", ArachnidOrderName::of,
+                "arachnid-family", ArachnidFamilyName::of,
+                "arachnid-genus", ArachnidGenusName::of,
+                "arachnid-species", ArachnidSpeciesName::of);
     }
 
     @Override

@@ -9,7 +9,6 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.persistence.test.RdbmsTestExtension;
-import com.naturalist.resilience.Resilience;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -30,14 +29,13 @@ class RdbmsCatalogIT {
     static RdbmsTestExtension rdbms = RdbmsTestExtension.shared();
 
     // The shared standing Postgres view (catalog_search_token) fans in insects, plants, and
-    // chemistry, and RdbmsCatalogAssembly#from validates its registry against *every*
+    // chemistry, and RdbmsCatalog validates its registry against *every*
     // domain/entity_type the live view emits — not just the ones a given test cares about.
     // CatalogTestRegistry centralizes the full registry so each per-domain IT keeps its own
     // domain-specific assertions without re-widening its own inline copy every time a new
     // domain joins the view.
     private Catalog catalog() {
-        return RdbmsCatalogAssembly.from(rdbms.mapper(CatalogSearchMapper.class),
-                CatalogTestRegistry.domains(), CatalogTestRegistry.reconstructors(), List.of(), Resilience.noOp());
+        return CatalogTestRegistry.catalog(rdbms.mapper(CatalogSearchMapper.class));
     }
 
     @Test
@@ -70,15 +68,14 @@ class RdbmsCatalogIT {
         Map<String, Function<String, EntityName>> incomplete = new HashMap<>(CatalogTestRegistry.reconstructors());
         incomplete.remove("insect-order");
 
-        assertThrows(InvariantViolationException.class, () -> RdbmsCatalogAssembly.from(
-                rdbms.mapper(CatalogSearchMapper.class),
-                CatalogTestRegistry.domains(), incomplete, List.of(), Resilience.noOp()));
+        assertThrows(InvariantViolationException.class, () -> CatalogTestRegistry.catalog(
+                rdbms.mapper(CatalogSearchMapper.class), CatalogTestRegistry.domains(), incomplete));
     }
 
     @Test
     void assemblyThrowsOnDuplicateDomainSlug() {
         // Distinct rogue DomainId kept local (not in CatalogTestRegistry) — it must trip the
-        // duplicate-slug check before RdbmsCatalogAssembly#from ever reaches validateRegistry.
+        // duplicate-slug check before RdbmsCatalog ever reads the view's types.
         record RogueInsects() implements DomainId {
             @Override
             public String value() {
@@ -88,8 +85,7 @@ class RdbmsCatalogIT {
         List<DomainId> domains = new ArrayList<>(CatalogTestRegistry.domains());
         domains.add(new RogueInsects());
 
-        assertThrows(InvariantViolationException.class, () -> RdbmsCatalogAssembly.from(
-                rdbms.mapper(CatalogSearchMapper.class),
-                domains, CatalogTestRegistry.reconstructors(), List.of(), Resilience.noOp()));
+        assertThrows(InvariantViolationException.class, () -> CatalogTestRegistry.catalog(
+                rdbms.mapper(CatalogSearchMapper.class), domains, CatalogTestRegistry.reconstructors()));
     }
 }

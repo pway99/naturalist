@@ -4,15 +4,19 @@ import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.Pages;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.insects.InsectFamilyInfo;
+import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusInfo;
 import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectOrderInfo;
+import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectQuery;
 import com.naturalist.insects.InsectSpeciesInfo;
+import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -88,6 +92,15 @@ public class InsectsCatalogContribution implements CatalogContribution {
     @Override
     public DomainId domain() {
         return DOMAIN;
+    }
+
+    @Override
+    public Map<String, Function<String, EntityName>> entityNames() {
+        return Map.of(
+                "insect-order", InsectOrderName::of,
+                "insect-family", InsectFamilyName::of,
+                "insect-genus", InsectGenusName::of,
+                "insect-species", InsectSpeciesName::of);
     }
 
     @Override

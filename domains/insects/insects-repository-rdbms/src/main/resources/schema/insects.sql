@@ -318,6 +318,8 @@ UNION ALL SELECT g.taxonomic_genus, g.name, false, 'insects', 'insect-genus'   F
 UNION ALL SELECT cn.label, g.name, false, 'insects', 'insect-genus'   FROM insect_genus_common_name  cn JOIN insect_genus  g ON cn.genus_id  = g.id
 UNION ALL SELECT s.name, s.name, true,  'insects', 'insect-species' FROM insect_species s
 UNION ALL SELECT s.epithet, s.name, false, 'insects', 'insect-species' FROM insect_species s
+UNION ALL SELECT (g.taxonomic_genus || ' ' || s.epithet)::varchar, s.name, false, 'insects', 'insect-species' FROM insect_species s JOIN insect_genus g ON s.genus_id = g.id
+UNION ALL SELECT (left(g.taxonomic_genus, 1) || '. ' || s.epithet)::varchar, s.name, false, 'insects', 'insect-species' FROM insect_species s JOIN insect_genus g ON s.genus_id = g.id
 UNION ALL SELECT cn.label, s.name, false, 'insects', 'insect-species' FROM insect_species_common_name cn JOIN insect_species s ON cn.species_id = s.id;
 
 -- Operator class is schema-qualified (public.gin_trgm_ops) rather than relying on search_path:

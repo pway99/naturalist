@@ -8,7 +8,6 @@ import com.naturalist.catalog.EntityReferences;
 import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.GraphQuery;
 import com.naturalist.catalog.RelationshipGraph;
-import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.spring.DomainServiceScan;
 import org.springframework.context.annotation.Bean;
@@ -18,15 +17,9 @@ import org.springframework.context.annotation.Import;
 import java.util.List;
 
 /**
- * Composition root for the assembled {@link Catalog} consumed by both the
+ * Composition root for the {@link Catalog} consumed by both the
  * cross-domain search surface ({@code SearchController}) and per-domain
  * back-reference panels ({@code ChemistryController} for M8).
- * <p>
- * The catalog is wired here — and not inside any per-domain controller —
- * because each domain's contribution and inverse provider crosses module
- * boundaries that no single domain can own. This {@code @Configuration}
- * is the single fan-in point, kept minimal so a future Lucene-backed
- * adapter swap is one factory call.
  *
  * <h2>How wiring works</h2>
  * {@link DomainServiceScan} discovers every {@code @DomainService}-annotated
@@ -34,20 +27,17 @@ import java.util.List;
  * ({@code com.naturalist.catalog}, {@code com.naturalist.plants}) and
  * registers it as a Spring bean. Spring then collects every {@link DomainId},
  * {@link CatalogContribution}, and {@link EntityReferences} bean and feeds
- * them into the assembly factory below. Adding a new contribution becomes
+ * them to the catalog. Adding a new contribution becomes
  * a single annotation on a class — no edit to this file.
+ *
+ * <h2>Which catalog</h2>
+ * The classpath decides, as it does for the repositories: the scan finds the Postgres adapter in
+ * {@code catalog-rdbms}, which searches the live tables. App-level tests have no database, so that jar is off
+ * their classpath and {@code InMemoryCatalogConfiguration}, in the test sources, supplies the in-memory one.
  */
 @Configuration
 @Import(DomainServiceScan.class)
 public class CatalogConfiguration {
-
-    @Bean
-    Catalog catalog(List<DomainId> domains,
-                    List<CatalogContribution> contributions,
-                    List<EntityReferences<?>> providers,
-                    Resilience resilience) {
-        return CatalogAssembly.from(domains, contributions, providers, resilience);
-    }
 
     @Bean
     RelationshipGraph relationshipGraph(List<EntityRelations> providers, Resilience resilience) {

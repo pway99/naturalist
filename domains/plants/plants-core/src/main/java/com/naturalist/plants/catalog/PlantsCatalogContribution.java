@@ -4,19 +4,25 @@ import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.Pages;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.plants.PlantFamily;
+import com.naturalist.plants.PlantFamilyName;
 import com.naturalist.plants.PlantGenus;
+import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantOrder;
+import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantQuery;
 import com.naturalist.plants.PlantSpecies;
+import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
@@ -87,6 +93,15 @@ public class PlantsCatalogContribution implements CatalogContribution {
     @Override
     public DomainId domain() {
         return DOMAIN;
+    }
+
+    @Override
+    public Map<String, Function<String, EntityName>> entityNames() {
+        return Map.of(
+                "plant-order", PlantOrderName::of,
+                "plant-family", PlantFamilyName::of,
+                "plant-genus", PlantGenusName::of,
+                "plant-species", PlantSpeciesName::of);
     }
 
     @Override

@@ -145,6 +145,8 @@ UNION ALL SELECT g.taxonomic_genus, g.name, false, 'arachnids', 'arachnid-genus'
 UNION ALL SELECT cn.label, g.name, false, 'arachnids', 'arachnid-genus'   FROM arachnid_genus_common_name  cn JOIN arachnid_genus  g ON cn.genus_id  = g.id
 UNION ALL SELECT s.name, s.name, true,  'arachnids', 'arachnid-species' FROM arachnid_species s
 UNION ALL SELECT s.epithet, s.name, false, 'arachnids', 'arachnid-species' FROM arachnid_species s
+UNION ALL SELECT (g.taxonomic_genus || ' ' || s.epithet)::varchar, s.name, false, 'arachnids', 'arachnid-species' FROM arachnid_species s JOIN arachnid_genus g ON s.genus_id = g.id
+UNION ALL SELECT (left(g.taxonomic_genus, 1) || '. ' || s.epithet)::varchar, s.name, false, 'arachnids', 'arachnid-species' FROM arachnid_species s JOIN arachnid_genus g ON s.genus_id = g.id
 UNION ALL SELECT cn.label, s.name, false, 'arachnids', 'arachnid-species' FROM arachnid_species_common_name cn JOIN arachnid_species s ON cn.species_id = s.id;
 
 -- Operator class is schema-qualified (public.gin_trgm_ops) rather than relying on search_path:
