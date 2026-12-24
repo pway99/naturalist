@@ -1,5 +1,6 @@
 package com.naturalist.console;
 
+import com.naturalist.observability.Observer;
 import gg.jte.CodeResolver;
 import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
@@ -41,6 +42,8 @@ import java.util.stream.Stream;
  */
 @Configuration
 class JteConfiguration {
+
+    private static final Observer observer = Observer.forClass(JteConfiguration.class);
 
     @Bean
     TemplateEngine jteTemplateEngine(@Value("${gg.jte.development-mode:false}") boolean developmentMode) {
@@ -121,13 +124,10 @@ class JteConfiguration {
 
         @Override
         public String resolveRequired(String name) throws TemplateNotFoundException {
-            for (DirectoryCodeResolver resolver : resolvers) {
-                String result = resolver.resolve(name);
-                if (result != null) {
-                    return result;
-                }
-            }
-            throw new TemplateNotFoundException("Template not found: " + name);
+            String template = resolve(name);
+            observer.state("resolveRequired", s -> s.notNull(template, "template"))
+                    .throwWhenInvalid(() -> new TemplateNotFoundException("Template not found: " + name));
+            return template;
         }
 
         @Override
