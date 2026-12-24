@@ -46,9 +46,6 @@ class EcologySightingEntityRepositoryRdbms
 
     EcologySightingEntityRepositoryRdbms(EcologySightingMapper mapper, EcologySightingTransaction transaction,
                                          ParticipantRefCodec codec) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(transaction, "transaction");
-        Objects.requireNonNull(codec, "codec");
         this.mapper = mapper;
         this.transaction = transaction;
         this.codec = codec;

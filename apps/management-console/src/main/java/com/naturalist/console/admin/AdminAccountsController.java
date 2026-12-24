@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -57,9 +56,9 @@ public class AdminAccountsController {
 
     AdminAccountsController(AccountQuery accountQuery, AccountCommand accountCommand,
                             AccountSessions accountSessions) {
-        this.accountQuery = Objects.requireNonNull(accountQuery, "accountQuery");
-        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
-        this.accountSessions = Objects.requireNonNull(accountSessions, "accountSessions");
+        this.accountQuery = accountQuery;
+        this.accountCommand = accountCommand;
+        this.accountSessions = accountSessions;
     }
 
     @GetMapping("/admin/accounts")

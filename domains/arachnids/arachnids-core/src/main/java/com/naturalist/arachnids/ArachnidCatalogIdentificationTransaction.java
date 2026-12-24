@@ -3,7 +3,6 @@ package com.naturalist.arachnids;
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Persists an {@link ArachnidCatalogIdentification} as a unit: the new ranks top-down, so each one's parent is
@@ -22,7 +21,6 @@ class ArachnidCatalogIdentificationTransaction extends Transaction<ArachnidCatal
     private final ArachnidEntityCommands commands;
 
     ArachnidCatalogIdentificationTransaction(ArachnidEntityCommands commands) {
-        Objects.requireNonNull(commands, "commands");
         this.commands = commands;
     }
 

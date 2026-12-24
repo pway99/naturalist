@@ -6,7 +6,6 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -21,8 +20,8 @@ class CladeQueryImpl implements CladeQuery {
     private final CladeFactory factory;
 
     CladeQueryImpl(InfoQuery infoQuery, ReferenceQuery referenceQuery) {
-        this.infoQuery = Objects.requireNonNull(infoQuery, "infoQuery");
-        this.referenceQuery = Objects.requireNonNull(referenceQuery, "referenceQuery");
+        this.infoQuery = infoQuery;
+        this.referenceQuery = referenceQuery;
         this.factory = new CladeFactory(referenceQuery);
     }
 

@@ -15,7 +15,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -57,8 +56,6 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
     private final InsectQuery insectQuery;
 
     InsectCatalogIdentificationTransaction(InsectEntityCommands commands, InsectQuery insectQuery) {
-        Objects.requireNonNull(commands, "commands");
-        Objects.requireNonNull(insectQuery, "insectQuery");
         this.commands = commands;
         this.insectQuery = insectQuery;
     }

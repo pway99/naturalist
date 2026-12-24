@@ -3,7 +3,6 @@ package com.naturalist.ecology.journal;
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Corrects a sighting atomically: the sighting, then the photos whose tags the correction prunes, so a photo
@@ -17,8 +16,8 @@ class EcologyCorrectSightingTransaction extends Transaction<SightingCorrection> 
 
     EcologyCorrectSightingTransaction(JournalRepository.SightingRepository sightings,
                                       JournalRepository.SightingPhotoRepository photos) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
+        this.sightings = sightings;
+        this.photos = photos;
     }
 
     @Override

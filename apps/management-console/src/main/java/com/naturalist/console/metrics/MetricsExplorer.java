@@ -15,7 +15,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -46,8 +45,8 @@ public class MetricsExplorer {
     private final Clock clock;
 
     MetricsExplorer(MetricsSource metrics, Clock clock) {
-        this.metrics = Objects.requireNonNull(metrics, "metrics");
-        this.clock = Objects.requireNonNull(clock, "clock");
+        this.metrics = metrics;
+        this.clock = clock;
     }
 
     /**

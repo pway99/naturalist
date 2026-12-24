@@ -11,7 +11,6 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -24,9 +23,6 @@ class InsectViewQueryImpl implements InsectViewQuery {
     private final InsectOrdersViews ordersViews;
 
     InsectViewQueryImpl(InsectQuery insectQuery, TreeOfLifeQuery treeOfLifeQuery, InsectLifeStages lifeStages) {
-        Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(lifeStages, "lifeStages");
         this.viewFactory = new InsectViewFactory(insectQuery);
         this.trees = new InsectTreeBuilder(treeOfLifeQuery);
         this.ordersViews = new InsectOrdersViews(insectQuery, lifeStages, trees);

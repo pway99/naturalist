@@ -36,7 +36,6 @@ class InsectViewFactory {
     private final InsectQuery insectQuery;
 
     InsectViewFactory(InsectQuery insectQuery) {
-        Objects.requireNonNull(insectQuery, "insectQuery");
         this.insectQuery = insectQuery;
     }
 

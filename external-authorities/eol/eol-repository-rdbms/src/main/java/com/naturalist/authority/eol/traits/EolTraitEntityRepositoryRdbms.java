@@ -20,7 +20,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -47,8 +46,6 @@ class EolTraitEntityRepositoryRdbms
     private final EolTraitTexts texts;
 
     EolTraitEntityRepositoryRdbms(EolTraitMapper mapper, EolTraitTextMapper textMapper) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(textMapper, "textMapper");
         this.mapper = mapper;
         this.texts = new EolTraitTexts(textMapper);
     }

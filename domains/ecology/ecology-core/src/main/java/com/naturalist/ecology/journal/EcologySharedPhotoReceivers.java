@@ -10,7 +10,6 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * The {@link SharedPhotoReceiver}s the app gathers from its organism domains, by the domain each answers for: the
@@ -27,7 +26,6 @@ class EcologySharedPhotoReceivers {
     private final Map<String, SharedPhotoReceiver> byDomain;
 
     EcologySharedPhotoReceivers(List<SharedPhotoReceiver> receivers) {
-        Objects.requireNonNull(receivers, "receivers");
         Map<String, SharedPhotoReceiver> gathered = new LinkedHashMap<>();
         receivers.forEach(receiver -> gathered.putIfAbsent(receiver.domain().value(), receiver));
         observer.state("constructor", s -> s

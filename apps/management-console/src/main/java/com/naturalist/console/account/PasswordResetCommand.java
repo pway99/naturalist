@@ -15,7 +15,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -58,9 +57,8 @@ class PasswordResetCommand {
     private final RateLimiter redeemsPerClient;
 
     PasswordResetCommand(AccountCommand accountCommand, PasswordEncoder passwordEncoder, Resilience resilience) {
-        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
-        this.passwordEncoder = Objects.requireNonNull(passwordEncoder, "passwordEncoder");
-        Objects.requireNonNull(resilience, "resilience");
+        this.accountCommand = accountCommand;
+        this.passwordEncoder = passwordEncoder;
         this.resets = resilience.rateLimiter(RATE_STRATEGY);
         this.resetsPerClient = resilience.rateLimiter(CLIENT_RATE_STRATEGY);
         this.redeems = resilience.rateLimiter(REDEEM_RATE_STRATEGY);

@@ -2,7 +2,6 @@ package com.naturalist.arachnids;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * The six arachnid entity write ports as one injectable unit, so transactions and use cases can
@@ -24,12 +23,6 @@ final class ArachnidEntityCommands {
                            ArachnidCommand.SpeciesCommand speciesCommand,
                            ArachnidCommand.ImageCommand imageCommand,
                            ArachnidCommand.ObservationCommand observationCommand) {
-        Objects.requireNonNull(orderCommand, "orderCommand");
-        Objects.requireNonNull(familyCommand, "familyCommand");
-        Objects.requireNonNull(genusCommand, "genusCommand");
-        Objects.requireNonNull(speciesCommand, "speciesCommand");
-        Objects.requireNonNull(imageCommand, "imageCommand");
-        Objects.requireNonNull(observationCommand, "observationCommand");
         this.orderCommand = orderCommand;
         this.familyCommand = familyCommand;
         this.genusCommand = genusCommand;

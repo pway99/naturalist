@@ -12,7 +12,6 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -28,7 +27,6 @@ class PhotoEntityRepositoryRdbms
     private final PhotoMapper mapper;
 
     PhotoEntityRepositoryRdbms(PhotoMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

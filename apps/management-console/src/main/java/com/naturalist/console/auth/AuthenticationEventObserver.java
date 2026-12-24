@@ -14,7 +14,6 @@ import org.springframework.security.authentication.event.AuthenticationFailureLo
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 
 /**
  * Observes every authentication attempt Spring Security decides. Boot publishes an
@@ -50,7 +49,7 @@ class AuthenticationEventObserver implements ApplicationListener<AbstractAuthent
     private final AdminProperties admin;
 
     AuthenticationEventObserver(AdminProperties admin) {
-        this.admin = Objects.requireNonNull(admin, "admin");
+        this.admin = admin;
     }
 
     @Override

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The contribution and the arachnid queries it reads come from the test graph: the contribution through
@@ -41,18 +40,6 @@ class ArachnidsCatalogContributionTest {
     @Test
     void domainIsArachnids() {
         assertThat(contribution.domain()).isEqualTo(new ArachnidsDomain());
-    }
-
-    @Test
-    void constructorRejectsNullQueries() {
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(null, familyQuery, genusQuery, orderQuery))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("species");
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(speciesQuery, null, genusQuery, orderQuery))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("families");
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(speciesQuery, familyQuery, null, orderQuery))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("genera");
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(speciesQuery, familyQuery, genusQuery, null))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("orders");
     }
 
     @Test

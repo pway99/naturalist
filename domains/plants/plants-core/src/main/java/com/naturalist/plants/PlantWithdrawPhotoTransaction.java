@@ -5,7 +5,6 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.WithdrawnPhoto;
 
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -24,8 +23,8 @@ class PlantWithdrawPhotoTransaction
 
     PlantWithdrawPhotoTransaction(PlantRepository.ImageRepository images,
                                   PlantRepository.ObservationRepository observations) {
-        this.images = Objects.requireNonNull(images, "images");
-        this.observations = Objects.requireNonNull(observations, "observations");
+        this.images = images;
+        this.observations = observations;
     }
 
     @Override

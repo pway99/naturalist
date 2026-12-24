@@ -14,7 +14,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,7 +29,7 @@ class UsageEventEntityRepositoryRdbms
     private final UsageEventMapper mapper;
 
     UsageEventEntityRepositoryRdbms(UsageEventMapper mapper) {
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.mapper = mapper;
     }
 
     @Override

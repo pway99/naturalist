@@ -41,7 +41,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -89,13 +88,13 @@ class RegistrationController {
                            UserDetailsService userDetailsService,
                            AccountCommand accountCommand,
                            AccountSessions accountSessions) {
-        this.registration = Objects.requireNonNull(registration, "registration");
-        this.challenge = Objects.requireNonNull(challenge, "challenge");
-        this.emailSender = Objects.requireNonNull(emailSender, "emailSender");
-        this.emailProperties = Objects.requireNonNull(emailProperties, "emailProperties");
-        this.userDetailsService = Objects.requireNonNull(userDetailsService, "userDetailsService");
-        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
-        this.accountSessions = Objects.requireNonNull(accountSessions, "accountSessions");
+        this.registration = registration;
+        this.challenge = challenge;
+        this.emailSender = emailSender;
+        this.emailProperties = emailProperties;
+        this.userDetailsService = userDetailsService;
+        this.accountCommand = accountCommand;
+        this.accountSessions = accountSessions;
     }
 
     @GetMapping("/register")

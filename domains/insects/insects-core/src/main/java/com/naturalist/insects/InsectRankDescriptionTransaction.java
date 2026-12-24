@@ -7,7 +7,6 @@ import com.naturalist.taxonomy.OrganismFeatureAssignment;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Writes one rank's background description atomically: the rank's new description, then each of its features in the
@@ -24,7 +23,6 @@ class InsectRankDescriptionTransaction extends Transaction<DescribedInsectRank> 
     private final InsectEntityCommands commands;
 
     InsectRankDescriptionTransaction(InsectEntityCommands commands) {
-        Objects.requireNonNull(commands, "commands");
         this.commands = commands;
     }
 

@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -53,12 +52,6 @@ public class SoilsController {
                     SoilProfileQuery soilProfileQuery,
                     GlossaryTermQuery glossaryTermQuery,
                     ZoneQuery zoneQuery) {
-        Objects.requireNonNull(catalog, "catalog");
-        Objects.requireNonNull(linker, "linker");
-        Objects.requireNonNull(soilProfileInfoQuery, "soilProfileInfoQuery");
-        Objects.requireNonNull(soilProfileQuery, "soilProfileQuery");
-        Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
-        Objects.requireNonNull(zoneQuery, "zoneQuery");
         this.soilProfileInfoQuery = soilProfileInfoQuery;
         this.soilProfileQuery = soilProfileQuery;
         this.zoneQuery = zoneQuery;

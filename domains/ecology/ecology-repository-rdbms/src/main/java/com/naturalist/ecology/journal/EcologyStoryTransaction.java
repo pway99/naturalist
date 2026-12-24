@@ -17,7 +17,6 @@ import jakarta.transaction.Transactional;
 import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -33,7 +32,6 @@ class EcologyStoryTransaction {
     private final EcologyStoryMapper mapper;
 
     EcologyStoryTransaction(EcologyStoryMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

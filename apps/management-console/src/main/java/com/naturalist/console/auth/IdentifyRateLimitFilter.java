@@ -20,7 +20,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 import java.util.Arrays;
-import java.util.Objects;
 
 /**
  * A per-client ceiling on identification, ahead of the controllers: every {@code POST /identify}
@@ -84,9 +83,9 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
 
     public IdentifyRateLimitFilter(Resilience resilience, CurrentNaturalist currentNaturalist,
                                    IdentificationBudget budget) {
-        this.perClient = Objects.requireNonNull(resilience, "resilience").rateLimiter(STRATEGY);
-        this.currentNaturalist = Objects.requireNonNull(currentNaturalist, "currentNaturalist");
-        this.budget = Objects.requireNonNull(budget, "budget");
+        this.perClient = resilience.rateLimiter(STRATEGY);
+        this.currentNaturalist = currentNaturalist;
+        this.budget = budget;
     }
 
     @Override

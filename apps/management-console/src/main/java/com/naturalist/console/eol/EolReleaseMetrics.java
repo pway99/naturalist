@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.LinkedHashSet;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -41,7 +40,7 @@ class EolReleaseMetrics {
     private final Set<String> liveSeries = new LinkedHashSet<>();
 
     EolReleaseMetrics(ReleaseStatusQuery query) {
-        this.query = Objects.requireNonNull(query, "query");
+        this.query = query;
         Metric.gauge("eol.hierarchy.release.newer").registerGauge(this::newer);
         Metric.gauge("eol.hierarchy.release.upload").registerGauge(this::upload);
         Metric.gauge("eol.hierarchy.release.last_success").registerGauge(this::lastSuccess);

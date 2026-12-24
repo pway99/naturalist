@@ -2,7 +2,6 @@ package com.naturalist.plants;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 @DomainService
 class PlantCommandImpl implements PlantCommand {
@@ -14,9 +13,6 @@ class PlantCommandImpl implements PlantCommand {
     private final DescriptionCommand descriptions;
 
     PlantCommandImpl(PlantEntityCommands commands, PhotoCommand photos, DescriptionCommand descriptions) {
-        Objects.requireNonNull(commands, "commands");
-        Objects.requireNonNull(photos, "photos");
-        Objects.requireNonNull(descriptions, "descriptions");
         this.commands = commands;
         this.photos = photos;
         this.descriptions = descriptions;

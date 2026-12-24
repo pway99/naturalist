@@ -16,7 +16,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The contribution and the insect queries it reads come from the test graph: the contribution through
@@ -41,34 +40,6 @@ class InsectsCatalogContributionTest {
     @Test
     void domainIsInsects() {
         assertThat(contribution.domain()).isEqualTo(new InsectsDomain());
-    }
-
-    @Test
-    void constructorRejectsNullSpeciesQuery() {
-        assertThatThrownBy(() -> new InsectsCatalogContribution(null, familyQuery, genusQuery, orderQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("species");
-    }
-
-    @Test
-    void constructorRejectsNullFamilyQuery() {
-        assertThatThrownBy(() -> new InsectsCatalogContribution(speciesQuery, null, genusQuery, orderQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("families");
-    }
-
-    @Test
-    void constructorRejectsNullGenusQuery() {
-        assertThatThrownBy(() -> new InsectsCatalogContribution(speciesQuery, familyQuery, null, orderQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("genera");
-    }
-
-    @Test
-    void constructorRejectsNullOrderQuery() {
-        assertThatThrownBy(() -> new InsectsCatalogContribution(speciesQuery, familyQuery, genusQuery, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("orders");
     }
 
     @Test

@@ -41,7 +41,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -84,9 +83,6 @@ public class ArachnidsController {
 
     ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery,
                         JournalQuery journalQuery) {
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(journalQuery, "journalQuery");
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.journalQuery = journalQuery;

@@ -19,7 +19,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -55,8 +54,8 @@ class EcologyPatternQueryImpl implements PatternQuery {
     private final ConditionQuery conditions;
 
     EcologyPatternQueryImpl(JournalQuery journal, ConditionQuery conditions) {
-        this.journal = Objects.requireNonNull(journal, "journal");
-        this.conditions = Objects.requireNonNull(conditions, "conditions");
+        this.journal = journal;
+        this.conditions = conditions;
     }
 
     @Override

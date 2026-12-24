@@ -19,7 +19,6 @@ import com.naturalist.resilience.BulkheadFullException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 import static com.naturalist.observability.Rules.only;
@@ -41,9 +40,9 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
 
     EcologyPhotoCommandImpl(JournalRepository.SightingRepository sightings,
                             JournalRepository.SightingPhotoRepository photos, PhotoCommand photoStore) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
-        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
+        this.sightings = sightings;
+        this.photos = photos;
+        this.photoStore = photoStore;
     }
 
     @Override

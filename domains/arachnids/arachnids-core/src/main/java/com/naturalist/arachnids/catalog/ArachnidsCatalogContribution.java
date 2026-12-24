@@ -23,7 +23,6 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -65,10 +64,6 @@ public class ArachnidsCatalogContribution implements CatalogContribution {
                                         ArachnidQuery.FamilyQuery families,
                                         ArachnidQuery.GenusQuery genera,
                                         ArachnidQuery.OrderQuery orders) {
-        Objects.requireNonNull(species, "species");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(genera, "genera");
-        Objects.requireNonNull(orders, "orders");
         this.species = species;
         this.families = families;
         this.genera = genera;

@@ -48,7 +48,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -84,10 +83,10 @@ public class PhotoReviewController {
 
     public PhotoReviewController(PhotoReviewQuery reviewQuery, PhotoReviewCommand reviewCommand, PhotoQuery photoQuery,
                                  ImageStore imageStore) {
-        this.reviewQuery = Objects.requireNonNull(reviewQuery, "reviewQuery");
-        this.reviewCommand = Objects.requireNonNull(reviewCommand, "reviewCommand");
-        this.photoQuery = Objects.requireNonNull(photoQuery, "photoQuery");
-        this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
+        this.reviewQuery = reviewQuery;
+        this.reviewCommand = reviewCommand;
+        this.photoQuery = photoQuery;
+        this.imageStore = imageStore;
     }
 
     @GetMapping(QUEUE)

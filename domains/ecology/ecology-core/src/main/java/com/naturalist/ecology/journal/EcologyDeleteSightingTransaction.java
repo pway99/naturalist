@@ -3,7 +3,6 @@ package com.naturalist.ecology.journal;
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Deletes a sighting atomically: its photo rows first (the database refuses to delete a sighting a photo still
@@ -19,8 +18,8 @@ class EcologyDeleteSightingTransaction extends Transaction<SightingRemoval> {
 
     EcologyDeleteSightingTransaction(JournalRepository.SightingRepository sightings,
                                      JournalRepository.SightingPhotoRepository photos) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
+        this.sightings = sightings;
+        this.photos = photos;
     }
 
     @Override

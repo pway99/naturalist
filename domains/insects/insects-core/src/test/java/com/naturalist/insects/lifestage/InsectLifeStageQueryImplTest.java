@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InsectLifeStageQueryImplTest {
 
@@ -26,12 +25,5 @@ class InsectLifeStageQueryImplTest {
     @Test
     void accessors_idempotent() {
         assertThat(query.lifeStages()).isSameAs(query.lifeStages());
-    }
-
-    @Test
-    void constructor_rejectsNullLifeStageEntityQuery() {
-        assertThatThrownBy(() -> new InsectLifeStageQueryImpl(null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("lifeStageEntityQuery");
     }
 }

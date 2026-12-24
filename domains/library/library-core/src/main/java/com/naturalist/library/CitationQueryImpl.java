@@ -7,7 +7,6 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -19,7 +18,7 @@ class CitationQueryImpl implements CitationQuery {
     private final CitationRepository repository;
 
     CitationQueryImpl(CitationRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "repository");
+        this.repository = repository;
     }
 
     @Override

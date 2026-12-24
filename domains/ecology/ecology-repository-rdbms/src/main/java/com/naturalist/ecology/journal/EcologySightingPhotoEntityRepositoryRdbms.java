@@ -11,7 +11,6 @@ import com.naturalist.infrastructure.DomainService;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,9 +37,6 @@ class EcologySightingPhotoEntityRepositoryRdbms
     EcologySightingPhotoEntityRepositoryRdbms(EcologySightingPhotoMapper mapper,
                                               EcologySightingPhotoTransaction transaction,
                                               ParticipantRefCodec codec) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(transaction, "transaction");
-        Objects.requireNonNull(codec, "codec");
         this.mapper = mapper;
         this.transaction = transaction;
         this.codec = codec;

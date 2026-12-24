@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -61,9 +60,6 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
     private final PlantEntityCommands commands;
 
     PlantDescriptionCommandImpl(PlantRankDescriber describer, PlantQuery plantQuery, PlantEntityCommands commands) {
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(plantQuery, "plantQuery");
-        Objects.requireNonNull(commands, "commands");
         this.describer = describer;
         this.plantQuery = plantQuery;
         this.commands = commands;

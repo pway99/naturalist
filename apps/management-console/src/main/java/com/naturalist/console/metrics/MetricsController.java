@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -55,8 +54,8 @@ public class MetricsController {
     private final ZoneId zone;
 
     MetricsController(MetricsExplorer explorer, MetricsSource metrics) {
-        this.explorer = Objects.requireNonNull(explorer, "explorer");
-        this.metrics = Objects.requireNonNull(metrics, "metrics");
+        this.explorer = explorer;
+        this.metrics = metrics;
         this.zone = ZoneId.systemDefault();
     }
 

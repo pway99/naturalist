@@ -52,7 +52,6 @@ public class InsectLifeStages {
     private final TreeOfLifeQuery treeOfLifeQuery;
 
     InsectLifeStages(TreeOfLifeQuery treeOfLifeQuery) {
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
         this.treeOfLifeQuery = treeOfLifeQuery;
     }
 

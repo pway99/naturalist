@@ -12,7 +12,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link ProductEntityRepositoryRdbms}, each run as one transaction:
@@ -35,7 +34,6 @@ class ProductTransaction {
     private final ProductMapper mapper;
 
     ProductTransaction(ProductMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

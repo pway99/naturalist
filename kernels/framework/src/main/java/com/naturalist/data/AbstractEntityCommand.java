@@ -3,7 +3,6 @@ package com.naturalist.data;
 import com.naturalist.ddd.Named;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 
 /**
  * Adapter base class for {@link EntityCommand} — the symmetric write-side analogue of
@@ -45,7 +44,7 @@ public abstract class AbstractEntityCommand<
     private final Observer observer = Observer.forClass(getClass());
 
     protected AbstractEntityCommand(R repository) {
-        this.repository = Objects.requireNonNull(repository, "repository must not be null");
+        this.repository = repository;
     }
 
     protected R repository() {

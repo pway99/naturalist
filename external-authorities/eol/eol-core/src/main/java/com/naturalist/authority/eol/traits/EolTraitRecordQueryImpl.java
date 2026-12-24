@@ -12,7 +12,6 @@ import com.naturalist.observability.MethodObserver;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 @DomainService
@@ -27,8 +26,6 @@ class EolTraitRecordQueryImpl
                             EolInheritedRecords inherited,
                             EolTraitAttributions attributions) {
         super(repository);
-        Objects.requireNonNull(inherited, "inherited");
-        Objects.requireNonNull(attributions, "attributions");
         this.inherited = inherited;
         this.attributions = attributions;
     }

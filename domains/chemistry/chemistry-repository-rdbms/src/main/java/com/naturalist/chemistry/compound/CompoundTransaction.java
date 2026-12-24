@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link CompoundEntityRepositoryRdbms}, each run as one transaction:
@@ -36,7 +35,6 @@ class CompoundTransaction {
     private final CompoundMapper mapper;
 
     CompoundTransaction(CompoundMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

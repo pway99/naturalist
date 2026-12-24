@@ -11,7 +11,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
 import jakarta.transaction.Transactional;
 
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link PhytochemicalConstituentEntityRepositoryRdbms}, each run as
@@ -35,7 +34,6 @@ class PhytochemicalConstituentTransaction {
     private final PhytochemicalConstituentMapper mapper;
 
     PhytochemicalConstituentTransaction(PhytochemicalConstituentMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

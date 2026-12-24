@@ -89,13 +89,6 @@ public class PlantsController {
                      PhytochemicalConstituentQuery phytochemicalConstituentQuery,
                      TreeOfLifeQuery treeOfLifeQuery,
                      JournalQuery journalQuery) {
-        Objects.requireNonNull(plantQuery, "plantQuery");
-        Objects.requireNonNull(cultivarQuery, "cultivarQuery");
-        Objects.requireNonNull(seedLineageQuery, "seedLineageQuery");
-        Objects.requireNonNull(plantProgramQuery, "plantProgramQuery");
-        Objects.requireNonNull(phytochemicalConstituentQuery, "phytochemicalConstituentQuery");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(journalQuery, "journalQuery");
         this.plantQuery = plantQuery;
         this.cultivarQuery = cultivarQuery;
         this.seedLineageQuery = seedLineageQuery;

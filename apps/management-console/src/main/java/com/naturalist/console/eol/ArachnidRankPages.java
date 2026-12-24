@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -29,8 +28,8 @@ class ArachnidRankPages implements RankPages {
     private final ArachnidCommand command;
 
     ArachnidRankPages(ArachnidQuery query, ArachnidCommand command) {
-        this.query = Objects.requireNonNull(query, "query");
-        this.command = Objects.requireNonNull(command, "command");
+        this.query = query;
+        this.command = command;
     }
 
     @Override

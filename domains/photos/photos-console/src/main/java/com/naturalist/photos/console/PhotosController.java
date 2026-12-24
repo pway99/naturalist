@@ -31,7 +31,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.io.IOException;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -63,8 +62,6 @@ public class PhotosController {
     private final ImageStore imageStore;
 
     PhotosController(PhotoQuery photoQuery, ImageStore imageStore) {
-        Objects.requireNonNull(photoQuery, "photoQuery");
-        Objects.requireNonNull(imageStore, "imageStore");
         this.photoQuery = photoQuery;
         this.imageStore = imageStore;
     }

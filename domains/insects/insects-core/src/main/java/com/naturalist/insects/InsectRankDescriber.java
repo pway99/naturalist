@@ -30,7 +30,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -70,10 +69,6 @@ class InsectRankDescriber {
                         EolRankSource rankSource,
                         RankDescriptionWriter rankDescriptionWriter,
                         LibraryCommand libraryCommand) {
-        Objects.requireNonNull(hierarchy, "hierarchy");
-        Objects.requireNonNull(rankSource, "rankSource");
-        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
-        Objects.requireNonNull(libraryCommand, "libraryCommand");
         this.hierarchy = hierarchy;
         this.rankSource = rankSource;
         this.rankDescriptionWriter = rankDescriptionWriter;

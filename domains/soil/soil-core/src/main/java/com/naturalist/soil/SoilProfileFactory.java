@@ -27,7 +27,6 @@ import com.naturalist.soil.observation.SoilPhysicalCharacteristicsQuery;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -61,12 +60,6 @@ class SoilProfileFactory {
                        SoilPhysicalCharacteristicsQuery physicalCharacteristicsQuery,
                        ReportedOptimumQuery reportedOptimumQuery,
                        ReportedRecommendationQuery reportedRecommendationQuery) {
-        Objects.requireNonNull(soilProfileInfoQuery, "soilProfileInfoQuery");
-        Objects.requireNonNull(labAnalysisInfoQuery, "labAnalysisInfoQuery");
-        Objects.requireNonNull(nutrientReadingQuery, "nutrientReadingQuery");
-        Objects.requireNonNull(physicalCharacteristicsQuery, "physicalCharacteristicsQuery");
-        Objects.requireNonNull(reportedOptimumQuery, "reportedOptimumQuery");
-        Objects.requireNonNull(reportedRecommendationQuery, "reportedRecommendationQuery");
         this.soilProfileInfoQuery = soilProfileInfoQuery;
         this.labAnalysisInfoQuery = labAnalysisInfoQuery;
         this.nutrientReadingQuery = nutrientReadingQuery;

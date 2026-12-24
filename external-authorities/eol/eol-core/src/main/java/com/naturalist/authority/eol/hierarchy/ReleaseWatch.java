@@ -11,7 +11,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -38,9 +37,9 @@ class ReleaseWatch implements EolReleaseCheckCommand, EolHierarchyQuery.ReleaseS
     private volatile @Nullable EolReleaseStatus last;
 
     ReleaseWatch(EolHierarchyRepository.ReleaseRepository releases, EolHierarchyPublications publications, Clock clock) {
-        this.releases = Objects.requireNonNull(releases, "releases");
-        this.publications = Objects.requireNonNull(publications, "publications");
-        this.clock = Objects.requireNonNull(clock, "clock");
+        this.releases = releases;
+        this.publications = publications;
+        this.clock = clock;
     }
 
     @Override

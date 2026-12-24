@@ -17,7 +17,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,8 +37,6 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
     private final ParticipantRefCodec codec;
 
     EcologyStakeoutInfoEntityRepositoryRdbms(EcologyStakeoutInfoMapper mapper, ParticipantRefCodec codec) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(codec, "codec");
         this.mapper = mapper;
         this.codec = codec;
     }

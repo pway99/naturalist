@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.soil.SoilProfileName;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,7 +29,6 @@ class LabAnalysisInfoEntityRepositoryRdbms
     private final LabAnalysisInfoMapper mapper;
 
     LabAnalysisInfoEntityRepositoryRdbms(LabAnalysisInfoMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

@@ -153,13 +153,6 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                                    DomainEvents events,
                                    ArachnidRankDescriber describer,
                                    RankDescriptionWriter rankDescriptionWriter) {
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(transaction, "transaction");
-        Objects.requireNonNull(rankSource, "rankSource");
-        Objects.requireNonNull(events, "events");
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
         this.rankDescriptionWriter = rankDescriptionWriter;
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;

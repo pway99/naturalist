@@ -10,7 +10,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link InsectFunctionalRoleEntityRepositoryRdbms}, each run as one
@@ -34,7 +33,6 @@ class InsectFunctionalRoleTransaction {
     private final InsectFunctionalRoleMapper mapper;
 
     InsectFunctionalRoleTransaction(InsectFunctionalRoleMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

@@ -8,7 +8,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 
 /**
  * Runs the DH release check once when the application is ready and then on a cron, by default 04:23 every day
@@ -27,7 +26,7 @@ class EolReleaseCheckJob {
     private final EolReleaseCheckCommand command;
 
     EolReleaseCheckJob(EolReleaseCheckCommand command) {
-        this.command = Objects.requireNonNull(command, "command");
+        this.command = command;
     }
 
     @EventListener(ApplicationReadyEvent.class)

@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -46,9 +45,6 @@ public class GardenController {
     private final ZoneQuery zoneQuery;
 
     GardenController(PlantingQuery plantingQuery, PlantedZoneQuery plantedZoneQuery, ZoneQuery zoneQuery) {
-        Objects.requireNonNull(plantingQuery, "plantingQuery");
-        Objects.requireNonNull(plantedZoneQuery, "plantedZoneQuery");
-        Objects.requireNonNull(zoneQuery, "zoneQuery");
         this.plantingQuery = plantingQuery;
         this.plantedZoneQuery = plantedZoneQuery;
         this.zoneQuery = zoneQuery;

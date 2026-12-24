@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -65,17 +64,17 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                                EcologyPendingIdentifications pendingIdentifications,
                                EcologyPhotoCommandImpl photoCommand,
                                EcologyRecordKeptIdentificationTransaction keptTransaction) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
-        this.correctTransaction = Objects.requireNonNull(correctTransaction, "correctTransaction");
-        this.deleteTransaction = Objects.requireNonNull(deleteTransaction, "deleteTransaction");
-        this.participants = Objects.requireNonNull(participants, "participants");
-        this.zones = Objects.requireNonNull(zones, "zones");
-        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
-        this.receivers = Objects.requireNonNull(receivers, "receivers");
-        this.pendingIdentifications = Objects.requireNonNull(pendingIdentifications, "pendingIdentifications");
-        this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
-        this.keptTransaction = Objects.requireNonNull(keptTransaction, "keptTransaction");
+        this.sightings = sightings;
+        this.photos = photos;
+        this.correctTransaction = correctTransaction;
+        this.deleteTransaction = deleteTransaction;
+        this.participants = participants;
+        this.zones = zones;
+        this.photoStore = photoStore;
+        this.receivers = receivers;
+        this.pendingIdentifications = pendingIdentifications;
+        this.photoCommand = photoCommand;
+        this.keptTransaction = keptTransaction;
     }
 
     @Override

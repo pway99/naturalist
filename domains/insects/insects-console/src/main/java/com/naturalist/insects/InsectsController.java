@@ -108,12 +108,6 @@ public class InsectsController {
                       TreeOfLifeQuery treeOfLifeQuery,
                       com.naturalist.library.GlossaryTermQuery glossaryTermQuery,
                       JournalQuery journalQuery) {
-        Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(insectViewQuery, "insectViewQuery");
-        Objects.requireNonNull(insectCommand, "insectCommand");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(glossaryTermQuery, "glossaryTermQuery");
-        Objects.requireNonNull(journalQuery, "journalQuery");
         this.insectQuery = insectQuery;
         this.insectViewQuery = insectViewQuery;
         this.insectCommand = insectCommand;

@@ -35,8 +35,6 @@ class EolInheritedRecords {
 
     EolInheritedRecords(EolTraitRepository.TraitRepository traits,
                         EolTraitRepository.InheritedTraitRepository links) {
-        Objects.requireNonNull(traits, "traits");
-        Objects.requireNonNull(links, "links");
         this.traits = traits;
         this.links = links;
     }

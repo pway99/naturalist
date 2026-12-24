@@ -21,7 +21,6 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -67,9 +66,6 @@ public class ChemistryCatalogContribution implements CatalogContribution {
     public ChemistryCatalogContribution(CompoundQuery.CompoundEntityQuery compounds,
                                         ProductQuery products,
                                         ElementQuery elements) {
-        Objects.requireNonNull(compounds, "compounds");
-        Objects.requireNonNull(products, "products");
-        Objects.requireNonNull(elements, "elements");
         this.compounds = compounds;
         this.products = products;
         this.elements = elements;

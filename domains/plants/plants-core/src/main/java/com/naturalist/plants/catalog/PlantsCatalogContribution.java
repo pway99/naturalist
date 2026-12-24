@@ -21,7 +21,6 @@ import com.naturalist.plants.PlantsDomain;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -80,10 +79,6 @@ public class PlantsCatalogContribution implements CatalogContribution {
                                      PlantQuery.OrderQuery orders,
                                      PlantQuery.FamilyQuery families,
                                      PlantQuery.GenusQuery genera) {
-        Objects.requireNonNull(plants, "plants");
-        Objects.requireNonNull(orders, "orders");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(genera, "genera");
         this.plants = plants;
         this.orders = orders;
         this.families = families;

@@ -17,9 +17,7 @@ class AppGraphQuery {
     private final GraphQuery graphQuery;
 
     AppGraphQuery(RelationshipGraph graph, EntityRefLinker consoleLinker, List<AppRefLinker> appLinkers) {
-        Objects.requireNonNull(graph, "graph");
-        Objects.requireNonNull(consoleLinker, "consoleLinker");
-        List<AppRefLinker> linkers = List.copyOf(Objects.requireNonNull(appLinkers, "appLinkers"));
+        List<AppRefLinker> linkers = List.copyOf(appLinkers);
         this.graphQuery = new GraphQuery(graph, ref -> linkers.stream()
                 .map(linker -> linker.appLinkFor(ref))
                 .filter(Objects::nonNull)

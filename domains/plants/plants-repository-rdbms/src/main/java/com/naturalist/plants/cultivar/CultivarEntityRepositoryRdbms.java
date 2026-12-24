@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.PlantSpeciesName;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -32,7 +31,6 @@ class CultivarEntityRepositoryRdbms
     private final CultivarMapper mapper;
 
     CultivarEntityRepositoryRdbms(CultivarMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

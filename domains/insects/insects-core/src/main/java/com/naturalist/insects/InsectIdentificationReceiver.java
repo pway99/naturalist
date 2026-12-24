@@ -58,7 +58,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -124,12 +123,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                                  FeatureSearch<InsectFeatureId> featureSearch,
                                  InsectCatalogIdentificationTransaction transaction,
                                  InsectRankDescriber describer) {
-        Objects.requireNonNull(events, "events");
-        Objects.requireNonNull(citationQuery, "citationQuery");
-        Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(featureSearch, "featureSearch");
-        Objects.requireNonNull(transaction, "transaction");
-        Objects.requireNonNull(describer, "describer");
         this.events = events;
         this.citationQuery = citationQuery;
         this.insectQuery = insectQuery;

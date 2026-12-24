@@ -8,7 +8,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import java.util.Objects;
 
 /**
  * Renders {@code /admin/eol-hierarchy}: the release watch's last answer, read-only. It shows whether a newer DH
@@ -23,7 +22,7 @@ public class AdminEolHierarchyController {
     private final ReleaseStatusQuery query;
 
     AdminEolHierarchyController(ReleaseStatusQuery query) {
-        this.query = Objects.requireNonNull(query, "query");
+        this.query = query;
     }
 
     @GetMapping("/admin/eol-hierarchy")

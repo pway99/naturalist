@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Renders {@code /admin/usage} — the identification-budget monitoring surface. A
@@ -40,9 +39,9 @@ public class UsageController {
     private final WarningPercent warningPercent;
 
     UsageController(UsageQuery usageQuery, UsageCommand usageCommand, WarningPercent warningPercent) {
-        this.usageQuery = Objects.requireNonNull(usageQuery, "usageQuery");
-        this.usageCommand = Objects.requireNonNull(usageCommand, "usageCommand");
-        this.warningPercent = Objects.requireNonNull(warningPercent, "warningPercent");
+        this.usageQuery = usageQuery;
+        this.usageCommand = usageCommand;
+        this.warningPercent = warningPercent;
     }
 
     @GetMapping("/admin/usage")

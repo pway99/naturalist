@@ -8,7 +8,6 @@ import com.naturalist.taxonomy.RankAncestry;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -30,9 +29,6 @@ class InsectAncestryResolver {
     InsectAncestryResolver(InsectQuery.SpeciesQuery speciesQuery,
                            InsectQuery.GenusQuery genusQuery,
                            InsectQuery.FamilyQuery familyQuery) {
-        Objects.requireNonNull(speciesQuery, "speciesQuery");
-        Objects.requireNonNull(genusQuery, "genusQuery");
-        Objects.requireNonNull(familyQuery, "familyQuery");
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
         this.familyQuery = familyQuery;

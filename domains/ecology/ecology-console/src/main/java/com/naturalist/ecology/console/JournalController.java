@@ -228,15 +228,6 @@ public class JournalController {
                       PatternQuery patternQuery, ParticipantQuery participantQuery, ImageStore imageStore,
                       ParticipantRefCodec codec,
                       ZoneQuery zoneQuery, IdentificationCommand identificationCommand) {
-        Objects.requireNonNull(journalQuery, "journalQuery");
-        Objects.requireNonNull(journalCommand, "journalCommand");
-        Objects.requireNonNull(conditionQuery, "conditionQuery");
-        Objects.requireNonNull(patternQuery, "patternQuery");
-        Objects.requireNonNull(participantQuery, "participantQuery");
-        Objects.requireNonNull(imageStore, "imageStore");
-        Objects.requireNonNull(codec, "codec");
-        Objects.requireNonNull(zoneQuery, "zoneQuery");
-        Objects.requireNonNull(identificationCommand, "identificationCommand");
         this.journalQuery = journalQuery;
         this.journalCommand = journalCommand;
         this.conditionQuery = conditionQuery;

@@ -20,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 
 /**
  * Composes public self-registration across two domains at the app root — the one place
@@ -89,10 +88,9 @@ class RegistrationTransaction {
                             NaturalistCommand naturalistCommand,
                             PasswordEncoder passwordEncoder,
                             Resilience resilience) {
-        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
-        this.naturalistCommand = Objects.requireNonNull(naturalistCommand, "naturalistCommand");
-        this.passwordEncoder = Objects.requireNonNull(passwordEncoder, "passwordEncoder");
-        Objects.requireNonNull(resilience, "resilience");
+        this.accountCommand = accountCommand;
+        this.naturalistCommand = naturalistCommand;
+        this.passwordEncoder = passwordEncoder;
         this.registrations = resilience.rateLimiter(RATE_STRATEGY);
         this.registrationsPerClient = resilience.rateLimiter(CLIENT_RATE_STRATEGY);
     }

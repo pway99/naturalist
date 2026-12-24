@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The provider comes from the dynamic test context, over the real product query and its seeded
@@ -40,13 +39,6 @@ class ChemistryCompoundReferencesTest {
     @Test
     void referenceTypeIsCompoundName() {
         assertThat(provider.referenceType()).isEqualTo(CompoundName.class);
-    }
-
-    @Test
-    void constructorRejectsNullProductQuery() {
-        assertThatThrownBy(() -> new ChemistryCompoundReferences(null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("products");
     }
 
     @Test

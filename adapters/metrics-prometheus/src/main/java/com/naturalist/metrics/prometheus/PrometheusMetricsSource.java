@@ -34,7 +34,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -69,10 +68,10 @@ public class PrometheusMetricsSource implements MetricsSource {
     private final Resilience resilience;
 
     PrometheusMetricsSource(HttpClient http, URI url, Duration timeout, Resilience resilience) {
-        this.http = Objects.requireNonNull(http, "http");
-        this.baseUrl = Objects.requireNonNull(url, "url").toString().replaceAll("/+$", "");
-        this.timeout = Objects.requireNonNull(timeout, "timeout");
-        this.resilience = Objects.requireNonNull(resilience, "resilience");
+        this.http = http;
+        this.baseUrl = url.toString().replaceAll("/+$", "");
+        this.timeout = timeout;
+        this.resilience = resilience;
     }
 
     /** A source reading the Prometheus at {@code url}, with {@code timeout} on connect and on each request. */

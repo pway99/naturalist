@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -58,10 +57,10 @@ public class AdminCatalogController {
                            List<CatalogContribution> contributions,
                            List<EntityReferences<?>> providers,
                            DomainEvents events) {
-        this.domains = Objects.requireNonNull(domains, "domains");
-        this.contributions = Objects.requireNonNull(contributions, "contributions");
-        this.providers = Objects.requireNonNull(providers, "providers");
-        this.events = Objects.requireNonNull(events, "events");
+        this.domains = domains;
+        this.contributions = contributions;
+        this.providers = providers;
+        this.events = events;
     }
 
     /** Tells the tree of life its hierarchy changed, so it rebuilds its snapshot; for after an EOL promote or rollback. */

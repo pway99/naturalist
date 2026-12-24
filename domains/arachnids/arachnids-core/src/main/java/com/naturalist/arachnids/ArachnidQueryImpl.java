@@ -5,7 +5,6 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 import java.util.Optional;
 
 @DomainService
@@ -29,13 +28,6 @@ class ArachnidQueryImpl implements ArachnidQuery {
                       ObservationQuery observationQuery,
                       ImageQuery imageQuery,
                       EolPageQuery eolPageQuery) {
-        Objects.requireNonNull(orderQuery, "orderQuery");
-        Objects.requireNonNull(familyQuery, "familyQuery");
-        Objects.requireNonNull(genusQuery, "genusQuery");
-        Objects.requireNonNull(speciesQuery, "speciesQuery");
-        Objects.requireNonNull(observationQuery, "observationQuery");
-        Objects.requireNonNull(imageQuery, "imageQuery");
-        Objects.requireNonNull(eolPageQuery, "eolPageQuery");
         this.eolPageQuery = eolPageQuery;
         this.orderQuery = orderQuery;
         this.familyQuery = familyQuery;

@@ -14,7 +14,6 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Objects;
 
 /**
  * Two ceilings on authentication attempts, ahead of Spring's login filter. {@code POST /login}
@@ -50,7 +49,6 @@ final class LoginRateLimitFilter extends OncePerRequestFilter {
     private final RateLimiter perClient;
 
     public LoginRateLimitFilter(Resilience resilience) {
-        Objects.requireNonNull(resilience, "resilience");
         this.limiter = resilience.rateLimiter(STRATEGY);
         this.perClient = resilience.rateLimiter(CLIENT_STRATEGY);
     }

@@ -3,7 +3,6 @@ package com.naturalist.plants;
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Persists a {@link PlantCatalogIdentification} as a unit: the new ranks top-down, so each one's parent is
@@ -27,7 +26,6 @@ class PlantCatalogIdentificationTransaction extends Transaction<PlantCatalogIden
     private final PlantEntityCommands commands;
 
     PlantCatalogIdentificationTransaction(PlantEntityCommands commands) {
-        Objects.requireNonNull(commands, "commands");
         this.commands = commands;
     }
 

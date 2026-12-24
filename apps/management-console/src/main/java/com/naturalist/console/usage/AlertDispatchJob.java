@@ -10,7 +10,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Periodically claims unsent {@code UsageAlert}s and emails each (task D2).
@@ -38,8 +37,8 @@ class AlertDispatchJob {
     private final AlertEmailer emailer;
 
     AlertDispatchJob(UsageCommand command, AlertEmailer emailer) {
-        this.command = Objects.requireNonNull(command, "command");
-        this.emailer = Objects.requireNonNull(emailer, "emailer");
+        this.command = command;
+        this.emailer = emailer;
     }
 
     @Scheduled(fixedDelayString = "${naturalist.usage.dispatch-interval-ms:60000}")

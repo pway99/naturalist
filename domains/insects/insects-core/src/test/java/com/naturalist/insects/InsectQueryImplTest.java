@@ -10,7 +10,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InsectQueryImplTest {
 
@@ -69,109 +68,6 @@ class InsectQueryImplTest {
         assertThat(insectQuery.orders()).isSameAs(insectQuery.orders());
         assertThat(insectQuery.citations()).isSameAs(insectQuery.citations());
         assertThat(insectQuery.features()).isSameAs(insectQuery.features());
-    }
-
-    @Test
-    void constructor_rejectsNullSpeciesQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(null, imageQuery, familyQuery, genusQuery, functionalRoleQuery, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("speciesQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullImageQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(speciesQuery, null, familyQuery, genusQuery, functionalRoleQuery, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("imageQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullFamilyQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(speciesQuery, imageQuery, null, genusQuery, functionalRoleQuery, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("familyQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullGenusQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(speciesQuery, imageQuery, familyQuery, null, functionalRoleQuery, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("genusQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullFunctionalRoleQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(speciesQuery, imageQuery, familyQuery, genusQuery, null, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("functionalRoleQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullOrderQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(speciesQuery, imageQuery, familyQuery, genusQuery, functionalRoleQuery, null, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("orderQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullCitationQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(
-                speciesQuery, imageQuery, familyQuery, genusQuery,
-                functionalRoleQuery, orderQuery, null, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("citationQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullFeatureQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(
-                speciesQuery, imageQuery, familyQuery, genusQuery,
-                functionalRoleQuery, orderQuery, citationQuery, null, insectLifeStageQuery, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("featureQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullInsectLifeStageQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(
-                speciesQuery, imageQuery, familyQuery, genusQuery,
-                functionalRoleQuery, orderQuery, citationQuery, featureQuery, null, observationQuery, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("insectLifeStageQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullInsectObservationQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(
-                speciesQuery, imageQuery, familyQuery, genusQuery,
-                functionalRoleQuery, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, null, lifeStages, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("observationQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullLifeStages() {
-        assertThatThrownBy(() -> new InsectQueryImpl(
-                speciesQuery, imageQuery, familyQuery, genusQuery,
-                functionalRoleQuery, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, null, eolPageQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("lifeStages");
-    }
-
-    @Test
-    void constructor_rejectsNullEolPageQuery() {
-        assertThatThrownBy(() -> new InsectQueryImpl(
-                speciesQuery, imageQuery, familyQuery, genusQuery,
-                functionalRoleQuery, orderQuery, citationQuery, featureQuery, insectLifeStageQuery, observationQuery, lifeStages, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("eolPageQuery");
-    }
-
-    @Test
-    void constructor_rejectsFirstMissingDependency() {
-        assertThatThrownBy(() -> new InsectQueryImpl(null, null, null, null, null, null, null, null, null, null, null, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessage("speciesQuery");
     }
 
     @Test

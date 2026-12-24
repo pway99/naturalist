@@ -4,7 +4,6 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 
 /**
  * Narrow write seam for insects: forwards to {@link UsageCommand#reserve}. Kept as
@@ -20,7 +19,7 @@ class IdentificationBudgetImpl implements IdentificationBudget {
     private final UsageCommand usageCommand;
 
     IdentificationBudgetImpl(UsageCommand usageCommand) {
-        this.usageCommand = Objects.requireNonNull(usageCommand, "usageCommand");
+        this.usageCommand = usageCommand;
     }
 
     @Override

@@ -24,7 +24,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -92,7 +91,7 @@ public final class ConsoleErrorController implements ErrorController {
     private final ErrorAttributes errorAttributes;
 
     public ConsoleErrorController(ErrorAttributes errorAttributes) {
-        this.errorAttributes = Objects.requireNonNull(errorAttributes, "errorAttributes");
+        this.errorAttributes = errorAttributes;
     }
 
     @RequestMapping("${server.error.path:/error}")

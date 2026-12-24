@@ -10,7 +10,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link PlantEcologicalRoleEntityRepositoryRdbms}, each run as one
@@ -34,7 +33,6 @@ class PlantEcologicalRoleTransaction {
     private final PlantEcologicalRoleMapper mapper;
 
     PlantEcologicalRoleTransaction(PlantEcologicalRoleMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

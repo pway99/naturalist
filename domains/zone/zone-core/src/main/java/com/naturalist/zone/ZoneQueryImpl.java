@@ -2,7 +2,6 @@ package com.naturalist.zone;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * The {@link ZoneQuery} namespace: hands out the nested queries and does nothing else.
@@ -15,9 +14,9 @@ class ZoneQueryImpl implements ZoneQuery {
     private final PhotoQuery photoQuery;
 
     ZoneQueryImpl(InfoQuery infoQuery, SubZoneQuery subZoneQuery, PhotoQuery photoQuery) {
-        this.infoQuery = Objects.requireNonNull(infoQuery, "infoQuery");
-        this.subZoneQuery = Objects.requireNonNull(subZoneQuery, "subZoneQuery");
-        this.photoQuery = Objects.requireNonNull(photoQuery, "photoQuery");
+        this.infoQuery = infoQuery;
+        this.subZoneQuery = subZoneQuery;
+        this.photoQuery = photoQuery;
     }
 
     @Override

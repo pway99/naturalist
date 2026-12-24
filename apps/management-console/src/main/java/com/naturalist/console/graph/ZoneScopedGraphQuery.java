@@ -20,7 +20,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -45,10 +44,10 @@ public class ZoneScopedGraphQuery {
 
     ZoneScopedGraphQuery(JournalQuery journalQuery, ZoneQuery zoneQuery, RelationshipGraph graph,
                          EntityRefLinker linker) {
-        this.journalQuery = Objects.requireNonNull(journalQuery, "journalQuery");
-        this.zoneQuery = Objects.requireNonNull(zoneQuery, "zoneQuery");
-        this.graph = Objects.requireNonNull(graph, "graph");
-        this.linker = Objects.requireNonNull(linker, "linker");
+        this.journalQuery = journalQuery;
+        this.zoneQuery = zoneQuery;
+        this.graph = graph;
+        this.linker = linker;
     }
 
     /** {@code view} scoped to {@code zone} for the request's viewer, or {@code view} itself when it does not apply. */

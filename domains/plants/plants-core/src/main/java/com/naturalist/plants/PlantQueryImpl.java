@@ -8,7 +8,6 @@ import com.naturalist.plants.cultivar.CultivarQuery;
 import com.naturalist.plants.management.PlantProgramQuery;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentQuery;
 
-import java.util.Objects;
 import java.util.Optional;
 
 @DomainService
@@ -43,18 +42,6 @@ class PlantQueryImpl implements PlantQuery {
                    PlantProgramQuery programQuery,
                    PhytochemicalConstituentQuery constituentQuery,
                    EolPageQuery eolPageQuery) {
-        Objects.requireNonNull(plantEntityQuery, "plantEntityQuery");
-        Objects.requireNonNull(plantOrderEntityQuery, "plantOrderEntityQuery");
-        Objects.requireNonNull(plantFamilyEntityQuery, "plantFamilyEntityQuery");
-        Objects.requireNonNull(plantGenusEntityQuery, "plantGenusEntityQuery");
-        Objects.requireNonNull(plantEcologicalRoleEntityQuery, "plantEcologicalRoleEntityQuery");
-        Objects.requireNonNull(observationQuery, "observationQuery");
-        Objects.requireNonNull(imageQuery, "imageQuery");
-        Objects.requireNonNull(featureQuery, "featureQuery");
-        Objects.requireNonNull(cultivarQuery, "cultivarQuery");
-        Objects.requireNonNull(programQuery, "programQuery");
-        Objects.requireNonNull(constituentQuery, "constituentQuery");
-        Objects.requireNonNull(eolPageQuery, "eolPageQuery");
         this.eolPageQuery = eolPageQuery;
         this.plantEntityQuery = plantEntityQuery;
         this.plantOrderEntityQuery = plantOrderEntityQuery;

@@ -3,7 +3,6 @@ package com.naturalist.clades;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Writes whole clades through {@link CladeSaveTransaction}, which checks the rules and writes both entities, then
@@ -16,8 +15,8 @@ class CladeCommandImpl implements CladeCommand {
     private final DomainEvents events;
 
     CladeCommandImpl(CladeSaveTransaction saveTransaction, DomainEvents events) {
-        this.saveTransaction = Objects.requireNonNull(saveTransaction, "saveTransaction");
-        this.events = Objects.requireNonNull(events, "events");
+        this.saveTransaction = saveTransaction;
+        this.events = events;
     }
 
     @Override

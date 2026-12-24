@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -41,8 +40,6 @@ public class InsectRedescribeController {
     private final DomainEvents events;
 
     InsectRedescribeController(InsectQuery insectQuery, DomainEvents events) {
-        Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(events, "events");
         this.insectQuery = insectQuery;
         this.events = events;
     }

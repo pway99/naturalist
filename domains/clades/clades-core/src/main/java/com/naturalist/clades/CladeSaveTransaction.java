@@ -10,7 +10,6 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationQuery;
 import com.naturalist.observability.Level;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,9 +33,9 @@ class CladeSaveTransaction extends Transaction<Clade> {
     CladeSaveTransaction(CladeRepository.InfoRepository infoRepository,
                          CladeRepository.ReferenceRepository referenceRepository,
                          CitationQuery citationQuery) {
-        this.infoRepository = Objects.requireNonNull(infoRepository, "infoRepository");
-        this.referenceRepository = Objects.requireNonNull(referenceRepository, "referenceRepository");
-        this.citationQuery = Objects.requireNonNull(citationQuery, "citationQuery");
+        this.infoRepository = infoRepository;
+        this.referenceRepository = referenceRepository;
+        this.citationQuery = citationQuery;
     }
 
     /**

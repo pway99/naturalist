@@ -14,7 +14,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -34,8 +33,8 @@ class PhotoCommandImpl implements PhotoCommand {
     private final ImageStore imageStore;
 
     PhotoCommandImpl(PhotoRepository photos, ImageStore imageStore) {
-        this.photos = Objects.requireNonNull(photos, "photos");
-        this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
+        this.photos = photos;
+        this.imageStore = imageStore;
     }
 
     @Override

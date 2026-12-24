@@ -2,7 +2,6 @@ package com.naturalist.insects;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * The eight insect entity write ports as one injectable unit, so transactions and
@@ -29,14 +28,6 @@ final class InsectEntityCommands {
                          InsectCommand.GenusCommand genusCommand,
                          InsectCommand.FeatureCommand featureCommand,
                          InsectCommand.FeatureAssignmentCommand featureAssignmentCommand) {
-        Objects.requireNonNull(speciesCommand, "speciesCommand");
-        Objects.requireNonNull(imageCommand, "imageCommand");
-        Objects.requireNonNull(observationCommand, "observationCommand");
-        Objects.requireNonNull(orderCommand, "orderCommand");
-        Objects.requireNonNull(familyCommand, "familyCommand");
-        Objects.requireNonNull(genusCommand, "genusCommand");
-        Objects.requireNonNull(featureCommand, "featureCommand");
-        Objects.requireNonNull(featureAssignmentCommand, "featureAssignmentCommand");
         this.speciesCommand = speciesCommand;
         this.imageCommand = imageCommand;
         this.observationCommand = observationCommand;

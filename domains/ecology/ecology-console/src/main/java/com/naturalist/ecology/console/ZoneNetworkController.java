@@ -98,10 +98,6 @@ public class ZoneNetworkController {
 
     ZoneNetworkController(JournalQuery journalQuery, ZoneQuery zoneQuery, RelationshipGraph graph,
                           EntityRefLinker linker) {
-        Objects.requireNonNull(journalQuery, "journalQuery");
-        Objects.requireNonNull(zoneQuery, "zoneQuery");
-        Objects.requireNonNull(graph, "graph");
-        Objects.requireNonNull(linker, "linker");
         this.journalQuery = journalQuery;
         this.zoneQuery = zoneQuery;
         this.graph = graph;

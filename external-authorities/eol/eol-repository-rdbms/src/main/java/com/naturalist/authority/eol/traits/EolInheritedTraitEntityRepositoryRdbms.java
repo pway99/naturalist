@@ -34,7 +34,6 @@ class EolInheritedTraitEntityRepositoryRdbms
     private final EolInheritedTraitMapper mapper;
 
     EolInheritedTraitEntityRepositoryRdbms(EolInheritedTraitMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

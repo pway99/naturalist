@@ -11,7 +11,6 @@ import com.naturalist.observation.OrganismObservation;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -36,8 +35,6 @@ class PlantObservationEntityRepositoryRdbms
 
     PlantObservationEntityRepositoryRdbms(PlantObservationMapper mapper,
                                           PlantObservationTransaction transaction) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(transaction, "transaction");
         this.mapper = mapper;
         this.transaction = transaction;
     }

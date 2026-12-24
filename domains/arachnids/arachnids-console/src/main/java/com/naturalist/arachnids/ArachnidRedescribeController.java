@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -41,8 +40,6 @@ public class ArachnidRedescribeController {
     private final DomainEvents events;
 
     ArachnidRedescribeController(ArachnidQuery arachnidQuery, DomainEvents events) {
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(events, "events");
         this.arachnidQuery = arachnidQuery;
         this.events = events;
     }

@@ -3,7 +3,6 @@ package com.naturalist.ecology.journal;
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Stores a corrected stakeout atomically: its info is updated and its finds replaced wholesale (every stored find of
@@ -17,8 +16,8 @@ class EcologyReviseStakeoutTransaction extends Transaction<Stakeout> {
 
     EcologyReviseStakeoutTransaction(JournalRepository.StakeoutInfoRepository infos,
                                      JournalRepository.StakeoutFindRepository finds) {
-        this.infos = Objects.requireNonNull(infos, "infos");
-        this.finds = Objects.requireNonNull(finds, "finds");
+        this.infos = infos;
+        this.finds = finds;
     }
 
     @Override

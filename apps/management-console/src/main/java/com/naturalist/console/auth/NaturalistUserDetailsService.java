@@ -19,7 +19,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -64,11 +63,11 @@ class NaturalistUserDetailsService implements UserDetailsService {
                                  PasswordEncoder passwordEncoder,
                                  NaturalistQuery naturalistQuery,
                                  AccountQuery accountQuery) {
-        this.admin = Objects.requireNonNull(admin, "admin must not be null");
-        this.adminPasswordHash = Objects.requireNonNull(passwordEncoder, "passwordEncoder must not be null")
+        this.admin = admin;
+        this.adminPasswordHash = passwordEncoder
                 .encode(admin.password());
-        this.naturalistQuery = Objects.requireNonNull(naturalistQuery, "naturalistQuery must not be null");
-        this.accountQuery = Objects.requireNonNull(accountQuery, "accountQuery must not be null");
+        this.naturalistQuery = naturalistQuery;
+        this.accountQuery = accountQuery;
     }
 
     //TODO: We need to revisit userName since an email is rqueired, I bleieve there is a work item for this in the todo docs

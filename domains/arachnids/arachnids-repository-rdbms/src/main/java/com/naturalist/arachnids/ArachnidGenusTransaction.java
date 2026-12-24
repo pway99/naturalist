@@ -11,7 +11,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link ArachnidGenusEntityRepositoryRdbms}, each run as one
@@ -35,7 +34,6 @@ class ArachnidGenusTransaction {
     private final ArachnidGenusMapper mapper;
 
     ArachnidGenusTransaction(ArachnidGenusMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 
