@@ -1,7 +1,9 @@
 package com.naturalist.observability;
 
 import com.naturalist.ddd.Criteria;
+import com.naturalist.ddd.DomainEvent;
 import com.naturalist.ddd.ReadModel;
+import com.naturalist.ddd.Request;
 import com.naturalist.ddd.ValueObject;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -130,17 +132,25 @@ class RulesTest {
     void everyKindTakesAPick() {
         Page page = new Page(BROKEN, " ");
         Search search = new Search(" ", 0);
+        Task task = new Task(" ", 0);
+        Done done = new Done(" ", 0);
 
         assertThat(methodObserver.state(s -> s
                 .readModel(page, "readModel", only(Page::heading))
                 .readModelOrNull(page, "readModelOrNull", only(Page::heading))
                 .criteria(search, "criteria", only(Search::text))
                 .criteriaOrNull(search, "criteriaOrNull", only(Search::text))
+                .request(task, "request", only(Task::order))
+                .requestOrNull(task, "requestOrNull", only(Task::order))
+                .domainEvent(done, "domainEvent", only(Done::what))
+                .domainEventOrNull(done, "domainEventOrNull", only(Done::what))
                 .observable(page, "observable", only(Page::heading))
                 .observableOrNull(page, "observableOrNull", only(Page::heading)))
                 .violationNames())
                 .containsExactlyInAnyOrder(SCOPE + "readModel.heading", SCOPE + "readModelOrNull.heading",
                         SCOPE + "criteria.text", SCOPE + "criteriaOrNull.text",
+                        SCOPE + "request.order", SCOPE + "requestOrNull.order",
+                        SCOPE + "domainEvent.what", SCOPE + "domainEventOrNull.what",
                         SCOPE + "observable.heading", SCOPE + "observableOrNull.heading");
     }
 
@@ -151,6 +161,26 @@ class RulesTest {
             return i -> i
                     .notBlank(text, "text")
                     .atLeast(limit, 1, "limit");
+        }
+    }
+
+    private record Task(String order, Integer attempts) implements Request {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(order, "order")
+                    .atLeast(attempts, 1, "attempts");
+        }
+    }
+
+    private record Done(String what, Integer count) implements DomainEvent {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(what, "what")
+                    .atLeast(count, 1, "count");
         }
     }
 

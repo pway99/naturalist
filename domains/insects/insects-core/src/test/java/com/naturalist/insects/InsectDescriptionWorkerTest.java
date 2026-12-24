@@ -11,7 +11,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The worker describes the ranks an event names, when it is published. */
+/** The worker describes the ranks a request names. */
 class InsectDescriptionWorkerTest {
 
     private static final InsectFamilyName FAMILY = TestInsectsIdentifiers.InsectFamily.Apidae.name;
@@ -25,7 +25,7 @@ class InsectDescriptionWorkerTest {
         nte.get(InsectCommand.class).families().update(family.withDescription(Description.PLACEHOLDER));
         nte.get(InsectDescriptionWorker.class);
 
-        nte.get(DomainEvents.class).publish(InsectRanksToDescribe.of(Set.of(FAMILY)));
+        nte.get(DomainEvents.class).request(InsectRanksToDescribe.of(Set.of(FAMILY)));
 
         Description stored = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow().description();
         assertThat(stored.preschool()).isEqualTo(TextGenerationServiceMock.written("Bee Family", "descriptionPreschool"));

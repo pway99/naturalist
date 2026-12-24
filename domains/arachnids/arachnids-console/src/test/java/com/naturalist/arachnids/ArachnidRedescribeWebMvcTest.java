@@ -28,8 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * placeholder, and posting it publishes the rank for the background worker to describe again and lands back on the
  * page with a notice. A rank with real text, or one the catalogue does not hold, is answered with a notice and nothing
  * is published. A DB-free, security-free {@code @WebMvcTest} slice: the admin flag is the {@code naturalistAdmin}
- * request attribute the app's header interceptor publishes, and the slice's events record what is published
- * ({@link ArachnidsControllerTestConfig#PUBLISHED}).
+ * request attribute the app's header interceptor publishes, and the slice's events record what is requested
+ * ({@link ArachnidsControllerTestConfig#REQUESTED}).
  */
 @WebMvcTest
 class ArachnidRedescribeWebMvcTest {
@@ -53,7 +53,7 @@ class ArachnidRedescribeWebMvcTest {
 
     @AfterEach
     void clearBehaviour() {
-        ArachnidsControllerTestConfig.PUBLISHED.clear();
+        ArachnidsControllerTestConfig.REQUESTED.clear();
     }
 
     /** Stores the placeholder as every seeded rank's description, as a rank a correction catalogued might hold it. */
@@ -142,7 +142,7 @@ class ArachnidRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/arachnids/misumessus-oblongus"))
                 .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
 
-        assertThat(ArachnidsControllerTestConfig.PUBLISHED).containsExactly(
+        assertThat(ArachnidsControllerTestConfig.REQUESTED).containsExactly(
                 ArachnidRanksToDescribe.of(Set.of(ORDER)),
                 ArachnidRanksToDescribe.of(Set.of(FAMILY)),
                 ArachnidRanksToDescribe.of(Set.of(GENUS)),
@@ -158,7 +158,7 @@ class ArachnidRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/arachnids/families/thomisidae"))
                 .andExpect(flash().attribute("redescribeNotice", REFUSED));
 
-        assertThat(ArachnidsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(ArachnidsControllerTestConfig.REQUESTED).isEmpty();
     }
 
     @Test
@@ -179,7 +179,7 @@ class ArachnidRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/arachnids"))
                 .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
 
-        assertThat(ArachnidsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(ArachnidsControllerTestConfig.REQUESTED).isEmpty();
     }
 
     // one list per test: each request reads the catalogue once, and the select gate counts a test method's reads

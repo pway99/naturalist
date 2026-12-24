@@ -1,6 +1,7 @@
 package com.naturalist.events;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.DomainEvent;
+import com.naturalist.ddd.Request;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Constraints;
 import io.micrometer.core.instrument.Counter;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DomainEventsTest {
 
-    record A(int number) implements ValueObject {
+    record A(int number) implements DomainEvent {
         @Override
         public Consumer<Constraints> invariants() {
             return c -> {
@@ -30,11 +31,74 @@ class DomainEventsTest {
         }
     }
 
-    record B(int number) implements ValueObject {
+    record B(int number) implements DomainEvent {
         @Override
         public Consumer<Constraints> invariants() {
             return c -> {
             };
+        }
+    }
+
+    record Ask(int number) implements Request {
+        @Override
+        public Consumer<Constraints> invariants() {
+            return c -> {
+            };
+        }
+    }
+
+    @Test
+    void immediate_request_reachesTheHandlerOfItsTypeOnly() {
+        DomainEvents events = DomainEvents.immediate();
+        List<Ask> asked = new ArrayList<>();
+        List<A> heard = new ArrayList<>();
+        events.onRequest(Ask.class, asked::add);
+        events.subscribe(A.class, heard::add);
+
+        Ask request = new Ask(1);
+        events.request(request);
+
+        assertThat(asked).containsExactly(request);
+        assertThat(heard).isEmpty();
+    }
+
+    @Test
+    void immediate_request_rejectsNull() {
+        DomainEvents events = DomainEvents.immediate();
+        assertThatThrownBy(() -> events.request(null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    record Unasked(String what) implements Request {
+        @Override
+        public Consumer<Constraints> invariants() {
+            return c -> c.notBlank(what, "what");
+        }
+    }
+
+    @Test
+    void immediate_request_thatBreaksItsOwnRules_isRefusedAndNotDelivered() {
+        DomainEvents events = DomainEvents.immediate();
+        List<Unasked> asked = new ArrayList<>();
+        events.onRequest(Unasked.class, asked::add);
+
+        assertThatThrownBy(() -> events.request(new Unasked(" "))).isInstanceOf(InvariantViolationException.class);
+        assertThat(asked).isEmpty();
+    }
+
+    @Test
+    void inMemory_request_isDoneOffTheAskingThread() throws InterruptedException {
+        CountDownLatch received = new CountDownLatch(1);
+        AtomicReference<String> threadName = new AtomicReference<>();
+        try (InMemoryDomainEvents events = new InMemoryDomainEvents()) {
+            events.onRequest(Ask.class, ask -> {
+                threadName.set(Thread.currentThread().getName());
+                received.countDown();
+            });
+
+            events.request(new Ask(1));
+
+            assertThat(received.await(1, TimeUnit.SECONDS)).isTrue();
+            assertThat(threadName.get()).isEqualTo("domain-events-Ask");
         }
     }
 

@@ -1,20 +1,11 @@
 package com.naturalist.events;
 
-import com.naturalist.ddd.ValueObject;
+import java.util.concurrent.Executor;
 
-import java.util.function.Consumer;
-
-final class ImmediateDomainEvents implements DomainEvents {
-
-    private final Subscriptions subscriptions = new Subscriptions();
+final class ImmediateDomainEvents extends Subscriptions {
 
     @Override
-    public <E extends ValueObject> void publish(E event) {
-        subscriptions.publish(event, type -> Runnable::run);
-    }
-
-    @Override
-    public <E extends ValueObject> void subscribe(Class<E> type, Consumer<? super E> handler) {
-        subscriptions.subscribe(type, handler);
+    Executor lane(Class<?> type) {
+        return Runnable::run;
     }
 }

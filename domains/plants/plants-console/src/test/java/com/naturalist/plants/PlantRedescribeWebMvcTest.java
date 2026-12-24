@@ -28,8 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * placeholder, and posting it publishes the rank for the background worker to describe again and lands back on the
  * page with a notice. A rank with real text, or one the catalogue does not hold, is answered with a notice and nothing
  * is published. A DB-free, security-free {@code @WebMvcTest} slice: the admin flag is the {@code naturalistAdmin}
- * request attribute the app's header interceptor publishes, and the slice's events record what is published
- * ({@link PlantsControllerTestConfig#PUBLISHED}).
+ * request attribute the app's header interceptor publishes, and the slice's events record what is requested
+ * ({@link PlantsControllerTestConfig#REQUESTED}).
  */
 @WebMvcTest
 class PlantRedescribeWebMvcTest {
@@ -53,7 +53,7 @@ class PlantRedescribeWebMvcTest {
 
     @AfterEach
     void clearBehaviour() {
-        PlantsControllerTestConfig.PUBLISHED.clear();
+        PlantsControllerTestConfig.REQUESTED.clear();
     }
 
     /** Stores the placeholder as every seeded rank's description, as a rank a correction catalogued might hold it. */
@@ -142,7 +142,7 @@ class PlantRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/plants/aristolochia-californica"))
                 .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
 
-        assertThat(PlantsControllerTestConfig.PUBLISHED).containsExactly(
+        assertThat(PlantsControllerTestConfig.REQUESTED).containsExactly(
                 PlantRanksToDescribe.of(Set.of(ORDER)),
                 PlantRanksToDescribe.of(Set.of(FAMILY)),
                 PlantRanksToDescribe.of(Set.of(GENUS)),
@@ -158,7 +158,7 @@ class PlantRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/plants/families/lamiaceae"))
                 .andExpect(flash().attribute("redescribeNotice", REFUSED));
 
-        assertThat(PlantsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(PlantsControllerTestConfig.REQUESTED).isEmpty();
     }
 
     @Test
@@ -179,7 +179,7 @@ class PlantRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/plants/species"))
                 .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
 
-        assertThat(PlantsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(PlantsControllerTestConfig.REQUESTED).isEmpty();
     }
 
     // one list per test: each request reads the catalogue once, and the select gate counts a test method's reads

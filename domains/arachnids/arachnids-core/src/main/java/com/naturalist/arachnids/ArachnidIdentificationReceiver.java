@@ -75,11 +75,11 @@ import java.util.stream.Collectors;
  * <p>{@link #prepare} names the ranks from EOL's lineage when the answer was placed (the EOL identification design's
  * section 3, step 2), else from the model's names, and cuts at the first missing rung (C4). One batched existence read
  * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented) and which
- * catalogued ranks of the chain (the identified rank included) still hold the placeholder; those are published with
+ * catalogued ranks of the chain (the identified rank included) still hold the placeholder; those are requested with
  * the new ones, so a placeholder heals on the next identification to it or under it. A new
  * family's required hunting strategy comes from the model's {@code arachnid} block, else from one inline description
  * call (the family keeps that description); with no valid strategy the catalogue is cut to the order. Every other new
- * parent rank is saved with the placeholder and published to be described in the background
+ * parent rank is saved with the placeholder and asked to be described in the background
  * ({@link ArachnidRanksToDescribe}); the identified rank keeps the model's own description. A new
  * order is placed at the deepest clade on its EOL lineage, else at the Arachnida floor. Each new rank whose lineage
  * step has an EOL page id is cited to that page. {@link #commit} writes the ranks in one arachnids transaction. The
@@ -272,7 +272,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
 
         // 4. RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
-        // commit publishes them to be described in the background.
+        // commit asks for them to be described in the background.
         // A new identified rank holds the model's own description and a family the inline call described holds real
         // text: neither is queued.
         boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
@@ -490,7 +490,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     }
 
     /**
-     * Writes the prepared catalogue in one arachnids transaction, then publishes the ranks to describe. Returns the
+     * Writes the prepared catalogue in one arachnids transaction, then asks for the ranks to be described. Returns the
      * identified rank and the prepared citations, which the caller writes now that the ranks are saved.
      */
     @Override
@@ -501,7 +501,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         transaction.execute(prepared);
         // after the commit: a worker that reads the ranks finds them
         if (!prepared.toDescribe().isEmpty()) {
-            events.publish(ArachnidRanksToDescribe.of(prepared.toDescribe()));
+            events.request(ArachnidRanksToDescribe.of(prepared.toDescribe()));
         }
         return new Catalogued(new EntityRef(ARACHNIDS_DOMAIN, (EntityName) prepared.identified()),
                 prepared.citations());

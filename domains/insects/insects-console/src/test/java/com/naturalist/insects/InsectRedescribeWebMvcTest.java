@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * An admin sees a Redescribe button on an order, family, genus or species page whose description is still the placeholder,
  * and posting it publishes the rank for the background worker to describe again and lands back on the page with a notice saying what
  * happened. A DB-free, security-free {@code @WebMvcTest} slice: the admin flag is the {@code naturalistAdmin} request
- * attribute the app's header interceptor publishes, and the slice's events record what is published ({@link InsectsControllerTestConfig#PUBLISHED}).
+ * attribute the app's header interceptor publishes, and the slice's events record what is requested ({@link InsectsControllerTestConfig#REQUESTED}).
  */
 @WebMvcTest
 class InsectRedescribeWebMvcTest {
@@ -46,7 +46,7 @@ class InsectRedescribeWebMvcTest {
 
     @AfterEach
     void clearBehaviour() {
-        InsectsControllerTestConfig.PUBLISHED.clear();
+        InsectsControllerTestConfig.REQUESTED.clear();
     }
 
     @Test
@@ -99,7 +99,7 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/families/aeshnidae"))
                 .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
 
-        assertThat(InsectsControllerTestConfig.PUBLISHED)
+        assertThat(InsectsControllerTestConfig.REQUESTED)
                 .containsExactly(InsectRanksToDescribe.of(Set.of(InsectFamilyName.of("aeshnidae"))));
     }
 
@@ -112,7 +112,7 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/genera/anax"))
                 .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
 
-        assertThat(InsectsControllerTestConfig.PUBLISHED).containsExactly(
+        assertThat(InsectsControllerTestConfig.REQUESTED).containsExactly(
                 InsectRanksToDescribe.of(Set.of(InsectOrderName.of("odonata"))),
                 InsectRanksToDescribe.of(Set.of(InsectGenusName.of("anax"))));
     }
@@ -144,7 +144,7 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/genera"))
                 .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
 
-        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(InsectsControllerTestConfig.REQUESTED).isEmpty();
     }
 
     @Test
@@ -153,7 +153,7 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/families/papilionidae"))
                 .andExpect(flash().attribute("redescribeNotice", REFUSED));
 
-        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(InsectsControllerTestConfig.REQUESTED).isEmpty();
     }
 
     // ----- a species: only the admin's button ever queues one -----
@@ -204,7 +204,7 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/anax-junius"))
                 .andExpect(flash().attribute("redescribeNotice", BEING_WRITTEN));
 
-        assertThat(InsectsControllerTestConfig.PUBLISHED)
+        assertThat(InsectsControllerTestConfig.REQUESTED)
                 .containsExactly(InsectRanksToDescribe.of(Set.of(ANAX_JUNIUS)));
     }
 
@@ -214,7 +214,7 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/anax-junius"))
                 .andExpect(flash().attribute("redescribeNotice", REFUSED));
 
-        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(InsectsControllerTestConfig.REQUESTED).isEmpty();
     }
 
     @Test
@@ -227,7 +227,7 @@ class InsectRedescribeWebMvcTest {
                 .andExpect(redirectedUrl("/insects/species"))
                 .andExpect(flash().attribute("redescribeNotice", NOT_FOUND));
 
-        assertThat(InsectsControllerTestConfig.PUBLISHED).isEmpty();
+        assertThat(InsectsControllerTestConfig.REQUESTED).isEmpty();
         mockMvc.perform(get("/insects/species").flashAttr("redescribeNotice", notice))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(NOT_FOUND)));

@@ -239,3 +239,6 @@ of these are Pat's:
 - A record that a lookup is asked with is `Criteria`, a kind of its own, and it may hold a primary key: an object's type
   says what the object is for, to a reader and to a script. First cases: `PageRequest`, `JournalCursor`, `MetricsQuery`
   and the row keys the mappers take. Pat, 2026-12-24.
+- A record that asks for something to be done is a `Request`, and one that says something happened is a `DomainEvent`.
+  `DomainEvents` sends each by its own method, so nothing else can be sent. First requests: the three `...RanksToDescribe`;
+  first events: `CladesChanged`, `EolHierarchyChanged`, `IdentificationSubmitted`. Pat, 2026-12-24.
