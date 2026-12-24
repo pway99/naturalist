@@ -345,4 +345,11 @@ class SnapshotCacheTest {
                 new Count(-5), () -> new Count(1), Count::value, events, List.of(Changed.class), LONG_DELAY))
                 .isInstanceOf(InvariantViolationException.class);
     }
+
+    @Test
+    void malformedName_refusedAtStart() {
+        assertThatThrownBy(() -> SnapshotCache.start(CacheName.of("Tree_Of_Life"), SnapshotCacheTest.class,
+                EMPTY, () -> new Count(1), Count::value, events, List.of(Changed.class), LONG_DELAY))
+                .isInstanceOf(InvariantViolationException.class);
+    }
 }

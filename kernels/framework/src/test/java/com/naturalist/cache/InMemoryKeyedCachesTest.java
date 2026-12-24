@@ -119,4 +119,11 @@ class InMemoryKeyedCachesTest {
         assertThatThrownBy(() -> new InMemoryKeyedCaches().create(null, InMemoryKeyedCachesTest.class,
                 key -> "k", String.class)).isInstanceOf(InvariantViolationException.class);
     }
+
+    @Test
+    void create_malformedName_throws() {
+        assertThatThrownBy(() -> new InMemoryKeyedCaches().create(CacheName.of("Tree_Of_Life"),
+                InMemoryKeyedCachesTest.class, (String key) -> key, String.class))
+                .isInstanceOf(InvariantViolationException.class);
+    }
 }
