@@ -31,8 +31,9 @@ CHECKED_BY = {
     'com.naturalist.ddd.Named': {'namedEntity'},
     'com.naturalist.ddd.ReadModel': {'readModel'},
     'com.naturalist.ddd.Aggregate': {'aggregate', 'namedEntity'},
+    'com.naturalist.ddd.Criteria': {'criteria'},
     'com.naturalist.ddd.ValueObject': {'valueObject'},
-    'com.naturalist.observability.Observable': {'observable', 'namedEntity', 'readModel', 'valueObject', 'aggregate', 'identifier'}}
+    'com.naturalist.observability.Observable': {'observable', 'namedEntity', 'readModel', 'criteria', 'valueObject', 'aggregate', 'identifier'}}
 # The constraints that check every element of a collection.
 CHECKS_ELEMENTS = {'identifierSet', 'entityNameCollection', 'entityNameSet', 'entityIdCollection', 'namedValueCollection',
                    'observableCollection', 'valueObjectCollection', 'behavioralCollection'}

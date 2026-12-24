@@ -53,7 +53,7 @@ class EolSynonymRepositoryMock
     public Page<EolSynonym> getByAcceptedTaxon(EolTaxonName accepted, PageRequest request) {
         observer().arguments("getByAcceptedTaxon", i -> i
                 .entityName(accepted, "accepted")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<EolSynonym> synonyms = testEntitySource().entityStream()
                 .filter(synonym -> accepted.equals(synonym.acceptedTaxon()))

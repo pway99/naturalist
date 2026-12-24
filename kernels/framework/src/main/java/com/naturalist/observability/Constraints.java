@@ -2,6 +2,7 @@ package com.naturalist.observability;
 
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.ddd.Criteria;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.ddd.Entity;
@@ -164,6 +165,40 @@ public class Constraints {
     /** {@link #readModelOrNull} by the rules the caller needs and no other: see {@link Rules}. */
     public <R extends ReadModel> Constraints readModelOrNull(R readModel, String name, Rules<R> rules) {
         return add(new ObservableOrNullConstraint<>(readModel, Function.identity(), name, rules));
+    }
+
+    /**
+     * Validate non-null {@link Criteria} and descend into their invariants: what a lookup is asked with, such as a
+     * {@code PageRequest}.
+     */
+    public <C extends Criteria> Constraints criteria(C criteria, String name) {
+        return criteria(criteria, Function.identity(), name);
+    }
+
+    public <O, C extends Criteria> Constraints criteria(O o, Function<O, C> valueFunction, String name) {
+        return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #criteria} by the rules the caller needs and no other: see {@link Rules}. */
+    public <C extends Criteria> Constraints criteria(C criteria, String name, Rules<C> rules) {
+        return add(new ObservableConstraint<>(criteria, Function.identity(), name, rules));
+    }
+
+    /**
+     * Null-tolerant variant of {@link #criteria}: a null reference passes, a non-null one is descended into. Use for a
+     * {@code @Nullable Criteria}, such as the cursor of a first page.
+     */
+    public <C extends Criteria> Constraints criteriaOrNull(C criteria, String name) {
+        return criteriaOrNull(criteria, Function.identity(), name);
+    }
+
+    public <O, C extends Criteria> Constraints criteriaOrNull(O o, Function<O, C> valueFunction, String name) {
+        return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #criteriaOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <C extends Criteria> Constraints criteriaOrNull(C criteria, String name, Rules<C> rules) {
+        return add(new ObservableOrNullConstraint<>(criteria, Function.identity(), name, rules));
     }
 
     public <V extends ValueObject> Constraints valueObject(V valueObject, String name) {

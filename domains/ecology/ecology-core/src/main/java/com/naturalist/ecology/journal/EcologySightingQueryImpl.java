@@ -69,7 +69,7 @@ class EcologySightingQueryImpl
     public List<Sighting> olderThan(NaturalistName observedBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("olderThan", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -80,7 +80,7 @@ class EcologySightingQueryImpl
     public Page<Sighting> forNaturalist(NaturalistName observedBy, PageRequest request) {
         observer().arguments("forNaturalist", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return repository().getByNaturalist(observedBy, request);
     }
@@ -100,7 +100,7 @@ class EcologySightingQueryImpl
         observer().arguments("forNaturalistAndParticipant", i -> i
                 .identifier(observedBy, "observedBy")
                 .valueObject(participant, "participant")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return repository().forNaturalistAndParticipant(observedBy, participant, request);
     }
@@ -131,7 +131,7 @@ class EcologySightingQueryImpl
                 .entityId(zone, "zone")
                 .valueObject(first, "first")
                 .valueObject(second, "second")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return repository().getByNaturalistZoneAndPair(observedBy, zone, first, second, request);
     }

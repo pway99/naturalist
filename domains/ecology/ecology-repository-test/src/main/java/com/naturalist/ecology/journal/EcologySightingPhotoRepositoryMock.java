@@ -40,7 +40,7 @@ class EcologySightingPhotoRepositoryMock
     public Page<SightingPhoto> getByShareStatus(ShareStatus status, PageRequest request) {
         observer().arguments("getByShareStatus", i -> i
                 .notNull(status, "status")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<SightingPhoto> oldestFirst = testEntitySource().entityStream()
                 .filter(photo -> photo.share() != null && status == photo.share().status())

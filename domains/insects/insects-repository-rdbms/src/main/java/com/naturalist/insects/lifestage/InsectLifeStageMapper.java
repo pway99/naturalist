@@ -1,7 +1,7 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.ddd.Criteria;
 import com.naturalist.observability.Constraints;
-import com.naturalist.persistence.Dbo;
 import com.naturalist.taxonomy.LinealRank;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
@@ -77,7 +77,7 @@ interface InsectLifeStageMapper {
     List<InsectLifeStageDbo> selectByParentKeys(@Param("keys") Collection<ParentKey> keys);
 
     /** A stored (rank, slug) parent pair: the batched row-value {@code IN} parameter of {@link #selectByParentKeys}. */
-    record ParentKey(String rank, String name) implements Dbo {
+    record ParentKey(String rank, String name) implements Criteria {
 
         @Override
         public Consumer<? extends Constraints> invariants() {

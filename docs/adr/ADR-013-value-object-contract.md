@@ -19,5 +19,6 @@ A type may implement `ValueObject` only if all four hold. Failing any → reclas
 |------------------------------------------|------------------------|
 | Contains `Entity`/`Aggregate` members    | `Aggregate`            |
 | Can serve as natural key                 | `EntityName` subclass  |
+| Only says what a lookup looks for        | `Criteria`             |
 | Only makes sense in one entity's context | projection/DTO         |
 | Subset of an entity's fields             | projection/DTO         |

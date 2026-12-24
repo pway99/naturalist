@@ -1,7 +1,7 @@
 package com.naturalist.plants.phytochemistry;
 
+import com.naturalist.ddd.Criteria;
 import com.naturalist.observability.Constraints;
-import com.naturalist.persistence.Dbo;
 import com.naturalist.taxonomy.LinealRank;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
@@ -90,7 +90,7 @@ interface PhytochemicalConstituentMapper {
     List<String> selectNamesByCompounds(@Param("compoundNames") Collection<String> compoundNames);
 
     /** A plant's polymorphic key: the {@code LinealRank} rung and the slug at that rung. */
-    record PlantKey(String rank, String name) implements Dbo {
+    record PlantKey(String rank, String name) implements Criteria {
 
         @Override
         public Consumer<? extends Constraints> invariants() {

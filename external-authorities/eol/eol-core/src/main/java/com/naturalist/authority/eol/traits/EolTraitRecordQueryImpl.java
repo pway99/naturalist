@@ -47,7 +47,7 @@ class EolTraitRecordQueryImpl
         methodObserver.arguments(i -> i
                 .namedValue(page, "page")
                 .namedValue(predicate, "predicate")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         // no count means no own records; a stored count below 1 is counted and read as none
         Integer counted = repository().getPredicateCounts(page).get(predicate);

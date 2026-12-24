@@ -33,7 +33,7 @@ class GlossaryTermQueryImpl implements GlossaryTermQuery {
 
     @Override
     public Page<GlossaryTerm> findPage(PageRequest pageRequest) {
-        observer.arguments("findPage", i -> i.valueObject(pageRequest, "pageRequest")).throwWhenInvalid();
+        observer.arguments("findPage", i -> i.criteria(pageRequest, "pageRequest")).throwWhenInvalid();
         return repository.getPage(pageRequest);
     }
 }

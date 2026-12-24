@@ -22,7 +22,7 @@ final class EcologyPaging {
     static <T> Page<T> page(List<T> ordered, PageRequest request) {
         observer.arguments("page", i -> i
                 .notNull(ordered, "ordered")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         int total = ordered.size();
         int offset = request.offset();

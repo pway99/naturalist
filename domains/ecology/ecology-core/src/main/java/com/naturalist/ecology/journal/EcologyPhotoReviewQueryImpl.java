@@ -39,7 +39,7 @@ class EcologyPhotoReviewQueryImpl implements PhotoReviewQuery {
     public Page<PhotoReview> pending(PageRequest request) {
         MethodObserver methodObserver = observer.forMethod("pending");
         methodObserver.arguments(i -> i
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Page<SightingPhoto> submitted = photos.getByShareStatus(ShareStatus.SUBMITTED, request);
         // a stored row that fails its rules is counted and left out of the queue

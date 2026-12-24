@@ -29,7 +29,7 @@ class EcologyPendingIdentificationQueryImpl implements JournalQuery.PendingIdent
     public PendingIdentificationCollection forNaturalist(NaturalistName naturalist, PageRequest request) {
         observer.arguments("forNaturalist", i -> i
                 .identifier(naturalist, "naturalist")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return PendingIdentificationCollection.of(requests.forNaturalist(naturalist, request).content());
     }

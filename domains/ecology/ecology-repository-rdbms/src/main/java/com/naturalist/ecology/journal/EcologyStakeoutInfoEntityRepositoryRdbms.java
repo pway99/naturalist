@@ -95,7 +95,7 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
                                                        Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -107,7 +107,7 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
     public Page<StakeoutInfo> getByNaturalist(NaturalistName observedBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
         return EcologyPages.page(request,

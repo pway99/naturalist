@@ -7,7 +7,7 @@ the entire codebase — treat them as stable contracts, not convenient places to
 
 ### framework
 
-DDD building blocks. `NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `ValueObject`,
+DDD building blocks. `NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `Criteria`, `ValueObject`,
 `BehavioralCollection`, `Observable`, `Constraints`, `EntityName`, `EntityId`, `Observer`.
 No domain knowledge — pure structural vocabulary. Everything else depends on this.
 
@@ -309,6 +309,7 @@ from outside the parent (e.g. `namedEntity(this, FooAggregate::fooInfo, "fooInfo
 - `valueObject(o, fn, name)` — validates a `ValueObject` child and descends into its invariants
 - `observable(o, fn, name)` — validates any `Observable` child (e.g. a `BehavioralCollection`)
 - `readModel(o, fn, name)` — validates a `ReadModel` child and descends into its invariants
+- `criteria(o, fn, name)` — validates a `Criteria` child and descends into its invariants
 - `notNull(o, fn, name)` — general null check on a child property
 - `notBlank(o, fn, name)` — not-blank check on a child String property
 - `namedValue(o, fn, name)` — validates a `NamedValue<?>` child property
@@ -326,8 +327,8 @@ carry-on) is recorded with `methodObserver.refused("<name>").observe(Level.WARN)
 
 **Part of an observable: `only` and `except`.** A consumer whose process needs some of an observable's rules picks them
 from its `invariants()` by method reference: `namedEntity(info, "info", only(CladeInfo::placement))`, or
-`except(Sighting::participantsNotEmpty)` for all but those named. `namedEntity`, `valueObject`, `readModel`, `aggregate`,
-`observable` and their `...OrNull` forms take the pick (`Rules`, static factories). A rule is found by its name, so a
+`except(Sighting::participantsNotEmpty)` for all but those named. `namedEntity`, `valueObject`, `readModel`, `criteria`,
+`aggregate`, `observable` and their `...OrNull` forms take the pick (`Rules`, static factories). A rule is found by its name, so a
 rule across parts must be named for the method that computes it. Each rule is counted under the name a full check gives
 it. A pick that names no rule, or a lambda (which has no name), fails as `UndeclaredRuleConstraint`; when `invariants()`
 skipped a `when` or `whenNotNull` block the rule may be in there, so it passes and the script covers it. When to pick:
@@ -395,7 +396,7 @@ field documentation.
 
 ## Testing Observables
 
-Every domain type (`NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `ValueObject`,
+Every domain type (`NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `Criteria`, `ValueObject`,
 `BehavioralCollection`) implements `Observable` and declares `invariants()`. Unit tests verify invariants via
 `Observer` → `MethodObserver` → `InvariantObservation` — never by calling `isValid()` on
 individual `Constraint` objects. The `InvariantObservation` gives the full set of failing
@@ -415,7 +416,7 @@ with `containsExactlyInAnyOrder`.
 Key rules:
 
 - `mo.forMethod(...)` must match the test method name exactly — it scopes the observation
-- `mo.namedEntity(e, label)` for `NamedEntity`/`Aggregate`; `mo.observable(o, label)` for any other `Observable` (`ReadModel`, `BehavioralCollection`)
+- `mo.namedEntity(e, label)` for `NamedEntity`/`Aggregate`; `mo.observable(o, label)` for any other `Observable` (`ReadModel`, `Criteria`, `BehavioralCollection`)
 - Invalid-case assertions use `containsExactlyInAnyOrder` — exact set, no extras, no missing
 - `observationPoint()` returns `ClassName.methodName` — the prefix before the label segment
 

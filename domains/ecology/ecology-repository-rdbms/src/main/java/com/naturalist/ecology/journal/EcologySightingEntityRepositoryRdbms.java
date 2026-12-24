@@ -90,7 +90,7 @@ class EcologySightingEntityRepositoryRdbms
     public List<Sighting> getByNaturalistOlderThan(NaturalistName observedBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -102,7 +102,7 @@ class EcologySightingEntityRepositoryRdbms
     public Page<Sighting> getByNaturalist(NaturalistName observedBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
         return EcologyPages.page(request,
@@ -131,7 +131,7 @@ class EcologySightingEntityRepositoryRdbms
         observer().arguments("forNaturalistAndParticipant", i -> i
                 .identifier(observedBy, "observedBy")
                 .valueObject(participant, "participant")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
         EcologyRefKey key = new EcologyRefKey(participant.domain().value(), codec.rankOf(participant),
@@ -195,7 +195,7 @@ class EcologySightingEntityRepositoryRdbms
                 .valueObject(first, "first")
                 .valueObject(second, "second")
                 .isTrue(first == null || !first.equals(second), "pairDistinct")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
         String zoneId = NamedValues.value(zone).toString();

@@ -107,7 +107,7 @@ class AccountEntityRepositoryRdbms
     public Page<Account> getLapsedRegistrations(Instant now, PageRequest pageRequest) {
         observer().arguments("getLapsedRegistrations", i -> i
                 .notNull(now, "now")
-                .valueObject(pageRequest, "pageRequest"))
+                .criteria(pageRequest, "pageRequest"))
                 .throwWhenInvalid();
         int pageSize = pageRequest.pageSize();
         List<AccountDbo> rows = mapper.selectLapsedPage(now, pageSize + 1, pageRequest.offset());

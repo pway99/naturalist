@@ -118,7 +118,7 @@ class EolSynonymEntityRepositoryRdbms
     public Page<EolSynonym> getByAcceptedTaxon(EolTaxonName accepted, PageRequest request) {
         observer().arguments("getByAcceptedTaxon", i -> i
                 .entityName(accepted, "accepted")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String acceptedName = NamedValues.value(accepted);
         List<EolSynonym> fetched = mapper.selectByAcceptedTaxon(acceptedName, request.pageSize() + 1, request.offset())

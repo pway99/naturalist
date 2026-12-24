@@ -33,7 +33,7 @@ class ConceptQueryImpl implements ConceptQuery {
 
     @Override
     public Page<Concept> findPage(PageRequest pageRequest) {
-        observer.arguments("findPage", i -> i.valueObject(pageRequest, "pageRequest")).throwWhenInvalid();
+        observer.arguments("findPage", i -> i.criteria(pageRequest, "pageRequest")).throwWhenInvalid();
         return repository.getPage(pageRequest);
     }
 }

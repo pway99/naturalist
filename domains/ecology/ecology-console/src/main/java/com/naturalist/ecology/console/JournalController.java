@@ -272,7 +272,7 @@ public class JournalController {
             JournalCursor older = timeline.older();
             // an invalid cursor, or one that is not the page's last entry, is counted and leaves out the older link
             if (older != null && !methodObserver.state(i -> i
-                    .valueObjectOrNull(older, "older")
+                    .criteriaOrNull(older, "older")
                     .isTrue(older.equals(timeline.lastPosition()), "olderIsLastPosition"))
                     .observe(Level.WARN).isNotValid()) {
                 olderHref = "/journal?before=" + URLEncoder.encode(older.at().toString(), StandardCharsets.UTF_8)

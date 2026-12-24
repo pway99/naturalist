@@ -1,7 +1,7 @@
 package com.naturalist.plants.management;
 
+import com.naturalist.ddd.Criteria;
 import com.naturalist.observability.Constraints;
-import com.naturalist.persistence.Dbo;
 import com.naturalist.taxonomy.LinealRank;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -72,7 +72,7 @@ interface PlantProgramMapper {
     List<PlantProgramDbo> selectByPlantNames(@Param("plants") Collection<PlantKey> plants);
 
     /** A plant's polymorphic key: the {@code LinealRank} rung and the slug at that rung. */
-    record PlantKey(String rank, String name) implements Dbo {
+    record PlantKey(String rank, String name) implements Criteria {
 
         @Override
         public Consumer<? extends Constraints> invariants() {

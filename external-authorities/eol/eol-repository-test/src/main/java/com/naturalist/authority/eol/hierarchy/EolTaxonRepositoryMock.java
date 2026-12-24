@@ -93,7 +93,7 @@ class EolTaxonRepositoryMock
     public Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request) {
         observer().arguments("getChildren", i -> i
                 .entityName(parent, "parent")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<EolTaxon> children = testEntitySource().entityStream()
                 .filter(taxon -> parent.equals(taxon.parent()))
