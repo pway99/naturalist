@@ -15,7 +15,6 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.ResilienceExempt;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -40,8 +39,6 @@ class EolHierarchyAuthority implements ExternalAuthority {
     private final EolRankSource rankSource;
 
     EolHierarchyAuthority(EolHierarchyQuery query, EolRankSource rankSource) {
-        Objects.requireNonNull(query, "query");
-        Objects.requireNonNull(rankSource, "rankSource");
         this.query = query;
         this.rankSource = rankSource;
     }

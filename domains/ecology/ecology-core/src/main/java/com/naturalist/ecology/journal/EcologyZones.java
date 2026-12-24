@@ -32,7 +32,7 @@ class EcologyZones {
     private final ZoneQuery zoneQuery;
 
     EcologyZones(ZoneQuery zoneQuery) {
-        this.zoneQuery = Objects.requireNonNull(zoneQuery, "zoneQuery");
+        this.zoneQuery = zoneQuery;
     }
 
     /**

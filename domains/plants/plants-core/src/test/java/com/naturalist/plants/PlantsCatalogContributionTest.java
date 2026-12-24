@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The contribution and the four rank queries it reads come from the dynamic test context, over the
@@ -45,34 +44,6 @@ class PlantsCatalogContributionTest {
     @Test
     void domainIsPlants() {
         assertThat(contribution.domain()).isEqualTo(new PlantsDomain());
-    }
-
-    @Test
-    void constructorRejectsNullPlantQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(null, orderQuery, familyQuery, genusQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("plants");
-    }
-
-    @Test
-    void constructorRejectsNullOrderQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, null, familyQuery, genusQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("orders");
-    }
-
-    @Test
-    void constructorRejectsNullFamilyQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, orderQuery, null, genusQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("families");
-    }
-
-    @Test
-    void constructorRejectsNullGenusQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, orderQuery, familyQuery, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("genera");
     }
 
     @Test

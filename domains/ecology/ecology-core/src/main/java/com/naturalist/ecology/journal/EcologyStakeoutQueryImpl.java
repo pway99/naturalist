@@ -13,7 +13,6 @@ import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -29,8 +28,8 @@ class EcologyStakeoutQueryImpl implements JournalQuery.StakeoutQuery {
     private final EcologyStakeoutFactory factory;
 
     EcologyStakeoutQueryImpl(JournalRepository.StakeoutInfoRepository infos, EcologyStakeoutFactory factory) {
-        this.infos = Objects.requireNonNull(infos, "infos");
-        this.factory = Objects.requireNonNull(factory, "factory");
+        this.infos = infos;
+        this.factory = factory;
     }
 
     @Override

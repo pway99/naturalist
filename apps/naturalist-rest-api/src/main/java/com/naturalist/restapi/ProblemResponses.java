@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
-import java.util.Objects;
 
 /**
  * Writes a problem for an answer given outside Spring MVC: the security chain's {@code 401} and {@code 403} under
@@ -23,7 +22,7 @@ public class ProblemResponses {
     private final JsonMapper json;
 
     ProblemResponses(JsonMapper json) {
-        this.json = Objects.requireNonNull(json, "json");
+        this.json = json;
     }
 
     /** Answers {@code response} with the problem for {@code status} and {@code detail}. */

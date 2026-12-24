@@ -2,7 +2,6 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * The {@link JournalQuery} namespace: hands out the nested queries and does nothing else.
@@ -20,13 +19,12 @@ class EcologyJournalQueryImpl implements JournalQuery {
     EcologyJournalQueryImpl(SightingQuery sightingQuery, StakeoutQuery stakeoutQuery, StoryQuery storyQuery,
                             SightingPhotoQuery sightingPhotoQuery, TimelineQuery timelineQuery,
                             PendingIdentificationQuery pendingIdentificationQuery) {
-        this.sightingQuery = Objects.requireNonNull(sightingQuery, "sightingQuery");
-        this.stakeoutQuery = Objects.requireNonNull(stakeoutQuery, "stakeoutQuery");
-        this.storyQuery = Objects.requireNonNull(storyQuery, "storyQuery");
-        this.sightingPhotoQuery = Objects.requireNonNull(sightingPhotoQuery, "sightingPhotoQuery");
-        this.timelineQuery = Objects.requireNonNull(timelineQuery, "timelineQuery");
-        this.pendingIdentificationQuery = Objects.requireNonNull(pendingIdentificationQuery,
-                "pendingIdentificationQuery");
+        this.sightingQuery = sightingQuery;
+        this.stakeoutQuery = stakeoutQuery;
+        this.storyQuery = storyQuery;
+        this.sightingPhotoQuery = sightingPhotoQuery;
+        this.timelineQuery = timelineQuery;
+        this.pendingIdentificationQuery = pendingIdentificationQuery;
     }
 
     @Override

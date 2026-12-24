@@ -7,7 +7,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.observability.Level;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,7 +21,7 @@ class CladeFactory {
     private final CladeQuery.ReferenceQuery referenceQuery;
 
     CladeFactory(CladeQuery.ReferenceQuery referenceQuery) {
-        this.referenceQuery = Objects.requireNonNull(referenceQuery, "referenceQuery");
+        this.referenceQuery = referenceQuery;
     }
 
     /**

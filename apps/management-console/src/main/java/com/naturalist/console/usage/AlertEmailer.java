@@ -9,7 +9,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.usage.UsageAlert;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 
 /**
  * Sends {@link UsageAlert}s through the shared {@link EmailSender} seam (task D1). Transport
@@ -35,8 +34,8 @@ class AlertEmailer {
     private final UsageProperties properties;
 
     AlertEmailer(EmailSender emailSender, UsageProperties properties) {
-        this.emailSender = Objects.requireNonNull(emailSender, "emailSender");
-        this.properties = Objects.requireNonNull(properties, "properties");
+        this.emailSender = emailSender;
+        this.properties = properties;
     }
 
     /** Emails {@code alert}; {@code true} when the sender delivered it, {@code false} when it did not or could not. */

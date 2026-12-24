@@ -17,7 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -67,9 +66,6 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
 
     InsectDescriptionCommandImpl(InsectRankDescriber describer, InsectQuery insectQuery,
                                  InsectRankDescriptionTransaction transaction) {
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(transaction, "transaction");
         this.describer = describer;
         this.insectQuery = insectQuery;
         this.transaction = transaction;

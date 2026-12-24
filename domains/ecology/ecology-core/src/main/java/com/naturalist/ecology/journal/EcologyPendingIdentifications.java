@@ -13,7 +13,6 @@ import com.naturalist.observation.ImageUpload;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * What every identification submit shares (a new request, a correction, a retry): the cap on waiting requests, the
@@ -35,10 +34,10 @@ class EcologyPendingIdentifications {
 
     EcologyPendingIdentifications(JournalRepository.PendingIdentificationRepository requests, ImageStore imageStore,
                                   DomainEvents events, Clock clock) {
-        this.requests = Objects.requireNonNull(requests, "requests");
-        this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
-        this.events = Objects.requireNonNull(events, "events");
-        this.clock = Objects.requireNonNull(clock, "clock");
+        this.requests = requests;
+        this.imageStore = imageStore;
+        this.events = events;
+        this.clock = clock;
     }
 
     Instant now() {

@@ -15,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -44,10 +43,6 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
 
     EolPageTraitsQueryImpl(EolTraitRepository.TraitRepository traits, EolTraitRepository.TermRepository terms,
                            EolInheritedRecords inherited, EolTraitAttributions attributions) {
-        Objects.requireNonNull(traits, "traits");
-        Objects.requireNonNull(terms, "terms");
-        Objects.requireNonNull(inherited, "inherited");
-        Objects.requireNonNull(attributions, "attributions");
         this.traits = traits;
         this.terms = terms;
         this.inherited = inherited;

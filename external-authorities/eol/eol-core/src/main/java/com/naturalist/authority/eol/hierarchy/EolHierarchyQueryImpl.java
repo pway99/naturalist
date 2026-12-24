@@ -2,7 +2,6 @@ package com.naturalist.authority.eol.hierarchy;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 @DomainService
 class EolHierarchyQueryImpl implements EolHierarchyQuery {
@@ -14,10 +13,6 @@ class EolHierarchyQueryImpl implements EolHierarchyQuery {
 
     EolHierarchyQueryImpl(TaxonQuery taxonQuery, SynonymQuery synonymQuery, ReleaseQuery releaseQuery,
                           ReleaseStatusQuery releaseStatusQuery) {
-        Objects.requireNonNull(taxonQuery, "taxonQuery");
-        Objects.requireNonNull(synonymQuery, "synonymQuery");
-        Objects.requireNonNull(releaseQuery, "releaseQuery");
-        Objects.requireNonNull(releaseStatusQuery, "releaseStatusQuery");
         this.taxonQuery = taxonQuery;
         this.synonymQuery = synonymQuery;
         this.releaseQuery = releaseQuery;

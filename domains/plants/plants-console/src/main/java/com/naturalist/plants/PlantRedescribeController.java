@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -41,8 +40,6 @@ public class PlantRedescribeController {
     private final DomainEvents events;
 
     PlantRedescribeController(PlantQuery plantQuery, DomainEvents events) {
-        Objects.requireNonNull(plantQuery, "plantQuery");
-        Objects.requireNonNull(events, "events");
         this.plantQuery = plantQuery;
         this.events = events;
     }

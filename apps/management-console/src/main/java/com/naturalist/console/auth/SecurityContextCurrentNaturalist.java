@@ -7,7 +7,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -22,12 +21,12 @@ class SecurityContextCurrentNaturalist implements CurrentNaturalist {
 
     @org.springframework.beans.factory.annotation.Autowired
     SecurityContextCurrentNaturalist(NaturalistQuery naturalistQuery) {
-        this(Objects.requireNonNull(naturalistQuery, "naturalistQuery")::getByName);
+        this(naturalistQuery::getByName);
     }
 
     // Test-friendly constructor: inject the lookup directly.
     SecurityContextCurrentNaturalist(Function<NaturalistName, Optional<Naturalist>> byName) {
-        this.byName = Objects.requireNonNull(byName, "byName");
+        this.byName = byName;
     }
 
     @Override

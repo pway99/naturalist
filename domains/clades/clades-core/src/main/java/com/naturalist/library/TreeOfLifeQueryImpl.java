@@ -74,10 +74,9 @@ class TreeOfLifeQueryImpl implements TreeOfLifeQuery {
 
     TreeOfLifeQueryImpl(CladeQuery cladeQuery, EolHierarchyQuery eolHierarchyQuery, CitationQuery citationQuery,
                         DomainEvents events) {
-        this.cladeQuery = Objects.requireNonNull(cladeQuery, "cladeQuery");
-        this.eolHierarchyQuery = Objects.requireNonNull(eolHierarchyQuery, "eolHierarchyQuery");
-        this.citationQuery = Objects.requireNonNull(citationQuery, "citationQuery");
-        Objects.requireNonNull(events, "events");
+        this.cladeQuery = cladeQuery;
+        this.eolHierarchyQuery = eolHierarchyQuery;
+        this.citationQuery = citationQuery;
         this.tree = SnapshotCache.start(CacheName.of("tree-of-life"), TreeOfLifeQueryImpl.class, CladeForest.empty(),
                 this::rebuild, CladeForest::size, events,
                 List.of(CladesChanged.class, EolHierarchyChanged.class));

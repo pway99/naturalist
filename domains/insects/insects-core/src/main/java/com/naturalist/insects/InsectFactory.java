@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -63,16 +62,6 @@ class InsectFactory {
                   InsectFeatureQueryImpl featureQuery,
                   InsectQuery.FunctionalRoleQuery roleQuery,
                   InsectLifeStages lifeStages) {
-        Objects.requireNonNull(speciesQuery, "speciesQuery");
-        Objects.requireNonNull(imageQuery, "imageQuery");
-        Objects.requireNonNull(genusQuery, "genusQuery");
-        Objects.requireNonNull(familyQuery, "familyQuery");
-        Objects.requireNonNull(orderQuery, "orderQuery");
-        Objects.requireNonNull(lifeStageQuery, "lifeStageQuery");
-        Objects.requireNonNull(citationQuery, "citationQuery");
-        Objects.requireNonNull(featureQuery, "featureQuery");
-        Objects.requireNonNull(roleQuery, "roleQuery");
-        Objects.requireNonNull(lifeStages, "lifeStages");
         this.speciesQuery = speciesQuery;
         this.imageQuery = imageQuery;
         this.genusQuery = genusQuery;

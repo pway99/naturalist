@@ -25,7 +25,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -77,12 +76,11 @@ class EcologyIdentificationWorker implements AutoCloseable {
                                 EcologyPendingIdentifications pendingIdentifications,
                                 EcologySightingCommandImpl sightingCommand,
                                 IdentificationCommand identificationCommand, ImageStore imageStore) {
-        Objects.requireNonNull(events, "events");
-        this.requests = Objects.requireNonNull(requests, "requests");
-        this.pendingIdentifications = Objects.requireNonNull(pendingIdentifications, "pendingIdentifications");
-        this.sightingCommand = Objects.requireNonNull(sightingCommand, "sightingCommand");
-        this.identificationCommand = Objects.requireNonNull(identificationCommand, "identificationCommand");
-        this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
+        this.requests = requests;
+        this.pendingIdentifications = pendingIdentifications;
+        this.sightingCommand = sightingCommand;
+        this.identificationCommand = identificationCommand;
+        this.imageStore = imageStore;
         events.subscribe(IdentificationSubmitted.class, this::dispatch);
     }
 

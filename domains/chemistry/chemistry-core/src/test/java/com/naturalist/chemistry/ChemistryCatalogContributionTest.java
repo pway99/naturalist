@@ -22,7 +22,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The contribution and the three queries it reads come from the dynamic test context, over the seeded
@@ -45,27 +44,6 @@ class ChemistryCatalogContributionTest {
     @Test
     void domainIsChemistry() {
         assertThat(contribution.domain()).isEqualTo(new ChemistryDomain());
-    }
-
-    @Test
-    void constructorRejectsNullCompoundQuery() {
-        assertThatThrownBy(() -> new ChemistryCatalogContribution(null, products, elements))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("compounds");
-    }
-
-    @Test
-    void constructorRejectsNullProductQuery() {
-        assertThatThrownBy(() -> new ChemistryCatalogContribution(compounds, null, elements))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("products");
-    }
-
-    @Test
-    void constructorRejectsNullElementQuery() {
-        assertThatThrownBy(() -> new ChemistryCatalogContribution(compounds, products, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("elements");
     }
 
     @Test

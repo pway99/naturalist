@@ -13,7 +13,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -40,7 +39,7 @@ final class InsectTreeBuilder {
     private final TreeOfLifeQuery treeOfLifeQuery;
 
     InsectTreeBuilder(TreeOfLifeQuery treeOfLifeQuery) {
-        this.treeOfLifeQuery = Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
+        this.treeOfLifeQuery = treeOfLifeQuery;
     }
 
     /** The rows of a page of no one entity, such as the orders list: down to Class Insecta, with no gap. */

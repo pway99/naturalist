@@ -25,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,8 +44,8 @@ class ArachnidSharedPhotoReceiver implements SharedPhotoReceiver {
     private final ArachnidQuery arachnidQuery;
 
     ArachnidSharedPhotoReceiver(ArachnidCommand arachnidCommand, ArachnidQuery arachnidQuery) {
-        this.arachnidCommand = Objects.requireNonNull(arachnidCommand, "arachnidCommand");
-        this.arachnidQuery = Objects.requireNonNull(arachnidQuery, "arachnidQuery");
+        this.arachnidCommand = arachnidCommand;
+        this.arachnidQuery = arachnidQuery;
     }
 
     @Override

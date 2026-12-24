@@ -26,7 +26,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -72,8 +71,6 @@ class EolRankSourceImpl implements EolRankSource {
     private final EolTraitQuery traits;
 
     EolRankSourceImpl(EolHierarchyQuery hierarchy, EolTraitQuery traits) {
-        Objects.requireNonNull(hierarchy, "hierarchy");
-        Objects.requireNonNull(traits, "traits");
         this.hierarchy = hierarchy;
         this.traits = traits;
     }

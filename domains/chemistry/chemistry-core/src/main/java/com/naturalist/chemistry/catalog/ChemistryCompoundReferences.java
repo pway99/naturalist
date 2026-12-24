@@ -13,7 +13,6 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilient;
 
-import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -53,7 +52,6 @@ public class ChemistryCompoundReferences implements EntityReferences<CompoundNam
     private final ProductQuery products;
 
     public ChemistryCompoundReferences(ProductQuery products) {
-        Objects.requireNonNull(products, "products");
         this.products = products;
     }
 

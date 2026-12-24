@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -30,8 +29,8 @@ public class GraphController {
     private final ZoneScopedGraphQuery zoneScope;
 
     GraphController(GraphQuery graphQuery, ZoneScopedGraphQuery zoneScope) {
-        this.graphQuery = Objects.requireNonNull(graphQuery, "graphQuery");
-        this.zoneScope = Objects.requireNonNull(zoneScope, "zoneScope");
+        this.graphQuery = graphQuery;
+        this.zoneScope = zoneScope;
     }
 
     /**

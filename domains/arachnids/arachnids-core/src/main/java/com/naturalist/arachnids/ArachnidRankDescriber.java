@@ -31,7 +31,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,10 +70,6 @@ class ArachnidRankDescriber {
                           EolRankSource rankSource,
                           LibraryCommand libraryCommand,
                           RankDescriptionWriter rankDescriptionWriter) {
-        Objects.requireNonNull(hierarchy, "hierarchy");
-        Objects.requireNonNull(rankSource, "rankSource");
-        Objects.requireNonNull(libraryCommand, "libraryCommand");
-        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
         this.hierarchy = hierarchy;
         this.rankSource = rankSource;
         this.rankDescriptionWriter = rankDescriptionWriter;

@@ -32,7 +32,6 @@ import javax.vecmath.Point3d;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -66,7 +65,6 @@ class DepictionRenderer {
     private final Map<String, ModelBuilder3D> modelBuilders = new ConcurrentHashMap<>();
 
     DepictionRenderer(KeyedCaches caches) {
-        Objects.requireNonNull(caches, "caches");
         this.svgs = caches.create(CacheName.of("compound-depiction-svg"), DepictionRenderer.class,
                 DepictionId::toString, DepictionSvg.class);
         this.structures = caches.create(CacheName.of("compound-structure-molfile"), DepictionRenderer.class,

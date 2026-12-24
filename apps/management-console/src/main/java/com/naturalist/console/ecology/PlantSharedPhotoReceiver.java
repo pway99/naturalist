@@ -25,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,8 +44,8 @@ class PlantSharedPhotoReceiver implements SharedPhotoReceiver {
     private final PlantQuery plantQuery;
 
     PlantSharedPhotoReceiver(PlantCommand plantCommand, PlantQuery plantQuery) {
-        this.plantCommand = Objects.requireNonNull(plantCommand, "plantCommand");
-        this.plantQuery = Objects.requireNonNull(plantQuery, "plantQuery");
+        this.plantCommand = plantCommand;
+        this.plantQuery = plantQuery;
     }
 
     @Override

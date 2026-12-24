@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -46,11 +45,11 @@ class UsageQueryImpl implements UsageQuery {
                    UsageRepository.CounterRepository counters,
                    UsageRepository.EventRepository events,
                    UsageRepository.AlertRepository alerts) {
-        this.warningPercent = Objects.requireNonNull(warningPercent, "warningPercent").value();
-        this.clock = Objects.requireNonNull(clock, "clock");
-        this.counters = Objects.requireNonNull(counters, "counters");
-        this.events = Objects.requireNonNull(events, "events");
-        this.alerts = Objects.requireNonNull(alerts, "alerts");
+        this.warningPercent = warningPercent.value();
+        this.clock = clock;
+        this.counters = counters;
+        this.events = events;
+        this.alerts = alerts;
     }
 
     /** A display read: an invalid stored rule or event is counted and left out. */

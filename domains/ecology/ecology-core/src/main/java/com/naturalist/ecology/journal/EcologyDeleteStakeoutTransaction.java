@@ -3,7 +3,6 @@ package com.naturalist.ecology.journal;
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Deletes a stakeout atomically: its finds first (the database refuses to delete a stakeout a find still belongs
@@ -18,8 +17,8 @@ class EcologyDeleteStakeoutTransaction extends Transaction<StakeoutRemoval> {
 
     EcologyDeleteStakeoutTransaction(JournalRepository.StakeoutInfoRepository infos,
                                      JournalRepository.StakeoutFindRepository finds) {
-        this.infos = Objects.requireNonNull(infos, "infos");
-        this.finds = Objects.requireNonNull(finds, "finds");
+        this.infos = infos;
+        this.finds = finds;
     }
 
     @Override

@@ -35,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -86,9 +85,9 @@ public class AnthropicVisionService implements VisionService {
     private final Resilience resilience;
 
     public AnthropicVisionService(AnthropicVisionConfig config, SecretProvider secrets, Resilience resilience) {
-        this.config = Objects.requireNonNull(config, "config");
-        this.resilience = Objects.requireNonNull(resilience, "resilience");
-        Secret credential = Objects.requireNonNull(secrets, "secrets").require(CREDENTIAL);
+        this.config = config;
+        this.resilience = resilience;
+        Secret credential = secrets.require(CREDENTIAL);
         this.client = AnthropicOkHttpClient.builder().apiKey(credential.value()).build();
     }
 

@@ -11,7 +11,6 @@ import com.naturalist.observability.Observer;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -31,9 +30,9 @@ class EcologyStoryCommandImpl implements JournalCommand.StoryCommand {
 
     EcologyStoryCommandImpl(JournalRepository.StoryRepository stories, JournalRepository.SightingRepository sightings,
                             JournalRepository.StakeoutInfoRepository stakeouts) {
-        this.stories = Objects.requireNonNull(stories, "stories");
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.stakeouts = Objects.requireNonNull(stakeouts, "stakeouts");
+        this.stories = stories;
+        this.sightings = sightings;
+        this.stakeouts = stakeouts;
     }
 
     @Override

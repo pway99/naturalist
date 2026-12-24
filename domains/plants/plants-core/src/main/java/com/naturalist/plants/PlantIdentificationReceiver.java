@@ -154,12 +154,6 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
                                 EolRankSource rankSource,
                                 DomainEvents events,
                                 RankDescriptionWriter rankDescriptionWriter) {
-        Objects.requireNonNull(plantQuery, "plantQuery");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(transaction, "transaction");
-        Objects.requireNonNull(rankSource, "rankSource");
-        Objects.requireNonNull(events, "events");
-        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
         this.rankDescriptionWriter = rankDescriptionWriter;
         this.plantQuery = plantQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;

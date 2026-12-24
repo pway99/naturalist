@@ -41,9 +41,9 @@ final class InsectOrdersViews {
     private final InsectTreeBuilder trees;
 
     InsectOrdersViews(InsectQuery insectQuery, InsectLifeStages lifeStages, InsectTreeBuilder trees) {
-        this.insectQuery = Objects.requireNonNull(insectQuery, "insectQuery");
-        this.lifeStages = Objects.requireNonNull(lifeStages, "lifeStages");
-        this.trees = Objects.requireNonNull(trees, "trees");
+        this.insectQuery = insectQuery;
+        this.lifeStages = lifeStages;
+        this.trees = trees;
     }
 
     /** The screen for the page of orders {@code request} names. The caller has checked {@code request}. */

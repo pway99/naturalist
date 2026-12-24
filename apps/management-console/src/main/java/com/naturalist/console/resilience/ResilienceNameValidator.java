@@ -12,7 +12,6 @@ import org.springframework.util.ClassUtils;
 import org.springframework.util.ReflectionUtils;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -71,8 +70,8 @@ final class ResilienceNameValidator implements ApplicationRunner {
     private final Resilience resilience;
 
     ResilienceNameValidator(ApplicationContext context, Resilience resilience) {
-        this.context = Objects.requireNonNull(context, "context");
-        this.resilience = Objects.requireNonNull(resilience, "resilience");
+        this.context = context;
+        this.resilience = resilience;
     }
 
     @Override

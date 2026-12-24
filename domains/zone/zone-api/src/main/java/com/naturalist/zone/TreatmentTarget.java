@@ -1,8 +1,9 @@
 package com.naturalist.zone;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
 import com.naturalist.zone.subzone.SubZoneName;
-
-import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * The spatial entity that received a treatment event — either a whole Zone or a specific SubZone.
@@ -32,7 +33,7 @@ import java.util.Objects;
  * TreatmentTarget.subZone(zone, subZoneName)
  * }</pre>
  */
-public sealed interface TreatmentTarget
+public sealed interface TreatmentTarget extends ValueObject
         permits TreatmentTarget.ZoneTreatmentTarget,
         TreatmentTarget.SubZoneTreatmentTarget {
 
@@ -56,8 +57,11 @@ public sealed interface TreatmentTarget
      * entry in the treatment history.
      */
     record ZoneTreatmentTarget(ZoneId zone) implements TreatmentTarget {
-        public ZoneTreatmentTarget {
-            Objects.requireNonNull(zone, "zone must not be null");
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .entityId(zone, "zone");
         }
     }
 
@@ -74,16 +78,19 @@ public sealed interface TreatmentTarget
      * always interpreted relative to its parent Zone.
      */
     record SubZoneTreatmentTarget(ZoneId zone, SubZoneName subZoneName) implements TreatmentTarget {
-        public SubZoneTreatmentTarget {
-            Objects.requireNonNull(zone, "zone must not be null");
-            Objects.requireNonNull(subZoneName, "subZoneName must not be null");
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .entityId(zone, "zone")
+                    .entityName(subZoneName, "subZoneName");
         }
     }
 
     /**
      * Creates a target scoped to an entire Zone.
      *
-     * @param zone the Zone receiving the treatment; must not be null
+     * @param zone the Zone receiving the treatment
      * @return a {@link ZoneTreatmentTarget}
      */
     static TreatmentTarget zone(ZoneId zone) {
@@ -93,8 +100,8 @@ public sealed interface TreatmentTarget
     /**
      * Creates a target scoped to a specific SubZone within a Zone.
      *
-     * @param zone    the parent Zone; must not be null
-     * @param subZoneName the specific SubZone receiving the treatment; must not be null
+     * @param zone    the parent Zone
+     * @param subZoneName the specific SubZone receiving the treatment
      * @return a {@link SubZoneTreatmentTarget}
      */
     static TreatmentTarget subZone(ZoneId zone, SubZoneName subZoneName) {

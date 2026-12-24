@@ -52,7 +52,6 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -116,13 +115,6 @@ class IdentificationCommandImpl implements IdentificationCommand {
                               ImageStore imageStore,
                               List<IdentificationReceiver<?>> receivers,
                               LibraryCommand libraryCommand) {
-        Objects.requireNonNull(resilience, "resilience");
-        Objects.requireNonNull(budget, "budget");
-        Objects.requireNonNull(visionService, "visionService");
-        Objects.requireNonNull(eol, "eol");
-        Objects.requireNonNull(imageStore, "imageStore");
-        Objects.requireNonNull(receivers, "receivers");
-        Objects.requireNonNull(libraryCommand, "libraryCommand");
         this.rateLimiter = resilience.rateLimiter(RATE_STRATEGY);
         this.bulkhead = resilience.bulkhead(RATE_STRATEGY);
         this.budget = budget;

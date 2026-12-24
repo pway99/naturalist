@@ -42,20 +42,14 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
                              ArachnidQuery.ImageQuery imageQuery, ArachnidQuery.ObservationQuery observationQuery,
                              ArachnidSharePhotoTransaction transaction,
                              ArachnidWithdrawPhotoTransaction withdrawTransaction) {
-        Objects.requireNonNull(speciesQuery, "speciesQuery");
-        Objects.requireNonNull(genusQuery, "genusQuery");
-        Objects.requireNonNull(familyQuery, "familyQuery");
-        Objects.requireNonNull(orderQuery, "orderQuery");
-        Objects.requireNonNull(imageQuery, "imageQuery");
-        Objects.requireNonNull(transaction, "transaction");
         this.speciesQuery = speciesQuery;
         this.genusQuery = genusQuery;
         this.familyQuery = familyQuery;
         this.orderQuery = orderQuery;
         this.imageQuery = imageQuery;
         this.transaction = transaction;
-        this.withdrawTransaction = Objects.requireNonNull(withdrawTransaction, "withdrawTransaction");
-        this.observationQuery = Objects.requireNonNull(observationQuery, "observationQuery");
+        this.withdrawTransaction = withdrawTransaction;
+        this.observationQuery = observationQuery;
     }
 
     @Override

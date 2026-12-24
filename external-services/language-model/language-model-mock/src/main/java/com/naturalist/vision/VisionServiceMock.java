@@ -9,7 +9,6 @@ import com.naturalist.resilience.ResilienceExempt;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -49,7 +48,10 @@ public final class VisionServiceMock implements VisionService {
     private volatile @Nullable String followUpAnswer;
 
     public VisionServiceMock(NaturalistDatabase database) {
-        this.database = Objects.requireNonNull(database, "database");
+        observer.arguments("constructor", i -> i
+                .notNull(database, "database"))
+                .throwWhenInvalid();
+        this.database = database;
     }
 
     /** Answers every photo with {@code argumentsJson}, unless a later answer matches it. */

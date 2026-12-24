@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link EcologySightingEntityRepositoryRdbms}, each run as one transaction: the
@@ -35,8 +34,6 @@ class EcologySightingTransaction {
     private final ParticipantRefCodec codec;
 
     EcologySightingTransaction(EcologySightingMapper mapper, ParticipantRefCodec codec) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(codec, "codec");
         this.mapper = mapper;
         this.codec = codec;
     }

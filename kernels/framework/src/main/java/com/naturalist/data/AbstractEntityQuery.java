@@ -5,7 +5,6 @@ import com.naturalist.ddd.Named;
 import com.naturalist.observability.Observer;
 import com.naturalist.observability.Observer.MonitoringMode;
 
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -44,8 +43,8 @@ public abstract class AbstractEntityQuery<
      * {@link MonitoringMode#ALWAYS} (M11), since M8 leaves the subclass no Observer of its own.
      */
     protected AbstractEntityQuery(R repository, MonitoringMode monitoringMode) {
-        this.repository = Objects.requireNonNull(repository, "repository must not be null");
-        this.observer = Observer.forClass(getClass(), Objects.requireNonNull(monitoringMode, "monitoringMode must not be null"));
+        this.repository = repository;
+        this.observer = Observer.forClass(getClass(), monitoringMode);
     }
 
     protected Observer observer() {

@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -26,7 +25,7 @@ class AccountEntityRepositoryRdbms
     private final AccountMapper mapper;
 
     AccountEntityRepositoryRdbms(AccountMapper mapper) {
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.mapper = mapper;
     }
 
     @Override

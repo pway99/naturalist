@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -64,9 +63,6 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
     private final ArachnidEntityCommands commands;
 
     ArachnidDescriptionCommandImpl(ArachnidRankDescriber describer, ArachnidQuery arachnidQuery, ArachnidEntityCommands commands) {
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(commands, "commands");
         this.describer = describer;
         this.arachnidQuery = arachnidQuery;
         this.commands = commands;

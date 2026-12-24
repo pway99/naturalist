@@ -5,7 +5,6 @@ import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.insects.lifestage.InsectLifeStages;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 import java.util.Optional;
 
 @DomainService
@@ -38,18 +37,6 @@ class InsectQueryImpl implements InsectQuery {
                     ObservationQuery observationQuery,
                     InsectLifeStages lifeStages,
                     EolPageQuery eolPageQuery) {
-        Objects.requireNonNull(speciesQuery, "speciesQuery");
-        Objects.requireNonNull(imageQuery, "imageQuery");
-        Objects.requireNonNull(familyQuery, "familyQuery");
-        Objects.requireNonNull(genusQuery, "genusQuery");
-        Objects.requireNonNull(functionalRoleQuery, "functionalRoleQuery");
-        Objects.requireNonNull(orderQuery, "orderQuery");
-        Objects.requireNonNull(citationQuery, "citationQuery");
-        Objects.requireNonNull(featureQuery, "featureQuery");
-        Objects.requireNonNull(insectLifeStageQuery, "insectLifeStageQuery");
-        Objects.requireNonNull(observationQuery, "observationQuery");
-        Objects.requireNonNull(lifeStages, "lifeStages");
-        Objects.requireNonNull(eolPageQuery, "eolPageQuery");
         this.eolPageQuery = eolPageQuery;
         this.speciesQuery = speciesQuery;
         this.imageQuery = imageQuery;

@@ -7,7 +7,6 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -30,7 +29,7 @@ class EcologyParticipantRefCodec implements ParticipantRefCodec {
      * @param domains  the slugs of the domains the resolver answers for
      */
     EcologyParticipantRefCodec(EntityRefResolver resolver, Set<String> domains) {
-        this.resolver = Objects.requireNonNull(resolver, "resolver");
+        this.resolver = resolver;
         this.domains = Set.copyOf(domains);
     }
 

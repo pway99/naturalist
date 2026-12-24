@@ -9,7 +9,6 @@ import com.naturalist.observability.Observer;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -28,7 +27,7 @@ class NaturalistCommandImpl implements NaturalistCommand {
     private final NaturalistRepository.NaturalistEntityRepository naturalists;
 
     NaturalistCommandImpl(NaturalistRepository.NaturalistEntityRepository naturalists) {
-        this.naturalists = Objects.requireNonNull(naturalists, "naturalists");
+        this.naturalists = naturalists;
     }
 
     @Override

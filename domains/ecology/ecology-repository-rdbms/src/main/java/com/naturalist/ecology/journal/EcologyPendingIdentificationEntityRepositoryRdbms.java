@@ -15,7 +15,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,8 +34,6 @@ class EcologyPendingIdentificationEntityRepositoryRdbms
 
     EcologyPendingIdentificationEntityRepositoryRdbms(EcologyPendingIdentificationMapper mapper,
                                                       ParticipantRefCodec codec) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(codec, "codec");
         this.mapper = mapper;
         this.codec = codec;
     }

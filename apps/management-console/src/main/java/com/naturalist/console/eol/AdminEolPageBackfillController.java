@@ -4,7 +4,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Objects;
 
 /**
  * {@code POST /admin/eol/pages/backfill}, admin only (as all of {@code /admin/**}): gives every catalogued insect,
@@ -17,7 +16,7 @@ public class AdminEolPageBackfillController {
     private final EolPageBackfill backfill;
 
     AdminEolPageBackfillController(EolPageBackfill backfill) {
-        this.backfill = Objects.requireNonNull(backfill, "backfill");
+        this.backfill = backfill;
     }
 
     @PostMapping("/admin/eol/pages/backfill")

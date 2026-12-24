@@ -29,7 +29,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -52,9 +51,9 @@ class EcologyConditionQueryImpl implements ConditionQuery {
     private final SoilProfileInfoQuery soilQuery;
 
     EcologyConditionQueryImpl(ZoneQuery zoneQuery, SensorsQuery sensorsQuery, SoilProfileInfoQuery soilQuery) {
-        this.zoneQuery = Objects.requireNonNull(zoneQuery, "zoneQuery");
-        this.sensorsQuery = Objects.requireNonNull(sensorsQuery, "sensorsQuery");
-        this.soilQuery = Objects.requireNonNull(soilQuery, "soilQuery");
+        this.zoneQuery = zoneQuery;
+        this.sensorsQuery = sensorsQuery;
+        this.soilQuery = soilQuery;
     }
 
     @Override

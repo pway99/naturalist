@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * The orders screen for the naturalist app: {@code GET /api/v1/insects/orders?page=N}, the {@link InsectOrdersView}
@@ -26,7 +25,7 @@ class InsectOrdersRestController {
     private final InsectViewQuery viewQuery;
 
     InsectOrdersRestController(InsectViewQuery viewQuery) {
-        this.viewQuery = Objects.requireNonNull(viewQuery, "viewQuery");
+        this.viewQuery = viewQuery;
     }
 
     /**
