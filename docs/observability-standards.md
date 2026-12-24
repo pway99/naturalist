@@ -158,7 +158,8 @@ Eleven exceptions, here and in rule 1. The first three are arguments a framework
 - **to a comparison:** the arguments of a method whose whole body answers `true` or `false`, and that does nothing with
   them but hand them to `equals(...)` or `Objects.equals(...)`, or test them for null. It answers the same with a check
   as without one. One that calls anything on an argument (`nodes.refs()`) would throw for a null, so it checks it.
-  Whoever looks something up by such a comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5).
+  Whoever looks something up by such a comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5,
+  with its one exception).
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -171,17 +172,23 @@ or the `...OrNull` form when null is allowed. `observable` is only for a value w
 `NamedEntity` it runs the same check, but it does not say what the value is. `notNull` alone lets an invalid value
 through.
 
-A method that needs only some of the object's rules picks them, with the same constraint. Only the consumer knows what
-its process needs (rule 26), and an object that is wrong elsewhere may still serve it. `only(...)` runs the rules it
+An operation proceeds when the values it uses are present and valid, and does not fail because of an unrelated value on
+the same object (Pat, 2026-12-23). So a method that needs only some of the object's rules picks them, with the same
+constraint. Only the consumer knows what its process needs (rule 26), and an object that is wrong elsewhere may still
+serve it. `only(...)` runs the rules it
 names; `except(...)` runs all the others, for an object that is whole but for something known. The rules are the type's
 own, named by method reference; a method does not write out a part's rules by hand. It picks every part it reads, and
 every rule across parts that it relies on. A part the type allows to be null, and the method does not, is also checked
 for being there: with `notNull`, or by asking the object a question that says so, as
 `isTrue(neighbourhood, Neighbourhood::hasItsParts, "hasItsParts")` does.
 
+A method that reads only the rank of a rank name checks with `notNull` that the name is there, as `RankLabel.of` does: the
+name's type sets its rank, whatever the slug says. One that looks something up by a name uses the name, and checks it.
+
 A behavioral collection may hold invalid values, for the consumer to observe (rule 26). So its `withX(...)` that answers
 a changed copy, as `SubZoneCollection.withReplaced` does, keeps an invalid argument and checks with `notNull` that it is
-there.
+there. `SubZoneCollection.withPestPressureRecord` finds its sub-zone by a malformed name too, so that a record can still
+be added to one stored under it.
 
 A rule across parts is picked by the method that computes it. The type opens that method when a consumer needs it,
 package-private by preference, and `public` only for a consumer in another package.

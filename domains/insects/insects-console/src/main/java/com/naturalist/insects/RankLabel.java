@@ -13,9 +13,9 @@ public final class RankLabel {
     }
 
     public static String of(InsectRankName rankName) {
-        // a missing or malformed rank has no label: counted, and the page renders on without one
+        // only the rank is read, so a malformed slug is no concern here; a missing name has no label and is counted
         if (observer.arguments("of", i -> i
-                .identifier(rankName, "rankName"))
+                .notNull(rankName, "rankName"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return "";
