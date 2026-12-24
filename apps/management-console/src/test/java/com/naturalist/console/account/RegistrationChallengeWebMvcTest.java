@@ -6,8 +6,10 @@ import com.naturalist.challenge.ChallengeVerdict;
 import com.naturalist.challenge.ChallengeVerifier;
 import com.naturalist.challenge.ChallengeVerifierMock;
 import com.naturalist.notification.EmailSenderMock;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -39,6 +41,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = "naturalist.challenge.site-key=a-site-key")
 class RegistrationChallengeWebMvcTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final AtomicInteger NEXT_CLIENT = new AtomicInteger(1);
 
@@ -104,6 +109,26 @@ class RegistrationChallengeWebMvcTest {
                 .andExpect(model().attribute("email", "failed@example.com"));
 
         assertThat(accountQuery.getByEmail("failed@example.com")).isEmpty();
+        assertThat(emailSender.messages()).isEmpty();
+    }
+
+    @Test
+    void failed_withABadForm_countsTheFormButAnswersOnlyTheChallenge() throws Exception {
+        verifier.answer(ChallengeVerdict.failed("invalid-input-response"));
+
+        register("not-an-email", "bad-form-handle", "a-token")
+                .andExpect(model().attribute("error", "Please complete the verification and try again."));
+
+        assertThat(counts.violations("RegistrationController.submit.email")).hasSize(1);
+    }
+
+    @Test
+    void passed_withABadForm_isRefusedHere_andNeverReachesTheTransaction() throws Exception {
+        register("not-an-email", "bad-form-handle", "a-token")
+                .andExpect(model().attribute("error", containsString("a valid email")));
+
+        assertThat(counts.violations("RegistrationController.submit.email")).hasSize(1);
+        assertThat(counts.violations("RegistrationTransaction.register.email")).isEmpty();
         assertThat(emailSender.messages()).isEmpty();
     }
 
