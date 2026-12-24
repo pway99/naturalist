@@ -2,7 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.catalog.EntityRefCriteria;
+import com.naturalist.catalog.OrganismRefCriteria;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -150,8 +150,8 @@ class CitationAssociationEntityRepositoryRdbms
         observer().arguments("getBySubjects", i -> i.valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<EntityRefCriteria> refs = subjects.stream()
-                .map(s -> EntityRefCriteria.of(s, resolver.rankOf(s)))
+        List<OrganismRefCriteria> refs = subjects.stream()
+                .map(s -> OrganismRefCriteria.of(s, resolver.rankOf(s)))
                 .toList();
         return mapper.selectBySubjects(refs).stream().map(d -> d.toEntity(resolver)).toList();
     }

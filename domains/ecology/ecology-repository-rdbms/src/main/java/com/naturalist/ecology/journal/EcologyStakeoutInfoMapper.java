@@ -1,6 +1,6 @@
 package com.naturalist.ecology.journal;
 
-import com.naturalist.catalog.EntityRefCriteria;
+import com.naturalist.catalog.OrganismRefCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -108,7 +108,7 @@ interface EcologyStakeoutInfoMapper {
             </script>
             """)
     List<EcologyStakeoutInfoDbo> selectByNaturalistAndParticipants(
-            @Param("observedBy") String observedBy, @Param("refs") Collection<EntityRefCriteria> refs);
+            @Param("observedBy") String observedBy, @Param("refs") Collection<OrganismRefCriteria> refs);
 
     @Insert("""
             INSERT INTO stakeout (id, observed_by, target_domain, target_rank, target_name, target_count, target_stage,

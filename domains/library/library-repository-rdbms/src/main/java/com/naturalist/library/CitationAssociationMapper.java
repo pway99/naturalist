@@ -1,6 +1,6 @@
 package com.naturalist.library;
 
-import com.naturalist.catalog.EntityRefCriteria;
+import com.naturalist.catalog.OrganismRefCriteria;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -75,7 +75,7 @@ interface CitationAssociationMapper {
             ORDER BY ca.id
             </script>
             """)
-    List<CitationAssociationDbo> selectBySubjects(@Param("refs") Collection<EntityRefCriteria> refs);
+    List<CitationAssociationDbo> selectBySubjects(@Param("refs") Collection<OrganismRefCriteria> refs);
 
     @Select(SELECT_JOIN + """
              WHERE c.name = #{citationName}

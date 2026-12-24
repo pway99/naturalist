@@ -1,6 +1,6 @@
 package com.naturalist.ecology.journal;
 
-import com.naturalist.catalog.EntityRefCriteria;
+import com.naturalist.catalog.OrganismRefCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -106,7 +106,7 @@ interface EcologySightingMapper {
             </script>
             """)
     List<EcologySightingDbo> selectByNaturalistAndParticipants(
-            @Param("observedBy") String observedBy, @Param("refs") Collection<EntityRefCriteria> refs);
+            @Param("observedBy") String observedBy, @Param("refs") Collection<OrganismRefCriteria> refs);
 
     @Select("""
             SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
@@ -119,7 +119,7 @@ interface EcologySightingMapper {
             ORDER BY observed_on DESC, id LIMIT #{limit} OFFSET #{offset}
             """)
     List<EcologySightingDbo> selectByNaturalistAndParticipantPage(
-            @Param("observedBy") String observedBy, @Param("ref") EntityRefCriteria ref,
+            @Param("observedBy") String observedBy, @Param("ref") OrganismRefCriteria ref,
             @Param("limit") int limit, @Param("offset") int offset);
 
     @Select("""
@@ -133,7 +133,7 @@ interface EcologySightingMapper {
             ) t
             """)
     int countByNaturalistAndParticipantInWindow(@Param("observedBy") String observedBy,
-                                                @Param("ref") EntityRefCriteria ref,
+                                                @Param("ref") OrganismRefCriteria ref,
                                                 @Param("skip") int skip, @Param("window") int window);
 
     /** The distinct stored references of one domain in one naturalist's sightings; only the subject columns are read. */
@@ -184,14 +184,14 @@ interface EcologySightingMapper {
             + " ORDER BY observed_on DESC, id LIMIT #{limit} OFFSET #{offset}")
     List<EcologySightingDbo> selectByNaturalistZoneAndPairPage(
             @Param("observedBy") String observedBy, @Param("zoneId") String zoneId,
-            @Param("a") EntityRefCriteria first, @Param("b") EntityRefCriteria second,
+            @Param("a") OrganismRefCriteria first, @Param("b") OrganismRefCriteria second,
             @Param("limit") int limit, @Param("offset") int offset);
 
     @Select("SELECT count(*) FROM (SELECT 1 FROM sighting " + ZONE_PAIR
             + " ORDER BY observed_on DESC, id OFFSET #{skip} LIMIT #{window}) t")
     int countByNaturalistZoneAndPairInWindow(
             @Param("observedBy") String observedBy, @Param("zoneId") String zoneId,
-            @Param("a") EntityRefCriteria first, @Param("b") EntityRefCriteria second,
+            @Param("a") OrganismRefCriteria first, @Param("b") OrganismRefCriteria second,
             @Param("skip") int skip, @Param("window") int window);
 
     @Select("""

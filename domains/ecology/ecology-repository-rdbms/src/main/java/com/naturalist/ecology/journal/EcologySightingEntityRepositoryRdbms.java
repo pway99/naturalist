@@ -2,7 +2,7 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.catalog.EntityRefCriteria;
+import com.naturalist.catalog.OrganismRefCriteria;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -119,8 +119,8 @@ class EcologySightingEntityRepositoryRdbms
                 .valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<EntityRefCriteria> refs = subjects.stream()
-                .map(subject -> EntityRefCriteria.of(subject, codec.rankOf(subject)))
+        List<OrganismRefCriteria> refs = subjects.stream()
+                .map(subject -> OrganismRefCriteria.of(subject, codec.rankOf(subject)))
                 .toList();
         return assemble(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), refs));
     }
@@ -134,7 +134,7 @@ class EcologySightingEntityRepositoryRdbms
                 .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
-        EntityRefCriteria ref = EntityRefCriteria.of(participant, codec.rankOf(participant));
+        OrganismRefCriteria ref = OrganismRefCriteria.of(participant, codec.rankOf(participant));
         return EcologyPages.page(request,
                 (limit, offset) -> mapper.selectByNaturalistAndParticipantPage(owner, ref, limit, offset),
                 (skip, window) -> mapper.countByNaturalistAndParticipantInWindow(owner, ref, skip, window),
@@ -198,8 +198,8 @@ class EcologySightingEntityRepositoryRdbms
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
         String zoneId = NamedValues.value(zone).toString();
-        EntityRefCriteria a = EntityRefCriteria.of(first, codec.rankOf(first));
-        EntityRefCriteria b = EntityRefCriteria.of(second, codec.rankOf(second));
+        OrganismRefCriteria a = OrganismRefCriteria.of(first, codec.rankOf(first));
+        OrganismRefCriteria b = OrganismRefCriteria.of(second, codec.rankOf(second));
         return EcologyPages.page(request,
                 (limit, offset) -> mapper.selectByNaturalistZoneAndPairPage(owner, zoneId, a, b, limit, offset),
                 (skip, window) -> mapper.countByNaturalistZoneAndPairInWindow(owner, zoneId, a, b, skip, window),

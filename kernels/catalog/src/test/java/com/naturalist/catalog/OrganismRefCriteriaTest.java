@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class EntityRefCriteriaTest {
+class OrganismRefCriteriaTest {
 
-    private static final Observer observer = Observer.forClass(EntityRefCriteriaTest.class);
+    private static final Observer observer = Observer.forClass(OrganismRefCriteriaTest.class);
 
     private static final EntityRef PIPEVINE =
             new EntityRef(new Plants(), TestPlantsIdentifiers.Plants.CaliforniaPipevine.name);
@@ -28,24 +28,24 @@ class EntityRefCriteriaTest {
     void of_holdsTheThreeStoredColumns() {
         MethodObserver methodObserver = observer.forMethod("of_holdsTheThreeStoredColumns");
 
-        EntityRefCriteria criteria = EntityRefCriteria.of(PIPEVINE, "SPECIES");
+        OrganismRefCriteria criteria = OrganismRefCriteria.of(PIPEVINE, "SPECIES");
 
-        assertThat(criteria).isEqualTo(new EntityRefCriteria("plants", "SPECIES",
+        assertThat(criteria).isEqualTo(new OrganismRefCriteria("plants", "SPECIES",
                 NamedValues.value(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name)));
         assertThat(methodObserver.state(s -> s.criteria(criteria, "criteria")).violationNames()).isEmpty();
     }
 
     @Test
     void of_refusesAMissingReferenceOrRank() {
-        assertThatThrownBy(() -> EntityRefCriteria.of(null, "SPECIES")).isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> EntityRefCriteria.of(PIPEVINE, " ")).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> OrganismRefCriteria.of(null, "SPECIES")).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> OrganismRefCriteria.of(PIPEVINE, " ")).isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
     void everyMissingColumn_isNamed() {
         MethodObserver methodObserver = observer.forMethod("everyMissingColumn_isNamed");
 
-        assertThat(methodObserver.state(s -> s.criteria(new EntityRefCriteria(null, null, null), "criteria"))
+        assertThat(methodObserver.state(s -> s.criteria(new OrganismRefCriteria(null, null, null), "criteria"))
                 .violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .containsExactlyInAnyOrder(".criteria.domain", ".criteria.rank", ".criteria.name");
     }
