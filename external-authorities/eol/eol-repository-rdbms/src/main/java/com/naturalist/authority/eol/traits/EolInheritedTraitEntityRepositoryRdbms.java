@@ -39,17 +39,17 @@ class EolInheritedTraitEntityRepositoryRdbms
 
     @Override
     protected Optional<EolInheritedTrait> doGetByName(EolInheritedTraitName name) {
-        EolInheritedTraitKey key = EolInheritedTraitKey.of(name);
-        if (key == null) return Optional.empty();
-        return Optional.ofNullable(mapper.selectByKey(key.pageId, key.traitPk)).map(EolInheritedTraitDbo::toEntity);
+        EolInheritedTraitCriteria criteria = EolInheritedTraitCriteria.of(name);
+        if (criteria == null) return Optional.empty();
+        return Optional.ofNullable(mapper.selectOne(criteria)).map(EolInheritedTraitDbo::toEntity);
     }
 
     @Override
     protected List<EolInheritedTrait> doGetByNameSet(Set<EolInheritedTraitName> nameSet) {
-        List<EolInheritedTraitKey> keys = nameSet.stream().map(EolInheritedTraitKey::of).filter(Objects::nonNull)
+        List<EolInheritedTraitCriteria> links = nameSet.stream().map(EolInheritedTraitCriteria::of).filter(Objects::nonNull)
                 .toList();
-        if (keys.isEmpty()) return List.of();
-        return mapper.selectByKeySet(keys).stream().map(EolInheritedTraitDbo::toEntity).toList();
+        if (links.isEmpty()) return List.of();
+        return mapper.selectAll(links).stream().map(EolInheritedTraitDbo::toEntity).toList();
     }
 
     @Override

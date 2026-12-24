@@ -39,8 +39,8 @@ class RankDescriptionWriterImplTest {
 
         RankDescription described = writer.describe("Salticidae", "arachnologist", "Jumping spiders have large anterior median eyes.", null);
 
-        assertThat(model().requests()).singleElement()
-                .extracting(TextGenerationServiceMock.Request::systemPrompt).asString().contains("arachnologist");
+        assertThat(model().receivedCalls()).singleElement()
+                .extracting(TextGenerationServiceMock.ReceivedCall::systemPrompt).asString().contains("arachnologist");
         assertThat(described.fallback()).isFalse();
         assertThat(described.description().university()).isEqualTo("u");
         assertThat(described.features()).containsExactly("eight legs", "two body parts");
@@ -56,7 +56,7 @@ class RankDescriptionWriterImplTest {
 
         RankDescription described = writer.describe("Thomisidae", "arachnologist", "Crab spiders wait on flowers.", extras);
 
-        assertThat(model().requests()).singleElement()
+        assertThat(model().receivedCalls()).singleElement()
                 .extracting(request -> request.tool().parametersJson()).asString()
                 .contains("huntingStrategy")
                 .contains("descriptionUniversity");
@@ -85,7 +85,7 @@ class RankDescriptionWriterImplTest {
 
         assertThat(described.fallback()).isTrue();
         assertThat(described.description()).isEqualTo(Description.PLACEHOLDER);
-        assertThat(model().requests()).isEmpty();
+        assertThat(model().receivedCalls()).isEmpty();
     }
 
     @Test
@@ -96,7 +96,7 @@ class RankDescriptionWriterImplTest {
 
         assertThat(described.fallback()).isTrue();
         assertThat(described.description()).isEqualTo(Description.PLACEHOLDER);
-        assertThat(model().requests()).isEmpty();
+        assertThat(model().receivedCalls()).isEmpty();
     }
 
     @Test

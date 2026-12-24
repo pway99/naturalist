@@ -32,7 +32,7 @@
                 <label for="metrics-by">Group by</label>
                 <select id="metrics-by" name="by">
                     @for(var tag : page.byOptions())
-                        <option value="${tag}" selected="${tag.equals(page.query().by())}">${tag}</option>
+                        <option value="${tag}" selected="${tag.equals(page.criteria().by())}">${tag}</option>
                     @endfor
                 </select>
                 <button type="submit" class="metrics-groupby-apply">Apply</button>
@@ -56,7 +56,7 @@
         @endfor
 
         <section class="metrics-section">
-            <h2>${page.query().source().key()} by ${page.query().by()}, last ${page.query().window().key()}</h2>
+            <h2>${page.criteria().source().key()} by ${page.criteria().by()}, last ${page.criteria().window().key()}</h2>
             @template.metrics.ranked(page = page)
         </section>
 
@@ -70,7 +70,7 @@
             @if(!page.seriesAnswered())
                 <p class="metrics-unanswered">Prometheus did not answer.</p>
             @elseif(page.tree().roots().isEmpty())
-                <p><em>Nothing in the last ${page.query().window().key()}.</em></p>
+                <p><em>Nothing in the last ${page.criteria().window().key()}.</em></p>
             @else
                 <ul class="metrics-tree">
                     @for(var root : page.tree().roots())

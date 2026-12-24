@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * hazard. Gypsum, Epsom salt, insecticidal soap at label rates carry no
  * {@code SafetyProfile}. Formic acid, oxalic acid, and azadirachtin require one.
  * <p>
- * Owned inline by {@link CompoundInfo} as a nullable value object. There is no
+ * Owned inline by {@link CompoundClassification} as a nullable value object. There is no
  * independent repository — safety characteristics have no meaning outside the
  * compound they describe.
  */

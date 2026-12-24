@@ -42,7 +42,7 @@ class CompoundTest {
                         ".c.commonName",
                         ".c.name",
                         ".c.properties",
-                        ".c.compoundInfo",
+                        ".c.classification",
                         ".c.solubility");
     }
 
@@ -50,7 +50,7 @@ class CompoundTest {
     void isFumigantTrueWhenVolatilizationPresent() {
         Compound c = validCompound();
         Compound fumigant = new Compound(
-                c.name(), c.commonName(), c.compoundInfo(), c.solubility(), c.bioavailability(),
+                c.name(), c.commonName(), c.classification(), c.solubility(), c.bioavailability(),
                 volatilizationProfile(), c.safety(), c.omriListed(), c.cdfaRegistered(), c.properties());
 
         assertThat(fumigant.isFumigant()).isTrue();
@@ -92,7 +92,7 @@ class CompoundTest {
         return new Compound(
                 CompoundName.of(RandomValue.string()),
                 RandomValue.string(),
-                new CompoundInfo(
+                new CompoundClassification(
                         RandomValue.string(),
                         null,
                         PhCharacter.STRONGLY_ACIDIC,
@@ -116,18 +116,18 @@ class CompoundTest {
 
     private static Compound compoundWithBioavailability(BioavailabilityProfile bioavailability) {
         Compound c = validCompound();
-        return new Compound(c.name(), c.commonName(), c.compoundInfo(), c.solubility(),
+        return new Compound(c.name(), c.commonName(), c.classification(), c.solubility(),
                 bioavailability, c.volatilization(), c.safety(),
                 c.omriListed(), c.cdfaRegistered(), c.properties());
     }
 
     private static Compound compoundWithRoles(Set<FunctionalRole> roles) {
         Compound c = validCompound();
-        CompoundInfo info = c.compoundInfo();
-        CompoundInfo updated = new CompoundInfo(
-                info.formula(), info.molecularWeight(), info.phCharacter(),
-                info.chemicalNature(), info.physicalForm(), info.structuralType(),
-                roles, info.constituentElements());
+        CompoundClassification classification = c.classification();
+        CompoundClassification updated = new CompoundClassification(
+                classification.formula(), classification.molecularWeight(), classification.phCharacter(),
+                classification.chemicalNature(), classification.physicalForm(), classification.structuralType(),
+                roles, classification.constituentElements());
         return new Compound(c.name(), c.commonName(), updated, c.solubility(),
                 c.bioavailability(), c.volatilization(), c.safety(),
                 c.omriListed(), c.cdfaRegistered(), c.properties());

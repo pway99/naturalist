@@ -35,11 +35,11 @@ class CompoundCollectionTest {
 
     private static Compound compound(ChemicalNature nature, Set<FunctionalRole> roles) {
         Compound base = CompoundTest.validCompound();
-        CompoundInfo info = base.compoundInfo();
-        CompoundInfo updated = new CompoundInfo(
-                info.formula(), info.molecularWeight(), info.phCharacter(),
-                nature, info.physicalForm(), info.structuralType(),
-                roles, info.constituentElements());
+        CompoundClassification classification = base.classification();
+        CompoundClassification updated = new CompoundClassification(
+                classification.formula(), classification.molecularWeight(), classification.phCharacter(),
+                nature, classification.physicalForm(), classification.structuralType(),
+                roles, classification.constituentElements());
         return new Compound(base.name(), base.commonName(), updated, base.solubility(),
                 base.bioavailability(), base.volatilization(), base.safety(),
                 base.omriListed(), base.cdfaRegistered(), base.properties());

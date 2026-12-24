@@ -75,23 +75,23 @@
     <section>
         <h2>Compound info</h2>
         <ul>
-            <li><strong>Chemical nature:</strong> ${compound.compoundInfo().chemicalNature().name()}</li>
-            <li><strong>Physical form:</strong> ${compound.compoundInfo().physicalForm().name()}</li>
+            <li><strong>Chemical nature:</strong> ${compound.classification().chemicalNature().name()}</li>
+            <li><strong>Physical form:</strong> ${compound.classification().physicalForm().name()}</li>
             <li><strong>pH character:</strong> ${compound.phCharacter().name()}</li>
         </ul>
         <details>
-            <summary><strong>Functional roles</strong> (${compound.compoundInfo().functionalRoles().size()})</summary>
+            <summary><strong>Functional roles</strong> (${compound.classification().functionalRoles().size()})</summary>
             <ul>
-                @for(var role : compound.compoundInfo().functionalRoles())
+                @for(var role : compound.classification().functionalRoles())
                     <li>${role.getClass().getSimpleName()}</li>
                 @endfor
             </ul>
         </details>
         <details>
-            <summary><strong>Constituent elements</strong> (${compound.compoundInfo().constituentElements().size()})
+            <summary><strong>Constituent elements</strong> (${compound.classification().constituentElements().size()})
             </summary>
             <ul>
-                @for(var element : compound.compoundInfo().constituentElements())
+                @for(var element : compound.classification().constituentElements())
                     @if(linkableElements.contains(element.elementName().value()))
                         <li>${element.symbol()} &mdash;
                             <a href="/chemistry/elements/${element.elementName().value()}">${element.displayName()}</a></li>

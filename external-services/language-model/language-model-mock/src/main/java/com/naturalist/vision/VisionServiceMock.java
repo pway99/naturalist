@@ -40,7 +40,7 @@ public final class VisionServiceMock implements VisionService {
 
     private final NaturalistDatabase database;
     private final List<Answer> answers = new CopyOnWriteArrayList<>();
-    private final List<Request> requests = new CopyOnWriteArrayList<>();
+    private final List<ReceivedCall> receivedCalls = new CopyOnWriteArrayList<>();
     private final List<String> followUps = new CopyOnWriteArrayList<>();
     private volatile boolean unavailable;
     private volatile boolean unreadable;
@@ -101,8 +101,8 @@ public final class VisionServiceMock implements VisionService {
     }
 
     /** Every photo received, oldest first, a failed call's included. */
-    public List<Request> requests() {
-        return List.copyOf(requests);
+    public List<ReceivedCall> receivedCalls() {
+        return List.copyOf(receivedCalls);
     }
 
     /** The tool result each follow-up turn sent, oldest first, a failed turn's included. */
@@ -119,7 +119,7 @@ public final class VisionServiceMock implements VisionService {
                 .notBlank(systemPrompt, "systemPrompt")
                 .notBlank(userPrompt, "userPrompt"))
                 .throwWhenInvalid();
-        requests.add(new Request(image, tool, systemPrompt, userPrompt));
+        receivedCalls.add(new ReceivedCall(image, tool, systemPrompt, userPrompt));
         methodObserver.state(i -> i
                 .isFalse(unavailable, "unavailable"))
                 .throwWhenInvalid(() -> new IllegalStateException(UNAVAILABLE));
@@ -157,7 +157,7 @@ public final class VisionServiceMock implements VisionService {
     }
 
     /** One photo the model received. */
-    public record Request(Image image, ToolSchema tool, String systemPrompt, String userPrompt) implements ValueObject {
+    public record ReceivedCall(Image image, ToolSchema tool, String systemPrompt, String userPrompt) implements ValueObject {
 
         @Override
         public Consumer<? extends Constraints> invariants() {

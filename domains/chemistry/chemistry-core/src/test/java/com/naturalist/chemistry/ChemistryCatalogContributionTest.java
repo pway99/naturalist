@@ -47,17 +47,17 @@ class ChemistryCatalogContributionTest {
     }
 
     @Test
-    void contributionEmitsOneSearchableEntityPerCompoundAndProductAndElement() {
+    void contributionEmitsOneSearchEntryPerCompoundAndProductAndElement() {
         long compoundCount = Pages.stream(1000, compounds::findPage).count();
         long productCount = Pages.stream(1000, products::findPage).count();
         long elementCount = Pages.stream(1000, elements::findPage).count();
-        assertThat(contribution.searchableEntities().count())
+        assertThat(contribution.searchEntries().count())
                 .isEqualTo(compoundCount + productCount + elementCount);
     }
 
     @Test
-    void everySearchableEntityIsAttributedToTheChemistryDomain() {
-        contribution.searchableEntities().forEach(e ->
+    void everySearchEntryIsAttributedToTheChemistryDomain() {
+        contribution.searchEntries().forEach(e ->
                 assertThat(e.target().domain()).isEqualTo(new ChemistryDomain()));
     }
 

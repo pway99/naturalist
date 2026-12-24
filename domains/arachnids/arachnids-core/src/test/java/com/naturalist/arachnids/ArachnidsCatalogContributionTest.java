@@ -43,18 +43,18 @@ class ArachnidsCatalogContributionTest {
     }
 
     @Test
-    void contributionEmitsOneSearchableEntityPerRecord() {
+    void contributionEmitsOneSearchEntryPerRecord() {
         long expected = Pages.stream(1000, speciesQuery::findPage).count()
                 + Pages.stream(1000, familyQuery::findPage).count()
                 + Pages.stream(1000, genusQuery::findPage).count()
                 + Pages.stream(1000, orderQuery::findPage).count();
 
-        assertThat(contribution.searchableEntities().count()).isEqualTo(expected);
+        assertThat(contribution.searchEntries().count()).isEqualTo(expected);
     }
 
     @Test
-    void everySearchableEntityIsAttributedToTheArachnidsDomain() {
-        contribution.searchableEntities().forEach(entity ->
+    void everySearchEntryIsAttributedToTheArachnidsDomain() {
+        contribution.searchEntries().forEach(entity ->
                 assertThat(entity.target().domain()).isEqualTo(new ArachnidsDomain()));
     }
 

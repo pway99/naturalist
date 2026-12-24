@@ -131,12 +131,12 @@ class PlantsCatalogContributionTest {
     }
 
     @Test
-    void contributionEmitsOneSearchableEntityPerCatalogEntry() {
+    void contributionEmitsOneSearchEntryPerCatalogEntry() {
         long plantCount = Pages.stream(1000, entityQuery::findPage).count();
         long orderCount = Pages.stream(1000, orderQuery::findPage).count();
         long familyCount = Pages.stream(1000, familyQuery::findPage).count();
         long genusCount = Pages.stream(1000, genusQuery::findPage).count();
-        long entityCount = contribution.searchableEntities().count();
+        long entityCount = contribution.searchEntries().count();
 
         assertThat(entityCount)
                 .isEqualTo(plantCount + orderCount + familyCount + genusCount);
@@ -173,8 +173,8 @@ class PlantsCatalogContributionTest {
     }
 
     @Test
-    void everySearchableEntityIsAttributedToThePlantsDomain() {
-        contribution.searchableEntities().forEach(entity ->
+    void everySearchEntryIsAttributedToThePlantsDomain() {
+        contribution.searchEntries().forEach(entity ->
                 assertThat(entity.target().domain()).isEqualTo(new PlantsDomain()));
     }
 

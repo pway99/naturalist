@@ -9,7 +9,7 @@ import com.naturalist.catalog.MatchKind;
 import com.naturalist.catalog.SearchHit;
 import com.naturalist.catalog.SearchMisses;
 import com.naturalist.catalog.SearchResults;
-import com.naturalist.catalog.CatalogContribution.SearchableEntity;
+import com.naturalist.catalog.CatalogContribution.SearchEntry;
 import com.naturalist.chemistry.TestChemistryIdentifiers.Compounds;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.EntityName;
@@ -79,7 +79,7 @@ class InMemoryCatalogTest {
     @RegisterExtension
     final ObserverCounts counts = ObserverCounts.create();
 
-    private static CatalogContribution contribution(DomainId domain, SearchableEntity... entities) {
+    private static CatalogContribution contribution(DomainId domain, SearchEntry... entities) {
         return new CatalogContribution() {
             @Override
             public DomainId domain() {
@@ -87,14 +87,14 @@ class InMemoryCatalogTest {
             }
 
             @Override
-            public Stream<SearchableEntity> searchableEntities() {
+            public Stream<SearchEntry> searchEntries() {
                 return Stream.of(entities);
             }
         };
     }
 
-    private static SearchableEntity entity(EntityRef target, String... tokens) {
-        return new SearchableEntity(target, Stream.of(tokens));
+    private static SearchEntry entity(EntityRef target, String... tokens) {
+        return new SearchEntry(target, Stream.of(tokens));
     }
 
     private static <T extends EntityName> EntityReferences<T> provider(
@@ -358,11 +358,11 @@ class InMemoryCatalogTest {
     }
 
     @Test
-    void searchableEntityInvariantsRejectNullTarget() {
+    void searchEntryInvariantsRejectNullTarget() {
         Observer observer = Observer.forClass(InMemoryCatalogTest.class);
-        SearchableEntity entity = new SearchableEntity(null, Stream.empty());
+        SearchEntry entity = new SearchEntry(null, Stream.empty());
 
-        InvariantObservation result = observer.forMethod("searchableEntityInvariantsRejectNullTarget")
+        InvariantObservation result = observer.forMethod("searchEntryInvariantsRejectNullTarget")
                 .observable(entity, "entity");
 
         assertThat(result.violationNames())
@@ -370,11 +370,11 @@ class InMemoryCatalogTest {
     }
 
     @Test
-    void searchableEntityInvariantsRejectNullTokenStream() {
+    void searchEntryInvariantsRejectNullTokenStream() {
         Observer observer = Observer.forClass(InMemoryCatalogTest.class);
-        SearchableEntity entity = new SearchableEntity(BORAGE, null);
+        SearchEntry entity = new SearchEntry(BORAGE, null);
 
-        InvariantObservation result = observer.forMethod("searchableEntityInvariantsRejectNullTokenStream")
+        InvariantObservation result = observer.forMethod("searchEntryInvariantsRejectNullTokenStream")
                 .observable(entity, "entity");
 
         assertThat(result.violationNames())

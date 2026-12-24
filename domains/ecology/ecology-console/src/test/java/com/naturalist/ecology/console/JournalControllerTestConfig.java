@@ -9,7 +9,7 @@ import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.catalog.RelationshipGraph;
-import com.naturalist.catalog.CatalogContribution.SearchableEntity;
+import com.naturalist.catalog.CatalogContribution.SearchEntry;
 import com.naturalist.catalog.inmem.CatalogAssembly;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ecology.journal.EcologyTestContext;
@@ -131,8 +131,8 @@ class JournalControllerTestConfig {
             }
 
             @Override
-            public Stream<SearchableEntity> searchableEntities() {
-                return Stream.of(refs).map(ref -> new SearchableEntity(ref, Stream.of(ref.displayLabel())));
+            public Stream<SearchEntry> searchEntries() {
+                return Stream.of(refs).map(ref -> new SearchEntry(ref, Stream.of(ref.displayLabel())));
             }
         };
     }

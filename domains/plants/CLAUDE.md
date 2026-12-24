@@ -343,7 +343,7 @@ Plant compounds are classified along two orthogonal axes:
 
 1. **Structural type** (chemistry domain) — carbon-skeleton taxonomy:
    indole alkaloid, monoterpene, flavonol, etc. This is a property of the
-   molecule, not the plant. Modelled on `chemistry.CompoundInfo` as a
+   molecule, not the plant. Modelled on `chemistry.CompoundClassification` as a
    required `StructuralType` (sealed interface in
    `chemistry.compound.structure`). The non-organic case is named
    explicitly via the `Element` and `Inorganic` permits rather than left

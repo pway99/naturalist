@@ -12,7 +12,7 @@ import com.naturalist.insects.InsectRedescribeController;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.Observer;
-import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.plants.PlantRedescribeController;
 import com.naturalist.usage.UsageController;
 
@@ -57,18 +57,18 @@ final class AdminOnlyMetrics {
      * question is observed and handed back as it is: the store's adapter answers it unanswered, and
      * the metrics path degrades rather than throws.
      */
-    static MetricsQuery hide(MetricsQuery query) {
+    static MetricsCriteria hide(MetricsCriteria criteria) {
         boolean invalid = observer.arguments("hide", i -> i
-                .criteria(query, "query"))
+                .criteria(criteria, "criteria"))
                 .observe(Level.WARN)
                 .isNotValid();
         if (invalid) {
-            return query;
+            return criteria;
         }
-        return switch (query.source()) {
-            case REQUESTS -> query.hiding("uri", ADMIN_URI_PREFIX);
+        return switch (criteria.source()) {
+            case REQUESTS -> criteria.hiding("uri", ADMIN_URI_PREFIX);
             case OBSERVATIONS -> {
-                MetricsQuery hidden = query;
+                MetricsCriteria hidden = criteria;
                 for (Class<?> controller : ADMIN_CONTROLLERS) {
                     hidden = hidden.hiding(MeterNames.CLASS, controller.getSimpleName());
                 }

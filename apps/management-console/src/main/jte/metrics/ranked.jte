@@ -6,10 +6,10 @@
 @if(!page.rankingAnswered())
     <p class="metrics-unanswered">Prometheus did not answer.</p>
 @elseif(page.bars().isEmpty())
-    <p><em>Nothing in the last ${page.query().window().key()}.</em></p>
+    <p><em>Nothing in the last ${page.criteria().window().key()}.</em></p>
 @else
     <svg class="metrics-ranked" viewBox="0 0 ${page.ranked().width()} ${page.ranked().height()}"
-         role="img" aria-label="${page.query().source().key()} by ${page.query().by()}">
+         role="img" aria-label="${page.criteria().source().key()} by ${page.criteria().by()}">
         @for(var linked : page.bars())
             <a href="${linked.href()}">
                 <title>${linked.bar().label()}: ${linked.bar().count()}</title>

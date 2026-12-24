@@ -34,7 +34,7 @@ import java.util.TreeMap;
  * that every future adapter (Solr-backed, persistent) would have to
  * implement for one caller's benefit.
  *
- * <p>No live calls into {@link CatalogContribution#searchableEntities()}
+ * <p>No live calls into {@link CatalogContribution#searchEntries()}
  * or {@link EntityReferences#referencesTo} are made here: a diagnostic
  * page that triggers a fan-out on every render is the wrong shape.
  * "Did my contribution get picked up?" is answered by presence in the

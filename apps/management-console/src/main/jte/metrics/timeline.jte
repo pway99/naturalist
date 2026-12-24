@@ -5,10 +5,10 @@
 @if(!page.timelineAnswered())
     <p class="metrics-unanswered">Prometheus did not answer.</p>
 @elseif(page.timeline().legend().isEmpty())
-    <p><em>Nothing in the last ${page.query().window().key()}.</em></p>
+    <p><em>Nothing in the last ${page.criteria().window().key()}.</em></p>
 @else
     <svg class="metrics-timeline" viewBox="0 0 ${page.timeline().width()} ${page.timeline().height() + 32}"
-         role="img" aria-label="${page.query().source().key()} by ${page.query().by()} over time">
+         role="img" aria-label="${page.criteria().source().key()} by ${page.criteria().by()} over time">
         @for(int i = 0; i < page.timeline().columns().size(); i++)
             @for(var segment : page.timeline().columns().get(i).segments())
                 <rect class="series-${segment.series()}" x="${page.timeline().columns().get(i).x() + 2}" y="${segment.y()}"
@@ -26,7 +26,7 @@
         <table class="metrics-grid metrics-summary">
             <thead>
             <tr>
-                <th scope="col">${page.query().by()}</th>
+                <th scope="col">${page.criteria().by()}</th>
                 <th scope="col">Total</th>
                 <th scope="col">Peak</th>
                 <th scope="col">Peak at</th>

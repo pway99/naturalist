@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * {@code FunctionalRole} extends {@link ValueObject} and provides a default no-op
  * {@link #invariants()} — stateless permits inherit it without ceremony, but the
  * validation pipeline is wired up now so promoting a permit to a stateful record
- * does not require chasing down validation call sites. {@code CompoundInfo}
+ * does not require chasing down validation call sites. {@code CompoundClassification}
  * validates {@code functionalRoles} via {@code valueObjectCollection(...)}, walking
  * whatever invariants the concrete permit declares — when a future permit overrides
  * the default, it is automatically picked up.
@@ -36,7 +36,7 @@ public sealed interface FunctionalRole extends ValueObject {
     /**
      * Default no-op {@code invariants()} — stateless permits have no constraints
      * of their own. Permits that acquire state override this to declare their
-     * own validation; {@code CompoundInfo} already walks each element of
+     * own validation; {@code CompoundClassification} already walks each element of
      * {@code functionalRoles} via {@code valueObjectCollection(...)}, so a future
      * stateful permit is picked up automatically without call-site updates.
      */

@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 
 /**
  * Parent row of the fully-normalized {@link Compound} aggregate. The 1:1 owned value
- * objects — {@link CompoundInfo}'s scalars plus the four profiles — flatten onto columns
+ * objects — {@link CompoundClassification}'s scalars plus the four profiles — flatten onto columns
  * here; the multi-valued members become child tables ({@link CompoundFunctionalRoleDbo},
  * {@link CompoundConstituentElementDbo}, {@link CompoundPropertyDbo}). Because the whole
  * aggregate spans several tables, this DBO does not carry a bare {@code toEntity()}: the
@@ -41,7 +41,7 @@ final class CompoundDbo implements Dbo {
     boolean omriListed;
     boolean cdfaRegistered;
 
-    // ── CompoundInfo scalars ─────────────────────────────────────────────────
+    // ── CompoundClassification scalars ─────────────────────────────────────────────────
     String formula;
     BigDecimal molecularWeight;           // nullable
     String phCharacter;
@@ -93,13 +93,13 @@ final class CompoundDbo implements Dbo {
         d.omriListed = c.omriListed();
         d.cdfaRegistered = c.cdfaRegistered();
 
-        CompoundInfo info = c.compoundInfo();
-        d.formula = info.formula();
-        d.molecularWeight = info.molecularWeight() == null ? null : NamedValues.value(info.molecularWeight());
-        d.phCharacter = info.phCharacter().name();
-        d.chemicalNature = info.chemicalNature().name();
-        d.physicalForm = info.physicalForm().name();
-        d.structuralType = info.structuralType().kind();
+        CompoundClassification classification = c.classification();
+        d.formula = classification.formula();
+        d.molecularWeight = classification.molecularWeight() == null ? null : NamedValues.value(classification.molecularWeight());
+        d.phCharacter = classification.phCharacter().name();
+        d.chemicalNature = classification.chemicalNature().name();
+        d.physicalForm = classification.physicalForm().name();
+        d.structuralType = classification.structuralType().kind();
 
         SolubilityProfile sol = c.solubility();
         d.solubilityGramsPerLiterAt20c = NamedValues.value(sol.gramsPerLiterAt20C());
@@ -157,7 +157,7 @@ final class CompoundDbo implements Dbo {
                 .notNull(properties, "properties"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
-        CompoundInfo info = new CompoundInfo(
+        CompoundClassification classification = new CompoundClassification(
                 formula,
                 molecularWeight == null ? null : MolecularWeight.of(molecularWeight),
                 Enums.named(PhCharacter.class, phCharacter),
@@ -204,7 +204,7 @@ final class CompoundDbo implements Dbo {
         return new Compound(
                 CompoundName.of(name),
                 commonName,
-                info,
+                classification,
                 solubility,
                 bioavailability,
                 volatilization,
@@ -222,7 +222,7 @@ final class CompoundDbo implements Dbo {
                 .notBlank(commonName, "commonName")
                 .maxLength(commonName, Compound.MAX_COMMON_NAME_LENGTH, "commonName")
                 .notBlank(formula, "formula")
-                .maxLength(formula, CompoundInfo.MAX_FORMULA_LENGTH, "formula")
+                .maxLength(formula, CompoundClassification.MAX_FORMULA_LENGTH, "formula")
                 .notBlank(phCharacter, "phCharacter")
                 .enumValue(phCharacter, PhCharacter.class, "phCharacter")
                 .notBlank(chemicalNature, "chemicalNature")

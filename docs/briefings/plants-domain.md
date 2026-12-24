@@ -129,7 +129,7 @@ the species or the compound.
 
 The constituent record carries two orthogonal classification axes:
 
-- **Structural type** lives on the chemistry side (`CompoundInfo` / sealed
+- **Structural type** lives on the chemistry side (`CompoundClassification` / sealed
   `StructuralType` permits) — carbon-skeleton facts independent of any plant.
 - **Ecological / use category** is `PhytochemicalCategory` on the constituent
   — the coarse bucket a naturalist or phytochemistry textbook would group by

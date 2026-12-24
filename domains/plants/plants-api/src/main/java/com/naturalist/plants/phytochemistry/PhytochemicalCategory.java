@@ -10,7 +10,7 @@ package com.naturalist.plants.phytochemistry;
  *   <li><b>Structural type</b> — what kind of molecule it is by carbon
  *       skeleton (e.g. <i>indole alkaloid</i>, <i>monoterpene</i>,
  *       <i>flavonol</i>). This is a property of the molecule itself and
- *       lives on {@code chemistry.CompoundInfo} as a
+ *       lives on {@code chemistry.CompoundClassification} as a
  *       {@code chemistry.compound.structure.StructuralType}, with each
  *       permit rolling up to a {@code chemistry.compound.CompoundCategory}
  *       whose vocabulary aligns with this enum where the two overlap.</li>

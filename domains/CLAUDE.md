@@ -49,7 +49,7 @@ Entity, Aggregate, and ValueObject are Java records. No Lombok. `BehavioralColle
 the single exception — `final class` to enable package-private construction (see ADR-011).
 
 Reference implementations: `Compound` (NamedEntity), `InsectSpeciesInfo` (NamedEntity),
-`CompoundInfo` (ValueObject), `CompoundCollection` (BehavioralCollection). Reading the
+`CompoundClassification` (ValueObject), `CompoundCollection` (BehavioralCollection). Reading the
 source is faster than a spec.
 
 Rules:
@@ -381,7 +381,6 @@ thing a biologist means: `SoilProfileInfo` / `SoilProfile`, `InsectSpeciesInfo` 
 photographs). The `<DomainNoun><EntitySubject>` stack (query/command impls, mocks, test-entity-sources, DBOs) keeps
 the rank subject (`InsectSpeciesQueryImpl` persists `InsectSpeciesInfo`). It renames only where, as in soil, both
 types own a stack of their own. A sealed family whose permits are top-level records spells `permits` explicitly.
-`CompoundInfo` in chemistry predates this and means a field group inside `Compound`, so do not copy it.
 Plants adopts this when ported.
 
 **N=1 collapse rule.** When a package contains exactly one entity, skip the

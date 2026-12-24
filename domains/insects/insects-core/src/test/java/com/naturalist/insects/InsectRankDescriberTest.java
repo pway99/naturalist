@@ -88,7 +88,7 @@ class InsectRankDescriberTest {
                 return real.factsFor(lineage, pages);
             }
         };
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
+        Map<InsectRankName, InsectRankDescriber.CitedDescription> described =
                 describer(counting).describe(mantisRanks(), MANTIS, null);
 
         assertThat(calls).as("one read of the facts, however many ranks").singleElement()
@@ -116,7 +116,7 @@ class InsectRankDescriberTest {
         InsectSpeciesName aurifer = InsectSpeciesName.of("polistes-aurifer");
         EolProposedLineage lineage = new EolProposedLineage(null, "Insecta", "Hymenoptera", "Vespidae", "Polistes",
                 "Polistes aurifer");
-        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class))
+        InsectRankDescriber.CitedDescription described = describer(nte.get(EolRankSource.class))
                 .describe(Map.of(aurifer, "Polistes aurifer"), lineage, placed).get(aurifer);
 
         assertThat(described.written().description().isPlaceholderText()).isFalse();
@@ -129,7 +129,7 @@ class InsectRankDescriberTest {
     @Test
     void describe_withThePlacementTheCallerHas_placesNothingAgainAndWritesFromTheFacts() {
         EolPlacement placed = nte.get(EolHierarchyQuery.class).taxa().place(MANTIS);
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
+        Map<InsectRankName, InsectRankDescriber.CitedDescription> described =
                 describer(nte.get(EolRankSource.class)).describe(mantisRanks(), MANTIS, placed);
 
         assertThat(model().userPrompts()).hasSize(3);
@@ -140,7 +140,7 @@ class InsectRankDescriberTest {
     void describe_aRankEolDoesNotPlace_isThePlaceholderWithNoModelCall() {
         EolProposedLineage hoverFly = new EolProposedLineage(null, "Insecta", "Diptera", "Syrphidae", null, null);
 
-        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class))
+        InsectRankDescriber.CitedDescription described = describer(nte.get(EolRankSource.class))
                 .describe(Map.of(InsectFamilyName.of("syrphidae"), "Syrphidae"), hoverFly, null)
                 .get(InsectFamilyName.of("syrphidae"));
 
@@ -153,7 +153,7 @@ class InsectRankDescriberTest {
 
     @Test
     void describe_aPlacedRankWithNoFacts_isWrittenFromItsLineageAndCitesNothing() {
-        InsectRankDescriber.DescribedRank described = describer(pages -> RankFactsCollection.empty())
+        InsectRankDescriber.CitedDescription described = describer(pages -> RankFactsCollection.empty())
                 .describe(Map.of(MANTODEA, "Mantodea"), MANTIS, null).get(MANTODEA);
 
         assertThat(described.written().fallback()).isFalse();
@@ -169,7 +169,7 @@ class InsectRankDescriberTest {
             throw new IllegalStateException("EOL is down");
         };
 
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
+        Map<InsectRankName, InsectRankDescriber.CitedDescription> described =
                 describer(failing).describe(mantisRanks(), MANTIS, null);
 
         assertThat(model().userPrompts()).hasSize(3).allSatisfy(prompt -> assertThat(prompt)
@@ -182,7 +182,7 @@ class InsectRankDescriberTest {
     void describe_whenTheWriterFallsBack_citesNothing() {
         model().unavailable();
 
-        InsectRankDescriber.DescribedRank described = describer(nte.get(EolRankSource.class))
+        InsectRankDescriber.CitedDescription described = describer(nte.get(EolRankSource.class))
                 .describe(Map.of(MANTODEA, "Mantodea"), MANTIS, null).get(MANTODEA);
 
         assertThat(described.written().fallback()).isTrue();

@@ -22,13 +22,13 @@ interface EolInheritedTraitMapper {
 
     // ── reads ────────────────────────────────────────────────────────────────
     @Select("SELECT" + COLUMNS + FROM + "WHERE i.page_id = #{pageId} AND t.trait_pk = #{traitPk}")
-    EolInheritedTraitDbo selectByKey(@Param("pageId") Long pageId, @Param("traitPk") String traitPk);
+    EolInheritedTraitDbo selectOne(EolInheritedTraitCriteria criteria);
 
     @Select("<script>SELECT" + COLUMNS + FROM
             + "WHERE (i.page_id, t.trait_pk) IN"
-            + " <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.pageId}, #{k.traitPk})</foreach>"
+            + " <foreach item='l' collection='links' open='(' separator=',' close=')'>(#{l.pageId}, #{l.traitPk})</foreach>"
             + " ORDER BY i.page_id, t.trait_pk</script>")
-    List<EolInheritedTraitDbo> selectByKeySet(@Param("keys") Collection<EolInheritedTraitKey> keys);
+    List<EolInheritedTraitDbo> selectAll(@Param("links") Collection<EolInheritedTraitCriteria> links);
 
     @Select("SELECT" + COLUMNS + FROM + "WHERE i.page_id = #{pageId} ORDER BY t.trait_pk")
     List<EolInheritedTraitDbo> selectByPage(@Param("pageId") Long pageId);

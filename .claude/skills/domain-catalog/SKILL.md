@@ -175,7 +175,7 @@ import java.util.stream.Stream;
 
 /**
  * Forward-direction catalog contribution for the <domain> domain.
- * Emits one {@link SearchableEntity} per <Entity> with the tokens under
+ * Emits one {@link SearchEntry} per <Entity> with the tokens under
  * which a young naturalist might search.
  *
  * <h2>Token collisions are normal</h2>
@@ -184,7 +184,7 @@ import java.util.stream.Stream;
  * search index's concern, not the contribution's.
  *
  * <h2>Live derivation</h2>
- * {@link #searchableEntities()} returns a fresh stream on every call.
+ * {@link #searchEntries()} returns a fresh stream on every call.
  * Entities added after assembly are reflected automatically.
  */
 @DomainService
@@ -209,19 +209,19 @@ public class <Domain>CatalogContribution implements
             }
 
             @Override
-            public Stream<SearchableEntity> searchableEntities () {
+            public Stream<SearchEntry> searchEntries () {
                 var names = <entityPlural >.all<Entity> Names ();
                 if (names.isEmpty()) {
                     return Stream.empty();
                 }
         <Entity > Collection collection =
                         < entityPlural >.findByNameSet(names.stream().collect(Collectors.toSet()));
-                return collection.stream().map( < Domain > CatalogContribution::toSearchableEntity)
+                return collection.stream().map( < Domain > CatalogContribution::toSearchEntry)
             }
 
-            private static SearchableEntity toSearchableEntity ( < Entity > entity){
+            private static SearchEntry toSearchEntry ( < Entity > entity){
                 EntityRef target = new EntityRef(DOMAIN, entity.name());
-                return new SearchableEntity(target, tokensFor(entity));
+                return new SearchEntry(target, tokensFor(entity));
             }
 
             private static Stream<String> tokensFor ( < Entity > entity){
@@ -244,7 +244,7 @@ confirm. Common patterns from existing domains:
   binomial (`G. species`), and each `CommonName` label. See
   `PlantCatalogContribution.tokensFor(...)` for the canonical shape.
 - **Chemistry compounds** — slug, `commonName`, molecular formula
-  (`compoundInfo.formula()`), and any well-known synonyms held in
+  (`classification.formula()`), and any well-known synonyms held in
   `properties`. Decide per case whether to emit fragment tokens (a
   search for `acid` should not return every organic acid).
 - **Products / SKUs** — slug and `displayName`; possibly each
@@ -254,7 +254,7 @@ confirm. Common patterns from existing domains:
   than one entity type by composing multiple `EntityQuery` accessors
   through one or several `Stream`-emitting helper methods. Mirror the
   approach in `PlantCatalogContribution` for each entity, then
-  `Stream.concat(...)` or flat-map within `searchableEntities()`.
+  `Stream.concat(...)` or flat-map within `searchEntries()`.
 
 If common-name tokens are wanted but the entity does not yet carry
 `Set<CommonName> commonNames`, propose the field addition in
@@ -264,7 +264,7 @@ of this skill.
 
 ### The domain's token view
 
-The running app does not index `searchableEntities()`: it searches Postgres
+The running app does not index `searchEntries()`: it searches Postgres
 (`kernels/catalog-rdbms`). A contribution without the matching view works in
 tests and finds nothing in the app, so these belong to the same change:
 
@@ -327,14 +327,14 @@ class
     }
 
     @Test
-    void contributionEmitsOneSearchableEntityPerEntity () {
+    void contributionEmitsOneSearchEntryPerEntity () {
         long count = entityQuery.all < Entity > Names().size();
-        assertThat(contribution.searchableEntities().count()).isEqualTo(count);
+        assertThat(contribution.searchEntries().count()).isEqualTo(count);
     }
 
     @Test
-    void everySearchableEntityIsAttributedToThe<Domain > Domain() {
-        contribution.searchableEntities().forEach(e ->
+    void everySearchEntryIsAttributedToThe<Domain > Domain() {
+        contribution.searchEntries().forEach(e ->
                 assertThat(e.target().domain()).isEqualTo(new <Domain>Domain()));
     }
 

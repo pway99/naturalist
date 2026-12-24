@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 /**
  * Temperature-dependent volatilization behaviour of a compound.
  * <p>
- * Owned inline by {@link CompoundInfo} as a nullable value object — only volatile
+ * Owned inline by {@link CompoundClassification} as a nullable value object — only volatile
  * compounds (formic acid, thymol, oxalic acid) carry this profile. Non-volatile
  * compounds carry {@code null}.
  */

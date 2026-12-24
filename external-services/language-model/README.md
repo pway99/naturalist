@@ -42,8 +42,8 @@ The mocks answer from what they are asked, so an ordinary test sets nothing up:
   `CataloguedSightingPlacementTest` holds EOL to placing every reply on that page. Words that match nothing are refused.
 
 For a special case, `fill` and `leaveOut` set one field of the text, `answer` and `answerWhen` set a whole reply, and
-`unavailable()` plays an outage. `requests()` says what the model was asked: text generation always has an answer, so a
-test that expects no call must assert that `requests()` is empty.
+`unavailable()` plays an outage. `receivedCalls()` says what the model was asked: text generation always has an answer, so a
+test that expects no call must assert that `receivedCalls()` is empty.
 
 ## Learn more
 

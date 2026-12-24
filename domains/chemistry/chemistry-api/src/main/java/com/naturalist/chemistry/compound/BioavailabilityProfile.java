@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 /**
  * How a compound is absorbed by biological systems.
  * <p>
- * Owned inline by {@link CompoundInfo} as a value object. Every compound in the
+ * Owned inline by {@link CompoundClassification} as a value object. Every compound in the
  * catalog has a bioavailability profile — absorption behaviour is an intrinsic
  * property of the compound, not a separately identifiable thing.
  */

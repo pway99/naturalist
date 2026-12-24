@@ -741,10 +741,10 @@ class InsectIdentificationReceiverTest {
         List<Integer> modelCallsAtCharge = new ArrayList<Integer>();
         InsectIdentificationReceiver receiver = writingReceiver();
 
-        receiver.commit(receiver.prepare(byPat(page("985049")), () -> modelCallsAtCharge.add(model().requests().size())));
+        receiver.commit(receiver.prepare(byPat(page("985049")), () -> modelCallsAtCharge.add(model().receivedCalls().size())));
 
         assertThat(modelCallsAtCharge).as("charged once, before the model is called").containsExactly(0);
-        assertThat(model().requests()).hasSize(1);
+        assertThat(model().receivedCalls()).hasSize(1);
     }
 
     @Test

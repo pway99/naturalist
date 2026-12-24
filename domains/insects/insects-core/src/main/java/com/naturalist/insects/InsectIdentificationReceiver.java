@@ -369,9 +369,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .whenNotNull(rankName, c -> c.entityName((EntityName) rankName, "pageName")))
                 .throwWhenInvalid();
         beforeModelCall.run();
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
+        Map<InsectRankName, InsectRankDescriber.CitedDescription> described =
                 describer.describe(Map.of(rankName, placed.canonicalName()), lineageOf(taxonomy), placement);
-        InsectRankDescriber.DescribedRank written = described.get(rankName);
+        InsectRankDescriber.CitedDescription written = described.get(rankName);
         methodObserver.state(s -> s
                 .notNull(written, "rankDescribed"))
                 .throwWhenInvalid();
