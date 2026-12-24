@@ -4,7 +4,8 @@
 Step 0  refresh the engine's model of the checkout, when it is stale or missing.
 Step 1  list every record that declares no invariants, because it is of no framework kind. A named value is of one:
         it says by isValid() whether it is valid.
-          NO_INVARIANTS  a record of a console module is left out: no other module can see it
+          NO_INVARIANTS  a record of a console module is left out, since no other module can see it, and so is a private
+                         one, since only its own class can
 Step 2  among the others, list every part that the record's invariants never read. A primitive boolean is left out: it
         cannot be missing, and neither of its values is wrong.
           PART_NOT_COVERED
@@ -148,10 +149,11 @@ def undeclared(engine):
     """Step 1."""
     engine.records = t = Types(engine)
     plain = [n for n in t.records if n['fqn'] not in t.observable and not t.kinds.get(n['fqn']) and list(t.parts(n['fqn']))]
-    found = [{'rule': 'NO_INVARIANTS', **t.at(n['fqn']), 'private': 'private ' in t.types[n['fqn']]['signature'].split('record')[0],
-              'parts': [p[0] for p in t.parts(n['fqn'])]} for n in plain if not VIEWS.match(n['subprojectId'])]
+    shown = [n for n in plain if not VIEWS.match(n['subprojectId'])]
+    private = {n['fqn'] for n in shown if re.search(r'\bprivate\b', t.types[n['fqn']]['signature'].split('record')[0])}
+    found = [{'rule': 'NO_INVARIANTS', **t.at(n['fqn']), 'parts': [p[0] for p in t.parts(n['fqn'])]} for n in shown if n['fqn'] not in private]
     found.sort(key=lambda r: (r['file'], r['line']))
-    return {'counts': {'records': len(t.records), 'viewRecords': len(plain) - len(found), 'NO_INVARIANTS': len(found)}, 'found': found}
+    return {'counts': {'records': len(t.records), 'viewRecords': len(plain) - len(shown), 'privateRecords': len(private), 'NO_INVARIANTS': len(found)}, 'found': found}
 
 
 def uncovered(engine):
