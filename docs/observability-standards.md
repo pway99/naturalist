@@ -155,8 +155,9 @@ whether the constraint is the right one.
 ### 5. An argument is checked with its own kind's constraint
 
 A value of a framework kind knows whether it is valid, so its check asks it: `entityName`, `entityId`,
-`identifier`, `namedValue`, `namedEntity`, `valueObject`, `readModel`, `criteria`, `aggregate`, `behavioralCollection`,
-or the `...OrNull` form when null is allowed. `observable` is only for a value whose type is none of these: on a
+`identifier`, `namedValue`, `namedEntity`, `valueObject`, `readModel`, `criteria`, `request`, `domainEvent`, `aggregate`,
+`behavioralCollection`, or the `...OrNull` form when null is allowed. `observable` is only for a value
+whose type is none of these: on a
 `NamedEntity` it runs the same check, but it does not say what the value is. `notNull` alone lets an invalid value
 through.
 
@@ -466,8 +467,8 @@ Rules 5 and 9 check an object whole and trust that to cover its parts. It covers
 
 ### 18. A record declares what makes it valid
 
-A record that other code is handed is of a framework kind (`ValueObject`, `ReadModel`, `Criteria`, `Entity`, ...) and
-declares `invariants()`, or is a named value with its `isValid()`. Without either, nothing can ask it whether it is valid.
+A record that other code is handed is of a framework kind (`ValueObject`, `ReadModel`, `Criteria`, `Request`, `Entity`, ...)
+and declares `invariants()`, or is a named value with its `isValid()`. Without either, nothing can ask it whether it is valid.
 
 Script: `NO_INVARIANTS`. It leaves out the records nobody else is handed: a private record, which only its own class can
 use, as only its own class can call a private method (rule 1), and a record of a console module, which only its own

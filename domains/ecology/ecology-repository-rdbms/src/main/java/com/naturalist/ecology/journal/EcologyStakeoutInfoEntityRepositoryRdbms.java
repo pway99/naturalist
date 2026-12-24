@@ -1,6 +1,7 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.OrganismRefCriteria;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -123,11 +124,10 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
                 .valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<EcologyRefKey> keys = subjects.stream()
-                .map(subject -> new EcologyRefKey(subject.domain().value(), codec.rankOf(subject),
-                        NamedValues.value(subject.name())))
+        List<OrganismRefCriteria> refs = subjects.stream()
+                .map(subject -> OrganismRefCriteria.of(subject, codec.rankOf(subject)))
                 .toList();
-        return entities(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), keys));
+        return entities(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), refs));
     }
 
     @Override

@@ -591,14 +591,14 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
 - **A placed lineage with no order** is refused `UNPLACEABLE`; the pipeline deletes the photo.
 - **Ranks holding the placeholder are described in the background.** `prepare` saves each new order, family and genus
   with the placeholder description (a new identified rank keeps the model's own description and is never queued, unless
-  the catalogue is cut to the genus, which is then itself a placeholder), and `commit` publishes `PlantRanksToDescribe`
+  the catalogue is cut to the genus, which is then itself a placeholder), and `commit` requests `PlantRanksToDescribe`
   after the transaction, naming those ranks and every catalogued rank of the chain that still holds the placeholder, the
   identified rank included (one read per rank query), so a placeholder heals on the next identification to it or under
   it. `PlantDescriptionWorker` calls `PlantCommand.descriptions().describe(ranks)`, which writes each description from
   EOL's facts and cites them; a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
-  placeholder, and the batch goes on. The event admits a species too, but the receiver never names one: only the admin's
+  placeholder, and the batch goes on. The request admits a species too, but the receiver never names one: only the admin's
   Redescribe button (`PlantRedescribeController`, `POST /admin/plants/{orders|families|genera|species}/{name}/redescribe`,
-  shown on a rank page to an admin while its description is the placeholder) publishes a species, which the worker
+  shown on a rank page to an admin while its description is the placeholder) asks for a species, which the worker
   writes from its own EOL page's facts and cites.
 - **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
   species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.

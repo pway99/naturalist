@@ -3,9 +3,9 @@ package com.naturalist.insects;
 import com.naturalist.clades.CladesTestContext;
 import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
 import com.naturalist.ecology.journal.EcologyTestContext;
-import com.naturalist.ddd.ValueObject;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.Request;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismObservation;
@@ -88,7 +88,7 @@ class InsectsControllerTestConfig {
     }
 
     /** The events the Redescribe button published: the slice's {@link DomainEvents} deliver each here as it is published. */
-    static final List<ValueObject> PUBLISHED = new CopyOnWriteArrayList<ValueObject>();
+    static final List<Request> REQUESTED = new CopyOnWriteArrayList<Request>();
 
     private static final DomainEvents EVENTS = recordingEvents();
 
@@ -120,7 +120,7 @@ class InsectsControllerTestConfig {
 
     private static DomainEvents recordingEvents() {
         DomainEvents events = DomainEvents.immediate();
-        events.subscribe(ValueObject.class, PUBLISHED::add);
+        events.onRequest(Request.class, REQUESTED::add);
         return events;
     }
 }

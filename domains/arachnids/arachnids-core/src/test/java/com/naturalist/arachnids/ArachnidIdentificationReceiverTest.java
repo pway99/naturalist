@@ -500,15 +500,15 @@ class ArachnidIdentificationReceiverTest {
 
     @Test
     void newParents_areSavedAsPlaceholders_andPublishedOnce() {
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ArachnidIdentificationReceiver receiver = receiver(null);
 
         receiver.commit(receiver.prepare(placed(
                 proposing(modelLineage(), Map.of("arachnid", "{\"huntingStrategy\":\"AMBUSH\"}")),
                 misumenaPlacement("1153", "900000002", "900000003")), null));
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(ArachnidFamilyName.of("testomisidae"), ArachnidGenusName.of("misumena")));
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae")).orElseThrow().description())
                 .isEqualTo(Description.PLACEHOLDER);
@@ -520,15 +520,15 @@ class ArachnidIdentificationReceiverTest {
 
     @Test
     void cataloguedParents_publishNothing() {
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ArachnidIdentificationReceiver receiver = receiver(null);
         EolProposedLineage known = new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae",
                 "Misumessus", "Misumessus testensis");
 
         receiver.commit(receiver.prepare(placed(proposing(known, Map.of()), null), null));
 
-        assertThat(published).isEmpty();
+        assertThat(requested).isEmpty();
     }
 
     @Test
@@ -537,28 +537,28 @@ class ArachnidIdentificationReceiverTest {
         ArachnidFamily thomisidae = query.families().getByName(ArachnidFamilyName.of("thomisidae")).orElseThrow();
         nte.get(ArachnidCommand.class).families()
                 .update(thomisidae.withDescription(Description.PLACEHOLDER));
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         EolProposedLineage known = new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae",
                 "Misumessus", "Misumessus testensis");
 
         receiver.commit(receiver.prepare(placed(proposing(known, Map.of()), null), null));
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(ArachnidFamilyName.of("thomisidae")));
     }
 
     @Test
     void aFamilyWithoutStrategy_isDescribedInline_andNotQueued() {
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ArachnidIdentificationReceiver receiver = receiver("AMBUSH");
 
         receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of()),
                 misumenaPlacement("1153", "900000002", "900000003")), null));
 
         assertThat(model().userPrompts()).singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Testomisidae"));
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(ArachnidGenusName.of("misumena")));
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae")).orElseThrow().description()
                 .preschool()).isEqualTo(TextGenerationServiceMock.written("Testomisidae", "descriptionPreschool"));
@@ -566,8 +566,8 @@ class ArachnidIdentificationReceiverTest {
 
     @Test
     void aFamilyWithTheModelsStrategy_isQueued() {
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ArachnidIdentificationReceiver receiver = receiver(null);
 
         receiver.commit(receiver.prepare(placed(
@@ -575,14 +575,14 @@ class ArachnidIdentificationReceiverTest {
                 misumenaPlacement("1153", "900000002", "900000003")), null));
 
         assertThat(model().userPrompts()).isEmpty();
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .contains(ArachnidFamilyName.of("testomisidae")));
     }
 
     @Test
     void aNewOrderWithANewFamilyAndNoStrategy_isCutToTheOrder_savedAsPlaceholder_andQueued() {
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ArachnidIdentificationReceiver receiver = receiver(null);
         List<EolTaxon> taxa = new ArrayList<EolTaxon>(arachnidaTaxa());
         taxa.add(taxon(6, "Testopiliones", "order", "1179"));
@@ -600,7 +600,7 @@ class ArachnidIdentificationReceiverTest {
         assertThat(query.families().getByName(ArachnidFamilyName.of("testphalangiidae"))).isEmpty();
         assertThat(query.orders().getByName(order).orElseThrow().description())
                 .isEqualTo(Description.PLACEHOLDER);
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(order));
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(order));
     }
 
     @Test
@@ -608,8 +608,8 @@ class ArachnidIdentificationReceiverTest {
         ArachnidIdentificationReceiver receiver = receiver(null);
         ArachnidFamily stored = query.families().getByName(ArachnidFamilyName.of("thomisidae")).orElseThrow();
         nte.get(ArachnidCommand.class).families().update(stored.withDescription(Description.PLACEHOLDER));
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ProposedAnswer proposed = proposing(new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae", null, null), Map.of());
         ProposedAnswer family = new ProposedAnswer(proposed.lineage(), "FAMILY", proposed.commonName(),
                 proposed.description(), proposed.features(), proposed.confidence(), proposed.evidence(),
@@ -617,7 +617,7 @@ class ArachnidIdentificationReceiverTest {
 
         receiver.commit(receiver.prepare(placed(family, null), null));
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(ArachnidFamilyName.of("thomisidae")));
     }
 
@@ -693,8 +693,8 @@ class ArachnidIdentificationReceiverTest {
                 : List.of());
         writing(null);
         ArachnidIdentificationReceiver receiver = receiverReading(withFacts);
-        List<ArachnidRanksToDescribe> published = new ArrayList<ArachnidRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(ArachnidRanksToDescribe.class, published::add);
+        List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
 
         ArachnidCatalogIdentification prepared = receiver.prepare(page("1253632"), NO_CHARGE);
 
@@ -731,7 +731,7 @@ class ArachnidIdentificationReceiverTest {
                 .containsExactly(new RankCitation(landed, fact, ArachnidRankDescriber.FACT_NOTE));
         assertThat(associations.findBySubject(landed).stream().toList()).as("the receiver writes none of them")
                 .isEmpty();
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(genus));
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactly(genus));
     }
 
     @Test

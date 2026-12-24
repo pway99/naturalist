@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -56,12 +57,12 @@ interface PlantObservationMapper {
                    identification_confidence, identification_evidence
             FROM plant_observation
             WHERE observed_by = #{observedBy} AND (subject_rank, subject) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>(#{r.rank}, #{r.name})</foreach>
             ORDER BY id
             </script>
             """)
     List<PlantObservationDbo> selectByNaturalistAndSubjects(
-            @Param("observedBy") String observedBy, @Param("keys") Collection<ObservationSubjectKey> keys);
+            @Param("observedBy") String observedBy, @Param("ranks") Collection<RankCriteria> ranks);
 
     @Select("""
             <script>

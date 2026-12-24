@@ -12,6 +12,7 @@ import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.plants.PlantSpeciesName;
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.List;
@@ -105,10 +106,10 @@ class InsectLifeStageEntityRepositoryRdbms
         observer().arguments("getByParentNames", i -> i.identifierSet(parentNames, "parentNames"))
                 .throwWhenInvalid();
         if (parentNames.isEmpty()) return List.of();
-        List<InsectLifeStageMapper.ParentKey> keys = parentNames.stream()
-                .map(parent -> new InsectLifeStageMapper.ParentKey(parent.rank().name(), parent.value()))
+        List<RankCriteria> ranks = parentNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return assemble(mapper.selectByParentKeys(keys));
+        return assemble(mapper.selectByParents(ranks));
     }
 
     @Override

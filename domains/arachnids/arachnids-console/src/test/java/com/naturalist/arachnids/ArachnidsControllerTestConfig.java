@@ -2,7 +2,7 @@ package com.naturalist.arachnids;
 
 import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.Request;
 import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
 import com.naturalist.ecology.journal.EcologyTestContext;
 import com.naturalist.events.DomainEvents;
@@ -36,7 +36,7 @@ class ArachnidsControllerTestConfig {
             "sightings.forNaturalistAndParticipant", "photos.forSightings");
 
     /** The events the Redescribe button published: the slice's {@link DomainEvents} deliver each here as it is published. */
-    static final List<ValueObject> PUBLISHED = new CopyOnWriteArrayList<ValueObject>();
+    static final List<Request> REQUESTED = new CopyOnWriteArrayList<Request>();
 
     private static final DomainEvents EVENTS = recordingEvents();
 
@@ -58,7 +58,7 @@ class ArachnidsControllerTestConfig {
 
     private static DomainEvents recordingEvents() {
         DomainEvents events = DomainEvents.immediate();
-        events.subscribe(ValueObject.class, PUBLISHED::add);
+        events.onRequest(Request.class, REQUESTED::add);
         return events;
     }
 }

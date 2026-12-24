@@ -533,14 +533,14 @@ class InsectIdentificationReceiverTest {
 
     @Test
     void newParents_areSavedAsPlaceholders_andPublishedOnce() {
-        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        List<InsectRanksToDescribe> requested = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(InsectRanksToDescribe.class, requested::add);
 
         keep(receiver(), placed(withRank(SAMPLE, "SPECIES", MANTIS)));
 
         assertThat(query.families().getByName(InsectFamilyName.of("mantidae")).orElseThrow().description().isPlaceholderText()).isTrue();
         assertThat(query.genera().getByName(InsectGenusName.of("stagmomantis")).orElseThrow().description().isPlaceholderText()).isTrue();
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactlyInAnyOrder(
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks()).containsExactlyInAnyOrder(
                 InsectOrderName.of("mantodea"), InsectFamilyName.of("mantidae"), InsectGenusName.of("stagmomantis")));
         assertThat(model().userPrompts()).as("no text generation during the request").isEmpty();
     }
@@ -579,12 +579,12 @@ class InsectIdentificationReceiverTest {
         // the genus the first identification saved as a placeholder has since been described
         InsectGenusInfo testus = query.genera().getByName(InsectGenusName.of("testus")).orElseThrow();
         nte.get(InsectCommand.class).genera().update(testus.withDescription(SAMPLE.description()));
-        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        List<InsectRanksToDescribe> requested = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(InsectRanksToDescribe.class, requested::add);
 
         keep(receiver, placed(SAMPLE), "{\"resolutions\":[]}");
 
-        assertThat(published).isEmpty();
+        assertThat(requested).isEmpty();
         assertThat(model().userPrompts()).isEmpty();
     }
 
@@ -593,12 +593,12 @@ class InsectIdentificationReceiverTest {
         InsectIdentificationReceiver receiver = receiver();
         keep(receiver, placed(SAMPLE));
         assertThat(query.genera().getByName(InsectGenusName.of("testus")).orElseThrow().description().isPlaceholderText()).isTrue();
-        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        List<InsectRanksToDescribe> requested = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(InsectRanksToDescribe.class, requested::add);
 
         keep(receiver, placed(SAMPLE), "{\"resolutions\":[]}");
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(InsectGenusName.of("testus")));
     }
 
@@ -609,14 +609,14 @@ class InsectIdentificationReceiverTest {
         InsectFamilyInfo syrphidae = query.families().getByName(InsectFamilyName.of("syrphidae")).orElseThrow();
         nte.get(InsectCommand.class).families()
                 .update(syrphidae.withDescription(Description.PLACEHOLDER));
-        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        List<InsectRanksToDescribe> requested = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(InsectRanksToDescribe.class, requested::add);
         ProposedAnswer family = withRank(SAMPLE, "FAMILY",
                 new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", null, null));
 
         keep(receiver, placed(family), "{\"resolutions\":[]}");
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(InsectFamilyName.of("syrphidae")));
     }
 
@@ -624,15 +624,15 @@ class InsectIdentificationReceiverTest {
     void newIdentifiedRank_underCataloguedParents_publishesNothing() {
         InsectIdentificationReceiver receiver = receiver();
         keep(receiver, placed(SAMPLE));
-        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        List<InsectRanksToDescribe> requested = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(InsectRanksToDescribe.class, requested::add);
         ProposedAnswer newGenus = withRank(SAMPLE, "GENUS",
                 new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", "Newgenus", null));
 
         keep(receiver, placed(newGenus), "{\"resolutions\":[]}");
 
         assertThat(query.genera().getByName(InsectGenusName.of("newgenus"))).isPresent();
-        assertThat(published).isEmpty();
+        assertThat(requested).isEmpty();
         assertThat(model().userPrompts()).isEmpty();
     }
 
@@ -715,11 +715,11 @@ class InsectIdentificationReceiverTest {
     void pageSpecies_describedInline_notQueued() {
         InsectIdentificationReceiver receiver = writingReceiver();
         // Polistes is catalogued; here it still holds the placeholder, so the page's write queues it, and the event
-        // is published: the species must be absent from a published event, not merely from one never sent
+        // is requested: the species must be absent from the request, not merely from one never sent
         InsectGenusInfo polistes = query.genera().getByName(InsectGenusName.of("polistes")).orElseThrow();
         nte.get(InsectCommand.class).genera().update(polistes.withDescription(Description.PLACEHOLDER));
-        List<InsectRanksToDescribe> published = new ArrayList<InsectRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(InsectRanksToDescribe.class, published::add);
+        List<InsectRanksToDescribe> requested = new ArrayList<InsectRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(InsectRanksToDescribe.class, requested::add);
 
         CatalogIdentification prepared = receiver.prepare(byPat(page("985049")), NO_CHARGE);
         receiver.commit(prepared);
@@ -730,7 +730,7 @@ class InsectIdentificationReceiverTest {
         assertThat(model().userPrompts()).as("one text-generation call, for the species").singleElement()
                 .satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Polistes aurifer"));
         assertThat(prepared.ranksToDescribe()).containsExactly(InsectGenusName.of("polistes"));
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(InsectGenusName.of("polistes")));
     }
 

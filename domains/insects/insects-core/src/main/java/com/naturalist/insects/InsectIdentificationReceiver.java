@@ -217,7 +217,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         }
 
         // 3. RANKS TO DESCRIBE -- new parents saved with the placeholder, and catalogued ranks still holding it (the
-        // identified rank included); commit publishes them to be described in the background
+        // identified rank included); commit asks for them to be described in the background
         Set<InsectRankName> ranksToDescribe = ranksToDescribe(taxonomy, rankName);
 
         // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
@@ -408,7 +408,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
     }
 
     /**
-     * Writes the prepared catalogue in one insects transaction, then publishes the ranks to describe. Returns the
+     * Writes the prepared catalogue in one insects transaction, then asks for the ranks to be described. Returns the
      * identified rank and the prepared citations, which the caller writes now that the ranks are saved.
      */
     @Override
@@ -418,7 +418,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .throwWhenInvalid();
         transaction.execute(prepared);
         if (!prepared.ranksToDescribe().isEmpty()) {
-            events.publish(InsectRanksToDescribe.of(prepared.ranksToDescribe()));
+            events.request(InsectRanksToDescribe.of(prepared.ranksToDescribe()));
         }
         return new Catalogued(new EntityRef(INSECTS_DOMAIN, (EntityName) prepared.identifiedRank().rankName()),
                 prepared.citations());

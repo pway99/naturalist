@@ -1,7 +1,7 @@
 package com.naturalist.console.admin;
 
 import com.naturalist.authority.eol.hierarchy.EolHierarchyChanged;
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.DomainEvent;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.observability.Constraints;
 import org.junit.jupiter.api.BeforeEach;
@@ -151,7 +151,7 @@ class AdminCatalogControllerWebMvcTest {
     }
 
     /** A test-local event, published after the one under test to learn that the bus has caught up. */
-    record Sentinel() implements ValueObject {
+    record Sentinel() implements DomainEvent {
         @Override
         public Consumer<Constraints> invariants() {
             return c -> {

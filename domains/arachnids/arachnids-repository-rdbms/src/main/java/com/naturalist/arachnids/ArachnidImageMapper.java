@@ -1,5 +1,6 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -51,11 +52,11 @@ interface ArachnidImageMapper {
             <script>
             SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM arachnid_image WHERE (parent_rank, parent_name) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>(#{r.rank}, #{r.name})</foreach>
             ORDER BY id
             </script>
             """)
-    List<ArachnidImageDbo> selectByParentNames(@Param("keys") Collection<ArachnidRankKey> keys);
+    List<ArachnidImageDbo> selectByParentNames(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Insert("""
             INSERT INTO arachnid_image (id, parent_rank, parent_name, date_added, photo_id, observation_id)

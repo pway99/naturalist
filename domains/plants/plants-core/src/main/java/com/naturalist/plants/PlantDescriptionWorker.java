@@ -5,7 +5,7 @@ import com.naturalist.infrastructure.DomainService;
 
 
 /**
- * Describes the ranks a {@link PlantRanksToDescribe} event names, when the event is published. It does not catch: a
+ * Describes the ranks a {@link PlantRanksToDescribe} names, when it is requested. It does not catch: a
  * failing handler is noticed by the event subscription.
  */
 @DomainService
@@ -15,10 +15,10 @@ class PlantDescriptionWorker {
 
     PlantDescriptionWorker(DomainEvents events, PlantCommand.DescriptionCommand descriptions) {
         this.descriptions = descriptions;
-        events.subscribe(PlantRanksToDescribe.class, this::describe);
+        events.onRequest(PlantRanksToDescribe.class, this::describe);
     }
 
-    private void describe(PlantRanksToDescribe event) {
-        descriptions.describe(event.ranks());
+    private void describe(PlantRanksToDescribe request) {
+        descriptions.describe(request.ranks());
     }
 }

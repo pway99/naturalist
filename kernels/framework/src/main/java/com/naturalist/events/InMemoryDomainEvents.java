@@ -1,45 +1,36 @@
 package com.naturalist.events;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Observer;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.Consumer;
 
 /**
- * {@link DomainEvents} that delivers each subscribed event type on its own lane: one daemon thread per type, named
- * {@code domain-events-<SimpleName>}, created at the type's first delivery. A publisher never waits on a handler,
- * events of one type arrive in publish order, and a slow handler of one type (a batch of model calls) never delays
- * another type's delivery. In-process only.
+ * {@link DomainEvents} that delivers each handled type of event or request on its own lane: one daemon thread per
+ * type, named {@code domain-events-<SimpleName>}, created at the type's first delivery. A sender never waits on a
+ * handler, those of one type arrive in the order they were sent, and a slow handler of one type (a batch of model
+ * calls) never delays another type's delivery. In-process only.
  */
-public final class InMemoryDomainEvents implements DomainEvents, AutoCloseable {
+public final class InMemoryDomainEvents extends Subscriptions implements AutoCloseable {
 
-    private final Subscriptions subscriptions = new Subscriptions();
+    private static final Observer observer = Observer.forClass(InMemoryDomainEvents.class);
 
     /** The lane of each subscribed type; guarded by {@code this}, as {@link #closed} is. */
     private final Map<Class<?>, ExecutorService> lanes = new HashMap<Class<?>, ExecutorService>();
 
     private boolean closed;
 
-    @Override
-    public <E extends ValueObject> void publish(E event) {
-        subscriptions.publish(event, this::lane);
-    }
-
-    @Override
-    public <E extends ValueObject> void subscribe(Class<E> type, Consumer<? super E> handler) {
-        subscriptions.subscribe(type, handler);
-    }
-
     /**
      * The lane of {@code type}, created on first use. After {@link #close()} the lane is shut down, so a delivery
      * handed to it is rejected (and noticed by {@link Subscriptions}); a lane shut before its first task starts no
      * thread.
      */
-    private synchronized Executor lane(Class<?> type) {
+    @Override
+    synchronized Executor lane(Class<?> type) {
+        observer.arguments("lane", i -> i.notNull(type, "type")).throwWhenInvalid();
         ExecutorService lane = lanes.computeIfAbsent(type, InMemoryDomainEvents::newLane);
         if (closed) {
             lane.shutdown();
