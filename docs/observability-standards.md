@@ -551,8 +551,8 @@ Every edge has a backstop that records each exception that reaches it and answer
 ### 25. A type that carries a value never throws when it is built
 
 Records and value types hold what they are given, and their `invariants()` judge it. A lookup from a string answers null for
-a value it does not know: `Enums.named`, never `valueOf`, and no made-up `UNRECOGNISED`. The exception is a name whose every
-value is a literal in the code, such as `CacheName`.
+a value it does not know: `Enums.named`, never `valueOf`, and no made-up `UNRECOGNISED`. The one exception is `SecretName`, a deployment
+contract fixed in code (ADR-028).
 
 ### 26. The consumer decides
 
