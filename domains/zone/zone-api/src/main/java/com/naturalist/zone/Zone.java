@@ -154,12 +154,12 @@ public record Zone(
     // ── SubZone queries ───────────────────────────────────────────────────────
 
     /**
-     * Whether this Zone's sub-zones are known. An empty collection is a Zone known to have none; a null one is a Zone
-     * nobody has said either way about. Reading such a Zone finds nothing, and it cannot be written to: adding one
+     * Whether this Zone has its collection of sub-zones, which may be empty: a Zone known to have none. Without one,
+     * nobody has said either way. Reading such a Zone finds nothing, and it cannot be written to: adding one
      * SubZone would pass it off as the whole list. Both are counted at {@code WARN}, and {@link #invariants()} report
      * it under {@code subZones}.
      */
-    public boolean subZonesKnown() {
+    public boolean hasSubZoneCollection() {
         return subZones != null;
     }
 
@@ -179,7 +179,7 @@ public record Zone(
             return Optional.empty();
         }
         return methodObserver.state(s -> s
-                .isTrue(subZonesKnown(), "subZonesKnown"))
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
                 .whenValid(() -> subZones.findByName(subZoneName))
                 .otherwise(Optional::empty);
@@ -193,7 +193,7 @@ public record Zone(
      */
     public boolean hasTswvHistory() {
         return observer.state("hasTswvHistory", s -> s
-                .isTrue(subZonesKnown(), "subZonesKnown"))
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
                 .whenValid(() -> subZones.hasTswvHistory())
                 .otherwise(() -> false);
@@ -215,7 +215,7 @@ public record Zone(
             return false;
         }
         return methodObserver.state(s -> s
-                .isTrue(subZonesKnown(), "subZonesKnown"))
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
                 .whenValid(() -> subZones.hasActivePressure(season))
                 .otherwise(() -> false);
@@ -233,7 +233,7 @@ public record Zone(
      */
     public Zone withUpdatedSubZone(SubZone updated) {
         if (observer.state("withUpdatedSubZone", s -> s
-                .isTrue(subZonesKnown(), "subZonesKnown"))
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return this;
@@ -253,7 +253,7 @@ public record Zone(
      */
     public Zone withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
         if (observer.state("withPestPressureRecord", s -> s
-                .isTrue(subZonesKnown(), "subZonesKnown"))
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return this;

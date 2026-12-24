@@ -95,7 +95,7 @@ class ZoneTest {
         Zone updated = malformed.withPestPressureRecord(NORTH, thrips());
 
         assertThat(updated).isSameAs(malformed);
-        assertThat(counts.violations("Zone.withPestPressureRecord.subZonesKnown")).singleElement()
+        assertThat(counts.violations("Zone.withPestPressureRecord.hasSubZoneCollection")).singleElement()
                 .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("warn", "state");
     }
 
@@ -223,13 +223,13 @@ class ZoneTest {
     }
 
     @Test
-    void subZonesKnown_isFalseOnlyWhenTheyAreMissing_andTheZoneReportsIt() {
-        MethodObserver methodObserver = observer.forMethod("subZonesKnown_isFalseOnlyWhenTheyAreMissing_andTheZoneReportsIt");
+    void hasSubZoneCollection_isTrueForAnEmptyOne_andTheZoneReportsAMissingOne() {
+        MethodObserver methodObserver = observer.forMethod("hasSubZoneCollection_isTrueForAnEmptyOne_andTheZoneReportsAMissingOne");
         Zone unknown = zone().withSubZones(null);
 
-        assertThat(zone().subZonesKnown()).isTrue();
-        assertThat(zone().withSubZones(SubZoneCollection.empty()).subZonesKnown()).isTrue();
-        assertThat(unknown.subZonesKnown()).isFalse();
+        assertThat(zone().hasSubZoneCollection()).isTrue();
+        assertThat(zone().withSubZones(SubZoneCollection.empty()).hasSubZoneCollection()).isTrue();
+        assertThat(unknown.hasSubZoneCollection()).isFalse();
         assertThat(subZoneViolations(methodObserver, unknown)).containsExactly(".zone.subZones");
     }
 
@@ -372,7 +372,7 @@ class ZoneTest {
     }
 
     private void assertSubZonesUnknownCountedOnce(String method) {
-        assertThat(counts.violations("Zone." + method + ".subZonesKnown")).singleElement()
+        assertThat(counts.violations("Zone." + method + ".hasSubZoneCollection")).singleElement()
                 .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("warn", "state");
     }
 

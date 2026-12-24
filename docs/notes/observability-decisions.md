@@ -217,7 +217,8 @@ of these are Pat's:
   `withPestPressureRecord` still appends to a SubZone stored under a malformed name. Pat, 2026-12-20.
 - Null can have a meaning of its own. Where a missing collection means "not known" and an empty one means "none", the
   record keeps the null and a method on it says so; a check asks that method instead of repeating `notNull` on the
-  parts. First cases: `Zone.subZonesKnown`, and `hasItsParts` on `Neighbourhood` and `Surroundings`. Pat, 2026-12-21.
+  parts. First cases: `Zone.hasSubZoneCollection` (true for an empty one), and `hasItsParts` on `Neighbourhood` and
+  `Surroundings`. Pat, 2026-12-21, renamed 2026-12-23.
 - A method that only compares its arguments does not check them (1, 4): it answers the same either way. Whoever looks
   something up by that comparison checks the name. First cases: `SubZone.matchesName` and
   `GraphNodeCollection.startsWith`. Pat, 2026-12-21.
