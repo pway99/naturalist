@@ -66,6 +66,7 @@ public record BeneficialNematode(
                 .valueObject(taxonomy, "taxonomy")
                 .valueObject(description, "description")
                 .notNull(primaryTargetPest, "primaryTargetPest")
+                .atMost(minApplicationTempF, maxApplicationTempF, "minApplicationTempF")
                 .notNull(foragingStrategy, "foragingStrategy");
     }
 }

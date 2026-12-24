@@ -40,6 +40,7 @@ public record ExplorerView(MetricsQuery query,
                 .valueObject(ranking, "ranking")
                 .valueObject(timeline, "timeline")
                 .valueObject(series, "series")
-                .notNull(start, "start");
+                .notNull(start, "start")
+                .notNull(messages, "messages");
     }
 }

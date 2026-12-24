@@ -65,6 +65,7 @@ public record ReactionProfile(
                 .entityNameCollection(reactants, "reactants")
                 .entityNameCollection(products, "products")   // may be empty: a volatilization yields no new compound
                 .notNull(type, "type")
-                .valueObject(conditions, "conditions");
+                .valueObject(conditions, "conditions")
+                .notBlank(significance, "significance");
     }
 }

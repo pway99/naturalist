@@ -487,10 +487,11 @@ every value is a literal in the code (`CacheName`, `SecretName`).
 ### 19. The invariants cover every part
 
 Each part is read by the record's `invariants()`. A part that must be there is checked for that. One that may be null
-is checked when it is not null, if there is anything it could then get wrong.
+is checked when it is not null, if there is anything it could then get wrong. Nothing is wrong with free text, such as a
+note, or with a constant of an enum.
 
-Script: `PART_NOT_COVERED`, with `mayBeNull`. The agent passes a nullable part whose every value is fine, such as a
-free-text note, and an absent-means-false flag a domain's `CLAUDE.md` defines.
+Script: `PART_NOT_COVERED`, with `mayBeNull`. It leaves out a nullable `String` and a nullable enum. The agent passes any
+other nullable part whose every value is fine, such as a date, and an absent-means-false flag a domain's `CLAUDE.md` defines.
 
 ```java
 // wrong: every SunExposure is valid, even one with no category
@@ -683,6 +684,9 @@ For rules 13 to 16:
 For rules 4 and 17: a class is taken as created only at startup when every place that creates it, followed back, is
 startup code. One created more than 50 times in a file, in a field, or through a factory method of its own that nothing
 is seen to call, is taken as created at any time, so it is reported.
+
+For rule 19: a nullable `String` that has a form of its own, such as a web address or a slug, or a length its table
+limits. It is left out with the free text, so whoever adds one checks it.
 
 For rules 18 to 20: a record declared inside a method, listed under `cannotSee.recordsInsideMethods`, and classes that are
 not records.

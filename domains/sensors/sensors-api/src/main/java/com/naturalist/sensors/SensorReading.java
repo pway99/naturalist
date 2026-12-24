@@ -155,6 +155,7 @@ public record SensorReading(
                 .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(recordedAt, "recordedAt")
+                .atLeast(adValue, 0, "adValue")
                 .namedValue(moisturePercent, "moisturePercent");
     }
 }
