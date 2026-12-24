@@ -140,6 +140,9 @@ startup and fails fast on collision. The catalog kernel was renamed from
 `atlas` in the runtime architecture refactor; the historical name appears
 only in narrative records.
 
+`EntityRefCriteria` is what a mapper is asked with to find the rows that point at an entity: the three columns that
+store an `EntityRef`. Build it with `EntityRefCriteria.of(ref, rank)`.
+
 ### catalog-inmem  (`com.naturalist.catalog.inmem`)
 
 For tests only: its index is built once, at construction, so in a running app it never finds an entity

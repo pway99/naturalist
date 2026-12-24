@@ -1,5 +1,6 @@
 package com.naturalist.library;
 
+import com.naturalist.catalog.EntityRefCriteria;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -68,13 +69,13 @@ interface CitationAssociationMapper {
                    ca.subject_domain, ca.subject_rank, ca.subject_name, ca.note
             FROM citation_association ca JOIN citation c ON c.id = ca.citation_id
             WHERE (ca.subject_domain, ca.subject_rank, ca.subject_name) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>
-                (#{k.subjectDomain}, #{k.subjectRank}, #{k.subjectName})
+            <foreach item='r' collection='refs' open='(' separator=',' close=')'>
+                (#{r.domain}, #{r.rank}, #{r.name})
             </foreach>
             ORDER BY ca.id
             </script>
             """)
-    List<CitationAssociationDbo> selectBySubjects(@Param("keys") Collection<CitationSubjectKey> keys);
+    List<CitationAssociationDbo> selectBySubjects(@Param("refs") Collection<EntityRefCriteria> refs);
 
     @Select(SELECT_JOIN + """
              WHERE c.name = #{citationName}
