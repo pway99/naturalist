@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import static com.naturalist.observability.Rules.except;
+
 /**
  * Builds an {@link OrganismFeatureView} from pre-fetched assignments and features.
  * Pure and repository-free so it can live in the kernel: the caller performs the
@@ -21,8 +23,9 @@ import java.util.Set;
  * within a rank, features are ordinal-sorted; empty ranks and unresolved ids drop out.
  * <p>
  * Never throws on its input: it observes what it was handed at {@code WARN} and renders
- * around what it cannot use. A missing argument or an invalid subject answers a view without groups, and a rank
- * or an assignment that breaks its own rules is left out (M1, an assembler that can carry on).
+ * around what it cannot use. A missing argument or an invalid subject answers a view without groups. A missing rank,
+ * and an assignment without one or that breaks its other rules, is left out (M1, an assembler that can carry on). A
+ * malformed rank keeps its features, for the page to show.
  */
 public final class FeatureViewAssembler {
 
@@ -50,12 +53,15 @@ public final class FeatureViewAssembler {
 
         Map<RANK, List<OrganismFeatureAssignment<?, FID, RANK>>> byRank = new HashMap<>();
         assignments.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (i, a) -> i.namedEntity(a, "assignment")))
+                .filter(methodObserver.validArguments(Level.WARN, (i, a) -> i
+                        .namedEntity(a, "assignment", except(OrganismFeatureAssignment::rankName))
+                        .whenNotNull(a, c -> c.notNull(a.rankName(), "assignment.rankName"))))
                 .forEach(a -> byRank.computeIfAbsent(a.rankName(), k -> new ArrayList<>()).add(a));
 
         List<OrganismFeatureView.RankGroup<RANK, FEATURE>> groups = new ArrayList<>();
+        // a malformed rank still groups its features: it is kept for the page to show, so that someone can correct it
         List<RANK> ranks = ancestry.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (i, rank) -> i.identifier(rank, "rank")))
+                .filter(methodObserver.validArguments(Level.WARN, (i, rank) -> i.notNull(rank, "rank")))
                 .toList();
         for (RANK rank : ranks) {
             List<OrganismFeatureAssignment<?, FID, RANK>> atRank = byRank.getOrDefault(rank, List.of());

@@ -53,7 +53,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.Locale;
+import java.util.stream.Stream;
 import com.naturalist.observation.OrganismObservation;
 
 @Controller
@@ -258,13 +258,7 @@ public class InsectsController {
     private BreadcrumbSegment cladeSegment(CladeStep step) {
         String url = step.name() == null ? null : CLADE_URL.get(step.name());
         return BreadcrumbSegment.link(step.displayName(), url != null ? url : CladeNav.pageUrl(step),
-                step.rank().map(InsectsController::rankLabel).orElse(null));
-    }
-
-    /** {@code KINGDOM} → {@code "Kingdom"}. */
-    private static String rankLabel(LinealRank rank) {
-        String name = rank.name();
-        return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
+                step.rank().map(LinealRank::label).orElse(null));
     }
 
     private List<BreadcrumbSegment> breadcrumbToOrder(InsectOrderInfo order) {
@@ -607,7 +601,7 @@ public class InsectsController {
                         .isTrue(insect.family().belongsToOrder(insect.order()), "familyBelongsToOrder")))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            unshownLineage(unshown, model);
+            unshownLineage(rankPage.insect(), unshown, model);
         } else {
             InsectOrderInfo order = insect.order().info();
             model.addAttribute("breadcrumb", breadcrumbToFamily(family, order));
@@ -758,7 +752,7 @@ public class InsectsController {
                         .isTrue(insect.family().belongsToOrder(insect.order()), "familyBelongsToOrder")))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            unshownLineage(unshown, model);
+            unshownLineage(rankPage.insect(), unshown, model);
         } else {
             InsectFamilyInfo family = insect.family().info();
             InsectOrderInfo order = insect.order().info();
@@ -873,7 +867,7 @@ public class InsectsController {
                         .isTrue(i.family().belongsToOrder(i.order()), "familyBelongsToOrder")))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            unshownLineage(unshown, model);
+            unshownLineage(rankPage.insect(), unshown, model);
         } else {
             InsectGenusInfo genus = i.genus().info();
             InsectFamilyInfo family = i.family().info();
@@ -1024,12 +1018,26 @@ public class InsectsController {
         return new InsectViews.RankPage(shown, viewer);
     }
 
-    /** The page's lineage failed its own rules: it is named as unshown, and the page is placed only within Insecta. */
-    private void unshownLineage(List<String> unshown, Model model) {
-        unshown.add("lineage");
+    /**
+     * The page's lineage failed its own rules: it is named as unshown, with the malformed ancestor when there is one, so
+     * that someone reading the page can correct it. The page is placed only within Insecta.
+     */
+    private void unshownLineage(Insect insect, List<String> unshown, Model model) {
+        unshown.add(malformedAncestor(insect)
+                .map(name -> "lineage (" + name.rank().label() + " — " + name.value() + ")")
+                .orElse("lineage"));
         model.addAttribute("breadcrumb", cladePrefix());
         model.addAttribute("cladeTrail", cladeTrail(List.of()));
         model.addAttribute("ancestorIntros", classOnlyIntros());
+    }
+
+    /** The first ancestor whose name is malformed, reading up from the genus. The lineage check has counted it. */
+    private static Optional<InsectRankName> malformedAncestor(Insect insect) {
+        return Stream.<InsectRankName>of(
+                insect.genus() == null ? null : insect.genus().familyName(),
+                insect.family() == null ? null : insect.family().orderName())
+                .filter(name -> name instanceof EntityName slug && slug.isNotValid())
+                .findFirst();
     }
 
     @PostMapping("/collection-lens")

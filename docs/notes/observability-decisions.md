@@ -208,9 +208,8 @@ of these are Pat's:
   there is no exception to rule 3 for "count and carry on"; whoever uses the unrelated value counts it.
   `RelationshipView.of` does not check `focusFirst`, which it does not rely on. Pat, 2026-12-20, reason added 2026-12-23.
 - A method that looks something up by a name uses the name, so it checks it with `entityName` (or `identifier`) and
-  refuses a malformed one: `Zone.subZone` answers empty. One that reads only a name's rank checks only that the name is there,
-  since a name's type sets its rank: `RankLabel.of`. One exception: `SubZoneCollection.withPestPressureRecord` takes a
-  malformed name as given, so a record can still be added to a SubZone stored under one. Pat, 2026-12-23, replacing the
+  refuses a malformed one: `Zone.subZone` answers empty. One exception: `SubZoneCollection.withPestPressureRecord` takes
+  a malformed name as given, so a record can still be added to a SubZone stored under one. Pat, 2026-12-23, replacing the
   ruling of 2026-12-20 that both refuse.
 - A model that cannot yet answer says so with a WARN refusal on each call. First case:
   `ChemistryRelations.relationsTouching.relationsModelled`, since chemistry keeps no relations yet. Pat, 2026-12-20.

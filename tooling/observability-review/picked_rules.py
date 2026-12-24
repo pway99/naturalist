@@ -7,7 +7,6 @@ from kaname import CHECKED_BY, CONDITIONS, CONSTRAINTS, LEFT_OUT, METHOD_OBSERVE
 
 RULES = 'com.naturalist.observability.Rules'
 PICKS = ('only', 'except')
-RANK_NAME = 'com.naturalist.taxonomy.RankName'
 
 
 def within(n):
@@ -159,26 +158,6 @@ class Parts:
                                     name = next(p['name'] for p in self.engine.flow[other]['parameters'] if p['index'] == i)
                                     found |= self.reads(other, name, descriptor, (*seen, method))
         return {(o, n) for o, n in found if o.startswith(ROOT_PACKAGE)}
-
-    def reads_only_its_rank(self, method, argument, type_name):
-        """Whether a method asks a rank name for its rank and does nothing else with it but check it: the name's type sets
-        the rank, whatever its slug says, so all it needs is a name (Pat, 2026-12-23)."""
-        line = [type_name]
-        for t in line:
-            line += [a for a in self.above[t] if a not in line]
-        if RANK_NAME not in line:
-            return False
-        asked, todo = False, [self.tree(method)['children'][-1]]
-        while todo:
-            n = todo.pop()
-            c = call(n)
-            if c and c[1] == 'rank' and is_value(c[2], argument):
-                asked = True
-            elif is_value(n, argument):
-                return False
-            else:
-                todo += [a for a in c[3] if not is_value(a, argument)] + ([c[2]] if c[2] else []) if c and c[0] == CONSTRAINTS else n['children']
-        return asked
 
     def tree(self, method):
         m = self.engine.flow[method]

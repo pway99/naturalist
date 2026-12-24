@@ -164,7 +164,7 @@ into the `Insect` read model. `InsectFactory` populates it via
 `.withFeatures(featureQuery.findByRankName(name))`, symmetric with `.withCitations(...)`;
 each rank handler reads it straight off the `Insect` it already resolved — no separate
 per-page fetch. `OrganismFeatureView.groups()` are `RankGroup`s (rank + ordinal-ordered
-`InsectFeature`s); the template formats each group's rank label with `RankLabel.of(...)`.
+`InsectFeature`s); the template shows each group's rank with `LinealRank.label()`.
 
 **`observationGallery.jte`** — photo, `%` confidence, "Why this ID?" evidence
 disclosure, "Also considered" alternatives, and the field-notes form. Sourced from

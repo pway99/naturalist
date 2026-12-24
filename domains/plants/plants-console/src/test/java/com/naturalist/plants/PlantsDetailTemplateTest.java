@@ -8,6 +8,7 @@ import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,5 +34,16 @@ class PlantsDetailTemplateTest {
                     .isNotBlank()
                     .contains("href=\"/eol/lookup?name=");
         }
+    }
+
+    @Test
+    void detail_namesAPartItCouldNotShow() {
+        PlantSpecies record = nte.getNamed(PlantSpeciesTestEntitySource.class).entityStream().findFirst().orElseThrow();
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("plants/detail.jte",
+                Map.of("plant", record, "unshownParts", List.of("lineage (Family \u2014 Not A Slug)")), output);
+
+        assertThat(output.toString()).contains("could not be shown just now: lineage (Family \u2014 Not A Slug).");
     }
 }

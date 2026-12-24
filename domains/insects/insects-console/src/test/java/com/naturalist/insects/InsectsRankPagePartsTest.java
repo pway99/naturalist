@@ -48,6 +48,23 @@ class InsectsRankPagePartsTest {
         assertThat(model.getAttribute("breadcrumb").toString()).doesNotContain(NamedValues.value(otherOrder.name()));
     }
 
+    /** The name is on the page, so that someone reading it can correct it. */
+    @Test
+    void species_ofAGenusWithAMalformedFamily_showsTheMalformedName() {
+        InsectSpeciesName species = TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name;
+
+        String view = controller(page -> {
+            InsectGenusInfo g = page.insect().genus().info();
+            InsectGenusInfo spoiled = new InsectGenusInfo(g.name(), InsectFamilyName.of("Not A Slug"), g.genus(),
+                    g.description(), g.commonNames(), g.placedIn(), g.eolPage());
+            return new InsectViews.RankPage(page.insect().withGenus(InsectGenus.of(spoiled))
+                    .withFamily(null).withOrder(null), page.viewer());
+        }).detail(species, null, 0, request(), response, model);
+
+        assertThat(view).isEqualTo("insects/detail");
+        assertThat(unshown()).containsExactly("lineage (Family \u2014 Not A Slug)");
+    }
+
     @Test
     void order_withChildrenThatCannotBeRead_rendersWithoutThem() {
         InsectOrderInfo order = database.getNamed(InsectOrderTestEntitySource.class).entityStream().findFirst().orElseThrow();

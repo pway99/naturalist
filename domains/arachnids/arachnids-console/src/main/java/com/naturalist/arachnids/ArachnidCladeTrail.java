@@ -4,10 +4,10 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.library.CladeStep;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.LinealRank;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -75,7 +75,7 @@ public record ArachnidCladeTrail(List<CladeStep> steps, List<CladeStep> lineage,
             return null;
         }
         return step.rank()
-                .map(rank -> rank.name().charAt(0) + rank.name().substring(1).toLowerCase(Locale.ROOT))
+                .map(LinealRank::label)
                 .orElse(null);
     }
 

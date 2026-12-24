@@ -4,9 +4,9 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.library.CladeStep;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.LinealRank;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
@@ -53,7 +53,7 @@ public record CladeTrail(List<CladeStep> steps, List<CladeStep> lineage, Map<Cla
             return null;
         }
         return step.rank()
-                .map(rank -> StringUtils.capitalize(rank.name().toLowerCase(Locale.ROOT)))
+                .map(LinealRank::label)
                 .orElse(null);
     }
 

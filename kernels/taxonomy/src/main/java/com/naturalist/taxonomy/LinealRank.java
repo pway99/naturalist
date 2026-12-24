@@ -1,5 +1,7 @@
 package com.naturalist.taxonomy;
 
+import java.util.Locale;
+
 /**
  * The closed Linnaean ladder of taxonomic ranks, ordered from broadest to most specific.
  *
@@ -26,5 +28,10 @@ public enum LinealRank {
     FAMILY,
     GENUS,
     SPECIES,
-    SUBSPECIES
+    SUBSPECIES;
+
+    /** The rank as a page shows it, such as "Family". */
+    public String label() {
+        return name().charAt(0) + name().substring(1).toLowerCase(Locale.ROOT);
+    }
 }
