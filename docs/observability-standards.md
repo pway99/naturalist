@@ -120,45 +120,34 @@ observer.arguments("describe", i -> i
         .throwWhenInvalid();
 ```
 
-Eleven exceptions, here and in rule 1. The first three are arguments a framework supplies:
+An argument needs no check, here and in rule 1, for one of three reasons.
 
-- **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
-  annotated with a request mapping or `@ExceptionHandler`. A helper that is not private checks it like any other
-  argument.
-- **when the app starts:** the arguments of a `@Bean` method, of the constructor Spring calls on a class it registers
-  (`@Component`, `@Service`, `@Controller`, `@Configuration` and our own `@DomainService`), and of the constructor of a
-  class that only such code creates, such as a factory made in a query's constructor. The app does not start when one
-  is missing. Not excepted: a `@ConfigurationProperties` class, whose values may be missing from the configuration, and
-  any class that other code creates too, such as a repository mock.
-- **to a callback:** the arguments of a method that implements one a framework declares, such as a filter, a converter
-  or a serializer. What the method reads out of them is still checked.
-- **to a copy:** a record's `withX(...)` that answers the same record holds what it is given, and whoever asked for the
-  copy checks it (rule 9).
-- **to a repository hook:** the arguments of a method that implements one of the six hooks `AbstractEntityRepository`
-  declares (`doGetByName`, `doGetByNameSet`, `doGetPage`, `doInsert`, `doUpdate`, `doSave`). The base class's `final`
-  method has checked the argument before it calls the hook. No other template method is excepted.
-- **to a factory that only builds:** the arguments of a static method whose whole body is `return new X(...)` of its own
-  class, with those arguments passed on as they are, beside literals and constants at most. Building a value never throws
-  (rule 25), so the factory could do nothing with a bad one; the object's `invariants()` judge it. A factory that reads
-  or computes anything, as a `Dbo.from(entity)` does, checks its arguments. Excepted for now.
-- **to a constructor that only passes them on:** the arguments of a constructor whose whole body is one `super(...)` or
-  `this(...)`, with those arguments passed on as they are, beside literals and constants at most. They belong to the
-  constructor that keeps them, which is not excepted. One that does more, such as a test data source that loads a file,
-  checks its arguments.
-- **to an exception that only records them:** the arguments of an exception's constructor that keeps them or puts them in
-  its message as they are. An exception's constructor never throws, since what it threw would hide the failure it was
-  made for. So one that reads anything out of an argument (`entity.key()`) has that done by a method of its own, which
-  checks the argument at `WARN` and answers a message without it.
-- **to a record that leaves a null as it is:** the parts a compact constructor changes only when they are there
-  (`parts = parts == null ? null : copy`), since `invariants()` still see the null. One that puts something in a null's
-  place checks that part first, under its own name, or nothing would tell that it was missing. Where null is allowed to
-  mean none, the check is the `...OrNull` form.
-- **to `equals(Object)`:** a method that overrides `Object.equals` answers `false` for a null or for another type, so no
-  argument is invalid, and a check would count ordinary comparisons as failures.
-- **to a comparison:** the arguments of a method whose whole body answers `true` or `false`, and that does nothing with
-  them but hand them to `equals(...)` or `Objects.equals(...)`, or test them for null. It answers the same with a check
-  as without one. One that calls anything on an argument (`nodes.refs()`) would throw for a null, so it checks it.
-  Whoever looks something up by such a comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5).
+**1. Someone else answers for it.**
+
+- A framework supplies it: Spring when the app starts, an endpoint's `Model`, `HttpServletRequest`,
+  `HttpServletResponse` or `RedirectAttributes`, or a callback the framework declares, such as a filter or a converter.
+  What a callback reads out of its arguments is still checked.
+- The base repository's `final` method checked it before it called one of the six hooks `AbstractEntityRepository`
+  declares (`doGetByName`, `doGetByNameSet`, `doGetPage`, `doInsert`, `doUpdate`, `doSave`).
+- The method only hands it, as it is, to a constructor of ours, `super(...)` and `this(...)` included. That constructor
+  answers for it.
+- A constructor keeps it, as it is, in a type that declares `invariants()`. They judge it. A record's compact
+  constructor may change a part that is there, as long as it leaves a null for them to see.
+
+**2. The method does not work on it.** It never reads it, only compares it to answer `true` or `false`, or is an
+exception's constructor that only records it.
+
+**3. No value of it is wrong.** The argument of `equals(Object)`, a primitive `boolean`, or a text looked up in a fixed
+list by a method that answers empty or null for a text it does not know. Whoever asked checks the answer.
+
+Reading a part of an argument, passing it to another method, searching by it, or putting something in a null's place is
+working on it, so it is checked. So is keeping it in a class without `invariants()`, where nothing would judge it later.
+
+What Spring supplies when the app starts: the arguments of a `@Bean` method, of the constructor of a class it registers
+(`@Component`, `@Service`, `@Controller`, `@Configuration` and our own `@DomainService`), and of the constructor of a
+class that only such code creates. The app does not start when one is missing. A `@ConfigurationProperties` class is
+checked, since its values may be missing from the configuration, and so is any class that other code creates too, such as
+a repository mock.
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -487,10 +476,11 @@ every value is a literal in the code (`CacheName`, `SecretName`).
 ### 19. The invariants cover every part
 
 Each part is read by the record's `invariants()`. A part that must be there is checked for that. One that may be null
-is checked when it is not null, if there is anything it could then get wrong.
+is checked when it is not null, if there is anything it could then get wrong. Nothing is wrong with free text, such as a
+note, or with a constant of an enum.
 
-Script: `PART_NOT_COVERED`, with `mayBeNull`. The agent passes a nullable part whose every value is fine, such as a
-free-text note, and an absent-means-false flag a domain's `CLAUDE.md` defines.
+Script: `PART_NOT_COVERED`, with `mayBeNull`. It leaves out a nullable `String` and a nullable enum. The agent passes any
+other nullable part whose every value is fine, such as a date, and an absent-means-false flag a domain's `CLAUDE.md` defines.
 
 ```java
 // wrong: every SunExposure is valid, even one with no category
@@ -564,8 +554,8 @@ nothing about what it sent (ADR-027), as `POST /register` and `POST /reset/reque
 ### 25. A type that carries a value never throws when it is built
 
 Records and value types hold what they are given, and their `invariants()` judge it. A lookup from a string answers null for
-a value it does not know: `Enums.named`, never `valueOf`, and no made-up `UNRECOGNISED`. The exception is a name whose every
-value is a literal in the code, such as `CacheName`.
+a value it does not know: `Enums.named`, never `valueOf`, and no made-up `UNRECOGNISED`. The one exception is `SecretName`, a deployment
+contract fixed in code (ADR-028).
 
 ### 26. The consumer decides
 
@@ -611,7 +601,6 @@ Pat ruled on these; a script still lists them.
 - `Enums.named`, and the readers that take a null on purpose: `NamedValues.value`, `NamedValues.read`,
   `InsectRankName.read`, `PlantRankName.read`.
 - A private exception a class throws and catches itself as control flow (`ImageMetadataSegments`).
-- JTE's development-mode template resolver in `JteConfiguration`, which never runs in the packaged app.
 
 ## Meters that are not checks
 
@@ -685,6 +674,9 @@ For rules 13 to 16:
 For rules 4 and 17: a class is taken as created only at startup when every place that creates it, followed back, is
 startup code. One created more than 50 times in a file, in a field, or through a factory method of its own that nothing
 is seen to call, is taken as created at any time, so it is reported.
+
+For rule 19: a nullable `String` that has a form of its own, such as a web address or a slug, or a length its table
+limits. It is left out with the free text, so whoever adds one checks it.
 
 For rules 18 to 20: a record declared inside a method, listed under `cannotSee.recordsInsideMethods`, and classes that are
 not records.

@@ -2,6 +2,8 @@ package com.naturalist.cache;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToDoubleFunction;
+
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.Metric;
 import com.naturalist.observability.MethodObserver;
@@ -28,7 +30,7 @@ final class CacheMeters {
         MethodObserver methodObserver = observer.forMethod("gauge");
         methodObserver.arguments(i -> i
                 .notBlank(meter, "meter")
-                .notNull(name, "name")
+                .namedValue(name, "name")
                 .notBlank(type, "type")
                 .notNull(owner, "owner")
                 .notNull(state, "state")
@@ -38,28 +40,28 @@ final class CacheMeters {
                 .throwWhenInvalid();
         OWNERS.put(name, owner);
         Metric.gauge(meter)
-                .tag(MeterNames.CACHE, name.value())
+                .tag(MeterNames.CACHE, NamedValues.value(name))
                 .tag(MeterNames.CACHE_TYPE, type)
                 .replaceGauge(state, value);
     }
 
     /** Registers both build outcome counters at zero, so the first build of either outcome is a visible increase. */
     static void builds(CacheName name) {
-        observer.arguments("builds", i -> i.notNull(name, "name")).throwWhenInvalid();
+        observer.arguments("builds", i -> i.namedValue(name, "name")).throwWhenInvalid();
         buildCounter(name, MeterNames.SUCCEEDED).registerCounter();
         buildCounter(name, MeterNames.FAILED).registerCounter();
     }
 
     static void build(CacheName name, Boolean succeeded) {
         observer.arguments("build", i -> i
-                .notNull(name, "name")
+                .namedValue(name, "name")
                 .notNull(succeeded, "succeeded")).throwWhenInvalid();
         buildCounter(name, succeeded ? MeterNames.SUCCEEDED : MeterNames.FAILED).incrementCounter();
     }
 
     private static Metric buildCounter(CacheName name, String outcome) {
         return Metric.counter(MeterNames.CACHE_BUILDS)
-                .tag(MeterNames.CACHE, name.value())
+                .tag(MeterNames.CACHE, NamedValues.value(name))
                 .tag(MeterNames.OUTCOME, outcome);
     }
 }

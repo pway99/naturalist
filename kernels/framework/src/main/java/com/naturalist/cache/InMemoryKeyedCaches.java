@@ -19,7 +19,7 @@ public final class InMemoryKeyedCaches implements KeyedCaches {
     public <K, V> KeyedCache<K, V> create(CacheName name, Class<?> owner, Function<? super K, String> keyForm,
                                           Class<V> valueType) {
         observer.arguments("create", i -> i
-                .notNull(name, "name")
+                .namedValue(name, "name")
                 .notNull(owner, "owner")
                 .notNull(keyForm, "keyForm")
                 .notNull(valueType, "valueType")).throwWhenInvalid();

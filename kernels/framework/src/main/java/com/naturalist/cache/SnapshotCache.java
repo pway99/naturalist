@@ -101,7 +101,7 @@ public final class SnapshotCache<T extends Observable> {
                                                          ToIntFunction<T> entries, DomainEvents events,
                                                          List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
         observer.arguments("start", i -> i
-                .notNull(name, "name")
+                .namedValue(name, "name")
                 .notNull(owner, "owner")
                 .observable(empty, "empty")
                 .notNull(build, "build")

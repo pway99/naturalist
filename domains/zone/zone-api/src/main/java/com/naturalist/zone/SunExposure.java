@@ -13,7 +13,8 @@ public record SunExposure(
 
     @Override
     public Consumer<? extends Constraints> invariants() {
-        return i -> {
-        };
+        return i -> i
+                .notNull(category, "category")
+                .inRange(estimatedDailyHours, 0, 24, "estimatedDailyHours");
     }
 }

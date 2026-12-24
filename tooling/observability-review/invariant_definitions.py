@@ -6,7 +6,8 @@ Step 1  list every record that declares no invariants, because it is of no frame
         it says by isValid() whether it is valid.
           NO_INVARIANTS  a record of a console module is left out: no other module can see it
 Step 2  among the others, list every part that the record's invariants never read. A primitive boolean is left out: it
-        cannot be missing, and neither of its values is wrong.
+        cannot be missing, and neither of its values is wrong. So is a part that may be null and is text or an enum
+        constant: any text is fine as a note, and there is no wrong constant.
           PART_NOT_COVERED
 Step 3  among the parts they read, list those of a framework kind, or holding one, that no constraint asks whether it is
         valid.
@@ -129,6 +130,12 @@ class Types:
         found = {self.kinds.get(f) for f in self.by_name.get(type_name.split('.')[-1], ())}
         return found.pop() if len(found) == 1 else None
 
+    def is_enum(self, type_name, fqn):
+        """Whether a type named in a record's header is an enum of ours; one nested in the record goes before others."""
+        simple = type_name.split('.')[-1]
+        found = {f for f in self.by_name.get(simple, ()) if f == f'{fqn}.{simple}'} or self.by_name.get(simple, set())
+        return bool(found) and all(self.node[f]['kind'] == 'enum' for f in found)
+
     def parts(self, fqn):
         """(name, type, whether it may be null) of each part, from the header's source: the outline runs its comments in."""
         t = self.types[fqn]
@@ -156,7 +163,7 @@ def undeclared(engine):
 
 def uncovered(engine):
     """Steps 2 and 3."""
-    t, found, parts = engine.records, [], 0
+    t, found, parts, nothing_wrong = engine.records, [], 0, 0
     for fqn in sorted(t.observable):
         text = t.invariants(fqn)
         asked = list(calls(text))
@@ -166,6 +173,10 @@ def uncovered(engine):
             parts += 1
             reads = re.compile(rf'(?<![\w.]){name}\b(?!\s*->)')
             about = {'part': name, 'type': type_name, 'mayBeNull': may_be_null}
+            free = may_be_null and (type_name == 'String' or t.is_enum(type_name, fqn))
+            if free and not reads.search(text) and not re.search(rf'::{name}\b', text):
+                nothing_wrong += 1
+                continue
             if not reads.search(text) and not re.search(rf'::{name}\b', text):
                 found.append({'rule': 'PART_NOT_COVERED', **t.at(fqn), **about})
                 continue
@@ -179,7 +190,7 @@ def uncovered(engine):
             if not asks & ((ASKS | CHECKS_ELEMENTS) if held else ASKS) and not {c for c in asks if re.search('(Collection|Set|Map|List)$', c) and c != 'notEmptyCollection'}:
                 found.append({'rule': 'PART_CONSTRAINT_TOO_WEAK', **t.at(fqn), **about, 'checkedWith': used})
     found.sort(key=lambda r: (r['rule'], r['file'], r['line'], r['part']))
-    return {'counts': {'records': len(t.observable), 'parts': parts, **Counter(r['rule'] for r in found)}, 'found': found}
+    return {'counts': {'records': len(t.observable), 'parts': parts, 'optionalPartsWithNothingWrong': nothing_wrong, **Counter(r['rule'] for r in found)}, 'found': found}
 
 
 def look(engine, step):

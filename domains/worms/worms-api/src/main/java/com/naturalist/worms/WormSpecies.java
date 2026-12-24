@@ -49,6 +49,7 @@ public record WormSpecies(
         return i -> i
                 .entityName(name, "name")
                 .valueObject(taxonomy, "taxonomy")
-                .valueObject(description, "description");
+                .valueObject(description, "description")
+                .atLeast(preferredDepthCm, 0, "preferredDepthCm");
     }
 }

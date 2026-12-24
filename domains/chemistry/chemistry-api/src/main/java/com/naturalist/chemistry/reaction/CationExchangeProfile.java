@@ -4,6 +4,8 @@ import com.naturalist.chemistry.element.ElementName;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 import java.util.function.Consumer;
 
@@ -23,7 +25,7 @@ public record CationExchangeProfile(
         BigDecimal selectivityCoefficient,
         BigDecimal exchangeCapacityCmolKg,
         String exchangeMaterial,
-        String rehabilitationNotes
+        @Nullable String rehabilitationNotes
 ) implements ValueObject {
 
     /**
@@ -41,6 +43,7 @@ public record CationExchangeProfile(
                 .entityName(displacingCation, "displacingCation")
                 .entityName(displacedCation, "displacedCation")
                 .greaterThan(selectivityCoefficient, BigDecimal.ZERO, "selectivityCoefficient")
-                .atLeast(exchangeCapacityCmolKg, BigDecimal.ZERO, "exchangeCapacityCmolKg");
+                .atLeast(exchangeCapacityCmolKg, BigDecimal.ZERO, "exchangeCapacityCmolKg")
+                .notBlank(exchangeMaterial, "exchangeMaterial");
     }
 }

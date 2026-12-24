@@ -231,3 +231,8 @@ of these are Pat's:
   2026-12-23.
 - `SubZoneCollection.withPestPressureRecord` refuses a name no sub-zone has, counted as `subZoneFound`. It used to make a
   sub-zone with no position, area or risk. Pat, 2026-12-23.
+- Rule 4's list of eleven exceptions became three reasons (1, 4): someone else answers for the argument, the method does
+  not work on it, or no value of it is wrong. The list named shapes of method, so a factory that also passed
+  `ImageCollection.empty()` was reported and a `withX(...)` that did more than copy was not. Rule 1 went from 515
+  findings to 349: 169 dropped and 3 added. It replaces the entries above on factories, constructors that pass on, copies and
+  comparisons, and the line that had a test data source check its database. Pat, 2026-12-24.
