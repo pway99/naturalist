@@ -209,22 +209,23 @@ of these are Pat's:
   `Zone.subZone` (the name's format). Pat, 2026-12-20.
 - A model that cannot yet answer says so with a WARN refusal on each call. First case:
   `ChemistryRelations.relationsTouching.relationsModelled`, since chemistry keeps no relations yet. Pat, 2026-12-20.
-- An argument a constructor hands to `super(...)` or `this(...)` is excepted from being checked first (8): the class's
-  own observer is named for the concrete class and does not exist until that call returns. First case: the
-  `BehavioralMap(Map)` constructor. Pat, 2026-12-20.
+- A constructor that inherits its observer checks what it hands to `super(...)` right after that call (8), because the
+  observer doesn't exist before it. Anything that works on the argument inside the call must cope with a bad one. A class
+  with its own static observer checks first. First case: `BehavioralMap(Map)`. Pat, 2026-12-20, narrowed 2026-12-23.
 - A name is checked with `entityName` (or `identifier`) even where the method only compares it or reads its rank, and
   a malformed one is refused (5). `RankLabel.of` answers no label; `Zone.subZone` answers empty.
-  `withPestPressureRecord` first still appended to a SubZone stored under a malformed name; the ruling on writes below
-  replaced that. Pat, 2026-12-20.
+  `withPestPressureRecord` still appends to a SubZone stored under a malformed name. Pat, 2026-12-20.
 - Null can have a meaning of its own. Where a missing collection means "not known" and an empty one means "none", the
   record keeps the null and a method on it says so; a check asks that method instead of repeating `notNull` on the
   parts. First cases: `Zone.subZonesKnown`, and `hasItsParts` on `Neighbourhood` and `Surroundings`. Pat, 2026-12-21.
-- A method that only compares its arguments, or only passes them on to a method of ours that observes them, does not
-  check them (1, 4). The first answers the same either way; the second would count one mistake twice. It narrows "a
-  name is checked with `entityName` even where the method only compares it" to the method that looks something up by the
-  name. First cases: `SubZone.matchesName` and `GraphNodeCollection.startsWith`; `Zone.subZone` and
-  `Zone.hasActivePressure`. Pat, 2026-12-21.
-- A write to a behavioral collection checks what it is given in full, each argument by its own kind's constraint, and
-  returns the collection unchanged when anything is invalid (5). "`notNull` only" stays for a record's `withX(...)`
-  copy, which decides nothing. Applied to `SubZoneCollection.withReplaced` and `withPestPressureRecord`, which refuses a
-  malformed name, and a name no sub-zone has instead of making an incomplete one. Pat, 2026-12-21.
+- A method that only compares its arguments does not check them (1, 4): it answers the same either way. Whoever looks
+  something up by that comparison checks the name. First cases: `SubZone.matchesName` and
+  `GraphNodeCollection.startsWith`. Pat, 2026-12-21.
+- A behavioral collection may hold invalid values: data flows through the system, and the consumer observes it (5, 26).
+  So its `withX(...)` that answers a changed copy keeps an invalid argument and refuses only a missing one. Applied to
+  `SubZoneCollection.withReplaced` and `withPestPressureRecord`. Pat, 2026-12-23.
+- "Write methods check fully" means the ones that persist (9). No insert or update that we could know will fail is sent to
+  the database: what would break one of its constraints is found before the statement. Pat, 2026-12-21, clarified
+  2026-12-23.
+- `SubZoneCollection.withPestPressureRecord` refuses a name no sub-zone has, counted as `subZoneFound`. It used to make a
+  sub-zone with no position, area or risk. Pat, 2026-12-23.

@@ -36,8 +36,7 @@ Step 7  list what is wrong with the rules that only(...) and except(...) pick, i
         constructor that only keeps them and puts them in its message. Nor are those of a record's compact constructor
         that leaves a null as it is, where the record's invariants() still see it. Nor is
         that of equals(Object), which answers false for whatever it is given. Nor are those of a one-statement method that
-        only compares them with equals and answers true or false, or that only passes them, unchanged, to methods of
-        ours that observe their own.
+        only compares them with equals and answers true or false.
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards.md
@@ -176,18 +175,6 @@ def only_compares(engine, row):
         return around['kind'] == 'MethodInvocation' and called_by(around).get('methodName') == 'equals'
 
     return row['id'].endswith(')Z') and only_uses(engine, row, compared)
-
-
-def only_hands_on(engine, row, observing):
-    """Whether a method only passes its arguments, as they are, to methods that observe their own: observing answers
-    that for an owner, a name and a number of arguments."""
-    def handed_on(n, around):
-        if around['kind'] != 'MethodInvocation':
-            return False
-        called = called_by(around)
-        return observing(called.get('methodOwnerFqn'), called.get('methodName'), len(around['children']) - 1)
-
-    return row['method'] != '<init>' and only_uses(engine, row, handed_on)
 
 
 def leaves_nulls(engine, row):
@@ -371,20 +358,11 @@ def unobserved_arguments(engine):
     passing_on = {r['id'] for r, only in zip(one_statement, pool.map(lambda r: only_passes_on(engine, r), one_statement)) if only}
     raised = [r for r in in_doubt if r['method'] == '<init>' and r['owner'] in exceptions and r['id'] not in passing_on]
     recording = {r['id'] for r, only in zip(raised, pool.map(lambda r: only_records(engine, r), raised)) if only}
-    named = defaultdict(list)
-    for r in methods.values():
-        named[(r['owner'], r['method'])].append(r)
-
-    def observing(owner, name, count):  # every overload the call could mean
-        meant = [r for r in named[(owner, name)] if len(parameter_types(r['id'])) == count]
-        return bool(meant) and all(r['id'] in (direct | through) - private and not rule(r) for r in meant)
-
     rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in passing_on | recording]
     comparisons = {r['id'] for r, only in zip(rest, pool.map(lambda r: only_compares(engine, r), rest)) if only}
-    handing_on = {r['id'] for r, only in zip(rest, pool.map(lambda r: only_hands_on(engine, r, observing), rest)) if only}
     compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
     keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
-    for i in at_startup | keeping | copying | called_back | hooked | comparing | passing_on | recording | comparisons | handing_on:
+    for i in at_startup | keeping | copying | called_back | hooked | comparing | passing_on | recording | comparisons:
         methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
@@ -396,7 +374,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'onlyCompare': len(comparisons), 'onlyHandOn': len(handing_on), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'onlyCompare': len(comparisons), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
@@ -447,6 +425,14 @@ def arguments_left_out(engine):
             'cannotSee': sorted(unnamed), 'leftOut': findings}
 
 
+def changes_a_collection(kind_of, method):
+    """Whether a method is a behavioral collection's withX(...) that answers the same collection: it keeps an invalid
+    argument for the consumer to observe, and only has to check that it is there (Pat, 2026-12-23)."""
+    owner, signature = re.sub(r'[/$]', '.', method.split(':')[-1]).split('#', 1)
+    return bool(COPIES.match(signature)) and signature.rsplit(')L', 1)[-1] == f'{owner};' and \
+        kind_of.get(owner) == 'com.naturalist.ddd.BehavioralCollection'
+
+
 def constraints_and_names(engine):
     """Step 4. Pairs each argument a check reads with the constraint that reads it, by the line its name string is on."""
     kind_of, constraints = kinds_and_constraints(engine)
@@ -486,7 +472,8 @@ def constraints_and_names(engine):
             kind = kind_of.get(type_name) if declared[0] == 'L' else None
             if kind:
                 engine.weighed[(method, argument)] = {'kind': kind, 'type': type_name, 'descriptor': declared, 'found': found}
-            if kind and not engine.reading[(method, argument)] & CHECKED_BY[kind]:
+            kept = changes_a_collection(kind_of, method) and engine.reading[(method, argument)] == {'notNull'}
+            if kind and not kept and not engine.reading[(method, argument)] & CHECKED_BY[kind]:
                 by_hand = engine.parts.checked_by_hand(method, argument)
                 lists = {part for part, by in by_hand.items() if by == {'notNull'} and engine.parts.filtered(method, argument, part)}
                 if not lists or {name for _, name in engine.parts.reads(method, argument, declared)} - lists:
@@ -640,15 +627,28 @@ def unchecked_elements(engine):
 
 
 def handed_to_super(engine, row):
-    """The lines of a constructor's super(...) or this(...) call: what it hands there is used before the class's own
-    observer exists, so it is not used before its check (Pat, 2026-12-20)."""
-    return [(st['startLine'], st['endLine']) for st in statements(engine, row)
-            if st['text'].lstrip().startswith(('super(', 'this('))]
+    """The lines of a constructor's super(...) call in a class that inherits its observer: the observer does not exist
+    before that call, so what it is handed is checked right after it. A class with a static observer of its own can
+    check first (Pat, 2026-12-20, narrowed 2026-12-23)."""
+    if has_static_observer(engine, row):
+        return []
+    return [(st['startLine'], st['endLine']) for st in statements(engine, row) if st['text'].lstrip().startswith('super(')]
+
+
+def has_static_observer(engine, row):
+    """Whether the class a method is in declares a static Observer itself."""
+    def around(types):
+        for t in types:
+            if t['startLine'] <= row['line'] <= t['endLine']:
+                yield t
+                yield from around(t.get('nestedTypes', []))
+    *_, own = around(engine.outline(fqn=row['owner'])['types'])
+    return any(m['kind'] == 'field' and m.get('typeName') == OBSERVER and 'static' in m['signature'].split() for m in own['members'])
 
 
 def used_before_check(engine):
     """Step 6. A use inside any check of the method is not one: a check may read several arguments, and nor is an
-    argument handed to super(...) or this(...)."""
+    argument handed to super(...) where the class inherits its observer."""
     methods, findings = defaultdict(list), []
     for check in engine.checks:
         methods[check['id']].append(check)

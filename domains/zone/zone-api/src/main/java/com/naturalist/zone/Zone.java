@@ -4,6 +4,7 @@ import com.naturalist.ddd.Aggregate;
 import com.naturalist.measurements.AreaSquareFeet;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.subzone.PestPressureRecord;
 import com.naturalist.zone.subzone.SubZone;
@@ -164,13 +165,20 @@ public record Zone(
 
     /**
      * Finds a SubZone within this Zone by its natural key. A missing or malformed name is counted at {@code WARN}
-     * and answers empty; see {@link SubZoneCollection#findByName}. So does a Zone whose sub-zones are not known.
+     * and answers empty. So does a Zone whose sub-zones are not known.
      *
      * @param subZoneName the name to look up
      * @return the matching SubZone, or empty if no SubZone with that name exists
      */
     public Optional<SubZone> subZone(SubZoneName subZoneName) {
-        return observer.state("subZone", s -> s
+        MethodObserver methodObserver = observer.forMethod("subZone");
+        if (methodObserver.arguments(i -> i
+                .entityName(subZoneName, "subZoneName"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        return methodObserver.state(s -> s
                 .isTrue(subZonesKnown(), "subZonesKnown"))
                 .observe(Level.WARN)
                 .whenValid(() -> subZones.findByName(subZoneName))
@@ -199,7 +207,14 @@ public record Zone(
      * @return {@code true} if any SubZone has unresolved pressure in the given season
      */
     public boolean hasActivePressure(Integer season) {
-        return observer.state("hasActivePressure", s -> s
+        MethodObserver methodObserver = observer.forMethod("hasActivePressure");
+        if (methodObserver.arguments(i -> i
+                .notNull(season, "season"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return false;
+        }
+        return methodObserver.state(s -> s
                 .isTrue(subZonesKnown(), "subZonesKnown"))
                 .observe(Level.WARN)
                 .whenValid(() -> subZones.hasActivePressure(season))
@@ -210,7 +225,7 @@ public record Zone(
 
     /**
      * Returns a new Zone with the given SubZone replacing the existing SubZone of the same name, or appended if
-     * none has it. It never throws: {@link SubZoneCollection#withReplaced} refuses an invalid SubZone, and a Zone
+     * none has it. It never throws: {@link SubZoneCollection#withReplaced} keeps an invalid SubZone, and a Zone
      * whose sub-zones are not known is counted at {@code WARN} and returned unchanged.
      *
      * @param updated the SubZone to insert or replace; matched by {@link SubZone#name()}
@@ -228,7 +243,7 @@ public record Zone(
 
     /**
      * Returns a new Zone with a pest pressure record appended to the named SubZone. It never throws: what
-     * {@link SubZoneCollection#withPestPressureRecord} refuses (an invalid name or record, a name no SubZone has) is
+     * {@link SubZoneCollection#withPestPressureRecord} refuses (a missing name or record, a name no SubZone has) is
      * counted there, and a Zone whose sub-zones are not known is counted here, at {@code WARN}. Either way this Zone is
      * returned unchanged.
      *

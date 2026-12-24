@@ -120,7 +120,7 @@ observer.arguments("describe", i -> i
         .throwWhenInvalid();
 ```
 
-Twelve exceptions, here and in rule 1. The first three are arguments a framework supplies:
+Eleven exceptions, here and in rule 1. The first three are arguments a framework supplies:
 
 - **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
   annotated with a request mapping or `@ExceptionHandler`. A helper that is not private checks it like any other
@@ -157,13 +157,8 @@ Twelve exceptions, here and in rule 1. The first three are arguments a framework
   argument is invalid, and a check would count ordinary comparisons as failures.
 - **to a comparison:** the arguments of a method whose whole body answers `true` or `false`, and that does nothing with
   them but hand them to `equals(...)` or `Objects.equals(...)`, or test them for null. It answers the same with a check
-  as without one, and one called for each element of a collection would count one bad value many times. One that calls
-  anything on an argument (`nodes.refs()`) would throw for a null, so it checks it. Whoever looks something up by such a
-  comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5).
-- **to a method that only passes them on:** the arguments of a method whose whole body is one statement that hands them,
-  as they are, to a method of ours that observes its own, and uses them nowhere else. It may check its own state first,
-  as `Zone.subZone` does. A second check would count the same mistake twice. Handing them to a private method, to an
-  interface or to someone else's class does not count, since none of these observes them.
+  as without one. One that calls anything on an argument (`nodes.refs()`) would throw for a null, so it checks it.
+  Whoever looks something up by such a comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5).
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -183,6 +178,10 @@ own, named by method reference; a method does not write out a part's rules by ha
 every rule across parts that it relies on. A part the type allows to be null, and the method does not, is also checked
 for being there: with `notNull`, or by asking the object a question that says so, as
 `isTrue(neighbourhood, Neighbourhood::hasItsParts, "hasItsParts")` does.
+
+A behavioral collection may hold invalid values, for the consumer to observe (rule 26). So its `withX(...)` that answers
+a changed copy, as `SubZoneCollection.withReplaced` does, keeps an invalid argument and checks with `notNull` that it is
+there.
 
 A rule across parts is picked by the method that computes it. The type opens that method when a consumer needs it,
 package-private by preference, and `public` only for a consumer in another package.
@@ -245,8 +244,10 @@ Script: `ELEMENTS_NOT_CHECKED`. For a map it asks that the keys or the values ar
 
 The check comes first. A value used earlier in the method was used unchecked, even when that use allows for null.
 
-An argument a constructor hands to `super(...)` or `this(...)` is excepted (Pat, 2026-12-20). The class's own observer
-is named for the concrete class and does not exist until that call returns, so the check comes after it.
+A constructor that inherits its observer checks what it hands to `super(...)` right after that call (Pat, 2026-12-20): the
+observer does not exist before it. Anything that works on the argument inside the call must cope with a bad one, as
+`BehavioralMap.flatten` does with a null. A class with its own static observer checks first, since Java allows statements
+before `super(...)`.
 
 Script: `ARGUMENT_USED_BEFORE_CHECK`, with the lines in `usedAt`.
 
@@ -269,6 +270,11 @@ the parts read from it. It does not cover a copy made from it: `stored.withName(
 
 A value handed whole to a command or a repository is checked whole: `only(...)` and `except(...)` (rule 5) do not cover
 it. They cover a part they picked, read from the value and passed on its own. No script checks this yet.
+
+No insert or update that we could know will fail is sent to the database (Pat, 2026-12-23). What would break one of its
+constraints is found before the statement: an invalid value, a key already taken, a row to update that is not there, a
+parent that does not exist. The database's constraints stay, for what a check cannot see, such as two writes at the same
+moment. No script checks this yet.
 
 A value read from a `SnapshotCache` needs no check: the cache checks each value when it builds it and refuses an invalid
 one. A value from a `KeyedCache` does, and so does that its `key()` is the key asked for.

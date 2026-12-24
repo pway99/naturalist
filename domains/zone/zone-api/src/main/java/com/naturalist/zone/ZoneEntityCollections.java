@@ -92,18 +92,18 @@ public interface ZoneEntityCollections {
         }
 
         /**
-         * These sub-zones with {@code updated} in place of the one of the same name, or added when none has it. A write
-         * checks what it is given in full: a missing or invalid {@code updated} is counted at {@code WARN} and this
-         * collection is returned unchanged.
+         * These sub-zones with {@code updated} in place of the one of the same name, or added when none has it. An
+         * invalid {@code updated} is kept, for the consumer to observe; a missing one is counted at {@code WARN} and
+         * this collection is returned unchanged. A nameless sub-zone replaces none.
          */
         public SubZoneCollection withReplaced(SubZone updated) {
             if (observer().arguments("withReplaced", i -> i
-                    .namedEntity(updated, "updated"))
+                    .notNull(updated, "updated"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 return this;
             }
-            Predicate<SubZone> sameName = s -> s.matchesName(updated.name());
+            Predicate<SubZone> sameName = s -> updated.name() != null && s.matchesName(updated.name());
             boolean replaced = stream().anyMatch(sameName);
             return new SubZoneCollection(replaced
                     ? stream().map(s -> sameName.test(s) ? updated : s).toList()
@@ -111,21 +111,22 @@ public interface ZoneEntityCollections {
         }
 
         /**
-         * These sub-zones with {@code record} appended to the history of the one with this name. A write checks what it
-         * is given in full: a missing or invalid name or record, or a name no sub-zone has, is counted at {@code WARN}
-         * and this collection is returned unchanged. A sub-zone that is itself invalid is refused by
-         * {@link #withReplaced}.
+         * These sub-zones with {@code record} appended to the history of the one stored under this name. An invalid
+         * record is kept and a malformed name still finds its sub-zone, for the consumer to observe. A missing argument,
+         * or a name no sub-zone has, is counted at {@code WARN} and this collection is returned unchanged.
          */
         public SubZoneCollection withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
             MethodObserver methodObserver = observer().forMethod("withPestPressureRecord");
             if (methodObserver.arguments(i -> i
-                    .entityName(subZoneName, "subZoneName")
-                    .valueObject(record, "record"))
+                    .notNull(subZoneName, "subZoneName")
+                    .notNull(record, "record"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 return this;
             }
-            Optional<SubZone> found = findByName(subZoneName);
+            Optional<SubZone> found = stream()
+                    .filter(s -> s.matchesName(subZoneName))
+                    .findFirst();
             return methodObserver.state(s -> s
                     .isPresent(found, "subZoneFound"))
                     .observe(Level.WARN)
