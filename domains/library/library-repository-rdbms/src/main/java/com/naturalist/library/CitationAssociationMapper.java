@@ -79,7 +79,8 @@ interface CitationAssociationMapper {
 
     @Select(SELECT_JOIN + """
              WHERE c.name = #{citationName}
-               AND ca.subject_domain = #{subjectDomain} AND ca.subject_name = #{subjectName}
+               AND ca.subject_domain = #{subjectDomain} AND ca.subject_rank = #{subjectRank}
+               AND ca.subject_name = #{subjectName}
             """)
     CitationAssociationDbo selectByCitationAndSubject(CitationAssociationDbo dbo);
 

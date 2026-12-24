@@ -5,9 +5,11 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.exception.UniqueConstraintException;
+import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
@@ -125,6 +127,35 @@ interface CitationAssociationEntityRepositoryTest
 
         assertThatThrownBy(() -> repository().insert(again))
                 .isInstanceOf(UniqueConstraintException.class);
+    }
+
+    @Test
+    default void save_oneCitationOnTwoRanksOfOneName_keepsBothAssociations() {
+        CitationAssociation order = onUnobtainium(InsectOrderName.of("unobtainium"));
+        CitationAssociation genus = onUnobtainium(InsectGenusName.of("unobtainium"));
+
+        repository().save(order);
+        repository().save(genus);
+
+        assertThat(repository().getBySubject(order.subject())).containsExactly(order);
+        assertThat(repository().getBySubject(genus.subject())).containsExactly(genus);
+    }
+
+    @Test
+    default void insert_oneCitationOnTwoRanksOfOneName_isAccepted() {
+        CitationAssociation order = onUnobtainium(InsectOrderName.of("unobtainium"));
+        CitationAssociation genus = onUnobtainium(InsectGenusName.of("unobtainium"));
+
+        repository().insert(order);
+        repository().insert(genus);
+
+        assertThat(repository().getBySubjects(Set.of(order.subject(), genus.subject())))
+                .containsExactlyInAnyOrder(order, genus);
+    }
+
+    private static CitationAssociation onUnobtainium(EntityName rank) {
+        return new CitationAssociation(CitationAssociationId.create(),
+                TestLibraryIdentifiers.Citations.EolGreenLacewing, new EntityRef(new InsectsDomain(), rank), null);
     }
 
     // =========================================================================
