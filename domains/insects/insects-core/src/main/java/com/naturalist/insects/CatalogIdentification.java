@@ -88,7 +88,7 @@ public record CatalogIdentification(
 
     /**
      * Every rank named is an order, a family or a genus: a receiver never queues a species, which it describes inline
-     * (only the admin's Redescribe button publishes one).
+     * (only the admin's Redescribe button asks for one).
      */
     private boolean rankDescribable() {
         return ranksToDescribe == null || ranksToDescribe.stream().allMatch(rank -> rank instanceof InsectOrderName

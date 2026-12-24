@@ -3,6 +3,7 @@ package com.naturalist.observability;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.ddd.Criteria;
+import com.naturalist.ddd.DomainEvent;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.ddd.Entity;
@@ -13,6 +14,7 @@ import com.naturalist.ddd.Named;
 import com.naturalist.ddd.NamedValue;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
+import com.naturalist.ddd.Request;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.constraints.AggregateOrNullConstraint;
 import com.naturalist.observability.constraints.EmailFormatConstraint;
@@ -199,6 +201,62 @@ public class Constraints {
     /** {@link #criteriaOrNull} by the rules the caller needs and no other: see {@link Rules}. */
     public <C extends Criteria> Constraints criteriaOrNull(C criteria, String name, Rules<C> rules) {
         return add(new ObservableOrNullConstraint<>(criteria, Function.identity(), name, rules));
+    }
+
+    /** Validate a non-null {@link Request} and descend into its invariants: what is asked to be done. */
+    public <R extends Request> Constraints request(R request, String name) {
+        return request(request, Function.identity(), name);
+    }
+
+    public <O, R extends Request> Constraints request(O o, Function<O, R> valueFunction, String name) {
+        return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #request} by the rules the caller needs and no other: see {@link Rules}. */
+    public <R extends Request> Constraints request(R request, String name, Rules<R> rules) {
+        return add(new ObservableConstraint<>(request, Function.identity(), name, rules));
+    }
+
+    /** Null-tolerant variant of {@link #request}: a null reference passes, a non-null one is descended into. */
+    public <R extends Request> Constraints requestOrNull(R request, String name) {
+        return requestOrNull(request, Function.identity(), name);
+    }
+
+    public <O, R extends Request> Constraints requestOrNull(O o, Function<O, R> valueFunction, String name) {
+        return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #requestOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <R extends Request> Constraints requestOrNull(R request, String name, Rules<R> rules) {
+        return add(new ObservableOrNullConstraint<>(request, Function.identity(), name, rules));
+    }
+
+    /** Validate a non-null {@link DomainEvent} and descend into its invariants: what happened. */
+    public <E extends DomainEvent> Constraints domainEvent(E domainEvent, String name) {
+        return domainEvent(domainEvent, Function.identity(), name);
+    }
+
+    public <O, E extends DomainEvent> Constraints domainEvent(O o, Function<O, E> valueFunction, String name) {
+        return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #domainEvent} by the rules the caller needs and no other: see {@link Rules}. */
+    public <E extends DomainEvent> Constraints domainEvent(E domainEvent, String name, Rules<E> rules) {
+        return add(new ObservableConstraint<>(domainEvent, Function.identity(), name, rules));
+    }
+
+    /** Null-tolerant variant of {@link #domainEvent}: a null reference passes, a non-null one is descended into. */
+    public <E extends DomainEvent> Constraints domainEventOrNull(E domainEvent, String name) {
+        return domainEventOrNull(domainEvent, Function.identity(), name);
+    }
+
+    public <O, E extends DomainEvent> Constraints domainEventOrNull(O o, Function<O, E> valueFunction, String name) {
+        return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #domainEventOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <E extends DomainEvent> Constraints domainEventOrNull(E domainEvent, String name, Rules<E> rules) {
+        return add(new ObservableOrNullConstraint<>(domainEvent, Function.identity(), name, rules));
     }
 
     public <V extends ValueObject> Constraints valueObject(V valueObject, String name) {

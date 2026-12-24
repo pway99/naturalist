@@ -7,12 +7,12 @@ test contexts, repositories, and new-module scaffolding.
 
 ## Identity Model
 
-Every domain class implements exactly one of seven `kernels/framework` markers; all
+Every domain class implements exactly one of nine `kernels/framework` markers; all
 extend `Observable` and require `invariants()`. The two identity-bearing branches —
 `NamedEntity<NAME>` (natural-key slug) and `Entity<ID>` (surrogate UUIDv7) — and their
 `EntityName`/`EntityId` rules live in the root [`CLAUDE.md`](../CLAUDE.md#identity)
 (ADR-022; note it supersedes the older ADR-021 adapter-key framing). Observations and
-events are `Entity` records: immutable, equality by value. The other five markers:
+events are `Entity` records: immutable, equality by value. The other seven markers:
 
 - **Aggregate** — consistency boundary, owns child entities and value objects.
   Declares explicit `with*` methods per field.
@@ -23,6 +23,10 @@ events are `Entity` records: immutable, equality by value. The other five marker
   unit (e.g. insects' `InsectTaxon` and its permits, soil's `SoilProfile`).
 - **Criteria** — what a lookup is asked with: a key, filter, position or page. May hold a primary
   key; never stored, never asks for a change (e.g. `PageRequest`, `JournalCursor`).
+- **Request** — asks for something to be done; it can be refused or fail (e.g. `InsectRanksToDescribe`).
+  Sent with `DomainEvents.request`.
+- **DomainEvent** — says that something happened; others can only react (e.g. `CladesChanged`). A message,
+  never stored, sent with `DomainEvents.publish`. The stored `*Event` records (`IrrigationEvent`) are `Entity`.
 - **ValueObject** — immutable, no identity, equality by value. Must satisfy all four
   ADR-013 constraints: no Entity/Aggregate members, does not uniquely identify an entity,
   cohesive ubiquitous-language concept, members have collective meaning (not a projection

@@ -11,7 +11,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The worker describes the ranks an event names, when it is published. */
+/** The worker describes the ranks a request names. */
 class ArachnidDescriptionWorkerTest {
 
     private static final ArachnidOrderName ORDER = ArachnidOrderName.of("araneae");
@@ -25,7 +25,7 @@ class ArachnidDescriptionWorkerTest {
         nte.get(ArachnidCommand.class).orders().update(order.withDescription(Description.PLACEHOLDER));
         nte.get(ArachnidDescriptionWorker.class);
 
-        nte.get(DomainEvents.class).publish(ArachnidRanksToDescribe.of(Set.of(ORDER)));
+        nte.get(DomainEvents.class).request(ArachnidRanksToDescribe.of(Set.of(ORDER)));
 
         Description stored = nte.get(ArachnidQuery.class).orders().getByName(ORDER).orElseThrow().description();
         assertThat(stored.preschool()).isEqualTo(TextGenerationServiceMock.written("Araneae", "descriptionPreschool"));

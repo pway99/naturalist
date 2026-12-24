@@ -128,20 +128,20 @@ feature reuse; `prepare` does the feature resolution and builds the citations, a
 rank with the placeholder description. It builds citations for the identified rank and each rank above it from the EOL page the
 answer's placement gave (`eol-<rank slug>`), reading nothing more: an answer EOL did not place, or a rank EOL holds
 under another name, cites no EOL page, and the identified rank then falls back to the model's suggested page
-(`ref-<rank slug>`); `commit` runs `InsectCatalogIdentificationTransaction`, publishes
+(`ref-<rank slug>`); `commit` runs `InsectCatalogIdentificationTransaction`, requests
 `InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef` with those citations
 (a `Catalogued`). The receiver writes no citation: the identification pipeline writes them, each in its own library
-transaction, once the ranks are saved. The event names the new
+transaction, once the ranks are saved. The request names the new
 parent ranks and every catalogued rank of the lineage that still holds the placeholder, the identified rank included
 (one read per rank kind), so a placeholder heals on the next identification to it or under it. A new identified rank
-is saved with the model's own description and is never named. `InsectDescriptionWorker` subscribes to that event and
+is saved with the model's own description and is never named. `InsectDescriptionWorker` handles that request and
 calls `InsectCommand.descriptions().describe(ranks)` in the background; it writes each rank's description, features
 and assignments in one `InsectRankDescriptionTransaction`, and a rank whose write fails is noticed (`sqlUpdateRank`,
 `SWALLOWED`), keeps the placeholder, and the batch goes on.
-The event admits an order, a family, a genus or a species (never a subspecies), but the receiver never names a species:
+The request admits an order, a family, a genus or a species (never a subspecies), but the receiver never names a species:
 it describes the species it identifies inline. Only the admin's Redescribe button (`InsectRedescribeController`,
 `POST /admin/insects/{orders|families|genera|species}/{name}/redescribe`, shown on a rank page to an admin while its
-description is the placeholder) publishes a species; the worker then writes it from its own EOL page's facts and cites
+description is the placeholder) asks for a species; the worker then writes it from its own EOL page's facts and cites
 them. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
