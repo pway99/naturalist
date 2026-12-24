@@ -47,6 +47,18 @@ class CatalogIdentificationTest {
     }
 
     @Test
+    void anIdentifiedEntityWithoutItsRankReportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("anIdentifiedEntityWithoutItsRankReportsViolation");
+        CatalogIdentification id = new CatalogIdentification(
+                new IdentifiedRankEntity.Species(null), taxonomy(), List.of(), List.of(), Set.of());
+
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".catalogIdentification.identifiedEntity.species");
+    }
+
+    @Test
     void nullTaxonomyReportsViolation() {
         MethodObserver methodObserver = observer.forMethod("nullTaxonomyReportsViolation");
         CatalogIdentification id = new CatalogIdentification(

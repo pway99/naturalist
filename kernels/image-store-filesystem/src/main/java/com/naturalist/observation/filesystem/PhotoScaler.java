@@ -1,5 +1,7 @@
 package com.naturalist.observation.filesystem;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -24,6 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Iterator;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Decodes an upload within a bounded raster and writes the one shape the store keeps: an upright,
@@ -56,7 +59,7 @@ final class PhotoScaler {
     private static final Observer observer = Observer.forClass(PhotoScaler.class);
 
     /** The size an image's header declares. */
-    record Dimensions(int width, int height) {
+    record Dimensions(int width, int height) implements ValueObject {
 
         long pixels() {
             return (long) width * height;
@@ -64,6 +67,13 @@ final class PhotoScaler {
 
         int longestEdge() {
             return Math.max(width, height);
+        }
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .atLeast(width, 1, "width")
+                    .atLeast(height, 1, "height");
         }
     }
 
@@ -106,7 +116,7 @@ final class PhotoScaler {
      * at {@code ERROR}, conform leaves the file alone at {@code WARN}), so it is answered, never thrown and never
      * counted here.
      */
-    record Fitted(byte @Nullable [] bytes, Boolean undecodable) {
+    record Fitted(byte @Nullable [] bytes, Boolean undecodable) implements ValueObject {
 
         static Fitted of(byte[] bytes) {
             return new Fitted(bytes, false);
@@ -115,6 +125,19 @@ final class PhotoScaler {
         /** The answer for bytes that do not decode. */
         static Fitted notDecoded() {
             return new Fitted(null, true);
+        }
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notNull(undecodable, "undecodable")
+                    .whenNotNull(bytes, c -> c.notEmpty(bytes, "bytes"))
+                    .isTrue(bytesUnlessUndecodable(), "bytesUnlessUndecodable");
+        }
+
+        /** There are bytes, or they did not decode: never both, never neither. */
+        private boolean bytesUnlessUndecodable() {
+            return undecodable == null || undecodable == (bytes == null);
         }
     }
 
@@ -136,7 +159,7 @@ final class PhotoScaler {
         MethodObserver methodObserver = observer.forMethod("fitJpeg");
         methodObserver.arguments(i -> i
                 .notEmpty(bytes, "bytes")
-                .notNull(declared, "declared")
+                .valueObject(declared, "declared")
                 .atLeast(edge, 1, "edge")
                 .notNull(orientation, "orientation"))
                 .throwWhenInvalid();

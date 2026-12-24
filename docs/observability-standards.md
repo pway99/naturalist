@@ -472,7 +472,7 @@ A record that other code is handed is of a framework kind (`ValueObject`, `ReadM
 Script: `NO_INVARIANTS`. It leaves out the records nobody else is handed: a private record, which only its own class can
 use, as only its own class can call a private method (rule 1), and a record of a console module, which only its own
 templates see. The agent passes a result handed back to startup or tooling code, and a name whose
-every value is a literal in the code (`CacheName`, `SecretName`).
+every value is a literal in the code (`SecretName`).
 
 ### 19. The invariants cover every part
 

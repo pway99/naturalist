@@ -1,6 +1,9 @@
 package com.naturalist.featuresearch;
 
 import com.naturalist.ddd.EntityId;
+import com.naturalist.ddd.ReadModel;
+import com.naturalist.observability.Constraints;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -13,6 +16,13 @@ public interface FeatureCorpus<ID extends EntityId> {
 
     Stream<Indexed<ID>> load();
 
-    record Indexed<ID extends EntityId>(ID id, String value) {
+    record Indexed<ID extends EntityId>(ID id, String value) implements ReadModel {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .entityId(id, "id")
+                    .notBlank(value, "value");
+        }
     }
 }

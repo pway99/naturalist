@@ -64,6 +64,15 @@ class GridCellTest {
     }
 
     @Test
+    void bounds_areValidForEveryCornerOfTheLattice_andNotBeyondIt() {
+        MethodObserver methodObserver = observer.forMethod("bounds_areValidForEveryCornerOfTheLattice_andNotBeyondIt");
+        assertThat(methodObserver.observable(GridCell.of(2159, 4319).bounds(), "bounds").violations()).isEmpty();
+        assertThat(methodObserver.observable(GridCell.of(-2160, -4320).bounds(), "bounds").violations()).isEmpty();
+        assertThat(methodObserver.observable(GridCell.of(2160, 0).bounds(), "bounds").violations()).isNotEmpty();
+        assertThat(methodObserver.observable(new GridCell.Bounds(1, 1, 0, 1), "bounds").violations()).isNotEmpty();
+    }
+
+    @Test
     void equatorStraddle_describesHemisphereBySouthEdge() {
         assertThat(GridCell.of(-1, 0).describe()).startsWith("0.04–0.00°S, 0.00–0.04°E");
     }

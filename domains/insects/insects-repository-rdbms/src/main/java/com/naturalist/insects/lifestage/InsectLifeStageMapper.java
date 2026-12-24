@@ -1,5 +1,8 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.observability.Constraints;
+import com.naturalist.persistence.Dbo;
+import com.naturalist.taxonomy.LinealRank;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -10,6 +13,7 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * MyBatis mapper for the single-table {@code insect_life_stage} + its six child tables (windows, habitat
@@ -73,7 +77,15 @@ interface InsectLifeStageMapper {
     List<InsectLifeStageDbo> selectByParentKeys(@Param("keys") Collection<ParentKey> keys);
 
     /** A stored (rank, slug) parent pair: the batched row-value {@code IN} parameter of {@link #selectByParentKeys}. */
-    record ParentKey(String rank, String name) {
+    record ParentKey(String rank, String name) implements Dbo {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(rank, "rank")
+                    .enumValue(rank, LinealRank.class, "rank")
+                    .kebabFormat(name, "name");
+        }
     }
 
     @Select("<script>SELECT " + COLUMNS + """

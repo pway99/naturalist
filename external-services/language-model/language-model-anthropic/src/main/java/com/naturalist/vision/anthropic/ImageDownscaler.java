@@ -3,6 +3,7 @@ package com.naturalist.vision.anthropic;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.vision.Image;
 import com.naturalist.vision.UnreadableImageException;
 import org.jspecify.annotations.Nullable;
 
@@ -58,10 +59,6 @@ final class ImageDownscaler {
 
     private static final Observer observer = Observer.forClass(ImageDownscaler.class);
 
-    /** The bytes to send and the media type that describes them. */
-    record Sized(byte[] bytes, String mediaType) {
-    }
-
     private ImageDownscaler() {
     }
 
@@ -73,7 +70,7 @@ final class ImageDownscaler {
      * photo, and {@link IllegalStateException} (counted as {@code imageEncode}) when the decoded
      * image cannot be re-encoded, a fault of ours.
      */
-    static Sized fit(byte[] bytes, String mediaType) {
+    static Image fit(byte[] bytes, String mediaType) {
         MethodObserver methodObserver = observer.forMethod("fit");
         methodObserver.arguments(i -> i
                 .notNull(bytes, "bytes")
@@ -88,10 +85,10 @@ final class ImageDownscaler {
                 .atMostOrNull(pixels, MAX_PIXELS, "pixels"))
                 .throwWhenInvalid(() -> new UnreadableImageException("image cannot be read: " + mediaType));
         if (Math.max(read.width(), read.height()) <= MAX_EDGE) {
-            return new Sized(bytes, mediaType);
+            return new Image(bytes, mediaType);
         }
         try {
-            return new Sized(encodeJpeg(scale(read.image(), read.width(), read.height())), "image/jpeg");
+            return new Image(encodeJpeg(scale(read.image(), read.width(), read.height())), "image/jpeg");
         } catch (IOException | RuntimeException unencodable) {
             // the photo decoded; our own scaling or JPEG encoding failed, a fault rather than the photo's
             methodObserver.noticeError("imageEncode", unencodable, Handling.WRAPPED);

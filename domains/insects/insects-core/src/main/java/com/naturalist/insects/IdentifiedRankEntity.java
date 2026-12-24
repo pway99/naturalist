@@ -1,6 +1,9 @@
 package com.naturalist.insects;
 
-import com.naturalist.ddd.NamedEntity;
+import com.naturalist.ddd.Aggregate;
+import com.naturalist.observability.Constraints;
+
+import java.util.function.Consumer;
 
 /**
  * The rank entity that was identified from a photograph — a sealed sum type
@@ -12,13 +15,10 @@ import com.naturalist.ddd.NamedEntity;
  * {@link InsectRankName} for FK validation in the {@link CatalogIdentification}
  * aggregate's invariants.
  */
-public sealed interface IdentifiedRankEntity {
+public sealed interface IdentifiedRankEntity extends Aggregate {
 
     /** The polymorphic rank name for FK validation. */
     InsectRankName rankName();
-
-    /** The wrapped rank record, observed by {@link CatalogIdentification}; null when the permit carries none. */
-    NamedEntity<?> info();
 
     record Species(InsectSpeciesInfo species) implements IdentifiedRankEntity {
         @Override
@@ -27,8 +27,8 @@ public sealed interface IdentifiedRankEntity {
         }
 
         @Override
-        public NamedEntity<?> info() {
-            return species;
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i.namedEntity(species, "species");
         }
     }
 
@@ -39,8 +39,8 @@ public sealed interface IdentifiedRankEntity {
         }
 
         @Override
-        public NamedEntity<?> info() {
-            return genus;
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i.namedEntity(genus, "genus");
         }
     }
 
@@ -51,8 +51,8 @@ public sealed interface IdentifiedRankEntity {
         }
 
         @Override
-        public NamedEntity<?> info() {
-            return family;
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i.namedEntity(family, "family");
         }
     }
 
@@ -63,8 +63,8 @@ public sealed interface IdentifiedRankEntity {
         }
 
         @Override
-        public NamedEntity<?> info() {
-            return order;
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i.namedEntity(order, "order");
         }
     }
 }

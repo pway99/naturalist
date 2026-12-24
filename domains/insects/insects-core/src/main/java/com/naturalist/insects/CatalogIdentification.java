@@ -67,9 +67,7 @@ public record CatalogIdentification(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notNull(identifiedEntity, "identifiedEntity")
-                .whenNotNull(identifiedEntity, c -> c
-                        .namedEntity(identifiedEntity.info(), "identifiedEntity.info"))
+                .aggregate(identifiedEntity, "identifiedEntity")
                 .valueObject(taxonomy, "taxonomy")
                 .observableCollection(newFeatures, "newFeatures")
                 .observableCollection(featureAssignments, "featureAssignments")

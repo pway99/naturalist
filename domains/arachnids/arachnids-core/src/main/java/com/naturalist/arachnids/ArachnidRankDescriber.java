@@ -13,6 +13,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescription;
 import com.naturalist.identification.RankDescriptionWriter;
@@ -20,6 +21,7 @@ import com.naturalist.identification.ReceiverExtrasSchema;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.LibraryCommand;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -58,7 +61,16 @@ class ArachnidRankDescriber {
      * A rank's written description, with the citations of the facts it states, and the EOL page its lineage step
      * placed it on: null when EOL did not place it, or placed it on a step with no page.
      */
-    record DescribedRank(RankDescription written, List<OnlineSource> citations, @Nullable EolPageId page) {
+    record DescribedRank(RankDescription written, List<OnlineSource> citations, @Nullable EolPageId page)
+            implements ReadModel {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .valueObject(written, "written")
+                    .observableCollection(citations, "citations")
+                    .namedValueOrNull(page, "page");
+        }
     }
 
     private final EolHierarchyQuery hierarchy;

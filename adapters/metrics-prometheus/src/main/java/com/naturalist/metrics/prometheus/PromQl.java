@@ -1,5 +1,7 @@
 package com.naturalist.metrics.prometheus;
 
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.observability.metrics.MetricsQuery;
@@ -10,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -134,7 +137,14 @@ final class PromQl {
     }
 
     /** A label to list ({@code class}) and the series selector to list it over. */
-    record LabelQuery(String label, String match) {
+    record LabelQuery(String label, String match) implements ValueObject {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(label, "label")
+                    .notBlank(match, "match");
+        }
     }
 
     /** The series Prometheus stores a source's count under. */

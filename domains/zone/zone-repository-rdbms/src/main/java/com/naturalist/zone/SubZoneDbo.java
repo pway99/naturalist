@@ -55,8 +55,8 @@ final class SubZoneDbo implements Dbo {
     };
 
     /** One {@link PestPressureRecord} as stored: enums by name, dates as ISO text. */
-    record PestRow(String pathogen, String severity, String detectedDate, String resolvedDate, Integer season,
-                   String notes) {
+    private record PestRow(String pathogen, String severity, String detectedDate, String resolvedDate, Integer season,
+                           String notes) {
     }
 
     static SubZoneDbo from(SubZone subZone) {

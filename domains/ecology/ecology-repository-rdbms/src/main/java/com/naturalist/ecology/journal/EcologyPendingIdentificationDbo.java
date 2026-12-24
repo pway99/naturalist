@@ -72,17 +72,17 @@ final class EcologyPendingIdentificationDbo implements Dbo {
     };
 
     /** One {@link Participant} as stored: the subject flat, as the sighting's participant rows hold it. */
-    record ParticipantRow(String domain, String rank, String name, Integer count, String stage) {
+    private record ParticipantRow(String domain, String rank, String name, Integer count, String stage) {
     }
 
     /** One {@link Interaction} as stored: both ends flat, the kind by name. */
-    record InteractionRow(String subjectDomain, String subjectRank, String subjectName, String kind,
-                          String objectDomain, String objectRank, String objectName) {
+    private record InteractionRow(String subjectDomain, String subjectRank, String subjectName, String kind,
+                                  String objectDomain, String objectRank, String objectName) {
     }
 
     /** The {@link PendingIdentification.Answer} as stored. */
-    record AnswerRow(String reason, String scientificName, String commonName, String modelNote, String addressSeen,
-                     String evidence, List<String> eolLineage) {
+    private record AnswerRow(String reason, String scientificName, String commonName, String modelNote, String addressSeen,
+                             String evidence, List<String> eolLineage) {
     }
 
     static EcologyPendingIdentificationDbo from(PendingIdentification pending, ParticipantRefCodec codec) {

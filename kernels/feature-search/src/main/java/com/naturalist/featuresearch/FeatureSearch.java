@@ -1,9 +1,12 @@
 package com.naturalist.featuresearch;
 
 import com.naturalist.ddd.EntityId;
+import com.naturalist.ddd.ReadModel;
+import com.naturalist.observability.Constraints;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Finds existing features whose text is similar to a candidate value — a
@@ -17,7 +20,15 @@ public interface FeatureSearch<ID extends EntityId> {
     /** Existing features similar to {@code value}, best first, at most {@code limit}. */
     List<FeatureMatch<ID>> findSimilar(String value, int limit);
 
-    record FeatureMatch<ID extends EntityId>(ID id, String value, double score) {
+    record FeatureMatch<ID extends EntityId>(ID id, String value, double score) implements ReadModel {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .entityId(id, "id")
+                    .notBlank(value, "value")
+                    .atLeast(score, 0.0, "score");
+        }
     }
 
     /** {@link #findSimilar} for many values in one pass over the features, keyed by value in the given order. */
