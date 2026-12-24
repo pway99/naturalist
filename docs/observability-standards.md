@@ -558,6 +558,9 @@ wrong shape is refused, a value it does not know is counted at `WARN` and answer
 Every edge has a backstop that records each exception that reaches it and answers a defined response
 (`ConsoleErrorController` for the web). A count there is a defect to fix at its source.
 
+An edge behind a challenge counts the form first and answers it after the challenge, so an unverified browser learns
+nothing about what it sent (ADR-027), as `POST /register` and `POST /reset/request` do.
+
 ### 25. A type that carries a value never throws when it is built
 
 Records and value types hold what they are given, and their `invariants()` judge it. A lookup from a string answers null for
@@ -609,7 +612,6 @@ Pat ruled on these; a script still lists them.
   `InsectRankName.read`, `PlantRankName.read`.
 - A private exception a class throws and catches itself as control flow (`ImageMetadataSegments`).
 - JTE's development-mode template resolver in `JteConfiguration`, which never runs in the packaged app.
-- `RegistrationController.submit` and `POST /reset/request` check the challenge before the form, on purpose (ADR-027).
 
 ## Meters that are not checks
 
