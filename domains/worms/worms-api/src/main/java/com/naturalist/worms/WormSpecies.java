@@ -50,6 +50,7 @@ public record WormSpecies(
                 .entityName(name, "name")
                 .valueObject(taxonomy, "taxonomy")
                 .valueObject(description, "description")
-                .atLeast(preferredDepthCm, 0, "preferredDepthCm");
+                .atLeast(preferredDepthCm, 0, "preferredDepthCm")
+                .atLeastOrNull(castingRateGPerDayPerWorm, 0.0, "castingRateGPerDayPerWorm");
     }
 }

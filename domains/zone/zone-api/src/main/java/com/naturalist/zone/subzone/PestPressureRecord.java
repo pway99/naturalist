@@ -42,6 +42,7 @@ public record PestPressureRecord(
                 .notNull(pathogen, "pathogen")
                 .notNull(severity, "severity")
                 .notNull(detectedDate, "detectedDate")
+                .atLeastOrNull(resolvedDate, detectedDate, "resolvedNotBeforeDetected")
                 .atLeast(season, 1, "season");
     }
 

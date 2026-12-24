@@ -156,6 +156,7 @@ public record SensorReading(
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .notNull(recordedAt, "recordedAt")
                 .atLeast(adValue, 0, "adValue")
-                .namedValue(moisturePercent, "moisturePercent");
+                .namedValue(moisturePercent, "moisturePercent")
+                .namedValueOrNull(ecDsPerMeter, "ecDsPerMeter");
     }
 }
