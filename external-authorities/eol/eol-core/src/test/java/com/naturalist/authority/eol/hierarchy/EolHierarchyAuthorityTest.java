@@ -2,8 +2,11 @@ package com.naturalist.authority.eol.hierarchy;
 
 import com.naturalist.authority.AuthorityContent;
 import com.naturalist.authority.AuthorityReference;
+import com.naturalist.authority.CitationName;
+import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.EolRankFacts;
 import com.naturalist.authority.eol.EolRankSource;
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
@@ -15,6 +18,7 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -124,5 +128,20 @@ class EolHierarchyAuthorityTest {
         protected int maxLength() {
             return 96;
         }
+    }
+
+    @Test
+    void fetchContent_aCitationThatBreaksItsRules_doesNotCostTheContent() {
+        OnlineSource untitled = Eol.citation(CitationName.of("eol-fact-untitled"), PageIds.ApisMellifera, "", null,
+                null, null);
+        EolHierarchyAuthority overAnUntitledFact = new EolHierarchyAuthority(nte.get(EolHierarchyQuery.class),
+                pages -> RankFactsCollection.of(List.of(
+                        new EolRankFacts(PageIds.ApisMellifera, "Lives in hives.", List.of(untitled)))));
+
+        AuthorityContent content = overAnUntitledFact.fetchContent(
+                new AuthorityReference(Eol.SOURCE, Eol.deepLink(PageIds.ApisMellifera)));
+
+        assertThat(content.content()).isEqualTo("Lives in hives.");
+        assertThat(content.citations()).as("whoever cites them checks each").containsExactly(untitled);
     }
 }

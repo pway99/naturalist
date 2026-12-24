@@ -76,12 +76,10 @@ public record Clade(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .namedEntity(info, "info")
-                .notNull(references, "references")
+                .observableCollection(references, "references")
                 .whenNotNull(references, r -> {
                     List<CladeReference> present = references.stream().filter(Objects::nonNull).toList();
                     r
-                            .noNullElements(references, "references")
-                            .observableCollection(present, "references")
                             .isTrue(info == null || present.stream()
                                     .allMatch(reference -> Objects.equals(info.name(), reference.clade())),
                                     "referencesBelongToClade")

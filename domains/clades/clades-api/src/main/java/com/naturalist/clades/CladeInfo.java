@@ -145,12 +145,11 @@ public record CladeInfo(
                     .notEmpty(lower, "lower")
                     .whenNotNull(lower, l -> {
                         l
-                                .noNullElements(lower, "lower")
+                                .namedValueCollection(lower, "lower")
                                 .isFalse(upper != null && lower.stream().anyMatch(upper::equals), "upperNotInLower");
                         lower.stream()
                                 .filter(Objects::nonNull)
                                 .forEach(node -> l
-                                        .namedValue(node, "lower")
                                         .maxLength(NamedValues.value(node), MAX_EOL_NODE_LENGTH, "lower"));
                     });
         }

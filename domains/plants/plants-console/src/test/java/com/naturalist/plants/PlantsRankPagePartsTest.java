@@ -2,6 +2,7 @@ package com.naturalist.plants;
 
 import com.naturalist.clades.CladesTestContext;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -10,7 +11,10 @@ import org.springframework.ui.ExtendedModelMap;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -107,5 +111,49 @@ class PlantsRankPagePartsTest {
         return new PlantsController(spoiled, plants.cultivarQuery(), plants.seedLineageQuery(),
                 plants.plantProgramQuery(), plants.phytochemicalConstituentQuery(),
                 CladesTestContext.create(database).treeOfLifeQuery(), PlantsControllerTestConfig.RECORDED_JOURNAL);
+    }
+
+    @Test
+    void order_withAnInvalidChild_leavesThatChildOut() {
+        String view = controller(PlantsRankPagePartsTest::withAnUndescribedChild)
+                .orderDetail(PlantOrderName.of("piperales"), 0, new MockHttpServletRequest(), response, model);
+
+        assertThat(view).isEqualTo("plants/orders/detail");
+        assertOnlyTheUndescribedChildIsMissing();
+    }
+
+    @Test
+    void family_withAnInvalidChild_leavesThatChildOut() {
+        String view = controller(PlantsRankPagePartsTest::withAnUndescribedChild)
+                .familyDetail(PlantFamilyName.of("aristolochiaceae"), 0, new MockHttpServletRequest(), response, model);
+
+        assertThat(view).isEqualTo("plants/families/detail");
+        assertOnlyTheUndescribedChildIsMissing();
+    }
+
+    @Test
+    void genus_withAnInvalidChild_leavesThatChildOut_andKeepsItsLineage() {
+        String view = controller(PlantsRankPagePartsTest::withAnUndescribedChild)
+                .genusDetail(ARISTOLOCHIA, null, 0, new MockHttpServletRequest(), response, model);
+
+        assertThat(view).isEqualTo("plants/genera/detail");
+        assertOnlyTheUndescribedChildIsMissing();
+        assertThat(model.getAttribute("unshownParts")).asList().isEmpty();
+    }
+
+    private void assertOnlyTheUndescribedChildIsMissing() {
+        assertThat(model.getAttribute("children")).asList().isNotEmpty()
+                .noneMatch(child -> ((PlantTaxonView) child).name().equals(UNDESCRIBED));
+    }
+
+    private static final PlantSpeciesName UNDESCRIBED = PlantSpeciesName.of("aristolochia-undescribed");
+
+    /** The plant with one more child, whose stored record has no description. */
+    private static Plant withAnUndescribedChild(Plant plant) {
+        List<PlantTaxonView> children = new ArrayList<>(plant.children());
+        children.add(PlantTaxonView.SpeciesView.of(new PlantSpecies(UNDESCRIBED, ARISTOLOCHIA,
+                TaxonomicSpecies.of("undescribed"), null, GrowthHabit.VINE, LifeCycle.PERENNIAL, Set.of(), Set.of(),
+                null)));
+        return plant.withChildren(children);
     }
 }

@@ -67,6 +67,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.naturalist.observability.Rules.except;
+
 /**
  * Keeps the identifications the shared pipeline routes to arachnids: the answers EOL places under Arachnida (or, when
  * EOL cannot place, the ones the model called Arachnida). The spider the model took for an insect lands here, so the
@@ -765,8 +767,11 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     private Described describe(Rung rung, @Nullable EolLineage lineage, RankFactsCollection facts) {
         @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
         @Nullable EolRankFacts read = pageId == null ? null : facts.forPage(pageId).orElse(null);
-        // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing
-        @Nullable EolRankFacts found = read != null && observer.state("describe", s -> s.valueObjectOrNull(read, "facts"))
+        // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing;
+        // a citation that fails its own is left out alone, by whoever cites it
+        @Nullable EolRankFacts found = read != null && observer.state("describe", s -> s
+                .valueObject(read, "facts", except(EolRankFacts::citations))
+                .notNull(read, EolRankFacts::citations, "facts.citations"))
                 .observe(Level.WARN)
                 .isNotValid() ? null : read;
         String source = found == null ? lineageSummary(lineage, rung) : found.text();

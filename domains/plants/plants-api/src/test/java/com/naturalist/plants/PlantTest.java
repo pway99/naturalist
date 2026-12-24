@@ -133,4 +133,15 @@ class PlantTest {
         assertThat(methodObserver.observable(plant, "plant").violationNamesRemovingPrefix(methodObserver.observationPoint()))
                 .contains(".plant.cultivars");
     }
+
+    @Test
+    void anInvalidChild_reportsViolation() {
+        PlantOrder undescribed = new PlantOrder(PlantOrderName.of("asterales"),
+                com.naturalist.taxonomy.TaxonomicOrder.of("Asterales"), null, java.util.Set.of(), null, null);
+        MethodObserver methodObserver = observer.forMethod("anInvalidChild_reportsViolation");
+        Plant plant = Plant.empty().withChildren(java.util.List.of(PlantTaxonView.OrderView.of(undescribed)));
+        assertThat(methodObserver.observable(plant, "plant").violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .isNotEmpty()
+                .allSatisfy(name -> assertThat(name).startsWith(".plant.children."));
+    }
 }

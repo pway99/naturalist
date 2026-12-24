@@ -37,6 +37,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import static com.naturalist.observability.Rules.except;
+
 /**
  * Describes arachnid orders, families, genera and species from what EOL knows of their pages, and cites the facts each
  * description uses. The ranks' pages come from one placement of the lineage they sit on (EOL's
@@ -188,9 +190,11 @@ class ArachnidRankDescriber {
                                       int index, RankFactsCollection facts, @Nullable ReceiverExtrasSchema extras) {
         @Nullable EolPageId page = steps.get(index).pageId();
         @Nullable EolRankFacts read = page == null ? null : facts.forPage(page).orElse(null);
-        // facts that fail their own rules are not stated: the rank is described from its lineage and cites nothing
+        // facts that fail their own rules are not stated: the rank is described from its lineage and cites nothing;
+        // a citation that fails its own is left out alone, by whoever cites it
         @Nullable EolRankFacts found = read != null && methodObserver.state(s -> s
-                .valueObject(read, "facts"))
+                .valueObject(read, "facts", except(EolRankFacts::citations))
+                .notNull(read, EolRankFacts::citations, "facts.citations"))
                 .observe(Level.WARN)
                 .isNotValid() ? null : read;
         String source = found == null ? lineageSummary(steps, index) : found.text();

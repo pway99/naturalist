@@ -18,6 +18,8 @@ import com.naturalist.resilience.ResilienceExempt;
 import java.util.Optional;
 import java.util.Set;
 
+import static com.naturalist.observability.Rules.except;
+
 /**
  * The EOL {@link ExternalAuthority}, answered from our own import of EOL's Dynamic Hierarchy through
  * {@link EolHierarchyQuery}.
@@ -73,8 +75,10 @@ class EolHierarchyAuthority implements ExternalAuthority {
         methodObserver.state(s -> s
                 .isPresent(facts, "pageFound"))
                 .throwWhenInvalid();
+        // a citation that breaks its rules is handed on: whoever cites it checks it, and the content stands without it
         methodObserver.state(s -> s
-                .valueObject(facts.get(), "facts"))
+                .valueObject(facts.get(), "facts", except(EolRankFacts::citations))
+                .notNull(facts.get(), EolRankFacts::citations, "facts.citations"))
                 .throwWhenInvalid();
         return new AuthorityContent(ref, facts.get().text(), facts.get().citations());
     }

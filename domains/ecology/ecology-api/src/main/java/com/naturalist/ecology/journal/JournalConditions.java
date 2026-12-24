@@ -63,6 +63,12 @@ public record JournalConditions(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notNull(sightings, "sightings")
-                .notNull(stakeouts, "stakeouts");
+                .whenNotNull(sightings, s -> s
+                        .entityIdCollection(sightings.keySet(), "sightings")
+                        .observableCollection(sightings.values(), "sightings"))
+                .notNull(stakeouts, "stakeouts")
+                .whenNotNull(stakeouts, s -> s
+                        .entityIdCollection(stakeouts.keySet(), "stakeouts")
+                        .observableCollection(stakeouts.values(), "stakeouts"));
     }
 }

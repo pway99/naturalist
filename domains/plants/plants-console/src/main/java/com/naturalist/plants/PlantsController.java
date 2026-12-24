@@ -413,7 +413,7 @@ public class PlantsController {
      */
     static List<BreadcrumbSegment> breadcrumbFor(Plant plant, BreadcrumbSegment kingdom) {
         observer.arguments("breadcrumbFor", c -> c
-                .readModel(plant, "plant")
+                .readModel(plant, "plant", except(Plant::children))
                 .notNull(kingdom, "kingdom"))
                 .throwWhenInvalid();
         List<BreadcrumbSegment> segments = new ArrayList<BreadcrumbSegment>();
@@ -525,8 +525,10 @@ public class PlantsController {
 
     private String orderPage(PlantOrderName orderName, Plant plant, Integer journalPage, HttpServletRequest request,
                              Model model, HttpServletResponse response) {
-        if (observer.arguments("orderPage", c -> c
-                .readModel(plant, "plant")
+        MethodObserver methodObserver = observer.forMethod("orderPage");
+        if (methodObserver.arguments(c -> c
+                .readModel(plant, "plant", except(Plant::children))
+                .whenNotNull(plant, p -> p.notNull(plant.children(), "plant.children"))
                 .isTrue(plant, Plant::hasOrder, "hasOrder"))
                 .observe(Level.WARN)
                 .isNotValid()) {
@@ -535,7 +537,10 @@ public class PlantsController {
         }
         PlantOrder order = plant.order().order();
         model.addAttribute("order", order);
-        model.addAttribute("children", plant.children());
+        // a child that fails its own rules is counted and left out: the rest of the page stands
+        model.addAttribute("children", plant.children().stream()
+                .filter(methodObserver.validArguments(Level.WARN, (c, child) -> c.readModel(child, "child")))
+                .toList());
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
@@ -660,8 +665,10 @@ public class PlantsController {
 
     private String familyPage(PlantFamilyName familyName, Plant plant, Integer journalPage, HttpServletRequest request,
                               Model model, HttpServletResponse response) {
-        if (observer.arguments("familyPage", c -> c
-                .readModel(plant, "plant")
+        MethodObserver methodObserver = observer.forMethod("familyPage");
+        if (methodObserver.arguments(c -> c
+                .readModel(plant, "plant", except(Plant::children))
+                .whenNotNull(plant, p -> p.notNull(plant.children(), "plant.children"))
                 .isTrue(plant, Plant::hasFamily, "hasFamily"))
                 .observe(Level.WARN)
                 .isNotValid()) {
@@ -670,7 +677,10 @@ public class PlantsController {
         }
         PlantFamily family = plant.family().family();
         model.addAttribute("family", family);
-        model.addAttribute("children", plant.children());
+        // a child that fails its own rules is counted and left out: the rest of the page stands
+        model.addAttribute("children", plant.children().stream()
+                .filter(methodObserver.validArguments(Level.WARN, (c, child) -> c.readModel(child, "child")))
+                .toList());
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
@@ -721,8 +731,9 @@ public class PlantsController {
                              HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("genusPage");
         if (methodObserver.arguments(c -> c
-                .readModel(plant, "plant", only(Plant::genus, Plant::features, Plant::children, Plant::role,
-                        Plant::images, Plant::cultivars, Plant::programs, Plant::constituents))
+                .readModel(plant, "plant", only(Plant::genus, Plant::features, Plant::role, Plant::images,
+                        Plant::cultivars, Plant::programs, Plant::constituents))
+                .whenNotNull(plant, p -> p.notNull(plant.children(), "plant.children"))
                 .isTrue(plant, Plant::hasGenus, "hasGenus"))
                 .observe(Level.WARN)
                 .isNotValid()) {
@@ -736,13 +747,16 @@ public class PlantsController {
         }
         // no family when the lineage is broken: the page shows the genus without its family's common name
         model.addAttribute("family", plant.family() == null ? null : plant.family().family());
-        model.addAttribute("children", plant.children());
+        // a child that fails its own rules is counted and left out: the rest of the page stands
+        model.addAttribute("children", plant.children().stream()
+                .filter(methodObserver.validArguments(Level.WARN, (c, child) -> c.readModel(child, "child")))
+                .toList());
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
         // the page's own record is valid, so what is left to fail is the lineage above it
         List<String> unshown = new ArrayList<>();
         if (methodObserver.state(c -> c
-                .readModel(plant, "lineage"))
+                .readModel(plant, "lineage", except(Plant::children)))
                 .observe(Level.WARN)
                 .isNotValid()) {
             unshownLineage(plant, unshown, model);
