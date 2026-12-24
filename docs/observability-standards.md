@@ -597,7 +597,6 @@ Pat ruled on these; a script still lists them.
 - `Enums.named`, and the readers that take a null on purpose: `NamedValues.value`, `NamedValues.read`,
   `InsectRankName.read`, `PlantRankName.read`.
 - A private exception a class throws and catches itself as control flow (`ImageMetadataSegments`).
-- JTE's development-mode template resolver in `JteConfiguration`, which never runs in the packaged app.
 - `RegistrationController.submit` and `POST /reset/request` check the challenge before the form, on purpose (ADR-027).
 
 ## Meters that are not checks
