@@ -7,6 +7,7 @@ from kaname import CHECKED_BY, CONDITIONS, CONSTRAINTS, LEFT_OUT, METHOD_OBSERVE
 
 RULES = 'com.naturalist.observability.Rules'
 PICKS = ('only', 'except')
+RANK_NAME = 'com.naturalist.taxonomy.RankName'
 
 
 def within(n):
@@ -159,6 +160,26 @@ class Parts:
                                     found |= self.reads(other, name, descriptor, (*seen, method))
         return {(o, n) for o, n in found if o.startswith(ROOT_PACKAGE)}
 
+    def reads_only_its_rank(self, method, argument, type_name):
+        """Whether a method asks a rank name for its rank and does nothing else with it but check it: the name's type sets
+        the rank, whatever its slug says, so all it needs is a name (Pat, 2026-12-23)."""
+        line = [type_name]
+        for t in line:
+            line += [a for a in self.above[t] if a not in line]
+        if RANK_NAME not in line:
+            return False
+        asked, todo = False, [self.tree(method)['children'][-1]]
+        while todo:
+            n = todo.pop()
+            c = call(n)
+            if c and c[1] == 'rank' and is_value(c[2], argument):
+                asked = True
+            elif is_value(n, argument):
+                return False
+            else:
+                todo += [a for a in c[3] if not is_value(a, argument)] + ([c[2]] if c[2] else []) if c and c[0] == CONSTRAINTS else n['children']
+        return asked
+
     def tree(self, method):
         m = self.engine.flow[method]
         return syntax(self.engine, {'owner': method.split(':', 4)[4].split('#')[0].replace('/', '.'), 'line': int(m['method'].rsplit(':', 1)[1])})
@@ -167,6 +188,31 @@ class Parts:
         """The methods of the argument a condition names by reference: isTrue(view, View::focusFirst, ...) checks that rule."""
         return {a[1]['children'][-1]['methodName'] for constraint, a, _ in constraint_calls(self.tree(method))
                 if constraint in CONDITIONS and len(a) > 1 and is_value(a[0], argument) and a[1]['kind'] == 'MemberReference'}
+
+    def found_there(self, method, argument):
+        """The parts that isTrue(view, View::hasItsParts, ...) checks for being there, as notNull on each would."""
+        named = [a[1]['children'][-1] for constraint, a, _ in constraint_calls(self.tree(method)) if constraint == 'isTrue'
+                 and len(a) > 1 and is_value(a[0], argument) and a[1]['kind'] == 'MemberReference']
+        return set().union(*(self.requires(n['methodOwnerFqn'], n['methodName']) for n in named))
+
+    def requires(self, owner, name):
+        """The parts that are there whenever a type's method answers true: each x of return x != null && y != null."""
+        def required(n):
+            if n['kind'] == 'Parenthesized':
+                return required(n['children'][0])
+            if n['kind'] != 'Binary':
+                return set()
+            left, right = n['children']
+            operator = n['text'][len(left['text']):].lstrip()
+            if operator.startswith('&&'):
+                return required(left) | required(right)
+            part = left['children'][-1] if left['kind'] == 'FieldAccess' and left['text'].startswith('this.') else left
+            return {part['fieldName']} if operator.startswith('!=') and right['text'] == 'null' and part.get('fieldOwnerFqn') == owner else set()
+
+        bodies = [t['children'][-1]['children'] for _, t in self.bodies(owner, name)]
+        if len(bodies) != 1 or len(bodies[0]) != 1 or bodies[0][0]['kind'] != 'Return':
+            return set()
+        return required(bodies[0][0]['children'][0])
 
     def checked_by_hand(self, method, argument):
         """{part: constraints} for the parts of the argument the method's own constraints are about."""
@@ -257,7 +303,7 @@ def unpicked_parts(engine):
                 ran |= set(names)
             else:
                 left_out = set(names) if left_out is None else left_out & set(names)
-        by_hand = {*parts.checked_by_hand(method, argument), *parts.conditions(method, argument)}
+        by_hand = {*parts.checked_by_hand(method, argument), *parts.conditions(method, argument), *parts.found_there(method, argument)}
         declared = parts.rules(row['type'])
         if declared is None:
             continue

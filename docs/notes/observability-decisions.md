@@ -203,3 +203,32 @@ of these are Pat's:
   that a consumer can pick its rule is package-private by preference, else public. Design:
   [`docs/plans/2026-12-20-partial-observation-design.md`](../plans/2026-12-20-partial-observation-design.md). Pat,
   2026-12-20.
+- An operation proceeds when the values it uses are present and valid. It does not fail because of an unrelated value on
+  the same object: the producer provides, and the consumer observes what it needs (5, 26). It decides from that check, so
+  there is no exception to rule 3 for "count and carry on"; whoever uses the unrelated value counts it.
+  `RelationshipView.of` does not check `focusFirst`, which it does not rely on. Pat, 2026-12-20, reason added 2026-12-23.
+- A method that looks something up by a name uses the name, so it checks it with `entityName` (or `identifier`) and
+  refuses a malformed one: `Zone.subZone` answers empty. One that reads only a name's rank checks only that the name is there,
+  since a name's type sets its rank: `RankLabel.of`. One exception: `SubZoneCollection.withPestPressureRecord` takes a
+  malformed name as given, so a record can still be added to a SubZone stored under one. Pat, 2026-12-23, replacing the
+  ruling of 2026-12-20 that both refuse.
+- A model that cannot yet answer says so with a WARN refusal on each call. First case:
+  `ChemistryRelations.relationsTouching.relationsModelled`, since chemistry keeps no relations yet. Pat, 2026-12-20.
+- A constructor that inherits its observer checks what it hands to `super(...)` right after that call (8), because the
+  observer doesn't exist before it. Anything that works on the argument inside the call must cope with a bad one. A class
+  with its own static observer checks first. First case: `BehavioralMap(Map)`. Pat, 2026-12-20, narrowed 2026-12-23.
+- Null can have a meaning of its own. Where a missing collection means "not known" and an empty one means "none", the
+  record keeps the null and a method on it says so; a check asks that method instead of repeating `notNull` on the
+  parts. First cases: `Zone.hasSubZoneCollection` (true for an empty one), and `hasItsParts` on `Neighbourhood` and
+  `Surroundings`. Pat, 2026-12-21, renamed 2026-12-23.
+- A method that only compares its arguments does not check them (1, 4): it answers the same either way. Whoever looks
+  something up by that comparison checks the name, but for the exception above. First cases: `SubZone.matchesName` and
+  `GraphNodeCollection.startsWith`. Pat, 2026-12-21.
+- A behavioral collection may hold invalid values: data flows through the system, and the consumer observes it (5, 26).
+  So its `withX(...)` that answers a changed copy keeps an invalid argument and refuses only a missing one. Applied to
+  `SubZoneCollection.withReplaced` and `withPestPressureRecord`. Pat, 2026-12-23.
+- "Write methods check fully" means the ones that persist (9). No insert or update that we could know will fail is sent to
+  the database: what would break one of its constraints is found before the statement. Pat, 2026-12-21, clarified
+  2026-12-23.
+- `SubZoneCollection.withPestPressureRecord` refuses a name no sub-zone has, counted as `subZoneFound`. It used to make a
+  sub-zone with no position, area or risk. Pat, 2026-12-23.

@@ -9,11 +9,10 @@ import com.naturalist.observability.Observer;
 import com.naturalist.zone.subzone.PestPressureRecord;
 import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
+import com.naturalist.zone.ZoneEntityCollections.SubZoneCollection;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
 
 /**
  * Aggregate root of the Zones bounded context.
@@ -54,7 +53,7 @@ public record Zone(
         Microclimate microclimate,
         SubstrateCharacteristics substrate,
         Infrastructure infrastructure,
-        List<SubZone> subZones
+        SubZoneCollection subZones
 ) implements Aggregate {
 
     private static final Observer observer = Observer.forClass(Zone.class);
@@ -96,7 +95,7 @@ public record Zone(
                 substrate, infrastructure, subZones);
     }
 
-    public Zone withSubZones(List<SubZone> subZones) {
+    public Zone withSubZones(SubZoneCollection subZones) {
         return new Zone(zoneInfo, sunExposure, aspect, boundary, microclimate,
                 substrate, infrastructure, subZones);
     }
@@ -155,13 +154,18 @@ public record Zone(
     // ── SubZone queries ───────────────────────────────────────────────────────
 
     /**
-     * Finds a SubZone within this Zone by its natural key.
-     * <p>
-     * A missing name or a Zone with no {@code subZones} has nothing to find: it is counted at {@code WARN} and
-     * answers empty. A malformed name is counted at {@code WARN} as {@code subZoneNameFormat} and still finds the
-     * SubZone stored under it, so {@link #withPestPressureRecord} appends to that SubZone instead of replacing it
-     * with a new one. A null or nameless SubZone in the list matches nothing; the zone's {@link #invariants()}
-     * report it.
+     * Whether this Zone has its collection of sub-zones, which may be empty: a Zone known to have none. Without one,
+     * nobody has said either way. Reading such a Zone finds nothing, and it cannot be written to: adding one
+     * SubZone would pass it off as the whole list. Both are counted at {@code WARN}, and {@link #invariants()} report
+     * it under {@code subZones}.
+     */
+    public boolean hasSubZoneCollection() {
+        return subZones != null;
+    }
+
+    /**
+     * Finds a SubZone within this Zone by its natural key. A missing or malformed name is counted at {@code WARN}
+     * and answers empty. So does a Zone whose sub-zones are not known.
      *
      * @param subZoneName the name to look up
      * @return the matching SubZone, or empty if no SubZone with that name exists
@@ -169,49 +173,35 @@ public record Zone(
     public Optional<SubZone> subZone(SubZoneName subZoneName) {
         MethodObserver methodObserver = observer.forMethod("subZone");
         if (methodObserver.arguments(i -> i
-                .notNull(subZoneName, "subZoneName"))
+                .entityName(subZoneName, "subZoneName"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return Optional.empty();
         }
-        if (methodObserver.state(s -> s
-                .notNull(subZones, "subZones"))
+        return methodObserver.state(s -> s
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
-                .isNotValid()) {
-            return Optional.empty();
-        }
-        methodObserver.arguments(i -> i
-                .entityName(subZoneName, "subZoneNameFormat"))
-                .observe(Level.WARN);
-        return subZones.stream()
-                .filter(s -> s != null && s.name() != null && s.name().equals(subZoneName))
-                .findFirst();
+                .whenValid(() -> subZones.findByName(subZoneName))
+                .otherwise(Optional::empty);
     }
 
     /**
-     * Whether any SubZone in this Zone has documented TSWV pressure in any season.
-     * <p>
-     * A Zone with no {@code subZones} has nothing to read: it is counted at {@code WARN} and answers {@code false}.
-     * A null SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
+     * Whether any SubZone in this Zone has documented TSWV pressure in any season; {@code false} when its
+     * sub-zones are not known.
      *
      * @return {@code true} if any SubZone has TSWV history
      */
     public boolean hasTswvHistory() {
-        if (observer.state("hasTswvHistory", s -> s
-                .notNull(subZones, "subZones"))
+        return observer.state("hasTswvHistory", s -> s
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
-                .isNotValid()) {
-            return false;
-        }
-        return subZones.stream().anyMatch(s -> s != null && s.hasTswvHistory());
+                .whenValid(() -> subZones.hasTswvHistory())
+                .otherwise(() -> false);
     }
 
     /**
-     * Whether any SubZone in this Zone currently has unresolved pest pressure in the
-     * given season.
-     * <p>
-     * A missing season, or a Zone with no {@code subZones}, has nothing to read: it is counted at {@code WARN} and
-     * answers {@code false}. A null SubZone in the list matches nothing; the zone's {@link #invariants()} report it.
+     * Whether any SubZone in this Zone currently has unresolved pest pressure in the given season. A missing
+     * season is counted at {@code WARN} and answers {@code false}, as does a Zone whose sub-zones are not known.
      *
      * @param season the growing season (calendar year) to query
      * @return {@code true} if any SubZone has unresolved pressure in the given season
@@ -224,92 +214,56 @@ public record Zone(
                 .isNotValid()) {
             return false;
         }
-        if (methodObserver.state(s -> s
-                .notNull(subZones, "subZones"))
+        return methodObserver.state(s -> s
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
-                .isNotValid()) {
-            return false;
-        }
-        return subZones.stream().anyMatch(s -> s != null && s.hasActivePressure(season));
+                .whenValid(() -> subZones.hasActivePressure(season))
+                .otherwise(() -> false);
     }
 
     // ── Aggregate mutations ───────────────────────────────────────────────────
 
     /**
-     * Returns a new Zone with the given SubZone replacing the existing SubZone of the
-     * same identity, or appended if no matching SubZone currently exists.
-     *
-     * A wither (C1): it never throws. A null or nameless SubZone in this Zone matches nothing and is kept as it
-     * is, for the zone's {@link #invariants()} to report under {@code subZones}. A missing {@code updated} has
-     * nothing to insert, and a Zone with no {@code subZones} has nothing to insert into: either is counted at
-     * {@code WARN} and this Zone is returned unchanged.
+     * Returns a new Zone with the given SubZone replacing the existing SubZone of the same name, or appended if
+     * none has it. It never throws: {@link SubZoneCollection#withReplaced} keeps an invalid SubZone, and a Zone
+     * whose sub-zones are not known is counted at {@code WARN} and returned unchanged.
      *
      * @param updated the SubZone to insert or replace; matched by {@link SubZone#name()}
-     * @return a new Zone containing the updated SubZone list, or this Zone when there is nothing to insert
+     * @return a new Zone containing the updated SubZone, or this Zone when the write was refused
      */
     public Zone withUpdatedSubZone(SubZone updated) {
-        MethodObserver methodObserver = observer.forMethod("withUpdatedSubZone");
-        if (methodObserver.arguments(i -> i
-                .notNull(updated, "updated"))
+        if (observer.state("withUpdatedSubZone", s -> s
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return this;
         }
-        if (methodObserver.state(s -> s
-                .notNull(subZones, "subZones"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return this;
-        }
-        boolean replaced = subZones.stream()
-                .anyMatch(s -> s != null && s.name() != null && s.name().equals(updated.name()));
-
-        List<SubZone> newSubZones = replaced
-                ? subZones.stream()
-                .map(s -> s != null && s.name() != null && s.name().equals(updated.name()) ? updated : s)
-                .toList()
-                : Stream.concat(subZones.stream(), Stream.of(updated)).toList();
-
-        return withSubZones(newSubZones);
+        return holding(subZones.withReplaced(updated));
     }
 
     /**
-     * Returns a new Zone with a pest pressure record appended to the named SubZone. A wither (C1): it never throws,
-     * and its "cannot hold" check is {@code notNull} only (M14, Pat 2026-11-29): it hands the record on as given,
-     * and the {@code invariants()} of the consumer observing the zone it gets back judge it.
-     * <p>
-     * A name no SubZone of this Zone holds still gets the record: it is attached to a new SubZone of that name,
-     * which records nothing else about the sub-zone (no position, area or surface habitat risk), so the zone's
-     * {@link #invariants()} report it under {@code subZones}. A missing name or record has nothing to attach:
-     * it is counted at {@code WARN} and this Zone is returned unchanged. So is a malformed Zone, one with no
-     * {@code zoneInfo} or no {@code subZones} to attach to: its state is counted at {@code WARN} and it is
-     * returned as it is. A null or nameless SubZone in the list matches nothing and is carried on as given, for
-     * the zone's {@link #invariants()} to report.
+     * Returns a new Zone with a pest pressure record appended to the named SubZone. It never throws: what
+     * {@link SubZoneCollection#withPestPressureRecord} refuses (a missing name or record, a name no SubZone has) is
+     * counted there, and a Zone whose sub-zones are not known is counted here, at {@code WARN}. Either way this Zone is
+     * returned unchanged.
      *
      * @param subZoneName the natural key of the target SubZone
-     * @param record      the pest pressure record to append, as given
-     * @return a new Zone whose target SubZone holds the appended record, or this Zone when there is nothing to
-     * attach
+     * @param record      the pest pressure record to append
+     * @return a new Zone whose target SubZone holds the appended record, or this Zone when the write was refused
      */
     public Zone withPestPressureRecord(SubZoneName subZoneName, PestPressureRecord record) {
-        MethodObserver methodObserver = observer.forMethod("withPestPressureRecord");
-        if (methodObserver.arguments(i -> i
-                .notNull(subZoneName, "subZoneName")
-                .notNull(record, "record"))
+        if (observer.state("withPestPressureRecord", s -> s
+                .isTrue(hasSubZoneCollection(), "hasSubZoneCollection"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return this;
         }
-        if (methodObserver.state(s -> s
-                .notNull(zoneInfo, "zoneInfo")
-                .notNull(subZones, "subZones"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return this;
-        }
-        SubZone target = subZone(subZoneName)
-                .orElseGet(() -> new SubZone(subZoneName, zone(), null, null, null, null, List.of()));
-        return withUpdatedSubZone(target.withAddedPestPressureRecord(record));
+        return holding(subZones.withPestPressureRecord(subZoneName, record));
+    }
+
+    /** This Zone when a write left its sub-zones as they were, else a new Zone holding the changed ones. */
+    private Zone holding(SubZoneCollection changed) {
+        return changed == subZones ? this : withSubZones(changed);
     }
 
     @Override
@@ -322,6 +276,6 @@ public record Zone(
                 .valueObject(microclimate, "microclimate")
                 .valueObject(substrate, "substrate")
                 .valueObject(infrastructure, "infrastructure")
-                .observableCollection(subZones, "subZones");
+                .observable(subZones, "subZones");
     }
 }

@@ -65,33 +65,25 @@ public abstract class BehavioralMap<K, V extends Observable> extends BehavioralC
      * Pre-computed grouping. The caller supplies the key-to-elements mapping; the flat
      * list is derived by flattening all values. Never throws: a group under a null key and a
      * null group are left out of both the flat list and the index, each counted at
-     * {@code WARN}; a null map and null elements are counted by the base constructor.
+     * {@code WARN} ({@code key}, {@code group}); a null map builds an empty one, counted here
+     * ({@code groups}) and by the base constructor ({@code elements}), which also counts null elements.
      */
     protected BehavioralMap(Map<K, ? extends Collection<V>> groups) {
         super(flatten(groups));
-        observer().arguments("constructor", i -> i
-                .isFalse(containsNullKey(groups), "containsNullKey")
-                .isFalse(containsNullGroup(groups), "containsNullGroup"))
-                .observe(Level.WARN);
-        this.index = groups == null
-                ? Map.of()
-                : groups.entrySet().stream()
-                .filter(BehavioralMap::keptGroup)
-                .collect(Collectors.toUnmodifiableMap(
-                        Map.Entry::getKey,
-                        e -> e.getValue().stream().filter(Objects::nonNull).toList()));
+        this.index = observer().arguments("constructor", i -> i.notNull(groups, "groups"))
+                .observe(Level.WARN)
+                .whenValid(() -> groups.entrySet().stream()
+                        .filter(observer().validArguments("constructor", Level.WARN, (i, group) -> i
+                                .notNull(group.getKey(), "key")
+                                .notNull(group.getValue(), "group")))
+                        .collect(Collectors.toUnmodifiableMap(
+                                Map.Entry::getKey,
+                                e -> e.getValue().stream().filter(Objects::nonNull).toList())))
+                .otherwise(Map::of);
     }
 
     private boolean hasNullKey(Function<V, K> keyExtractor) {
         return keyExtractor != null && stream().anyMatch(e -> keyExtractor.apply(e) == null);
-    }
-
-    private static boolean containsNullKey(Map<?, ?> groups) {
-        return groups != null && groups.keySet().stream().anyMatch(Objects::isNull);
-    }
-
-    private static boolean containsNullGroup(Map<?, ?> groups) {
-        return groups != null && groups.values().stream().anyMatch(Objects::isNull);
     }
 
     private static boolean keptGroup(Map.Entry<?, ? extends Collection<?>> group) {

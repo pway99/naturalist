@@ -4,8 +4,10 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
+import com.naturalist.catalog.GraphNodeCollection;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
+import com.naturalist.catalog.RelationCollection;
 import com.naturalist.catalog.Surroundings;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ecology.console.NetworkSides.NetworkSide;
@@ -62,7 +64,7 @@ class ZoneNetworkTest {
 
     private static final EntityRefLinker LINKER = ref -> "/" + ref.domain().value() + "/" + ref.displayLabel();
 
-    private static final Surroundings NO_CATALOGUE = new Surroundings(List.of(), List.of());
+    private static final Surroundings NO_CATALOGUE = new Surroundings(GraphNodeCollection.empty(), RelationCollection.empty());
 
     private static EntityRef plant(String slug) {
         return new EntityRef(PLANTS, new Slug(slug));
@@ -112,13 +114,13 @@ class ZoneNetworkTest {
 
     /** Surroundings over these relations, every end a node with no summary. */
     private static Surroundings catalogue(List<Relation> relations) {
-        return new Surroundings(ends(relations).stream().map(ref -> new GraphNode(ref, null)).toList(), relations);
+        return new Surroundings(GraphNodeCollection.of(ends(relations).stream().map(ref -> new GraphNode(ref, null)).toList()), RelationCollection.of(relations));
     }
 
     /** Surroundings over these relations, every end a node its domain describes as an organism of its kind. */
     private static Surroundings describedCatalogue(List<Relation> relations) {
-        return new Surroundings(ends(relations).stream()
-                .map(ref -> new GraphNode(ref, summary(ref, ref.displayLabel()))).toList(), relations);
+        return new Surroundings(GraphNodeCollection.of(ends(relations).stream()
+                .map(ref -> new GraphNode(ref, summary(ref, ref.displayLabel()))).toList()), RelationCollection.of(relations));
     }
 
     private static Set<EntityRef> ends(List<Relation> relations) {
@@ -337,7 +339,7 @@ class ZoneNetworkTest {
                 new GraphNode(swallowtail, summary(swallowtail, "Pipevine swallowtail")));
         ZoneSightings seen = seen(List.of(new ParticipantSeen(BORAGE, 1)), List.of());
 
-        ZoneNetwork network = ZoneNetwork.of(seen, new Surroundings(nodes, relations), Map.of(), LINKER, false);
+        ZoneNetwork network = ZoneNetwork.of(seen, new Surroundings(GraphNodeCollection.of(nodes), RelationCollection.of(relations)), Map.of(), LINKER, false);
 
         assertThat(ids(network.notSeenHereYet())).containsExactly("insects/pipevine-swallowtail");
         assertThat(network.notSeenHereYet()).singleElement().satisfies(node -> {

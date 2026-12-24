@@ -8,6 +8,7 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.compound.CompoundQuery;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.test.context.Wired;
+import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -49,9 +50,11 @@ class ChemistryRelationsTest {
     }
 
     @Test
-    void ownsNoLinks() {
+    void ownsNoLinks_andWarnsThatTheModelHasNone() {
         assertThat(relations.relationsTouching(Set.of(THYMOL))).isEmpty();
         assertThat(relations.domain()).isEqualTo(new ChemistryDomain());
+        assertThat(nte.counts().violations("ChemistryRelations.relationsTouching.relationsModelled")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
     @Test

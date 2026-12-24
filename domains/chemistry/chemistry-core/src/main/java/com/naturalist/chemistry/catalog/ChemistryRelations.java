@@ -79,7 +79,12 @@ public class ChemistryRelations implements EntityRelations {
 
     @Override
     public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
-        observer.arguments("relationsTouching", i -> i.notNull(refs, "refs")).observe(Level.WARN);
+        MethodObserver methodObserver = observer.forMethod("relationsTouching");
+        if (methodObserver.arguments(i -> i.notNull(refs, "refs")).observe(Level.WARN).isNotValid()) {
+            return Stream.empty();
+        }
+        // the chemistry model keeps no relations yet: every ask is answered empty, and counted so the gap shows
+        methodObserver.refused("relationsModelled").observe(Level.WARN);
         return Stream.empty();
     }
 

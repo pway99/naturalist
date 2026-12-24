@@ -120,7 +120,7 @@ observer.arguments("describe", i -> i
         .throwWhenInvalid();
 ```
 
-Ten exceptions, here and in rule 1. The first three are arguments a framework supplies:
+Eleven exceptions, here and in rule 1. The first three are arguments a framework supplies:
 
 - **to an endpoint:** a `Model`, `HttpServletRequest`, `HttpServletResponse` or `RedirectAttributes` of a method
   annotated with a request mapping or `@ExceptionHandler`. A helper that is not private checks it like any other
@@ -155,6 +155,11 @@ Ten exceptions, here and in rule 1. The first three are arguments a framework su
   mean none, the check is the `...OrNull` form.
 - **to `equals(Object)`:** a method that overrides `Object.equals` answers `false` for a null or for another type, so no
   argument is invalid, and a check would count ordinary comparisons as failures.
+- **to a comparison:** the arguments of a method whose whole body answers `true` or `false`, and that does nothing with
+  them but hand them to `equals(...)` or `Objects.equals(...)`, or test them for null. It answers the same with a check
+  as without one. One that calls anything on an argument (`nodes.refs()`) would throw for a null, so it checks it.
+  Whoever looks something up by such a comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5,
+  with its one exception).
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -167,12 +172,23 @@ or the `...OrNull` form when null is allowed. `observable` is only for a value w
 `NamedEntity` it runs the same check, but it does not say what the value is. `notNull` alone lets an invalid value
 through.
 
-A method that needs only some of the object's rules picks them, with the same constraint. Only the consumer knows what
-its process needs (rule 26), and an object that is wrong elsewhere may still serve it. `only(...)` runs the rules it
+An operation proceeds when the values it uses are present and valid, and does not fail because of an unrelated value on
+the same object (Pat, 2026-12-23). So a method that needs only some of the object's rules picks them, with the same
+constraint. Only the consumer knows what its process needs (rule 26), and an object that is wrong elsewhere may still
+serve it. `only(...)` runs the rules it
 names; `except(...)` runs all the others, for an object that is whole but for something known. The rules are the type's
 own, named by method reference; a method does not write out a part's rules by hand. It picks every part it reads, and
 every rule across parts that it relies on. A part the type allows to be null, and the method does not, is also checked
-for being there.
+for being there: with `notNull`, or by asking the object a question that says so, as
+`isTrue(neighbourhood, Neighbourhood::hasItsParts, "hasItsParts")` does.
+
+A method that reads only the rank of a rank name checks with `notNull` that the name is there, as `RankLabel.of` does: the
+name's type sets its rank, whatever the slug says. One that looks something up by a name uses the name, and checks it.
+
+A behavioral collection may hold invalid values, for the consumer to observe (rule 26). So its `withX(...)` that answers
+a changed copy, as `SubZoneCollection.withReplaced` does, keeps an invalid argument and checks with `notNull` that it is
+there. `SubZoneCollection.withPestPressureRecord` finds its sub-zone by a malformed name too, so that a record can still
+be added to one stored under it.
 
 A rule across parts is picked by the method that computes it. The type opens that method when a consumer needs it,
 package-private by preference, and `public` only for a consumer in another package.
@@ -235,6 +251,11 @@ Script: `ELEMENTS_NOT_CHECKED`. For a map it asks that the keys or the values ar
 
 The check comes first. A value used earlier in the method was used unchecked, even when that use allows for null.
 
+A constructor that inherits its observer checks what it hands to `super(...)` right after that call (Pat, 2026-12-20): the
+observer does not exist before it. Anything that works on the argument inside the call must cope with a bad one, as
+`BehavioralMap.flatten` does with a null. A class with its own static observer checks first, since Java allows statements
+before `super(...)`.
+
 Script: `ARGUMENT_USED_BEFORE_CHECK`, with the lines in `usedAt`.
 
 ## Rules for state
@@ -256,6 +277,11 @@ the parts read from it. It does not cover a copy made from it: `stored.withName(
 
 A value handed whole to a command or a repository is checked whole: `only(...)` and `except(...)` (rule 5) do not cover
 it. They cover a part they picked, read from the value and passed on its own. No script checks this yet.
+
+No insert or update that we could know will fail is sent to the database (Pat, 2026-12-23). What would break one of its
+constraints is found before the statement: an invalid value, a key already taken, a row to update that is not there, a
+parent that does not exist. The database's constraints stay, for what a check cannot see, such as two writes at the same
+moment. No script checks this yet.
 
 A value read from a `SnapshotCache` needs no check: the cache checks each value when it builds it and refuses an invalid
 one. A value from a `KeyedCache` does, and so does that its `key()` is the key asked for.
