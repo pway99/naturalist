@@ -158,8 +158,7 @@ Eleven exceptions, here and in rule 1. The first three are arguments a framework
 - **to a comparison:** the arguments of a method whose whole body answers `true` or `false`, and that does nothing with
   them but hand them to `equals(...)` or `Objects.equals(...)`, or test them for null. It answers the same with a check
   as without one. One that calls anything on an argument (`nodes.refs()`) would throw for a null, so it checks it.
-  Whoever looks something up by such a comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5,
-  with its one exception).
+  Whoever looks something up by such a comparison, as `SubZoneCollection.findByName` does, still checks the name (rule 5).
 
 Script: `ARGUMENT_LEFT_OUT`, with the arguments in `leftOut`. It says only that no check reads the argument, not
 whether the constraint is the right one.
@@ -182,13 +181,9 @@ every rule across parts that it relies on. A part the type allows to be null, an
 for being there: with `notNull`, or by asking the object a question that says so, as
 `isTrue(neighbourhood, Neighbourhood::hasItsParts, "hasItsParts")` does.
 
-A method that reads only the rank of a rank name checks with `notNull` that the name is there, as `RankLabel.of` does: the
-name's type sets its rank, whatever the slug says. One that looks something up by a name uses the name, and checks it.
-
 A behavioral collection may hold invalid values, for the consumer to observe (rule 26). So its `withX(...)` that answers
 a changed copy, as `SubZoneCollection.withReplaced` does, keeps an invalid argument and checks with `notNull` that it is
-there. `SubZoneCollection.withPestPressureRecord` finds its sub-zone by a malformed name too, so that a record can still
-be added to one stored under it.
+there.
 
 A rule across parts is picked by the method that computes it. The type opens that method when a consumer needs it,
 package-private by preference, and `public` only for a consumer in another package.

@@ -6,6 +6,7 @@ import com.naturalist.insects.lifestage.InsectLifeStages;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -86,18 +88,18 @@ class InsectFactory {
     Optional<Insect> buildByName(InsectRankName name) {
         MethodObserver methodObserver = observer.forMethod("buildByName");
         methodObserver.arguments(i -> i.identifier(name, "name")).throwWhenInvalid();
-        // Each rank read is observed at WARN and handed on; an upward FK is followed only when present.
+        // Each rank read is observed at WARN and handed on; an upward FK is followed only when valid.
         return switch (name) {
             case InsectSpeciesName sn -> speciesQuery.getByName(sn).map(species -> {
                 methodObserver.state(s -> s.observable(species, "species")).observe(Level.WARN);
-                Optional<InsectGenusInfo> genus = Optional.ofNullable(species.genusName()).flatMap(genusQuery::getByName);
+                Optional<InsectGenusInfo> genus = parent(methodObserver, species.genusName(), "genusName", genusQuery::getByName);
                 Optional<InsectFamilyInfo> family = genus.flatMap(g -> {
                     methodObserver.state(s -> s.observable(g, "genus")).observe(Level.WARN);
-                    return Optional.ofNullable(g.familyName()).flatMap(familyQuery::getByName);
+                    return parent(methodObserver, g.familyName(), "familyName", familyQuery::getByName);
                 });
                 Optional<InsectOrderInfo> order = family.flatMap(f -> {
                     methodObserver.state(s -> s.observable(f, "family")).observe(Level.WARN);
-                    return Optional.ofNullable(f.orderName()).flatMap(orderQuery::getByName);
+                    return parent(methodObserver, f.orderName(), "orderName", orderQuery::getByName);
                 });
                 Set<InsectRankName> ancestry = lineage(sn,
                         genus.map(InsectGenusInfo::name), family.map(InsectFamilyInfo::name), order.map(InsectOrderInfo::name));
@@ -112,10 +114,10 @@ class InsectFactory {
             });
             case InsectGenusName gn -> genusQuery.getByName(gn).map(genus -> {
                 methodObserver.state(s -> s.observable(genus, "genus")).observe(Level.WARN);
-                Optional<InsectFamilyInfo> family = Optional.ofNullable(genus.familyName()).flatMap(familyQuery::getByName);
+                Optional<InsectFamilyInfo> family = parent(methodObserver, genus.familyName(), "familyName", familyQuery::getByName);
                 Optional<InsectOrderInfo> order = family.flatMap(f -> {
                     methodObserver.state(s -> s.observable(f, "family")).observe(Level.WARN);
-                    return Optional.ofNullable(f.orderName()).flatMap(orderQuery::getByName);
+                    return parent(methodObserver, f.orderName(), "orderName", orderQuery::getByName);
                 });
                 Set<InsectRankName> ancestry = lineage(gn,
                         family.map(InsectFamilyInfo::name), order.map(InsectOrderInfo::name));
@@ -128,7 +130,7 @@ class InsectFactory {
             });
             case InsectFamilyName fn -> familyQuery.getByName(fn).map(family -> {
                 methodObserver.state(s -> s.observable(family, "family")).observe(Level.WARN);
-                Optional<InsectOrderInfo> order = Optional.ofNullable(family.orderName()).flatMap(orderQuery::getByName);
+                Optional<InsectOrderInfo> order = parent(methodObserver, family.orderName(), "orderName", orderQuery::getByName);
                 Set<InsectRankName> ancestry = lineage(fn, order.map(InsectOrderInfo::name));
                 Insect insect = base(fn, ancestry)
                         .withFamily(InsectFamily.of(family))
@@ -140,6 +142,19 @@ class InsectFactory {
                     base(on, lineage(on)).withOrder(InsectOrder.of(order)).withChildren(familyChildren(on))));
             case InsectSubspeciesName _ -> Optional.empty();
         };
+    }
+
+    /**
+     * The ancestor a rank names. A missing or malformed name is counted and not looked up: the read model ends at the
+     * rank that holds it, which still carries the name for the page to show.
+     */
+    private static <NAME extends InsectRankName, RANK> Optional<RANK> parent(MethodObserver methodObserver,
+                                                                             @Nullable NAME name, String label,
+                                                                             Function<NAME, Optional<RANK>> read) {
+        return methodObserver.state(s -> s
+                .identifier(name, label))
+                .observe(Level.WARN)
+                .isNotValid() ? Optional.empty() : read.apply(name);
     }
 
     /** The stages in the biological sequence for this rank; the stage query alone returns repository order. */
@@ -205,7 +220,7 @@ class InsectFactory {
 
     /** The child ranks as a set of {@link InsectRankName} roots for one batched image-gallery
      *  query, replacing a per-child {@code forRankHierarchy}/{@code forParentName} fan-out. */
-    private static <T> Set<InsectRankName> rootSet(List<T> children, java.util.function.Function<T, ? extends InsectRankName> name) {
+    private static <T> Set<InsectRankName> rootSet(List<T> children, Function<T, ? extends InsectRankName> name) {
         return children.stream()
                 .map(name)
                 .map(n -> (InsectRankName) n)

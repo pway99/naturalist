@@ -54,6 +54,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static com.naturalist.observability.Rules.except;
+import static com.naturalist.observability.Rules.only;
 
 @Controller
 @RequestMapping("/plants")
@@ -155,10 +159,11 @@ public class PlantsController {
         }
         PlantMatch found = match.get();
         if (methodObserver.state(c -> c
-                .valueObject(found, "match"))
+                .valueObject(found, "match", except(PlantMatch::plant)))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            // the catalog answered, but with an invalid match: counted to fix, answered as not found
+            // the catalog answered, but with an invalid match: counted to fix, answered as not found. speciesPage
+            // checks the plant itself
             return notInCatalog(response, model, plantName, "/plants/species");
         }
         return found.exact()
@@ -179,8 +184,10 @@ public class PlantsController {
 
     private String speciesPage(PlantSpeciesName plantName, Plant plant, Integer journalPage, HttpServletRequest request,
                                Model model, HttpServletResponse response) {
-        if (observer.arguments("speciesPage", c -> c
-                .readModel(plant, "plant")
+        MethodObserver methodObserver = observer.forMethod("speciesPage");
+        if (methodObserver.arguments(c -> c
+                .readModel(plant, "plant", only(Plant::species, Plant::features, Plant::children, Plant::role,
+                        Plant::images, Plant::cultivars, Plant::programs, Plant::constituents))
                 .isTrue(plant, Plant::hasSpecies, "hasSpecies"))
                 .observe(Level.WARN)
                 .isNotValid()) {
@@ -204,8 +211,18 @@ public class PlantsController {
         model.addAttribute("constituents", constituents);
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
-        model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
-        model.addAttribute("cladeTrail", cladeTrailFor(plant));
+        // the page's own record is valid, so what is left to fail is the lineage above it
+        List<String> unshown = new ArrayList<>();
+        if (methodObserver.state(c -> c
+                .readModel(plant, "lineage"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            unshownLineage(plant, unshown, model);
+        } else {
+            model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
+            model.addAttribute("cladeTrail", cladeTrailFor(plant));
+        }
+        model.addAttribute("unshownParts", unshown);
         addDescription(model, species.description());
         addRedescribe(model, request, species.description(),
                 "/admin/plants/species/" + NamedValues.value(plantName) + "/redescribe");
@@ -434,6 +451,29 @@ public class PlantsController {
             segments.add(BreadcrumbSegment.current(NamedValues.value(plant.order().order().order()), "Order"));
         }
         return segments;
+    }
+
+    /**
+     * The page's lineage failed its own rules: it is named as unshown, with the malformed ancestor when there is one, so
+     * that someone reading the page can correct it. The page is placed only within the kingdom.
+     */
+    private void unshownLineage(Plant plant, List<String> unshown, Model model) {
+        unshown.add(malformedAncestor(plant)
+                .map(name -> "lineage (" + name.rank().label() + " — " + name.value() + ")")
+                .orElse("lineage"));
+        model.addAttribute("breadcrumb", List.of(kingdom()));
+        model.addAttribute("cladeTrail", PlantCladeTrail.none());
+    }
+
+    /** The first ancestor whose name is malformed, reading up from the genus. The lineage check has counted it. */
+    private static Optional<PlantRankName> malformedAncestor(Plant plant) {
+        PlantGenus genus = plant.genus() == null ? null : plant.genus().genus();
+        PlantFamily family = plant.family() == null ? null : plant.family().family();
+        return Stream.<PlantRankName>of(
+                genus == null ? null : genus.familyName(),
+                family == null ? null : family.orderName())
+                .filter(name -> name instanceof EntityName slug && slug.isNotValid())
+                .findFirst();
     }
 
     /**
@@ -686,8 +726,10 @@ public class PlantsController {
     private String genusPage(PlantGenusName genusName, Plant plant, @Nullable PlantSpeciesName missing,
                              Integer journalPage, HttpServletRequest request, Model model,
                              HttpServletResponse response) {
-        if (observer.arguments("genusPage", c -> c
-                .readModel(plant, "plant")
+        MethodObserver methodObserver = observer.forMethod("genusPage");
+        if (methodObserver.arguments(c -> c
+                .readModel(plant, "plant", only(Plant::genus, Plant::features, Plant::children, Plant::role,
+                        Plant::images, Plant::cultivars, Plant::programs, Plant::constituents))
                 .isTrue(plant, Plant::hasGenus, "hasGenus"))
                 .observe(Level.WARN)
                 .isNotValid()) {
@@ -699,13 +741,23 @@ public class PlantsController {
         if (missing != null) {
             model.addAttribute("missing", missing);
         }
-        // Plant.invariants() requires the family whenever the genus is present, and genusPage has checked them
-        model.addAttribute("family", plant.family().family());
+        // no family when the lineage is broken: the page shows the genus without its family's common name
+        model.addAttribute("family", plant.family() == null ? null : plant.family().family());
         model.addAttribute("children", plant.children());
         model.addAttribute("features", plant.features());
         model.addAttribute("images", plant.images().stream().toList());
-        model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
-        model.addAttribute("cladeTrail", cladeTrailFor(plant));
+        // the page's own record is valid, so what is left to fail is the lineage above it
+        List<String> unshown = new ArrayList<>();
+        if (methodObserver.state(c -> c
+                .readModel(plant, "lineage"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            unshownLineage(plant, unshown, model);
+        } else {
+            model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
+            model.addAttribute("cladeTrail", cladeTrailFor(plant));
+        }
+        model.addAttribute("unshownParts", unshown);
         addDescription(model, genus.description());
         addRedescribe(model, request, genus.description(),
                 "/admin/plants/genera/" + NamedValues.value(genusName) + "/redescribe");

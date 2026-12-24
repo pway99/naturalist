@@ -472,8 +472,7 @@ def constraints_and_names(engine):
             kind = kind_of.get(type_name) if declared[0] == 'L' else None
             if kind:
                 engine.weighed[(method, argument)] = {'kind': kind, 'type': type_name, 'descriptor': declared, 'found': found}
-            kept = kind and engine.reading[(method, argument)] == {'notNull'} and (
-                changes_a_collection(kind_of, method) or engine.parts.reads_only_its_rank(method, argument, type_name))
+            kept = kind and engine.reading[(method, argument)] == {'notNull'} and changes_a_collection(kind_of, method)
             if kind and not kept and not engine.reading[(method, argument)] & CHECKED_BY[kind]:
                 by_hand = engine.parts.checked_by_hand(method, argument)
                 lists = {part for part, by in by_hand.items() if by == {'notNull'} and engine.parts.filtered(method, argument, part)}

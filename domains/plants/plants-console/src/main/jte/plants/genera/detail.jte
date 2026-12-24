@@ -28,6 +28,7 @@
 @param boolean canRedescribe = false
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
+@param List<String> unshownParts = List.of()
 
 !{var commonName = genus.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value());}
 
@@ -43,6 +44,9 @@
         &middot; <em>${genus.genus().value()}</em>
     </p>
 
+    @if(!unshownParts.isEmpty())
+        <p class="parts-unshown">Some parts of this page could not be shown just now: ${String.join(", ", unshownParts)}.</p>
+    @endif
     @template.components.description(
     preschool = descriptionPreschool,
     elementary = descriptionElementary,
