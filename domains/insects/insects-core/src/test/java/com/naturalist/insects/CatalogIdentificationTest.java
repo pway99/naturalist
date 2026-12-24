@@ -60,8 +60,33 @@ class CatalogIdentificationTest {
     }
 
     @Test
-    void aSpeciesToDescribe_reportsViolation() {
-        MethodObserver methodObserver = observer.forMethod("aSpeciesToDescribe_reportsViolation");
+    void theIdentifiedSpeciesHoldingThePlaceholder_mayBeDescribed() {
+        MethodObserver methodObserver = observer.forMethod("theIdentifiedSpeciesHoldingThePlaceholder_mayBeDescribed");
+        CatalogIdentification id = new CatalogIdentification(
+                new IdentifiedRankEntity.Species(species().withDescription(Description.PLACEHOLDER)), taxonomy(),
+                List.of(), List.of(), Set.of(SPECIES_NAME));
+
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
+
+        assertThat(result.violations()).isEmpty();
+    }
+
+    @Test
+    void anotherSpeciesToDescribe_reportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("anotherSpeciesToDescribe_reportsViolation");
+        CatalogIdentification id = new CatalogIdentification(
+                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                List.of(), List.of(), Set.of(InsectSpeciesName.of("vanessa-atalanta")));
+
+        InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".catalogIdentification.rankDescribable");
+    }
+
+    @Test
+    void anIdentifiedRankWithRealText_isNotDescribedAgain() {
+        MethodObserver methodObserver = observer.forMethod("anIdentifiedRankWithRealText_isNotDescribedAgain");
         CatalogIdentification id = new CatalogIdentification(
                 new IdentifiedRankEntity.Species(species()), taxonomy(),
                 List.of(), List.of(), Set.of(SPECIES_NAME));
@@ -69,7 +94,7 @@ class CatalogIdentificationTest {
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".catalogIdentification.rankDescribable");
+                .containsExactly(".catalogIdentification.queuedIdentifiedRankHoldsPlaceholder");
     }
 
     @Test

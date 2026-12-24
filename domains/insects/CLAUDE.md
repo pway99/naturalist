@@ -123,26 +123,26 @@ identification design, step 3).
 
 **InsectIdentificationReceiver** — in `insects-core`. The `IdentificationReceiver` the shared
 identification pipeline (`domains/identification`) hands an answer placed under Insecta to: anchor
-`Insecta`, space `insects`, extras block `insect` (`guilds`, `beneficial`). Its follow-up turn is the
-feature reuse; `prepare` does the feature resolution and builds the citations, and saves each new parent
-rank with the placeholder description. It builds citations for the identified rank and each rank above it from the EOL page the
+`Insecta`, space `insects`, extras block `insect` (`guilds`, `beneficial`). It asks for no
+follow-up turn; `prepare` builds the citations and saves each new rank, the identified one included, with the placeholder
+description and no common name, notes or features: the model's reply comes from a photo and words anyone may have
+written, so none of its text reaches a public page. It builds citations for the identified rank and each rank above it from the EOL page the
 answer's placement gave (`eol-<rank slug>`), reading nothing more: an answer EOL did not place, or a rank EOL holds
 under another name, cites no EOL page, and the identified rank then falls back to the model's suggested page
-(`ref-<rank slug>`); `commit` runs `InsectCatalogIdentificationTransaction`, publishes
+(`ref-<rank slug>`), only when it is an `https` page of a site the administrator lists at `/admin/reference-sites`
+(library's `ReferenceSiteQuery`); any other is counted (`referenceSiteAllowed`, WARN) and left out; `commit` runs `InsectCatalogIdentificationTransaction`, publishes
 `InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef` with those citations
 (a `Catalogued`). The receiver writes no citation: the identification pipeline writes them, each in its own library
 transaction, once the ranks are saved. The event names the new
 parent ranks and every catalogued rank of the lineage that still holds the placeholder, the identified rank included
-(one read per rank kind), so a placeholder heals on the next identification to it or under it. A new identified rank
-is saved with the model's own description and is never named. `InsectDescriptionWorker` subscribes to that event and
+(one read per rank kind), so a placeholder heals on the next identification to it or under it. `InsectDescriptionWorker` subscribes to that event and
 calls `InsectCommand.descriptions().describe(ranks)` in the background; it writes each rank's description, features
 and assignments in one `InsectRankDescriptionTransaction`, and a rank whose write fails is noticed (`sqlUpdateRank`,
 `SWALLOWED`), keeps the placeholder, and the batch goes on.
-The event admits an order, a family, a genus or a species (never a subspecies), but the receiver never names a species:
-it describes the species it identifies inline. Only the admin's Redescribe button (`InsectRedescribeController`,
+The event admits an order, a family, a genus or a species (never a subspecies); the only species the receiver names is
+the one it identified. The admin's Redescribe button (`InsectRedescribeController`,
 `POST /admin/insects/{orders|families|genera|species}/{name}/redescribe`, shown on a rank page to an admin while its
-description is the placeholder) publishes a species; the worker then writes it from its own EOL page's facts and cites
-them. `/insects/identify` redirects to `/identify`.
+description is the placeholder) publishes one rank the same way. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
 naturalist by reading the `"naturalist.currentNaturalistName"` request attribute
@@ -220,9 +220,8 @@ the same.
   broken.
 - `safeReturn` and `safeReturnPath` are two near-identical untrusted-redirect
   validators on `InsectsController`; `safeReturnPath` has no CRLF guard.
-- Feature dedup by value is unimplemented — `InsectIdentificationReceiver` creates a
-  fresh `InsectFeature` per value per identification, so the catalog holds
-  near-duplicates.
+- Feature dedup by value is unimplemented: the background describer writes a fresh `InsectFeature` per value, so the
+  catalog holds near-duplicates. The `feature-search` kernel has no consumer now that identification adds no feature.
 
 **Your journal on rank pages.** Every insect rank page (order, family, genus, species) shows the signed-in naturalist
 "Your journal (only you see this)": their own sightings with exactly that rank as a participant, newest first, paged by

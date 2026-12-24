@@ -31,6 +31,11 @@
     @else
         <a href="/admin/photo-reviews">Photo reviews</a>
     @endif
+    @if(current.equals("reference-sites"))
+        <a href="/admin/reference-sites" aria-current="page">Reference sites</a>
+    @else
+        <a href="/admin/reference-sites">Reference sites</a>
+    @endif
     @if(current.equals("eol-hierarchy"))
         <a href="/admin/eol-hierarchy" aria-current="page">EOL Hierarchy</a>
     @else

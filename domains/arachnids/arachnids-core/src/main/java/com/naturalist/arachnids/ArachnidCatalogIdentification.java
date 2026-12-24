@@ -2,6 +2,7 @@ package com.naturalist.arachnids;
 
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankCitation;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
@@ -16,10 +17,10 @@ import java.util.function.Consumer;
  * {@link ArachnidCatalogIdentificationTransaction}: the ranks new to the catalogue (each null when it is
  * already catalogued or lies below the identified rank) and the rank the photo was identified to.
  *
- * <p>{@code toDescribe} names the ranks to be described in the background once the transaction commits: the new parent
- * ranks saved with the placeholder, and the catalogued ranks (the identified rank included) that still hold it, which heal here; it never names a
- * rank holding real text (the model's description, or the inline family call's).
- * When the catalogue is cut to the order, the identified order is itself a placeholder and is named.
+ * <p>{@code toDescribe} names the ranks to be described in the background once the transaction commits: the new ones
+ * saved with the placeholder, the identified rank included, and the catalogued ranks that still hold it, which heal
+ * here. It never names a new rank holding real text (the inline family call's, or the one a correction to an EOL page
+ * writes for its identified rank).
  *
  * <p>The new ranks are one unbroken run ending at {@code identified}: each new rank's parent is the next new
  * rank above it, or a rank already catalogued, named by its upward reference. A rank already catalogued under
@@ -65,6 +66,7 @@ record ArachnidCatalogIdentification(
                         .entityNameCollection(toDescribe.stream().map(rank -> (EntityName) rank).toList(),
                                 "toDescribe"))
                 .isTrue(rankDescribable(), "rankDescribable")
+                .isTrue(queuedNewRanksHoldPlaceholder(), "queuedNewRanksHoldPlaceholder")
                 .isTrue(newFamilyUnderNewOrder(), "newFamilyUnderNewOrder")
                 .isTrue(newGenusUnderNewFamily(), "newGenusUnderNewFamily")
                 .isTrue(newSpeciesUnderNewGenus(), "newSpeciesUnderNewGenus")
@@ -103,12 +105,23 @@ record ArachnidCatalogIdentification(
         return deepest == null || Objects.equals(deepest, identified);
     }
 
-    /**
-     * Every rank named is an order, a family or a genus: a receiver never queues a species, which it describes inline
-     * (only the admin's Redescribe button publishes one).
-     */
+    /** Every rank named is an order, a family or a genus above the identified rank, or the identified rank itself. */
     private boolean rankDescribable() {
         return toDescribe == null || toDescribe.stream().allMatch(rank -> rank instanceof ArachnidOrderName
-                || rank instanceof ArachnidFamilyName || rank instanceof ArachnidGenusName);
+                || rank instanceof ArachnidFamilyName || rank instanceof ArachnidGenusName
+                || rank instanceof ArachnidSpeciesName && rank.equals(identified));
+    }
+
+    /** A new rank already saved with real text is not described again. */
+    private boolean queuedNewRanksHoldPlaceholder() {
+        return toDescribe == null
+                || (newOrder == null || placeholderWhenQueued(newOrder.name(), newOrder.description()))
+                && (newFamily == null || placeholderWhenQueued(newFamily.name(), newFamily.description()))
+                && (newGenus == null || placeholderWhenQueued(newGenus.name(), newGenus.description()))
+                && (newSpecies == null || placeholderWhenQueued(newSpecies.name(), newSpecies.description()));
+    }
+
+    private boolean placeholderWhenQueued(ArachnidRankName rank, @Nullable Description description) {
+        return !toDescribe.contains(rank) || description != null && description.isPlaceholderText();
     }
 }

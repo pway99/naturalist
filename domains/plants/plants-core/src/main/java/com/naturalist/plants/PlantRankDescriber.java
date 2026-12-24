@@ -38,8 +38,8 @@ import java.util.stream.Collectors;
  * Describes plant orders, families, genera and species from what EOL knows of their pages, and cites the facts each
  * description uses. The ranks' pages come from one placement of the lineage they sit on (EOL's
  * {@link EolHierarchyQuery.TaxonQuery#place}, which tells homonyms apart by their lineage), and the facts of every page
- * from one {@link EolRankSource} call, however many ranks. The description command describes the parent ranks
- * identification saved as placeholders through here, and a species only when the admin's Redescribe button asks.
+ * from one {@link EolRankSource} call, however many ranks. The description command describes the ranks
+ * identification saved as placeholders through here, and the one rank the admin's Redescribe button asks for.
  */
 @DomainService
 class PlantRankDescriber {

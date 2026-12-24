@@ -178,7 +178,7 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
 - **`/identify` records here.** identification-console reads ecology-api (a console reading another domain's api):
   `POST /identify` is `recordIdentified` with no searched participants, and lands on `/journal` with the flash
   `submitted`.
-  `IdentifyRow`'s `location` (the naturalist's words for where) and `area` (the typed cell, the model's hint) and the
+  `IdentifyRow`'s `location` (the naturalist's words for where, at most 200 characters) and `area` (the typed cell, the model's hint) and the
   sighting's `observedOn` are context for the model only, never stored through the row. The sighting's own grid
   area is `recordIdentified`'s separate `area` argument, stored on `Sighting.area` (private to the owner like the
   rest of the sighting): `/identify` passes the typed cell, else the one read from the photo's EXIF

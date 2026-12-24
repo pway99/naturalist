@@ -23,11 +23,11 @@ class VisionServiceMockTest {
     void identify_answersByPrompt_andKeepsTheRequest() {
         model.answer("{\"any\": 1}").answerWhen("the bee", "{\"bee\": 1}");
 
-        assertThat(model.identify(PHOTO, PROPOSE, "find the bee", "Read this photo.").result())
+        assertThat(model.identify(PHOTO, PROPOSE, "Read this photo.", "find the bee").result())
                 .isEqualTo(new ToolResult("propose", "{\"bee\": 1}"));
-        assertThat(model.identify(PHOTO, PROPOSE, "find the spider", "Read this photo.").result().argumentsJson())
+        assertThat(model.identify(PHOTO, PROPOSE, "Read this photo.", "find the spider").result().argumentsJson())
                 .isEqualTo("{\"any\": 1}");
-        assertThat(model.requests()).extracting(VisionServiceMock.Request::systemPrompt)
+        assertThat(model.requests()).extracting(VisionServiceMock.Request::userPrompt)
                 .containsExactly("find the bee", "find the spider");
     }
 
@@ -49,7 +49,7 @@ class VisionServiceMockTest {
                 {"properties": {"evidence": {"type": "string"}, "replyNote": {"type": ["string", "null"]}}}
                 """);
 
-        String reply = model.identify(PHOTO, describe, "identify: \"" + TestVisionIdentifiers.HoneyBee.target + "\"", "Read this photo.")
+        String reply = model.identify(PHOTO, describe, "Read this photo.", "identify: \"" + TestVisionIdentifiers.HoneyBee.target + "\"")
                 .result().argumentsJson();
 
         assertThat(reply).contains("\"species\":\"Apis mellifera\"")
@@ -60,13 +60,13 @@ class VisionServiceMockTest {
     void identify_aSetAnswerWinsOverTheCatalogue() {
         model.answer("{\"any\": 1}");
 
-        assertThat(model.identify(PHOTO, PROPOSE, TestVisionIdentifiers.HoneyBee.target, "Read this photo.").result().argumentsJson())
+        assertThat(model.identify(PHOTO, PROPOSE, "Read this photo.", TestVisionIdentifiers.HoneyBee.target).result().argumentsJson())
                 .isEqualTo("{\"any\": 1}");
     }
 
     @Test
     void identify_wordsThatMatchNothing_areRefused() {
-        assertThatThrownBy(() -> model.identify(PHOTO, PROPOSE, TestVisionIdentifiers.NotFound.target, "Read this photo."))
+        assertThatThrownBy(() -> model.identify(PHOTO, PROPOSE, "Read this photo.", TestVisionIdentifiers.NotFound.target))
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("answerForPrompt");
     }
 

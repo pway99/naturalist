@@ -31,6 +31,8 @@
                 <p class="error">Notes can be at most ${Sighting.MAX_NOTES_LENGTH} characters; nothing was identified.</p>
             @elseif("target".equals(error))
                 <p class="error">Say what to identify, in at most ${IdentifyRow.MAX_TARGET_LENGTH} characters; nothing was identified.</p>
+            @elseif("location".equals(error))
+                <p class="error">Say where in at most ${IdentifyRow.MAX_LOCATION_LENGTH} characters; nothing was identified.</p>
             @endif
             <p>Upload a photo, say what in it to identify, and Claude will suggest an identification.
                You can verify the result against authoritative references.</p>
@@ -64,6 +66,7 @@
                 <div class="form-group">
                     <label for="location">Where (optional)</label>
                     <input type="text" id="location" name="location"
+                           maxlength="${IdentifyRow.MAX_LOCATION_LENGTH}"
                            placeholder="e.g. backyard, Redding CA">
                 </div>
 

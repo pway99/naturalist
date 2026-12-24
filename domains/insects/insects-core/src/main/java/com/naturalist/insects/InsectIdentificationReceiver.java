@@ -1,7 +1,5 @@
 package com.naturalist.insects;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.AuthorityReference;
 import com.naturalist.authority.AuthoritySource;
 import com.naturalist.authority.Citation;
@@ -20,7 +18,6 @@ import com.naturalist.ddd.NamedValue;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.events.DomainEvents;
-import com.naturalist.featuresearch.FeatureSearch;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.Catalogued;
@@ -33,6 +30,8 @@ import com.naturalist.identification.RankCitation;
 import com.naturalist.identification.ReceiverExtras;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationQuery;
+import com.naturalist.library.ReferenceSiteCollection;
+import com.naturalist.library.ReferenceSiteQuery;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -41,7 +40,6 @@ import com.naturalist.taxonomy.LinnaeanFamily;
 import com.naturalist.taxonomy.LinnaeanGenus;
 import com.naturalist.taxonomy.LinnaeanOrder;
 import com.naturalist.taxonomy.LinnaeanSpecies;
-import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.taxonomy.TaxonomicClassification;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
@@ -52,7 +50,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -62,13 +59,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Keeps the identifications the shared pipeline routes to insects: the answers EOL places under Insecta (or, when
  * EOL cannot place, the ones the model called Insecta). It is the old insects identification command's catalogue,
- * moved: the pages to cite → new parent ranks → feature resolution → citations in {@link #prepare}, then the
- * transactional catalog write in {@link #commit}. Every external call finishes in {@code prepare}; the transaction
+ * moved: the pages to cite → the ranks to describe → citations in {@link #prepare}, then the transactional catalog write in {@link #commit}. Every external call finishes in {@code prepare}; the transaction
  * does pure DB writes. The receiver writes no citation: {@code commit} returns them, for the pipeline to write once the
  * ranks are saved.
  *
@@ -76,8 +71,9 @@ import java.util.stream.Collectors;
  * lineage: the model's answer decides the identified rank. Each rank is cited to the EOL page the answer's placement
  * gave it, and a rank with none never gates the identification.
  *
- * <p>Its follow-up turn is the feature reuse: each proposed feature that resembles features already in the
- * catalogue goes back to the model with those candidates, and the model answers which to reuse.
+ * <p>The reply comes from a photo and words anyone may have written, so none of its text is saved on a public page: a new
+ * rank, the identified one included, has no common name, notes or features and holds the placeholder description until
+ * the background worker writes it from EOL's facts. It needs no follow-up turn.
  */
 @DomainService
 class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIdentification> {
@@ -98,8 +94,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
             "Fill this when the subject is an insect: its functional ecological guilds from the allowed list, and "
                     + "whether it is beneficial in a garden or agricultural context.");
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-
     private static final AuthoritySource VISION_SUGGESTED =
             new AuthoritySource("ref", "Suggested Reference");
 
@@ -110,9 +104,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     // Reads whether a rank's EOL citation name already cites another page.
     private final CitationQuery citationQuery;
+    // The sites the model's suggested page may point to.
+    private final ReferenceSiteQuery referenceSiteQuery;
     private final InsectQuery insectQuery;
-    // Surfaces similar existing features for the follow-up reuse-or-new resolution.
-    private final FeatureSearch<InsectFeatureId> featureSearch;
     private final DomainEvents events;
     private final InsectCatalogIdentificationTransaction transaction;
     // Describes the rank an EOL page names, inline, when the page path creates it.
@@ -120,20 +114,20 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     InsectIdentificationReceiver(DomainEvents events,
                                  CitationQuery citationQuery,
+                                 ReferenceSiteQuery referenceSiteQuery,
                                  InsectQuery insectQuery,
-                                 FeatureSearch<InsectFeatureId> featureSearch,
                                  InsectCatalogIdentificationTransaction transaction,
                                  InsectRankDescriber describer) {
         Objects.requireNonNull(events, "events");
         Objects.requireNonNull(citationQuery, "citationQuery");
+        Objects.requireNonNull(referenceSiteQuery, "referenceSiteQuery");
         Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(featureSearch, "featureSearch");
         Objects.requireNonNull(transaction, "transaction");
         Objects.requireNonNull(describer, "describer");
         this.events = events;
         this.citationQuery = citationQuery;
+        this.referenceSiteQuery = referenceSiteQuery;
         this.insectQuery = insectQuery;
-        this.featureSearch = featureSearch;
         this.transaction = transaction;
         this.describer = describer;
     }
@@ -163,26 +157,17 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return Optional.of(EXTRAS);
     }
 
-    /**
-     * Searches each proposed feature value for similar existing features and, only when at least one value has
-     * candidates, asks the model to resolve each such value to an existing feature (reuse) or a new one.
-     */
+    /** None: what the receiver keeps of an answer is its names. */
     @Override
     public Optional<FollowUpTurn> followUp(PlacedAnswer answer) {
         observer.arguments("followUp", i -> i
                 .valueObject(answer, "answer"))
                 .throwWhenInvalid();
-        Map<String, List<String>> candidatesByProposed = new LinkedHashMap<String, List<String>>();
-        similarFeatures(answer.proposed()).forEach((value, matches) ->
-                candidatesByProposed.put(value, matches.stream().map(FeatureSearch.FeatureMatch::value).toList()));
-        if (candidatesByProposed.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(new FollowUpTurn(buildCandidatesJson(candidatesByProposed), buildResolveToolSchema()));
+        return Optional.empty();
     }
 
     /**
-     * EOL's pages, the ranks to describe, feature resolution and citations, outside any transaction; the catalog
+     * EOL's pages, the ranks to describe and citations, outside any transaction; the catalog
      * write is {@link #commit}'s.
      */
     @Override
@@ -203,8 +188,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         // the pages of the lineage EOL placed the answer on, by the name each rank is catalogued under
         Map<InsectRankName, EolPageId> pages = pagesOf(answer.placement(), taxonomy);
         IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(proposed.identifiedRank(),
-                proposed.description(), Set.of(CommonName.of(proposed.commonName())), proposed.sightingNotes(),
-                taxonomy, pages);
+                Description.PLACEHOLDER, Set.of(), null, taxonomy, pages);
         InsectRankName rankName = identifiedEntity.rankName();
 
         // 2. EOL'S PAGES TO CITE -- those its placement gave; an answer it did not place, or a rank it has no page
@@ -213,41 +197,45 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         methodObserver.state(s -> s
                 .isTrue(authorityRefs.containsKey(rankName), "eolPageOfRank"))
                 .observe(Level.INFO);
-        // the model's suggested page is best-effort: a malformed address is counted and left out
-        WebAddress referenceUrl = proposed.referenceUrl();
-        if (referenceUrl != null && !methodObserver.state(s -> s
+        if (!authorityRefs.containsKey(rankName)) {
+            suggestedReference(proposed.referenceUrl()).ifPresent(reference -> authorityRefs.put(rankName, Set.of(reference)));
+        }
+
+        // 3. RANKS TO DESCRIBE -- new ranks saved with the placeholder and catalogued ranks still holding it, the
+        // identified rank included; commit publishes them to be described in the background
+        Set<InsectRankName> ranksToDescribe = ranksToDescribe(taxonomy, rankName);
+
+        // 4. CITATIONS -- built here, best-effort, and returned by commit; an invalid one is counted and left out
+        List<RankCitation> citations = validCitations(visionCitations(authorityRefs));
+
+        // 5. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
+        return new CatalogIdentification(
+                identifiedEntity, taxonomy, List.of(), List.of(), ranksToDescribe, citations, parentPages(pages, rankName));
+    }
+
+    /**
+     * The model's suggested page, cited only when it is on a site the administrator lists: a photo or its words could
+     * have named any other. It is best-effort: a malformed or unlisted address is counted and left out.
+     */
+    private Optional<AuthorityReference> suggestedReference(@Nullable WebAddress referenceUrl) {
+        if (referenceUrl == null) {
+            return Optional.empty();
+        }
+        MethodObserver methodObserver = observer.forMethod("suggestedReference");
+        if (methodObserver.state(s -> s
                 .webAddress(referenceUrl, "referenceUrl"))
                 .observe(Level.WARN)
                 .isNotValid()) {
-            authorityRefs.putIfAbsent(rankName, Set.of(
-                    new AuthorityReference(VISION_SUGGESTED, referenceUrl)));
+            return Optional.empty();
         }
-
-        // 3. RANKS TO DESCRIBE -- new parents saved with the placeholder, and catalogued ranks still holding it (the
-        // identified rank included); commit publishes them to be described in the background
-        Set<InsectRankName> ranksToDescribe = ranksToDescribe(taxonomy, rankName);
-
-        // 4. FEATURE RESOLUTION -- queries only; the reuse the model chose in the follow-up turn, if it ran
-        List<RankFeatures> combined = new ArrayList<RankFeatures>();
-        combined.add(new RankFeatures(rankName, proposed.features()));
-        Map<String, String> reuse = followUpReplyJson == null ? Map.of() : parseResolution(followUpReplyJson);
-        Map<String, InsectFeatureId> candidateIds = reuse.isEmpty() ? Map.of() : candidateIds(proposed);
-        // the features the rank already carries: assigned once, so never prepared again
-        InsectEntityCollections.AssignedFeatureCollection carried =
-                insectQuery.features().findAssignedTo(Set.of(rankName));
-        methodObserver.state(s -> s
-                .behavioralCollection(carried, "carriedFeatures"))
-                .throwWhenInvalid();
-        FeatureResolution featureResolution = resolveFeatures(combined, reuse, candidateIds, carried);
-
-        // 5. CITATIONS -- built here, best-effort, and returned by commit; an invalid one is counted and left out
-        List<RankCitation> citations = validCitations(visionCitations(authorityRefs));
-
-        // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no photo and no observation
-        return new CatalogIdentification(
-                identifiedEntity, taxonomy,
-                featureResolution.newFeatures(), featureResolution.assignments(),
-                ranksToDescribe, citations, parentPages(pages, rankName));
+        ReferenceSiteCollection sites = referenceSiteQuery.all();
+        if (methodObserver.state(s -> s
+                .isTrue(sites.allows(referenceUrl), "referenceSiteAllowed"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        return Optional.of(new AuthorityReference(VISION_SUGGESTED, referenceUrl));
     }
 
     /**
@@ -563,151 +551,32 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return space < 0 ? trimmed : trimmed.substring(space + 1);
     }
 
-    // ----- feature reuse (the follow-up turn) -----
-
-    /** The proposed feature values, trimmed, lower-cased and without blanks, in the model's order. */
-    private static LinkedHashSet<String> normalizedFeatures(ProposedAnswer proposed) {
-        return proposed.features().stream()
-                .map(value -> value.trim().toLowerCase())
-                .filter(value -> !value.isBlank())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-    }
-
-    /** Each proposed value that has similar existing features, with them: one corpus pass for them all. */
-    private Map<String, List<FeatureSearch.FeatureMatch<InsectFeatureId>>> similarFeatures(ProposedAnswer proposed) {
-        Map<String, List<FeatureSearch.FeatureMatch<InsectFeatureId>>> similar =
-                new LinkedHashMap<>();
-        featureSearch.findSimilarToEach(normalizedFeatures(proposed), 5).forEach((value, matches) -> {
-            if (!matches.isEmpty()) {
-                similar.put(value, matches);
-            }
-        });
-        return similar;
-    }
+    // ----- rank descriptions -----
 
     /**
-     * The ids of the candidates the follow-up turn offered, by value. The search runs again here because the
-     * receiver keeps nothing between {@link #followUp} and {@link #prepare}.
-     */
-    private Map<String, InsectFeatureId> candidateIds(ProposedAnswer proposed) {
-        Map<String, InsectFeatureId> ids = new HashMap<String, InsectFeatureId>();
-        similarFeatures(proposed).values().forEach(matches ->
-                matches.forEach(match -> ids.putIfAbsent(match.value(), match.id())));
-        return ids;
-    }
-
-    /**
-     * Serializes the proposed values that have candidates as the follow-up tool result:
-     * {@code {"features":[{"proposed":"<value>","candidates":["<existing value>",...]},...]}}.
-     */
-    private static String buildCandidatesJson(Map<String, List<String>> candidatesByProposed) {
-        List<Map<String, Object>> features = new ArrayList<Map<String, Object>>();
-        candidatesByProposed.forEach((proposed, candidates) ->
-                features.add(Map.of("proposed", proposed, "candidates", candidates)));
-        try {
-            return MAPPER.writeValueAsString(Map.of("features", features));
-        } catch (Exception e) {
-            observer.noticeError("buildCandidatesJson", "jsonSerialize", e, Handling.WRAPPED);
-            throw new IllegalStateException("Failed to serialize feature candidates for the follow-up turn", e);
-        }
-    }
-
-    /**
-     * The follow-up tool: per proposed value, the model returns a decision to
-     * {@code reuse} an existing feature (naming which) or mint a {@code new} one.
-     */
-    private static FollowUpTurn.ToolSchemaText buildResolveToolSchema() {
-        String schema = """
-                {
-                  "type": "object",
-                  "required": ["resolutions"],
-                  "properties": {
-                    "resolutions": {
-                      "type": "array",
-                      "description": "One entry per proposed feature value you were given candidates for.",
-                      "items": {
-                        "type": "object",
-                        "required": ["proposed", "decision"],
-                        "properties": {
-                          "proposed":      { "type": "string", "description": "The proposed feature value, echoed back verbatim" },
-                          "decision":      { "type": "string", "enum": ["reuse", "new"], "description": "reuse an existing feature ONLY when it is genuinely the same morphological trait; otherwise new" },
-                          "existingValue": { "type": ["string", "null"], "description": "When decision is reuse, the exact existing candidate value to reuse; null when new" }
-                        }
-                      }
-                    }
-                  }
-                }
-                """;
-        return new FollowUpTurn.ToolSchemaText("resolve_features",
-                "Resolve each proposed feature to an existing feature (reuse) or a new one. "
-                        + "Reuse an existing feature ONLY when it denotes the same trait; when in "
-                        + "doubt, choose new.",
-                schema);
-    }
-
-    /**
-     * Parses the follow-up resolution into {@code proposed-normalized-value → existing-value}
-     * for {@code reuse} decisions only. Values the model marked {@code new} (or left without
-     * an {@code existingValue}) are absent from the map, so they mint as before.
-     */
-    private static Map<String, String> parseResolution(String resolutionJson) {
-        MethodObserver methodObserver = observer.forMethod("parseResolution");
-        Map<String, String> reuse = new HashMap<String, String>();
-        try {
-            JsonNode node = MAPPER.readTree(resolutionJson);
-            JsonNode resolutions = node.get("resolutions");
-            if (methodObserver.state(s -> s
-                    .isTrue(resolutions != null && resolutions.isArray(), "resolutionsArray"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                return Map.of();
-            }
-            for (JsonNode r : resolutions) {
-                if (methodObserver.state(s -> s
-                        .isTrue(r.hasNonNull("proposed"), "proposedPresent")
-                        .isTrue(r.hasNonNull("decision"), "decisionPresent"))
-                        .observe(Level.WARN)
-                        .isNotValid()) {
-                    continue;
-                }
-                if (!"reuse".equals(r.get("decision").asText())) continue;
-                if (methodObserver.state(s -> s.isTrue(r.hasNonNull("existingValue"), "existingValuePresent"))
-                        .observe(Level.WARN)
-                        .isNotValid()) {
-                    continue;
-                }
-                String proposed = r.get("proposed").asText().trim().toLowerCase();
-                String existing = r.get("existingValue").asText().trim().toLowerCase();
-                if (!proposed.isBlank() && !existing.isBlank()) {
-                    reuse.put(proposed, existing);
-                }
-            }
-        } catch (Exception e) {
-            methodObserver.noticeError("jsonParse", e, Handling.SWALLOWED);
-            // A malformed resolution degrades to "mint everything new" -- never gates.
-            return Map.of();
-        }
-        return reuse;
-    }
-
-    // ----- parent rank descriptions -----
-
-    /**
-     * The ranks to describe in the background: the parent ranks the catalogue does not hold yet, saved as placeholders,
-     * and every rank of the lineage it holds that still has the placeholder, the identified rank included, which heal
-     * here. A new identified rank is saved with the model's own description and is never queued. One read per rank kind.
+     * The ranks to describe in the background: the identified rank and its parents, when the catalogue does not hold
+     * them yet and saves them as placeholders, or holds them with the placeholder still, which heal here. A rank it has
+     * described is never queued. One read per rank kind.
      * A stored rank that breaks its own rules is counted at WARN and queued: the worker skips it.
      */
     private Set<InsectRankName> ranksToDescribe(TaxonomicClassification taxonomy, InsectRankName identified) {
         MethodObserver methodObserver = observer.forMethod("ranksToDescribe");
         Set<InsectRankName> toDescribe = new LinkedHashSet<InsectRankName>();
+        if (identified instanceof InsectSpeciesName speciesName) {
+            Optional<Boolean> placeholder = insectQuery.species().getByName(speciesName)
+                    .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "speciesInfo")))
+                    .map(info -> info.description().isPlaceholderText());
+            if (toDescribe(placeholder)) {
+                toDescribe.add(speciesName);
+            }
+        }
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
                     NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
             Optional<Boolean> placeholder = insectQuery.genera().getByName(genusName)
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "genusInfo")))
                     .map(info -> info.description().isPlaceholderText());
-            if (toDescribe(placeholder, genusName.equals(identified))) {
+            if (toDescribe(placeholder)) {
                 toDescribe.add(genusName);
             }
         }
@@ -717,7 +586,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
             Optional<Boolean> placeholder = insectQuery.families().getByName(familyName)
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "familyInfo")))
                     .map(info -> info.description().isPlaceholderText());
-            if (toDescribe(placeholder, familyName.equals(identified))) {
+            if (toDescribe(placeholder)) {
                 toDescribe.add(familyName);
             }
         }
@@ -726,7 +595,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         Optional<Boolean> placeholder = insectQuery.orders().getByName(orderName)
                 .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "orderInfo")))
                 .map(info -> info.description().isPlaceholderText());
-        if (toDescribe(placeholder, orderName.equals(identified))) {
+        if (toDescribe(placeholder)) {
             toDescribe.add(orderName);
         }
         return toDescribe;
@@ -734,71 +603,10 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
     /**
      * Whether a rank is described in the background, from whether its stored row holds the placeholder (empty when the
-     * catalogue holds no valid row of it): a catalogued placeholder always is; a rank new to the catalogue is when it
-     * is a parent, saved with the placeholder, and never when it is the identified rank, saved with the model's text.
+     * catalogue holds no valid row of it): a catalogued placeholder is, and so is a rank new to the catalogue.
      */
-    private static boolean toDescribe(Optional<Boolean> placeholder, boolean identified) {
-        return placeholder.orElse(!identified);
-    }
-
-    // ----- feature resolution -----
-
-    private record RankFeatures(InsectRankName rankName, List<String> featureValues) {
-    }
-
-    private record FeatureResolution(
-            List<InsectFeature> newFeatures,
-            List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> assignments
-    ) {
-    }
-
-    /**
-     * Resolves each proposed/described feature value to an {@link InsectFeatureId} and builds
-     * its rank assignment. When {@code reuse} maps a normalized value to an existing feature
-     * value present in the catalog, that value contributes <b>no</b> new {@link InsectFeature}
-     * — its assignment points at the existing id. Everything else mints a fresh feature, deduped
-     * within the call by {@code createdFeatures}. A feature is assigned to a rank once: a value or a
-     * feature the rank already {@code carried}, or one assigned earlier in the call, gets no assignment.
-     */
-    private static FeatureResolution resolveFeatures(List<RankFeatures> allRankFeatures,
-                                                     Map<String, String> reuse,
-                                                     Map<String, InsectFeatureId> existingByValue,
-                                                     InsectEntityCollections.AssignedFeatureCollection carried) {
-        List<InsectFeature> newFeatures = new ArrayList<InsectFeature>();
-        List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> assignments =
-                new ArrayList<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>>();
-        // Track features we've already created in this invocation
-        Map<String, InsectFeatureId> createdFeatures = new HashMap<String, InsectFeatureId>();
-        // a feature is assigned to a rank once: two values the model resolved to one feature are assigned once
-        Set<InsectFeatureId> assignedHere = new HashSet<InsectFeatureId>();
-
-        for (RankFeatures rankFeatures : allRankFeatures) {
-            int ordinal = 0;
-            // the values left to assign: trimmed, lowercased, blanks, repeats and the rank's own features dropped
-            for (String normalized : carried.toAssign(rankFeatures.rankName(), rankFeatures.featureValues())) {
-
-                InsectFeatureId featureId;
-                String reuseTarget = reuse.get(normalized);
-                if (reuseTarget != null && existingByValue.containsKey(reuseTarget)) {
-                    // The model resolved this proposed value to an existing feature: reuse its
-                    // id, mint no new feature. The assignment still links this rank to it.
-                    featureId = existingByValue.get(reuseTarget);
-                } else if (createdFeatures.containsKey(normalized)) {
-                    featureId = createdFeatures.get(normalized);
-                } else {
-                    featureId = InsectFeatureId.create();
-                    newFeatures.add(InsectFeature.of(featureId, normalized));
-                    createdFeatures.put(normalized, featureId);
-                }
-
-                if (carried.carries(rankFeatures.rankName(), featureId) || !assignedHere.add(featureId)) continue;
-                assignments.add(OrganismFeatureAssignment.of(
-                        InsectFeatureAssignmentId.create(),
-                        featureId, rankFeatures.rankName(), ordinal++));
-            }
-        }
-
-        return new FeatureResolution(List.copyOf(newFeatures), List.copyOf(assignments));
+    private static boolean toDescribe(Optional<Boolean> placeholder) {
+        return placeholder.orElse(true);
     }
 
     // ----- citation creation -----

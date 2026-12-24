@@ -39,15 +39,13 @@ A working personal project, not a product.
      the orchestrator. Rate gate, staging, budget reservation, one vision call, EOL placement, then the
      hand-off to the receiving domain.
    - [`InsectIdentificationReceiver`](domains/insects/insects-core/src/main/java/com/naturalist/insects/InsectIdentificationReceiver.java):
-     insects' receiver. Authority and parent-rank enrichment, feature resolution, citations, then one
+     insects' receiver. Placeholder ranks for the background describer, citations, then one
      transactional write.
    - [`VisionService`](external-services/language-model/language-model-api/src/main/java/com/naturalist/vision/VisionService.java)
      is the port;
      [`AnthropicVisionService`](external-services/language-model/language-model-anthropic/src/main/java/com/naturalist/vision/anthropic/AnthropicVisionService.java)
      is the adapter: multi-turn tool use with prompt caching, behind timeouts
-     and a circuit breaker. A second turn uses
-     [`FeatureSearch`](kernels/feature-search/src/main/java/com/naturalist/featuresearch/FeatureSearch.java)
-     to reuse existing features instead of duplicating them.
+     and a circuit breaker.
 4. **The enforcement layer:** ArchUnit rules in
    [`apps/management-console/.../architecture/`](apps/management-console/src/test/java/com/naturalist/console/architecture/),
    OpenRewrite recipes in [`tooling/naturalist-rewrite/`](tooling/naturalist-rewrite/),
@@ -242,7 +240,7 @@ Skeletal organism domains awaiting activation, built on the same blueprint:
 | [authority](kernels/authority/README.md) | The external-authority seam (e.g. Encyclopedia of Life) |
 | [habitat](kernels/habitat/README.md) + [biogeography](kernels/biogeography/README.md) | Habitat profiles and bioregion vocabularies |
 | [measurements](kernels/measurements/README.md) | Typed quantities and units |
-| [feature-search](kernels/feature-search/README.md) | Reuse-aware feature matching for identification |
+| [feature-search](kernels/feature-search/README.md) | Reuse-aware feature matching; no consumer today |
 
 ### External services
 

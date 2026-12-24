@@ -21,7 +21,6 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.IdentificationRefused;
@@ -70,7 +69,7 @@ class PlantIdentificationReceiverTest {
 
     private static final EolProvenance PROVENANCE = new EolProvenance("dh-3-2", "EOL", null);
 
-    private static final Description MODEL_DESCRIPTION = new Description(
+    private static final Description WRITTEN = new Description(
             "A big oak tree that stays green all year.",
             "Its prickly leaves curl under, and squirrels bury its acorns.",
             "An evergreen oak of California's coast with holly-like, convex leaves.",
@@ -136,16 +135,16 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newGenus().familyName()).isEqualTo(PlantFamilyName.of("fagaceae"));
         assertThat(prepared.newSpecies().name()).isEqualTo(species);
         assertThat(prepared.newSpecies().genusName()).isEqualTo(PlantGenusName.of("quercus"));
-        assertThat(prepared.newSpecies().description()).as("the identified rank is the model's")
-                .isEqualTo(MODEL_DESCRIPTION);
-        assertThat(prepared.newSpecies().commonNames()).containsExactly(CommonName.of("Coast Live Oak"));
+        assertThat(prepared.newSpecies().description()).as("no text of the reply is saved")
+                .isEqualTo(Description.PLACEHOLDER);
+        assertThat(prepared.newSpecies().commonNames()).isEmpty();
         assertThat(prepared.newSpecies().growthHabit()).as("the model's plant block").isEqualTo(GrowthHabit.TREE);
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().nativeBioregions()).isEmpty();
         assertThat(prepared.identified()).isEqualTo(species);
-        assertThat(prepared.toDescribe()).as("the new parents, never the identified species")
+        assertThat(prepared.toDescribe()).as("every new rank, the identified species included")
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
-                        PlantGenusName.of("quercus"));
+                        PlantGenusName.of("quercus"), species);
         assertThat(model().userPrompts()).as("no text call runs in prepare when the model named the growth habit and life cycle")
                 .isEmpty();
     }
@@ -182,7 +181,8 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newGenus().familyName()).isEqualTo(PlantFamilyName.of("lamiaceae"));
         assertThat(prepared.newSpecies().name()).isEqualTo(PlantSpeciesName.of("testmentha-aquatica"));
         assertThat(prepared.newSpecies().growthHabit()).isEqualTo(GrowthHabit.FORB_HERB);
-        assertThat(prepared.toDescribe()).as("only the genus is a new parent").containsExactly(PlantGenusName.of("testmentha"));
+        assertThat(prepared.toDescribe()).as("the new genus and species")
+                .containsExactlyInAnyOrder(PlantGenusName.of("testmentha"), PlantSpeciesName.of("testmentha-aquatica"));
         assertThat(prepared.newGenus().eolPage()).as("the model's own names carry no page").isNull();
         assertThat(prepared.newSpecies().eolPage()).isNull();
         assertThat(model().userPrompts()).isEmpty();
@@ -253,10 +253,11 @@ class PlantIdentificationReceiverTest {
         assertThat(prepared.newSpecies().growthHabit()).isEqualTo(GrowthHabit.TREE);
         assertThat(prepared.newSpecies().lifeCycle()).isEqualTo(LifeCycle.PERENNIAL);
         assertThat(prepared.newSpecies().description()).as("the call fills the fields, not the description")
-                .isEqualTo(MODEL_DESCRIPTION);
+                .isEqualTo(Description.PLACEHOLDER);
         assertThat(model().userPrompts()).as("one call for the species alone; its parents are described in the background")
                 .singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
-        assertThat(prepared.toDescribe()).doesNotContain(PlantSpeciesName.of("quercus-agrifolia"));
+        assertThat(prepared.toDescribe()).as("its text is written in the background")
+                .contains(PlantSpeciesName.of("quercus-agrifolia"));
         assertThat(violations("prepare.growthHabitNamed", Level.WARN)).isZero();
         assertThat(violations("prepare.lifeCycleNamed", Level.WARN)).isZero();
     }
@@ -272,7 +273,7 @@ class PlantIdentificationReceiverTest {
         PlantGenusName quercus = PlantGenusName.of("quercus");
         assertThat(prepared.newSpecies()).isNull();
         assertThat(prepared.newGenus().name()).isEqualTo(quercus);
-        assertThat(prepared.newGenus().description()).as("the genus holds the placeholder, not the model's")
+        assertThat(prepared.newGenus().description()).as("the genus holds the placeholder")
                 .isEqualTo(Description.PLACEHOLDER);
         assertThat(prepared.toDescribe()).as("the cut genus is now the identified rank and still undescribed")
                 .contains(quercus);
@@ -305,7 +306,7 @@ class PlantIdentificationReceiverTest {
         PlantCatalogIdentification prepared = receiver.prepare(placed(oakOrder(), null), null);
 
         assertThat(prepared.newOrder().placedIn()).isEqualTo(CladeName.of("plantae"));
-        assertThat(prepared.newOrder().description()).isEqualTo(MODEL_DESCRIPTION);
+        assertThat(prepared.newOrder().description()).isEqualTo(Description.PLACEHOLDER);
         assertThat(violations("prepare.lineagePlaced", Level.INFO)).isEqualTo(1.0);
     }
 
@@ -512,9 +513,9 @@ class PlantIdentificationReceiverTest {
     void pageGenus_underCataloguedFamily_createsOnlyGenus() {
         PlantIdentificationReceiver receiver = receiver(null, null);
         nte.get(PlantCommand.class).orders().insert(new PlantOrder(PlantOrderName.of("fagales"),
-                TaxonomicOrder.of("Fagales"), MODEL_DESCRIPTION, Set.of(), CladeName.of("rosids"), null));
+                TaxonomicOrder.of("Fagales"), WRITTEN, Set.of(), CladeName.of("rosids"), null));
         nte.get(PlantCommand.class).families().insert(new PlantFamily(PlantFamilyName.of("fagaceae"),
-                PlantOrderName.of("fagales"), TaxonomicFamily.of("Fagaceae"), MODEL_DESCRIPTION, Set.of(), null));
+                PlantOrderName.of("fagales"), TaxonomicFamily.of("Fagaceae"), WRITTEN, Set.of(), null));
         List<EolTaxon> taxa = new ArrayList<EolTaxon>(rosidTaxa());
         taxa.add(taxon(20, "Fagales", "order", "4072"));
         taxa.add(taxon(21, "Fagaceae", "family", "4197"));
@@ -683,7 +684,7 @@ class PlantIdentificationReceiverTest {
     // ----- the background description -----
 
     @Test
-    void newParents_areSavedAsPlaceholders_andPublishedOnce() {
+    void newRanks_areSavedAsPlaceholders_andPublishedOnce() {
         List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
         PlantIdentificationReceiver receiver = receiver(null, null);
@@ -693,17 +694,17 @@ class PlantIdentificationReceiverTest {
 
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
-                        PlantGenusName.of("quercus")));
+                        PlantGenusName.of("quercus"), PlantSpeciesName.of("quercus-agrifolia")));
         assertThat(query.orders().getByName(PlantOrderName.of("fagales")).orElseThrow().description())
                 .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.genera().getByName(PlantGenusName.of("quercus")).orElseThrow().description())
                 .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.species().getByName(PlantSpeciesName.of("quercus-agrifolia")).orElseThrow().description())
-                .as("the identified rank keeps the model's own").isEqualTo(MODEL_DESCRIPTION);
+                .as("the identified rank too").isEqualTo(Description.PLACEHOLDER);
     }
 
     @Test
-    void catalogedParents_publishNothing() {
+    void newSpecies_underDescribedParents_isTheOnlyRankPublished() {
         List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
         PlantIdentificationReceiver receiver = receiver(null, null);
@@ -712,7 +713,8 @@ class PlantIdentificationReceiverTest {
 
         receiver.commit(receiver.prepare(placed(proposing(thyme, Map.of("plant", BOTH_FIELDS)), null), null));
 
-        assertThat(published).isEmpty();
+        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(PlantSpeciesName.of("thymus-testensis")));
     }
 
     @Test
@@ -728,11 +730,11 @@ class PlantIdentificationReceiverTest {
         receiver.commit(receiver.prepare(placed(proposing(thyme, Map.of("plant", BOTH_FIELDS)), null), null));
 
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
-                .containsExactly(PlantFamilyName.of("lamiaceae")));
+                .containsExactlyInAnyOrder(PlantFamilyName.of("lamiaceae"), PlantSpeciesName.of("thymus-testensis")));
     }
 
     @Test
-    void aSpeciesWithoutGrowthHabit_isDescribedInline_andNotQueued() {
+    void aSpeciesWithoutGrowthHabit_takesOnlyTheFieldFromItsCall_andIsQueued() {
         List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
         nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
         PlantIdentificationReceiver receiver = receiver("TREE", null);
@@ -743,7 +745,7 @@ class PlantIdentificationReceiverTest {
         assertThat(model().userPrompts()).singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
         assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
-                        PlantGenusName.of("quercus")));
+                        PlantGenusName.of("quercus"), PlantSpeciesName.of("quercus-agrifolia")));
     }
 
     @Test
@@ -755,8 +757,7 @@ class PlantIdentificationReceiverTest {
         nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
         ProposedAnswer proposed = proposing(new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae", null, null), Map.of());
         ProposedAnswer family = new ProposedAnswer(proposed.lineage(), "FAMILY", proposed.commonName(),
-                proposed.description(), proposed.features(), proposed.confidence(), proposed.evidence(),
-                proposed.alternatives(), proposed.sightingNotes(), proposed.referenceUrl(), null, proposed.extrasJson());
+                proposed.confidence(), proposed.evidence(), proposed.alternatives(), proposed.referenceUrl(), null, proposed.extrasJson());
 
         receiver.commit(receiver.prepare(placed(family, null), null));
 
@@ -840,13 +841,12 @@ class PlantIdentificationReceiverTest {
     /** An oak identified only to its order, which the catalogue does not hold. */
     private static ProposedAnswer oakOrder() {
         return new ProposedAnswer(new EolProposedLineage("Plantae", "Magnoliopsida", "Fagales", null, null, null),
-                "ORDER", "Beech Order", MODEL_DESCRIPTION, List.of(), 0.8, "Catkins and nuts in cups", List.of(), null,
-                null, null, Map.of());
+                "ORDER", "Beech Order", 0.8, "Catkins and nuts in cups", List.of(), null, null, Map.of());
     }
 
     private static ProposedAnswer proposing(EolProposedLineage lineage, Map<String, String> extras) {
-        return new ProposedAnswer(lineage, "SPECIES", "Coast Live Oak", MODEL_DESCRIPTION, List.of(), 0.9,
-                "Convex, spiny-edged evergreen leaves", List.of(), "On a hillside", null, null, extras);
+        return new ProposedAnswer(lineage, "SPECIES", "Coast Live Oak", 0.9,
+                "Convex, spiny-edged evergreen leaves", List.of(), null, null, extras);
     }
 
     /** The caller's reservation, where a test does not watch it. */

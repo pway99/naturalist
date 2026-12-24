@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS reference_site;
 DROP TABLE IF EXISTS citation_association;
 DROP TABLE IF EXISTS citation;
 DROP TABLE IF EXISTS glossary_term;
@@ -43,4 +44,12 @@ CREATE TABLE citation_association (
     note           TEXT,
     -- one association per citation and subject, as CitationAssociationTestEntitySource's citationName+subject
     CONSTRAINT citation_association_citation_subject UNIQUE (citation_id, subject_domain, subject_name)
+);
+
+-- The sites a model's suggested reference page may point to, kept by the administrator at /admin/reference-sites.
+CREATE TABLE reference_site (
+    id   UUID PRIMARY KEY,
+    host VARCHAR(253) NOT NULL,
+    -- one site per host, as ReferenceSiteTestEntitySource's host
+    CONSTRAINT reference_site_host UNIQUE (host)
 );

@@ -31,8 +31,8 @@ import java.util.function.Consumer;
  * WARN before its model call; a rank the writer fell back on keeps the placeholder, cites nothing and is counted at
  * WARN. A rank whose save fails is noticed and keeps the placeholder, and the next rank is still saved. None of
  * those throws: the work runs in the background and has no caller to answer. Arachnids keeps no features, so only
- * descriptions and citations are written. The identification receivers never queue a species (they describe it
- * inline); a species arrives only from the admin's Redescribe button.
+ * descriptions and citations are written. The receiver queues the identified species with the ranks above
+ * it; the admin's Redescribe button queues one rank.
  *
  * <p>Each rank is saved with the EOL page its lineage step placed it on; a page another catalogued rank already holds is
  * counted at WARN ({@code pageHeldByAnotherRank}) and left off, so the description still lands.

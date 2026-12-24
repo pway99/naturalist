@@ -288,6 +288,19 @@ class IdentificationControllerWebMvcTest {
     }
 
     @Test
+    void identify_locationOver200_formError() throws Exception {
+        mockMvc.perform(identify().param("target", TARGET).param("location", "a".repeat(201)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/identify?error=location"));
+
+        assertThat(JOURNAL.calls()).as("the command is never called, so nothing is spent").isEmpty();
+        assertThat(database.counts().violations("IdentificationController.identify.location")).hasSize(1);
+        mockMvc.perform(get("/identify").param("error", "location"))
+                .andExpect(content().string(containsString(
+                        "Say where in at most 200 characters; nothing was identified.")));
+    }
+
+    @Test
     void identify_target200AfterTrimming_isTaken() throws Exception {
         mockMvc.perform(identify().param("target", "  " + "a".repeat(200) + "  "))
                 .andExpect(status().is3xxRedirection());

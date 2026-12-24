@@ -589,17 +589,16 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
 - **Names come from EOL's lineage** when EOL placed the answer, else from the model's own names; the chain is cut at
   the first missing rung (C4), and the model's names never fill EOL's gap.
 - **A placed lineage with no order** is refused `UNPLACEABLE`; the pipeline deletes the photo.
-- **Ranks holding the placeholder are described in the background.** `prepare` saves each new order, family and genus
-  with the placeholder description (a new identified rank keeps the model's own description and is never queued, unless
-  the catalogue is cut to the genus, which is then itself a placeholder), and `commit` publishes `PlantRanksToDescribe`
+- **Ranks holding the placeholder are described in the background.** `prepare` saves each new rank, the
+  identified one included, with the placeholder description and no common name (the model's reply comes from a photo and
+  words anyone may have written, so none of its text is saved), and `commit` publishes `PlantRanksToDescribe`
   after the transaction, naming those ranks and every catalogued rank of the chain that still holds the placeholder, the
   identified rank included (one read per rank query), so a placeholder heals on the next identification to it or under
   it. `PlantDescriptionWorker` calls `PlantCommand.descriptions().describe(ranks)`, which writes each description from
   EOL's facts and cites them; a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
-  placeholder, and the batch goes on. The event admits a species too, but the receiver never names one: only the admin's
-  Redescribe button (`PlantRedescribeController`, `POST /admin/plants/{orders|families|genera|species}/{name}/redescribe`,
-  shown on a rank page to an admin while its description is the placeholder) publishes a species, which the worker
-  writes from its own EOL page's facts and cites.
+  placeholder, and the batch goes on. The admin's Redescribe button (`PlantRedescribeController`, `POST /admin/plants/{orders|families|genera|species}/{name}/redescribe`,
+  shown on a rank page to an admin while its description is the placeholder) publishes one rank the same way.
+  The aggregate refuses to queue a new rank that already holds real text.
 - **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
   species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.
 - **Citations** to each new rank's EOL page are built in `prepare` and returned from `commit` with the identified

@@ -9,13 +9,16 @@ class LibraryCommandImpl implements LibraryCommand {
 
     private final CitationCommand citationCommand;
     private final CitationAssociationCommand citationAssociationCommand;
+    private final ReferenceSiteCommand referenceSiteCommand;
     private final CitationAttributionTransaction citationAttributionTransaction;
 
     LibraryCommandImpl(CitationCommand citationCommand,
                        CitationAssociationCommand citationAssociationCommand,
+                       ReferenceSiteCommand referenceSiteCommand,
                        CitationAttributionTransaction citationAttributionTransaction) {
         this.citationCommand = Objects.requireNonNull(citationCommand, "citationCommand");
         this.citationAssociationCommand = Objects.requireNonNull(citationAssociationCommand, "citationAssociationCommand");
+        this.referenceSiteCommand = Objects.requireNonNull(referenceSiteCommand, "referenceSiteCommand");
         this.citationAttributionTransaction = Objects.requireNonNull(citationAttributionTransaction, "citationAttributionTransaction");
     }
 
@@ -27,6 +30,11 @@ class LibraryCommandImpl implements LibraryCommand {
     @Override
     public CitationAssociationCommand citationAssociations() {
         return citationAssociationCommand;
+    }
+
+    @Override
+    public ReferenceSiteCommand referenceSites() {
+        return referenceSiteCommand;
     }
 
     @Override

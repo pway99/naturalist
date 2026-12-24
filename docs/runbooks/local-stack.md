@@ -823,3 +823,22 @@ docker compose run --rm --no-deps --user root -v "$PWD/temp:/backup" --entrypoin
 
 Then start the previous version again. Until step 8, the move deleted no file, so restoring the volume only removes
 the copies in `photos/`.
+
+## Adding the reference sites (2026-12-23)
+
+The version that cites a model's suggested page only from listed sites reads them from the new table
+`reference_site`. On a database built before it, `db-init` reports the table as missing and the app does not start until
+the script has run. It creates the table with EOL, iNaturalist and Wikipedia, and refuses, changing nothing, when the
+table already exists:
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-23-reference-sites.sql
+```
+
+It ends with `DO`. Then start the new version:
+
+```bash
+docker compose up --build -d
+```
+
+The administrator edits the list at `/admin/reference-sites`.

@@ -11,7 +11,6 @@ import com.naturalist.authority.eol.hierarchy.EolReleaseName;
 import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.fieldnotes.Description;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ class ReceiverRoutingTest {
 
     private static ProposedAnswer proposing(String kingdom, String className) {
         return new ProposedAnswer(new EolProposedLineage(kingdom, className, "Araneae", null, null, null),
-                "ORDER", "x", new Description("p", "e", "s", "u"), List.of(), 0.9, "e", List.of(), null, null, null, Map.of());
+                "ORDER", "x", 0.9, "e", List.of(), null, null, Map.of());
     }
 
     @Test

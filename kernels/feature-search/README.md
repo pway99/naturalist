@@ -3,7 +3,8 @@
 A search seam for reuse-aware feature identification: given a candidate feature
 value, find the existing features whose text is close to it. It exists so a
 domain can reuse an already-recorded feature instead of minting a near-duplicate
-when identifying an organism. The kernel carries no domain knowledge.
+when identifying an organism. The kernel carries no domain knowledge. It has no
+consumer today: identification stopped writing features from a photo (2026-12-23).
 
 ---
 

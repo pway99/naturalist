@@ -15,6 +15,9 @@ public interface IdentificationCommand {
     /** The longest "what should we identify?" text, after trimming. */
     int MAX_TARGET_LENGTH = 200;
 
+    /** The longest typed location the model is told; a longer one is cut there. */
+    int MAX_LOCATION_LENGTH = 200;
+
     /**
      * Rate gate, bulkhead, store the stripped photo in staging, reserve budget, one vision call, place with
      * EOL, route to a receiver, then hand it off. Only the identification is kept -- names and ranks; the photo

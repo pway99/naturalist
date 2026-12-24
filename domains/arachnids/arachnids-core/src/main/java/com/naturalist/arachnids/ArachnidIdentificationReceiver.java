@@ -20,7 +20,6 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.events.DomainEvents;
-import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.FollowUpTurn;
@@ -80,7 +79,8 @@ import java.util.stream.Collectors;
  * family's required hunting strategy comes from the model's {@code arachnid} block, else from one inline description
  * call (the family keeps that description); with no valid strategy the catalogue is cut to the order. Every other new
  * parent rank is saved with the placeholder and published to be described in the background
- * ({@link ArachnidRanksToDescribe}); the identified rank keeps the model's own description. A new
+ * ({@link ArachnidRanksToDescribe}), the identified rank included: the reply comes from a photo and words anyone may
+ * have written, so none of its text is saved. A new
  * order is placed at the deepest clade on its EOL lineage, else at the Arachnida floor. Each new rank whose lineage
  * step has an EOL page id is cited to that page. {@link #commit} writes the ranks in one arachnids transaction. The
  * receiver writes no citation: {@code commit} returns them, for the pipeline to write once the ranks are saved.
@@ -253,18 +253,14 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         // the citations of the EOL facts the inline family description states
         Map<LinealRank, List<OnlineSource>> cited = new HashMap<LinealRank, List<OnlineSource>>();
         int deepest = rungs.size() - 1;
-        // the chain reached the model's rank, so its deepest rung is the one the model identified and described
-        boolean modelRankReached = rungs.getLast().rank() == modelRank;
         @Nullable HuntingStrategy strategy = null;
         if (catalogued < FAMILY && deepest >= FAMILY) {
             strategy = strategyIn(proposed.extrasJson().get(EXTRAS.key()), methodObserver);
-            boolean familyByModel = modelRankReached && deepest == FAMILY;
             if (strategy == null) {
                 // EOL's facts for the family's page, read for this call alone
                 Described described = describe(rungs.get(FAMILY), lineage, factsOf(List.of(rungs.get(FAMILY))));
                 RankDescription family = described.written();
-                // the identified family keeps the model's description, so the facts this call read are not cited
-                if (!familyByModel && !Boolean.TRUE.equals(family.fallback())) {
+                if (!Boolean.TRUE.equals(family.fallback())) {
                     written.put(FAMILY, family);
                     cited.put(rungs.get(FAMILY).rank(), described.citations());
                 }
@@ -280,51 +276,48 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
         // 4. RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
         // commit publishes them to be described in the background.
-        // A new identified rank holds the model's own description and a family the inline call described holds real
-        // text: neither is queued.
-        boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
+        // A family the inline call described holds real text and is not queued.
         Set<ArachnidRankName> toDescribe = new LinkedHashSet<ArachnidRankName>();
-        // catalogued ranks that still hold the placeholder, the identified rank included, heal here: a catalogued rank
-        // never receives the model's text, so it is queued with the new ones
+        // catalogued ranks that still hold the placeholder heal here
         for (int i : held.placeholders()) {
             if (i <= deepest) {
                 toDescribe.add(names.rankName(i));
             }
         }
         for (int i = catalogued + 1; i <= deepest; i++) {
-            if (!written.containsKey(i) && !(i == deepest && modelDescribesDeepest)) {
+            if (!written.containsKey(i)) {
                 toDescribe.add(names.rankName(i));
             }
         }
         ArachnidRankName identified = names.rankName(deepest);
 
-        // 5. THE NEW RANKS -- the identified rank's description is the model's when it identified to that rank
+        // 5. THE NEW RANKS -- names, and the family text written from EOL: no word of the reply is saved on a public page
         @Nullable ArachnidOrder newOrder = null;
         @Nullable ArachnidFamily newFamily = null;
         @Nullable ArachnidGenus newGenus = null;
         @Nullable ArachnidSpecies newSpecies = null;
         if (catalogued < ORDER && deepest >= ORDER) {
             newOrder = new ArachnidOrder(names.orderName(), names.order(),
-                    descriptionOf(ORDER, deepest, modelDescribesDeepest, proposed, written),
-                    commonNamesOf(ORDER, deepest, modelDescribesDeepest, proposed),
+                    Description.PLACEHOLDER,
+                    Set.of(),
                     placementOf(lineage, rungs.get(ORDER), methodObserver), pageOf(rungs.get(ORDER)));
         }
         if (catalogued < FAMILY && deepest >= FAMILY) {
             newFamily = new ArachnidFamily(names.familyName(), names.orderName(), names.family(),
-                    descriptionOf(FAMILY, deepest, modelDescribesDeepest, proposed, written),
-                    commonNamesOf(FAMILY, deepest, modelDescribesDeepest, proposed), strategy,
-                    sightingNotesOf(FAMILY, deepest, modelDescribesDeepest, proposed), pageOf(rungs.get(FAMILY)));
+                    descriptionOf(FAMILY, written),
+                    Set.of(), strategy,
+                    null, pageOf(rungs.get(FAMILY)));
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             newGenus = new ArachnidGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
-                    descriptionOf(GENUS, deepest, modelDescribesDeepest, proposed, written),
-                    commonNamesOf(GENUS, deepest, modelDescribesDeepest, proposed), pageOf(rungs.get(GENUS)));
+                    Description.PLACEHOLDER,
+                    Set.of(), pageOf(rungs.get(GENUS)));
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             newSpecies = new ArachnidSpecies(names.speciesName(), names.genusName(), names.species(),
-                    descriptionOf(SPECIES, deepest, modelDescribesDeepest, proposed, written),
-                    commonNamesOf(SPECIES, deepest, modelDescribesDeepest, proposed), null,
-                    sightingNotesOf(SPECIES, deepest, modelDescribesDeepest, proposed), pageOf(rungs.get(SPECIES)));
+                    Description.PLACEHOLDER,
+                    Set.of(), null,
+                    null, pageOf(rungs.get(SPECIES)));
         }
 
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one, then the facts its description
@@ -851,28 +844,10 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
     }
 
-    /**
-     * The model's description for the rank it identified to and described; the one the inline family call wrote; the
-     * placeholder for every other, which the background description replaces.
-     */
-    private static Description descriptionOf(int rung, int deepest, boolean modelDescribesDeepest,
-                                             ProposedAnswer proposed, Map<Integer, RankDescription> written) {
-        if (rung == deepest && modelDescribesDeepest) {
-            return proposed.description();
-        }
+    /** The description the inline family call wrote for {@code rung}, else the placeholder. */
+    private static Description descriptionOf(int rung, Map<Integer, RankDescription> written) {
         RankDescription inline = written.get(rung);
         return inline != null ? inline.description() : Description.PLACEHOLDER;
-    }
-
-    private static Set<CommonName> commonNamesOf(int rung, int deepest, boolean modelDescribesDeepest,
-                                                 ProposedAnswer proposed) {
-        return rung == deepest && modelDescribesDeepest && StringUtils.isNotBlank(proposed.commonName())
-                ? Set.of(CommonName.of(proposed.commonName())) : Set.of();
-    }
-
-    private static @Nullable String sightingNotesOf(int rung, int deepest, boolean modelDescribesDeepest,
-                                                    ProposedAnswer proposed) {
-        return rung == deepest && modelDescribesDeepest ? proposed.sightingNotes() : null;
     }
 
     // ----- the new order's clade -----

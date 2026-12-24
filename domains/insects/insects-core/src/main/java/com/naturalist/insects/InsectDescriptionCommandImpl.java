@@ -31,8 +31,8 @@ import java.util.Set;
  * rank that breaks its own rules is skipped and counted at WARN before its model call; a rank the writer fell
  * back on keeps the placeholder, cites nothing and is counted at WARN. A rank whose write fails is noticed and keeps
  * the placeholder, and the next rank is still written. None of those throws: the work runs in the background and has
- * no caller to answer. The identification receivers never queue a species (they describe it inline); a species
- * arrives only from the admin's Redescribe button.
+ * no caller to answer. The receiver queues the identified species with the ranks above it; the admin's
+ * Redescribe button queues one rank.
  *
  * <p>Each rank is saved with the EOL page its lineage step placed it on; a page another catalogued rank already holds is
  * counted at WARN ({@code pageHeldByAnotherRank}) and left off, so the description still lands.

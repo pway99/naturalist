@@ -19,7 +19,6 @@ import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.events.DomainEvents;
-import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.IdentificationCommand;
 import com.naturalist.identification.IdentificationOutcome;
 import com.naturalist.identification.IdentificationRefused;
@@ -547,11 +546,8 @@ class EcologyIdentificationWorkerTest {
         return new ProposedAnswer(
                 new EolProposedLineage("Animalia", "Insecta", "Lepidoptera", "Nymphalidae", "Vanessa",
                         "Vanessa cardui"),
-                "SPECIES", "painted lady",
-                new Description("A butterfly.", "An orange butterfly.", "A migratory nymphalid.",
-                        "Vanessa cardui, a cosmopolitan nymphalid."),
-                List.of(), 0.9, "orange wings with black and white tips",
-                List.of(), null, null, null, Map.of());
+                "SPECIES", "painted lady", 0.9, "orange wings with black and white tips",
+                List.of(), null, null, Map.of());
     }
 
     /** EOL placed it in Insecta, through Animalia and Arthropoda. */

@@ -153,11 +153,6 @@ class IdentificationCommandImplTest {
                   "order": "%s",
                   "identifiedRank": "ORDER",
                   "commonName": "a thing",
-                  "descriptionPreschool": "p",
-                  "descriptionElementary": "e",
-                  "descriptionSecondary": "s",
-                  "descriptionUniversity": "u",
-                  "features": ["eight legs"],
                   "confidence": 0.9,
                   "evidence": "what it looks like",
                   "routingNote": "Spiders are arachnids, not insects: eight legs, two body parts"
@@ -913,22 +908,6 @@ class IdentificationCommandImplTest {
                 assertThat(received.routingNote()).startsWith("Spiders are arachnids"));
     }
 
-    @Test
-    void locationContext_typedOnly_orNeither() {
-        assertThat(IdentificationCommandImpl.locationContext(null, null)).isNull();
-        assertThat(IdentificationCommandImpl.locationContext("Redding", null)).isEqualTo("Redding");
-    }
-
-    @Test
-    void locationContext_area_namesTheCellAndAsksForRange() {
-        GridCell portland = GridCell.of(1092, -2945);
-
-        assertThat(IdentificationCommandImpl.locationContext("backyard", portland)).isEqualTo(
-                "backyard Photographed within " + portland.describe()
-                        + ". Treat this as the observation's location: rule out species whose known range does not include it.");
-        assertThat(IdentificationCommandImpl.locationContext(null, portland)).startsWith("Photographed within 45.50");
-    }
-
     // ----- ported from the old insects identification command: the area, the strip, the store's refusals -----
 
     /** The cell Portland, Oregon (45.52, -122.68) snaps to. */
@@ -953,7 +932,11 @@ class IdentificationCommandImplTest {
         identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
 
         assertThat(vision.requests().getLast().userPrompt())
-                .endsWith(" Location: " + "Sacramento Valley, CA " + PORTLAND_SENTENCE);
+                .contains("<location>Sacramento Valley, CA</location>")
+                .endsWith(PORTLAND_SENTENCE);
+        assertThat(vision.requests().getLast().systemPrompt())
+                .as("the instructions hold nothing the naturalist typed")
+                .doesNotContain("the spider", "Sacramento");
         assertThat(ImageUpload.of(vision.requests().getLast().image().bytes()).gps()).isEmpty();
     }
 
@@ -981,7 +964,8 @@ class IdentificationCommandImplTest {
 
         assertThat(arachnids.answers().getFirst().area()).isEqualTo(PORTLAND_CELL);
         assertThat(vision.requests().getLast().userPrompt())
-                .endsWith(" Location: " + PORTLAND_SENTENCE);
+                .doesNotContain("<location>")
+                .endsWith(PORTLAND_SENTENCE);
     }
 
     @Test
@@ -993,7 +977,7 @@ class IdentificationCommandImplTest {
         assertThat(placed.area()).isNull();
         assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
         assertThat(vision.requests().getLast().userPrompt())
-                .endsWith(" Location: " + "Sacramento Valley, CA");
+                .endsWith("<location>Sacramento Valley, CA</location>\n</naturalist_input>");
     }
 
     @Test
@@ -1455,6 +1439,11 @@ class IdentificationCommandImplTest {
         @Override
         public CitationAssociationCommand citationAssociations() {
             return library.citationAssociations();
+        }
+
+        @Override
+        public ReferenceSiteCommand referenceSites() {
+            return library.referenceSites();
         }
 
         @Override

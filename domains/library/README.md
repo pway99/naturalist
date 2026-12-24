@@ -39,6 +39,14 @@ something the catalog needs to explain (what a clade is, how ranks relate to
 taxonomy). These are a parallel sub-context: a citation never references a
 concept.
 
+**Reference sites say where a model's suggestion may point.** An identification's reply may
+suggest a reference page, and the reply comes from a photo and words anyone may have written.
+`ReferenceSite` is an `Entity<ReferenceSiteId>` holding one `ReferenceSiteHost`; the administrator
+keeps the list at `/admin/reference-sites` (`LibraryCommand.referenceSites()`), and
+`ReferenceSiteCollection.allows(WebAddress)` admits only an `https` page of a listed site or of a
+subdomain. It gates the model's links alone, never a naturalist's correction or EOL's own pages, and
+an empty list admits none.
+
 **Clade navigation is a read-side projection over the tree of life.** `CladeView`
 (a `ReadModel`) and `CladeStep` (a `ValueObject`), served by `TreeOfLifeQuery`
 (`getByName`, `ancestry`, `tree`), are the port every console reads the tree through; each step

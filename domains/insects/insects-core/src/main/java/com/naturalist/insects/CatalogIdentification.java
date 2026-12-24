@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankCitation;
 import com.naturalist.observability.Constraints;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
@@ -20,8 +21,8 @@ import java.util.function.Consumer;
  *
  * <p>Carries the identified rank entity (polymorphic — species, genus,
  * family, or order), taxonomy, structured features, and the ranks to be described in the background: the new
- * parent ranks saved with the placeholder, and the catalogued ranks of the lineage (the identified rank included)
- * that still hold it. It writes names and ranks only: no photo and no
+ * ranks saved with the placeholder, the identified rank included, and the catalogued ranks of the lineage that still
+ * hold it. It writes names and ranks only: no photo and no
  * observation come with it.
  *
  * <p>{@code citations} are the sources to cite for the identified rank and the ranks above it: the pages a vision
@@ -77,6 +78,7 @@ public record CatalogIdentification(
                 .whenNotNull(ranksToDescribe, c -> c
                         .entityNameCollection(ranksToDescribe.stream().map(rank -> (EntityName) rank).toList(), "ranksToDescribe"))
                 .isTrue(rankDescribable(), "rankDescribable")
+                .isTrue(queuedIdentifiedRankHoldsPlaceholder(), "queuedIdentifiedRankHoldsPlaceholder")
                 .observableCollection(citations, "citations")
                 .notNull(parentPages, "parentPages")
                 .isTrue(parentPagesValid(), "parentPagesValid");
@@ -88,12 +90,26 @@ public record CatalogIdentification(
                 .allMatch(page -> page.getKey() != null && page.getValue() != null && page.getValue().isValid());
     }
 
-    /**
-     * Every rank named is an order, a family or a genus: a receiver never queues a species, which it describes inline
-     * (only the admin's Redescribe button publishes one).
-     */
+    /** Every rank named is an order, a family or a genus above the identified rank, or the identified rank itself. */
     private boolean rankDescribable() {
         return ranksToDescribe == null || ranksToDescribe.stream().allMatch(rank -> rank instanceof InsectOrderName
-                || rank instanceof InsectFamilyName || rank instanceof InsectGenusName);
+                || rank instanceof InsectFamilyName || rank instanceof InsectGenusName
+                || rank instanceof InsectSpeciesName && identifiedEntity != null
+                && rank.equals(identifiedEntity.rankName()));
+    }
+
+    /** An identified rank prepared with real text (a correction to an EOL page describes it inline) is not queued. */
+    private boolean queuedIdentifiedRankHoldsPlaceholder() {
+        if (ranksToDescribe == null || identifiedEntity == null
+                || !ranksToDescribe.contains(identifiedEntity.rankName())) {
+            return true;
+        }
+        Description description = switch (identifiedEntity) {
+            case IdentifiedRankEntity.Species(InsectSpeciesInfo species) -> species.description();
+            case IdentifiedRankEntity.Genus(InsectGenusInfo genus) -> genus.description();
+            case IdentifiedRankEntity.Family(InsectFamilyInfo family) -> family.description();
+            case IdentifiedRankEntity.Order(InsectOrderInfo order) -> order.description();
+        };
+        return description != null && description.isPlaceholderText();
     }
 }

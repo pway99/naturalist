@@ -78,6 +78,23 @@ class AdminSecurityWebMvcTest {
                 .andExpect(status().isOk());
     }
 
+    /** Which sites a suggested page may point to is the admin's alone; the page also proves the app wires the list. */
+    @Test
+    void referenceSites_nonAdmin_forbidden() throws Exception {
+        String remove = "/admin/reference-sites/019f0001-b001-7001-8001-b00000000001/remove";
+        mockMvc.perform(get("/admin/reference-sites").with(user("alice").roles("USER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/admin/reference-sites").param("host", "evil.example")
+                .with(user("alice").roles("USER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(remove).with(user("alice").roles("USER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(remove).with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/reference-sites").with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk());
+    }
+
     @Test
     void adminAuthenticated_admin_passesSecurityChain() throws Exception {
         mockMvc.perform(get("/admin/anything").with(user("naturalist").roles("ADMIN")))

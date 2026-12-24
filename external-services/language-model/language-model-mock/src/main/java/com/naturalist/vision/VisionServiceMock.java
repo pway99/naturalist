@@ -61,7 +61,7 @@ public final class VisionServiceMock implements VisionService {
         return this;
     }
 
-    /** Answers a photo whose system prompt contains {@code text}. The latest answer that matches a photo wins. */
+    /** Answers a photo whose user prompt contains {@code text}. The latest answer that matches a photo wins. */
     public VisionServiceMock answerWhen(String text, String argumentsJson) {
         observer.arguments("answerWhen", i -> i
                 .notBlank(text, "text")
@@ -125,19 +125,19 @@ public final class VisionServiceMock implements VisionService {
                 .isFalse(unreadable, "unreadable"))
                 .throwWhenInvalid(() -> new UnreadableImageException(UNREADABLE));
         Optional<String> answer = answers.reversed().stream()
-                .filter(candidate -> systemPrompt.contains(candidate.text()))
+                .filter(candidate -> userPrompt.contains(candidate.text()))
                 .findFirst()
                 .map(Answer::argumentsJson)
-                .or(() -> catalogued(tool, systemPrompt));
+                .or(() -> catalogued(tool, userPrompt));
         methodObserver.state(i -> i
                 .isPresent(answer, "answerForPrompt"))
                 .throwWhenInvalid();
         return new Exchange(new ToolResult(tool.name(), answer.orElseThrow()), false);
     }
 
-    private Optional<String> catalogued(ToolSchema tool, String systemPrompt) {
+    private Optional<String> catalogued(ToolSchema tool, String userPrompt) {
         return database.getNamed(CataloguedSightingTestEntitySource.class).entityStream()
-                .filter(sighting -> systemPrompt.contains(sighting.target()))
+                .filter(sighting -> userPrompt.contains(sighting.target()))
                 .findFirst()
                 .map(sighting -> WrittenReply.forSchema(tool.parametersJson(), sighting.species())
                         .put("kingdom", sighting.kingdom())

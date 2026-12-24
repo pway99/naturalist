@@ -113,6 +113,17 @@
             <artifactId>insects-test-context</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- ReferenceSitesControllerWebMvcTest: library's real query and command -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>library-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identifiers-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

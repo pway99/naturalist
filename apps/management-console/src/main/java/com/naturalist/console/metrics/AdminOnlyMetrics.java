@@ -9,6 +9,7 @@ import com.naturalist.console.eol.AdminEolHierarchyController;
 import com.naturalist.console.eol.AdminEolPageBackfillController;
 import com.naturalist.ecology.console.PhotoReviewController;
 import com.naturalist.insects.InsectRedescribeController;
+import com.naturalist.library.site.ReferenceSitesController;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MeterNames;
 import com.naturalist.observability.Observer;
@@ -45,6 +46,7 @@ final class AdminOnlyMetrics {
             InsectRedescribeController.class,
             PhotoReviewController.class,
             PlantRedescribeController.class,
+            ReferenceSitesController.class,
             UsageController.class);
 
     private static final Observer observer = Observer.forClass(AdminOnlyMetrics.class);

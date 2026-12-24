@@ -20,7 +20,6 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.events.DomainEvents;
-import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.FollowUpTurn;
@@ -77,9 +76,9 @@ import java.util.stream.Collectors;
  * the new ones, so a placeholder heals on the next identification to it or under it. A new
  * species needs its growth habit and life cycle: from the model's {@code plant} block, else from the species' own
  * description call; without both the catalogue is cut to the genus. Every new parent rank is saved with the placeholder
- * and published to be described in the background ({@link PlantRanksToDescribe}); the identified rank keeps the model's
- * own description. A new order is placed at the deepest clade above it on its EOL lineage, else at the
- * Plantae floor; plants places nothing below the order. Each new rank whose lineage step has an EOL page id is cited
+ * and published to be described in the background ({@link PlantRanksToDescribe}), the identified rank included: the reply
+ * comes from a photo and words anyone may have written, so none of its text is saved. A new order is placed at the
+ * deepest clade above it on its EOL lineage, else at the Plantae floor; plants places nothing below the order. Each new rank whose lineage step has an EOL page id is cited
  * to that page. {@link #commit} writes the ranks in one plants transaction. The receiver writes no citation:
  * {@code commit} returns them, for the pipeline to write once the ranks are saved.
  *
@@ -242,19 +241,16 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         // 3. THE REQUIRED GROWTH HABIT AND LIFE CYCLE -- a new species takes the model's, else its own description
         // call's; without both, the catalogue is cut to the genus
         int deepest = rungs.size() - 1;
-        // the chain reached the model's rank, so its deepest rung is the one the model identified and described
-        boolean modelRankReached = rungs.getLast().rank() == modelRank;
         @Nullable GrowthHabit habit = null;
         @Nullable LifeCycle cycle = null;
         if (catalogued < SPECIES && deepest >= SPECIES) {
             @Nullable JsonNode modelBlock = blockOf(proposed.extrasJson().get(EXTRAS.key()), methodObserver);
             habit = constantIn(modelBlock, GROWTH_HABIT, GrowthHabit.class, methodObserver);
             cycle = constantIn(modelBlock, LIFE_CYCLE, LifeCycle.class, methodObserver);
-            // the chain reaches the species only when the model identified to it, so the species keeps the model's
-            // description and its own call fills only the fields
+            // the species' own call fills only the fields: its text is written with the other new ranks', after commit
             if (habit == null || cycle == null) {
-                // the species keeps the model's description, so the facts this call read are not cited; EOL's facts
-                // for its page are read for this call alone
+                // this call's text is not kept, so the facts it read are not cited; EOL's facts for the species' page
+                // are read for this call alone
                 RankDescription species = describe(rungs.get(SPECIES), lineage, factsOf(List.of(rungs.get(SPECIES))))
                         .written();
                 @Nullable JsonNode describedBlock = blockOf(species.extrasJson(), methodObserver);
@@ -277,50 +273,45 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         }
 
         // 4. RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
-        // commit publishes them to be described in the background.
-        // A new identified rank holds the model's own description and is never described again.
-        boolean modelDescribesDeepest = modelRankReached && deepest == rungs.size() - 1;
+        // commit publishes them to be described in the background, the identified rank with them.
         Set<PlantRankName> toDescribe = new LinkedHashSet<PlantRankName>();
-        // catalogued ranks that still hold the placeholder, the identified rank included, heal here: a catalogued rank
-        // never receives the model's text, so it is queued with the new ones
+        // catalogued ranks that still hold the placeholder heal here
         for (int i : held.placeholders()) {
             if (i <= deepest) {
                 toDescribe.add(names.rankName(i));
             }
         }
         for (int i = catalogued + 1; i <= deepest; i++) {
-            if (!(i == deepest && modelDescribesDeepest)) {
-                toDescribe.add(names.rankName(i));
-            }
+            toDescribe.add(names.rankName(i));
         }
         PlantRankName identified = names.rankName(deepest);
 
-        // 5. THE NEW RANKS -- the identified rank's description is the model's when it identified to that rank
+        // 5. THE NEW RANKS -- names only: no word of the reply is saved on a public page
         @Nullable PlantOrder newOrder = null;
         @Nullable PlantFamily newFamily = null;
         @Nullable PlantGenus newGenus = null;
         @Nullable PlantSpecies newSpecies = null;
         if (catalogued < ORDER && deepest >= ORDER) {
             newOrder = new PlantOrder(names.orderName(), names.order(),
-                    descriptionOf(ORDER, deepest, modelDescribesDeepest, proposed),
-                    commonNamesOf(ORDER, deepest, modelDescribesDeepest, proposed),
+                    Description.PLACEHOLDER,
+                    Set.of(),
                     placementOf(lineage, rungs.get(ORDER), methodObserver), pageOf(rungs.get(ORDER)));
         }
         if (catalogued < FAMILY && deepest >= FAMILY) {
             newFamily = new PlantFamily(names.familyName(), names.orderName(), names.family(),
-                    descriptionOf(FAMILY, deepest, modelDescribesDeepest, proposed),
-                    commonNamesOf(FAMILY, deepest, modelDescribesDeepest, proposed), pageOf(rungs.get(FAMILY)));
+                    Description.PLACEHOLDER,
+                    Set.of(), pageOf(rungs.get(FAMILY)));
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             newGenus = new PlantGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
-                    descriptionOf(GENUS, deepest, modelDescribesDeepest, proposed),
-                    commonNamesOf(GENUS, deepest, modelDescribesDeepest, proposed), pageOf(rungs.get(GENUS)));
+                    Description.PLACEHOLDER,
+                    Set.of(), pageOf(rungs.get(GENUS)));
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             // no native range is asserted for a species the model identified: an empty set claims none
             newSpecies = new PlantSpecies(names.speciesName(), names.genusName(), names.species(),
-                    descriptionOf(SPECIES, deepest, modelDescribesDeepest, proposed), habit, cycle,
-                    Set.of(), commonNamesOf(SPECIES, deepest, modelDescribesDeepest, proposed), pageOf(rungs.get(SPECIES)));
+                    Description.PLACEHOLDER, habit, cycle,
+                    Set.of(), Set.of(), pageOf(rungs.get(SPECIES)));
         }
 
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one, built here, best-effort, and
@@ -827,22 +818,6 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             return null;
         }
         return Enums.named(type, named);
-    }
-
-    /**
-     * The model's description for the rank it identified to and described; the placeholder for every other, which the
-     * background description replaces.
-     */
-    private static Description descriptionOf(int rung, int deepest, boolean modelDescribesDeepest,
-                                             ProposedAnswer proposed) {
-        return rung == deepest && modelDescribesDeepest ? proposed.description()
-                : Description.PLACEHOLDER;
-    }
-
-    private static Set<CommonName> commonNamesOf(int rung, int deepest, boolean modelDescribesDeepest,
-                                                 ProposedAnswer proposed) {
-        return rung == deepest && modelDescribesDeepest && StringUtils.isNotBlank(proposed.commonName())
-                ? Set.of(CommonName.of(proposed.commonName())) : Set.of();
     }
 
     // ----- the new order's clade -----
