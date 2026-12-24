@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * {@code StructuralType} answers <em>what kind of molecule</em> a compound
  * is at the level of its biosynthetic / Lewis-structure family. It is the
  * complement to two other classification axes already on
- * {@code CompoundInfo}:
+ * {@code CompoundClassification}:
  * <ul>
  *   <li>{@code ChemicalNature} — organic / inorganic / organometallic.</li>
  *   <li>{@code PhysicalForm} — element / mineral / salt / acid / base /
@@ -29,7 +29,7 @@ import java.util.function.Consumer;
  * subfamily, glycoside type. For inorganic salts, minerals, and pure
  * elements no carbon-skeleton family applies, and rather than encoding
  * that absence as {@code null} the type carries explicit {@link Element}
- * and {@link Inorganic} permits. The field on {@code CompoundInfo} is
+ * and {@link Inorganic} permits. The field on {@code CompoundClassification} is
  * therefore non-null: a naturalist reading a compound never has to infer
  * meaning from a missing value, and pattern-matching consumers can
  * dispatch on every case exhaustively.
@@ -111,7 +111,7 @@ public sealed interface StructuralType extends ValueObject {
      * Default no-op {@code invariants()} — stateless permits have no
      * constraints of their own. Permits that acquire state (e.g. a future
      * {@code IndoleAlkaloid(RingSubstitution substitution)}) override this
-     * to declare their own validation. {@code CompoundInfo} validates
+     * to declare their own validation. {@code CompoundClassification} validates
      * {@code structuralType} as a {@link ValueObject} via
      * {@code valueObject(...)}, walking whatever invariants the concrete
      * permit defines — call sites do not need to be updated when a permit

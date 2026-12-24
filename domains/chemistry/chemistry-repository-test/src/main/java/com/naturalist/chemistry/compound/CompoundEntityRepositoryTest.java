@@ -48,7 +48,7 @@ interface CompoundEntityRepositoryTest
         return new Compound(
                 CompoundName.of(RandomValue.string()),
                 RandomValue.string(),
-                compoundInfo(),
+                classification(),
                 solubility(),
                 bioavailability(),
                 null,
@@ -63,7 +63,7 @@ interface CompoundEntityRepositoryTest
         return new Compound(
                 CompoundName.of(RandomValue.string()),
                 RandomValue.string(),
-                compoundInfo(),
+                classification(),
                 solubility(),
                 bioavailability(),
                 null,
@@ -78,7 +78,7 @@ interface CompoundEntityRepositoryTest
         return new Compound(
                 original.name(),
                 RandomValue.string(),
-                compoundInfo(),
+                classification(),
                 solubility(),
                 bioavailability(),
                 volatilization(),
@@ -88,8 +88,8 @@ interface CompoundEntityRepositoryTest
                 Map.of(RandomValue.string(), RandomValue.string()));
     }
 
-    private CompoundInfo compoundInfo() {
-        return new CompoundInfo(
+    private CompoundClassification classification() {
+        return new CompoundClassification(
                 RandomValue.string(),
                 null,
                 PhCharacter.STRONGLY_ACIDIC,

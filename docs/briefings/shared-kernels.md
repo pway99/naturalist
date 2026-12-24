@@ -229,11 +229,11 @@ Domain-agnostic entity reference. Both components required.
 
 | Interface                          | Role                              | Key methods                                |
 |------------------------------------|-----------------------------------|--------------------------------------------|
-| `CatalogContribution`             | Forward search (entity → tokens)  | `domain()`, `searchableEntities()`         |
+| `CatalogContribution`             | Forward search (entity → tokens)  | `domain()`, `searchEntries()`         |
 | `EntityReferences<T>`             | Inverse lookup (entity ← refs)    | `domain()`, `referenceType()`, `referencesTo(target)` |
 | `EntityRefLinker`                  | URL rendering                     | `linkFor(EntityRef)` → nullable String     |
 
-`CatalogContribution.SearchableEntity` is a nested `ValueObject` record
+`CatalogContribution.SearchEntry` is a nested `ValueObject` record
 carrying `EntityRef target` and `Stream<String> tokens`.
 
 ### `Catalog` — query surface

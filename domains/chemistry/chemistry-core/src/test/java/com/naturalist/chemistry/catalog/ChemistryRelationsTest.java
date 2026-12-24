@@ -43,7 +43,7 @@ class ChemistryRelationsTest {
             assertThat(s.ref()).isEqualTo(THYMOL);
             assertThat(s.kind()).isEqualTo("compound");
             assertThat(s.label()).isEqualTo(thymol.commonName());
-            assertThat(s.scientificName()).isEqualTo(thymol.compoundInfo().formula());
+            assertThat(s.scientificName()).isEqualTo(thymol.classification().formula());
             assertThat(s.description()).isNull();
             assertThat(s.focusable()).isTrue();
         });

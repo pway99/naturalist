@@ -37,9 +37,9 @@ final class EcologyTestCatalog {
             }
 
             @Override
-            public Stream<SearchableEntity> searchableEntities() {
+            public Stream<SearchEntry> searchEntries() {
                 return Stream.of(refs)
-                        .map(ref -> new SearchableEntity(ref, Stream.of(ref.displayLabel())));
+                        .map(ref -> new SearchEntry(ref, Stream.of(ref.displayLabel())));
             }
         };
     }

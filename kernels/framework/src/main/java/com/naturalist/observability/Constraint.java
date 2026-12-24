@@ -13,7 +13,7 @@ public interface Constraint<V> {
     /**
      * The class declaring the observation point — first segment of the
      * fully-qualified dotted name (e.g. {@code "CompoundQuery"} from
-     * {@code "CompoundQuery.getByName.c.compoundInfo.formula"}).
+     * {@code "CompoundQuery.getByName.c.classification.formula"}).
      */
     default String source() {
         String n = name();
@@ -24,7 +24,7 @@ public interface Constraint<V> {
     /**
      * The method at the observation point — second segment of the
      * fully-qualified dotted name (e.g. {@code "getByName"} from
-     * {@code "CompoundQuery.getByName.c.compoundInfo.formula"}).
+     * {@code "CompoundQuery.getByName.c.classification.formula"}).
      */
     default String methodName() {
         String n = name();

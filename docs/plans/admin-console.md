@@ -212,7 +212,7 @@ Design notes that shape the milestone count:
   `referenceType()`). A domain that registers only one direction
   appears with only that section.
 - **No live counts.** The controller does not call
-  `searchableEntities()` or `referencesTo(...)`. Both are live calls
+  `searchEntries()` or `referencesTo(...)`. Both are live calls
   whose cost is shaped by the contributing domain, and a diagnostic
   page that triggers a fan-out on every render is the wrong shape.
   "Did my contribution get picked up?" is answered by presence in the

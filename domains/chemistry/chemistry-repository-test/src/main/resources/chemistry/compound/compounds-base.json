@@ -2,7 +2,7 @@
   {
     "name": "calcium-sulfate-dihydrate",
     "commonName": "Calcium Sulfate Dihydrate",
-    "compoundInfo": {
+    "classification": {
       "formula": "CaSO4·2H2O",
       "molecularWeight": 172.17,
       "phCharacter": "NEUTRAL",
@@ -46,7 +46,7 @@
   {
     "name": "calcium-chloride",
     "commonName": "Calcium Chloride",
-    "compoundInfo": {
+    "classification": {
       "formula": "CaCl2",
       "molecularWeight": 110.98,
       "phCharacter": "NEUTRAL",
@@ -87,7 +87,7 @@
   {
     "name": "potassium-sulfate",
     "commonName": "Potassium Sulfate",
-    "compoundInfo": {
+    "classification": {
       "formula": "K2SO4",
       "molecularWeight": 174.26,
       "phCharacter": "NEUTRAL",
@@ -130,7 +130,7 @@
   {
     "name": "elemental-sulfur",
     "commonName": "Elemental Sulfur",
-    "compoundInfo": {
+    "classification": {
       "formula": "S",
       "molecularWeight": 32.07,
       "phCharacter": "ACIDIC",
@@ -172,7 +172,7 @@
   {
     "name": "magnesium-sulfate",
     "commonName": "Magnesium Sulfate Heptahydrate",
-    "compoundInfo": {
+    "classification": {
       "formula": "MgSO4·7H2O",
       "molecularWeight": 246.47,
       "phCharacter": "NEUTRAL",
@@ -215,7 +215,7 @@
   {
     "name": "calcium-carbonate",
     "commonName": "Calcium Carbonate",
-    "compoundInfo": {
+    "classification": {
       "formula": "CaCO3",
       "molecularWeight": 100.09,
       "phCharacter": "ALKALINE",
@@ -256,7 +256,7 @@
   {
     "name": "calcium-pectate",
     "commonName": "Calcium Pectate",
-    "compoundInfo": {
+    "classification": {
       "formula": "Ca-pectate complex",
       "molecularWeight": null,
       "phCharacter": "NEUTRAL",
@@ -303,7 +303,7 @@
   {
     "name": "organic-acid-chelate",
     "commonName": "Organic Acid Chelated Calcium-Magnesium",
-    "compoundInfo": {
+    "classification": {
       "formula": "Ca/Mg-organic acid complex",
       "molecularWeight": null,
       "phCharacter": "ACIDIC",
@@ -351,7 +351,7 @@
   {
     "name": "formic-acid",
     "commonName": "Formic Acid",
-    "compoundInfo": {
+    "classification": {
       "formula": "HCOOH",
       "molecularWeight": 46.03,
       "phCharacter": "STRONGLY_ACIDIC",
@@ -411,7 +411,7 @@
   {
     "name": "oxalic-acid",
     "commonName": "Oxalic Acid",
-    "compoundInfo": {
+    "classification": {
       "formula": "H2C2O4",
       "molecularWeight": 90.03,
       "phCharacter": "ACIDIC",
@@ -471,7 +471,7 @@
   {
     "name": "thymol",
     "commonName": "Thymol",
-    "compoundInfo": {
+    "classification": {
       "formula": "C10H14O",
       "molecularWeight": 150.22,
       "phCharacter": "NEUTRAL",
@@ -531,7 +531,7 @@
   {
     "name": "azadirachtin",
     "commonName": "Azadirachtin",
-    "compoundInfo": {
+    "classification": {
       "formula": "C35H44O16",
       "molecularWeight": 720.71,
       "phCharacter": "NEUTRAL",
@@ -582,7 +582,7 @@
   {
     "name": "potassium-fatty-acids",
     "commonName": "Potassium Salts of Fatty Acids",
-    "compoundInfo": {
+    "classification": {
       "formula": "K-RCOOH",
       "molecularWeight": null,
       "phCharacter": "NEUTRAL",
@@ -634,7 +634,7 @@
   {
     "name": "urea",
     "commonName": "Urea",
-    "compoundInfo": {
+    "classification": {
       "formula": "CH4N2O",
       "molecularWeight": 60.06,
       "phCharacter": "NEUTRAL",

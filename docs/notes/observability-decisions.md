@@ -237,5 +237,5 @@ of these are Pat's:
   findings to 349: 169 dropped and 3 added. It replaces the entries above on factories, constructors that pass on, copies and
   comparisons, and the line that had a test data source check its database. Pat, 2026-12-24.
 - A record that a lookup is asked with is `Criteria`, a kind of its own, and it may hold a primary key: an object's type
-  says what the object is for, to a reader and to a script. First cases: `PageRequest`, `JournalCursor`, `MetricsQuery`
+  says what the object is for, to a reader and to a script. First cases: `PageRequest`, `JournalCursor`, `MetricsCriteria`
   and the row keys the mappers take. Pat, 2026-12-24.

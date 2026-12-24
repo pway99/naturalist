@@ -43,12 +43,12 @@ class InsectsCatalogContributionTest {
     }
 
     @Test
-    void contributionEmitsOneSearchableEntityPerCatalogEntry() {
+    void contributionEmitsOneSearchEntryPerCatalogEntry() {
         long speciesCount = Pages.stream(1000, speciesQuery::findPage).count();
         long familyCount = Pages.stream(1000, familyQuery::findPage).count();
         long genusCount = Pages.stream(1000, genusQuery::findPage).count();
         long orderCount = Pages.stream(1000, orderQuery::findPage).count();
-        long entityCount = contribution.searchableEntities().count();
+        long entityCount = contribution.searchEntries().count();
 
         assertThat(entityCount).isEqualTo(speciesCount + familyCount + genusCount + orderCount);
     }
@@ -74,8 +74,8 @@ class InsectsCatalogContributionTest {
     }
 
     @Test
-    void everySearchableEntityIsAttributedToTheInsectsDomain() {
-        contribution.searchableEntities().forEach(entity ->
+    void everySearchEntryIsAttributedToTheInsectsDomain() {
+        contribution.searchEntries().forEach(entity ->
                 assertThat(entity.target().domain()).isEqualTo(new InsectsDomain()));
     }
 

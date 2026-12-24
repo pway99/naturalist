@@ -6,14 +6,14 @@
 weight, and ionic form. Exists independently; referenced by Compounds. Instances in
 `elements.json`. Equality is by `ElementName` (ADR-022); no `id` component.
 
-**CompoundInfo** — `ValueObject` owned by `Compound`. Chemical classification facts:
+**CompoundClassification** — `ValueObject` owned by `Compound`. Chemical classification facts:
 formula, molecular weight, pH character, chemical nature, physical form, structural type,
 functional roles, constituent elements. No identity of its own — exists only as an
 attribute of its parent compound.
 
 **Compound** — `NamedEntity<CompoundName>` + `@AggregateRoot`. The single identity
 and consistency boundary for compound data. Carries `name` (slug),
-`@UniqueValue String commonName`, and owns `CompoundInfo` (ValueObject)
+`@UniqueValue String commonName`, and owns `CompoundClassification` (ValueObject)
 plus all profile value objects (`SolubilityProfile`, `BioavailabilityProfile`,
 `VolatilizationProfile`, `SafetyProfile`) and the `Map<String, String> properties`.
 Has a `TestEntitySource`. Instances in `compounds.json`.
@@ -30,11 +30,11 @@ standalone `product` domain without disturbing chemistry consumers. Instances in
 `products-base.json`.
 
 **ChemicalNature** — ORGANIC, INORGANIC, ORGANOMETALLIC. The chemical-nature axis on
-`CompoundInfo`. Carbonates, oxides, cyanides, and pure carbon allotropes are conventionally
+`CompoundClassification`. Carbonates, oxides, cyanides, and pure carbon allotropes are conventionally
 INORGANIC despite containing carbon.
 
 **PhysicalForm** — ELEMENT, MINERAL, SALT, ACID, BASE, COMPLEX. The physical-form axis on
-`CompoundInfo`. Independent of `ChemicalNature` — NaCl is both INORGANIC and SALT.
+`CompoundClassification`. Independent of `ChemicalNature` — NaCl is both INORGANIC and SALT.
 
 **CompoundCategory** — enum in `compound/`, the structural-axis bucket every `StructuralType` permit
 rolls up into. Values: `ALKALOID`, `TERPENOID`, `PHENOLIC`, `FLAVONOID`, `TANNIN`, `GLYCOSIDE`,
@@ -55,7 +55,7 @@ across the major carbon-skeleton families: alkaloids (`IndoleAlkaloid`, `Tropane
 `OtherGlycoside`); sulfur-containing (`Glucosinolate`); other organic (`OrganicAcid`,
 `FattyAcidLipid`, `Polysaccharide`, `OtherOrganic`); plus the explicit "axis does not
 apply" permits `Element` (pure elemental compounds) and `Inorganic` (inorganic salts,
-minerals, oxides, simple inorganic acids). The structural-type axis on `CompoundInfo`
+minerals, oxides, simple inorganic acids). The structural-type axis on `CompoundClassification`
 is **non-null** — every compound carries a positive answer rather than encoding the
 inorganic case as a missing value. The `Element` and `Inorganic` permits intentionally
 restate information also visible through `ChemicalNature` and `PhysicalForm`; they are
@@ -70,7 +70,7 @@ sealed permits.
 `StructuralType` extends `ValueObject` and provides a default no-op `invariants()` —
 stateless permits inherit it without ceremony, but the validation pipeline is wired up
 now so promoting a permit to a stateful record (e.g. a future `IndoleAlkaloid(RingSubstitution
-substitution)`) does not require chasing down validation call sites. `CompoundInfo` already
+substitution)`) does not require chasing down validation call sites. `CompoundClassification` already
 validates `structuralType` via `valueObject(...)`, walking whatever invariants the concrete
 permit declares — when a future permit overrides the default, it is automatically picked up. Top-level family membership
 is also surfaced as behavioral predicates on
@@ -84,11 +84,11 @@ permit is being agreed.
 
 **FunctionalRole** — sealed interface in `compound.role` with stateless record permits
 (`Chelator`, `Fumigant`, `BiologicalCatalyst`, `Fertilizer`, `Acaricide`). What a compound
-*does* in the field. `CompoundInfo` carries a non-empty `Set<FunctionalRole>`. Behavioral
+*does* in the field. `CompoundClassification` carries a non-empty `Set<FunctionalRole>`. Behavioral
 predicates `Compound.isFumigant()`, `Compound.isHazardous()`, `Compound.isChelated()` and
 `Compound.playsRole(role)` are first-class — upstream domains never inspect the structural
 form to learn what a compound does. `FunctionalRole` extends `ValueObject` with a default
-no-op `invariants()` for the same forward-proofing reason as `StructuralType` — `CompoundInfo`
+no-op `invariants()` for the same forward-proofing reason as `StructuralType` — `CompoundClassification`
 validates the set via `notEmpty` plus `valueObjectCollection`, so a future stateful permit is
 picked up automatically without call-site updates.
 
@@ -128,7 +128,7 @@ public Optional<SafetyProfile>         safetyOptional()         { ... }
 `bioavailability` and `solubility` are required (non-nullable) — access them directly
 via `compound.bioavailability()` and `compound.solubility()`.
 
-`structuralType` is required (non-null) on `CompoundInfo` and is exposed on `Compound`
+`structuralType` is required (non-null) on `CompoundClassification` and is exposed on `Compound`
 via a plain delegating accessor (`StructuralType structuralType()`) — there is no record
 component on `Compound` of this name to conflict with, so the simple delegation pattern
 applies rather than the `Optional` suffix. Consumers usually do not need the structural
@@ -139,7 +139,7 @@ intended interface.
 
 A plant compound is classified along two complementary axes:
 
-1. **Structural type** (this domain) — `CompoundInfo.structuralType`. Carbon-skeleton
+1. **Structural type** (this domain) — `CompoundClassification.structuralType`. Carbon-skeleton
    taxonomy: indole alkaloid, monoterpene, flavonol, glucosinolate, etc. Property of the
    molecule itself, plant-agnostic.
 2. **Ecological/use category** (`plants` domain) —
@@ -174,7 +174,7 @@ was wrong on two counts:
    parent compound, is never referenced cross-domain by identity, and has no repository of
    its own. This is a value collection, not an entity.
 
-The correct analogy is `CompoundInfo#constituentElements` (`Set<PeriodicElement>`): both
+The correct analogy is `CompoundClassification#constituentElements` (`Set<PeriodicElement>`): both
 are aggregate-owned collections with no entity identity. The RDBMS adapter will persist
 `properties` as an `@ElementCollection` with `@MapKeyColumn` — the same structural pattern
 as the elements join table, with an extra value column. The domain model is not driven by
@@ -182,13 +182,13 @@ the persistence concern.
 
 Do not re-introduce `CompoundProperty` as an entity. If a specific property needs typed
 behavior or cross-domain visibility, promote it to an explicit field on `Compound` or
-`CompoundInfo` with its own accessor.
+`CompoundClassification` with its own accessor.
 
 ## PeriodicElement Enum
 
 Uses IUPAC chemical symbols as enum constant names (`Ca`, `Mg`, `K`, not `CALCIUM`).
 Full element name is in `elementName()` field. All 118 elements included.
-Used for `Set<PeriodicElement> constituentElements` on `CompoundInfo` (a ValueObject owned by `Compound`).
+Used for `Set<PeriodicElement> constituentElements` on `CompoundClassification` (a ValueObject owned by `Compound`).
 
 ## Data Extraction Pattern (chemical-science catalog)
 
@@ -200,7 +200,7 @@ Each entry in `compounds.json` must include:
 
 - `"name": "<compound-slug>"` — the `CompoundName` natural key (no `id` field; ADR-022)
 - `"commonName": "<display name>"` — the human-readable common name (`@UniqueValue String`)
-- `"compoundInfo": { ... }` — nested `CompoundInfo` ValueObject (formula, molecularWeight,
+- `"classification": { ... }` — nested `CompoundClassification` ValueObject (formula, molecularWeight,
   phCharacter, chemicalNature, physicalForm, structuralType, functionalRoles,
   constituentElements)
 - `"solubility": { ... }` — `SolubilityProfile` ValueObject
@@ -209,7 +209,7 @@ Each entry in `compounds.json` must include:
 - `"safety": null | { ... }` — `SafetyProfile` ValueObject, null for non-hazardous compounds
 - `"properties": { ... }` — `Map<String, String>` open-ended key-value attributes
 
-`compoundInfo.structuralType` is `null` for inorganic compounds (calcium-sulfate-dihydrate,
+`classification.structuralType` is `null` for inorganic compounds (calcium-sulfate-dihydrate,
 elemental-sulfur, all simple metal salts and minerals) and a discriminated record for
 organic compounds, e.g. `{"kind": "MONOTERPENE"}`, `{"kind": "ORGANIC_ACID"}`,
 `{"kind": "OTHER_ALKALOID"}`. The `kind` discriminator names match the `@JsonSubTypes`

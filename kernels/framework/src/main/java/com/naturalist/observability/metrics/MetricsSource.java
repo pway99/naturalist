@@ -3,7 +3,7 @@ package com.naturalist.observability.metrics;
 import java.time.Instant;
 
 /**
- * The metrics store, asked in the kernel's terms ({@link MetricsQuery}, {@link Source}) and
+ * The metrics store, asked in the kernel's terms ({@link MetricsCriteria}, {@link Source}) and
  * answered as plain records. A store's adapter translates the question into its own query
  * language; no query text and no store type crosses this port.
  *
@@ -13,30 +13,30 @@ import java.time.Instant;
 public interface MetricsSource {
 
     /**
-     * The count per value of {@code query.by()} over the window, at most
-     * {@value MetricsQuery#RANKED}, leaving out values that counted nothing. One sample per value,
+     * The count per value of {@code criteria.by()} over the window, at most
+     * {@value MetricsCriteria#RANKED}, leaving out values that counted nothing. One sample per value,
      * labelled with the {@code by} tag alone.
      */
-    MetricsAnswer<MetricSample> ranking(MetricsQuery query);
+    MetricsAnswer<MetricSample> ranking(MetricsCriteria criteria);
 
     /**
-     * The count per value of {@code query.by()} in each of the window's {@link Window#buckets()}
-     * buckets ending at {@code end}, for at most {@value MetricsQuery#STACKED} values. Each point
+     * The count per value of {@code criteria.by()} in each of the window's {@link Window#buckets()}
+     * buckets ending at {@code end}, for at most {@value MetricsCriteria#STACKED} values. Each point
      * is stamped with the end of the bucket it counts.
      */
-    MetricsAnswer<MetricSeries> timeline(MetricsQuery query, Instant end);
+    MetricsAnswer<MetricSeries> timeline(MetricsCriteria criteria, Instant end);
 
     /**
      * The count over the window of every matching series, labelled with all the source's tags, at
-     * most {@value MetricsQuery#SERIES}, leaving out series that counted nothing.
+     * most {@value MetricsCriteria#SERIES}, leaving out series that counted nothing.
      */
-    MetricsAnswer<MetricSample> series(MetricsQuery query);
+    MetricsAnswer<MetricSample> series(MetricsCriteria criteria);
 
     /**
-     * Every value the store holds for one of the query's source's tags, over its whole retention,
-     * leaving out the query's hidden series. The query's filters, group-by and window play no part.
+     * Every value the store holds for one of the criteria's source's tags, over its whole retention,
+     * leaving out the criteria's hidden series. The criteria's filters, group-by and window play no part.
      */
-    MetricsAnswer<String> tagValues(MetricsQuery query, String tag);
+    MetricsAnswer<String> tagValues(MetricsCriteria criteria, String tag);
 
     /** JVM heap, database connections and each watched file system's space, now. */
     MetricsAnswer<Gauge> health();

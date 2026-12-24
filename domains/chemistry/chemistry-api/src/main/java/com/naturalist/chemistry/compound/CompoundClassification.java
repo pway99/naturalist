@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 /**
  * Chemical classification facts for a compound — what it is, not who it is.
  * <p>
- * {@code CompoundInfo} is a {@link ValueObject} owned by {@link Compound}. It groups the
+ * {@code CompoundClassification} is a {@link ValueObject} owned by {@link Compound}. It groups the
  * physical-chemical identity fields that define a compound's classification along four
  * orthogonal axes — {@link ChemicalNature}, {@link PhysicalForm},
  * {@link StructuralType}, and a set of {@link FunctionalRole}s — together with
@@ -27,9 +27,9 @@ import java.util.function.Consumer;
  * <p>
  * Identity (slug, common name, persistence key) lives on {@link Compound}.
  * Profile data (solubility, bioavailability, etc.) lives on {@link Compound}.
- * {@code CompoundInfo} carries only the classification facts.
+ * {@code CompoundClassification} carries only the classification facts.
  */
-public record CompoundInfo(
+public record CompoundClassification(
         String formula,
         @Nullable MolecularWeight molecularWeight,
         PhCharacter phCharacter,

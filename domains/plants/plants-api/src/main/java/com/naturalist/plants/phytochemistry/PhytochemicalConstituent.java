@@ -61,7 +61,7 @@ import java.util.function.Consumer;
  *       ({@link PhytochemicalCategory#ALKALOID}, {@link
  *       PhytochemicalCategory#GLUCOSINOLATE}, …). The structural type
  *       (indole alkaloid vs tropane alkaloid, monoterpene vs sesquiterpene)
- *       is a separate axis carried on {@code chemistry.CompoundInfo}.</li>
+ *       is a separate axis carried on {@code chemistry.CompoundClassification}.</li>
  *   <li>{@code roles} — non-empty set of {@link PhytochemicalRole} entries
  *       declaring what this compound <em>does</em> in this plant. Multiple
  *       roles are common and expected; an empty set is an invariant

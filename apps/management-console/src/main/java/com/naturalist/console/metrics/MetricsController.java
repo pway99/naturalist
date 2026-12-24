@@ -10,7 +10,7 @@ import com.naturalist.observability.metrics.Gauge;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
-import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.observability.metrics.MetricsSource;
 import com.naturalist.observability.metrics.Source;
 import com.naturalist.observability.metrics.Window;
@@ -35,7 +35,7 @@ import java.util.function.Function;
  * Pick a source and a tag to group by; click a bar to filter on its value; carry a shared tag
  * to the other source. The whole state is in the URL.
  *
- * <p>Every link is built here, encoded, from the validated {@link MetricsQuery}: the template
+ * <p>Every link is built here, encoded, from the validated {@link MetricsCriteria}: the template
  * prints hrefs and coordinates, never builds them.
  */
 @Controller
@@ -80,62 +80,62 @@ public class MetricsController {
         MethodObserver methodObserver = observer.forMethod("page");
         boolean drawable = !methodObserver.state(s -> s
                 .notNull(view, "view")
-                .criteria(view == null ? null : view.query(), "query")
+                .criteria(view == null ? null : view.criteria(), "criteria")
                 .notNull(view == null ? null : view.start(), "start"))
                 .observe(Level.WARN)
                 .isNotValid();
         ExplorerView shown = drawable ? view : unanswered();
-        MetricsQuery query = shown.query();
+        MetricsCriteria criteria = shown.criteria();
         MetricsAnswer<MetricSample> ranking = section(methodObserver, shown.ranking(), "ranking");
         MetricsAnswer<MetricSeries> timelineAnswer = section(methodObserver, shown.timeline(), "timeline");
         MetricsAnswer<MetricSample> seriesAnswer = section(methodObserver, shown.series(), "series");
         MetricsAnswer<Gauge> gauges = section(methodObserver, given, "health");
-        MetricsAnswer<CacheReading> cacheAnswer = section(methodObserver, caches.apply(query.window()), "caches");
+        MetricsAnswer<CacheReading> cacheAnswer = section(methodObserver, caches.apply(criteria.window()), "caches");
 
-        RankedBars ranked = RankedBars.of(ranking.rows(), query.by(), CHART_WIDTH);
+        RankedBars ranked = RankedBars.of(ranking.rows(), criteria.by(), CHART_WIDTH);
         List<LinkedBar> bars = ranked.bars().stream()
-                .map(bar -> new LinkedBar(bar, filterHref(query, bar.label())))
+                .map(bar -> new LinkedBar(bar, filterHref(criteria, bar.label())))
                 .toList();
-        StackedTimeline timeline = StackedTimeline.of(timelineAnswer.rows(), query.by(), shown.start(),
-                query.window().step(), query.window().buckets(), CHART_WIDTH, TIMELINE_HEIGHT);
+        StackedTimeline timeline = StackedTimeline.of(timelineAnswer.rows(), criteria.by(), shown.start(),
+                criteria.window().step(), criteria.window().buckets(), CHART_WIDTH, TIMELINE_HEIGHT);
         List<String> times = timeline.columns().stream()
                 .map(c -> TIME.format(c.start().atZone(zone)))
                 .toList();
 
         List<Link> sources = Arrays.stream(Source.values())
-                .map(s -> new Link(label(s), href(MetricsQuery.of(s, query.window())), s == query.source()))
+                .map(s -> new Link(label(s), href(MetricsCriteria.of(s, criteria.window())), s == criteria.source()))
                 .toList();
         List<Link> windows = Arrays.stream(Window.values())
-                .map(w -> new Link(w.key(), href(query.window(w)), w == query.window()))
+                .map(w -> new Link(w.key(), href(criteria.window(w)), w == criteria.window()))
                 .toList();
-        List<String> byOptions = List.copyOf(query.source().tags());
+        List<String> byOptions = List.copyOf(criteria.source().tags());
         List<Param> carried = new ArrayList<>();
-        carried.add(new Param("source", query.source().key()));
-        carried.add(new Param("window", query.window().key()));
-        query.filters().forEach((tag, value) -> carried.add(new Param(tag, value)));
-        String severityTag = SeverityFilter.tag(query.source());
+        carried.add(new Param("source", criteria.source().key()));
+        carried.add(new Param("window", criteria.window().key()));
+        criteria.filters().forEach((tag, value) -> carried.add(new Param(tag, value)));
+        String severityTag = SeverityFilter.tag(criteria.source());
         List<Link> severities = new ArrayList<>();
-        severities.add(new Link("All", href(query.without(severityTag)), !query.filters().containsKey(severityTag)));
-        for (SeverityFilter.Choice choice : SeverityFilter.choices(query.source())) {
-            severities.add(new Link(choice.label(), href(query.with(severityTag, choice.value())),
-                    choice.value().equals(query.filters().get(severityTag))));
+        severities.add(new Link("All", href(criteria.without(severityTag)), !criteria.filters().containsKey(severityTag)));
+        for (SeverityFilter.Choice choice : SeverityFilter.choices(criteria.source())) {
+            severities.add(new Link(choice.label(), href(criteria.with(severityTag, choice.value())),
+                    choice.value().equals(criteria.filters().get(severityTag))));
         }
-        List<Chip> chips = query.filters().entrySet().stream()
-                .filter(f -> !SeverityFilter.isChoice(query.source(), f.getKey(), f.getValue()))
-                .map(f -> new Chip(f.getKey(), f.getValue(), href(query.without(f.getKey()))))
+        List<Chip> chips = criteria.filters().entrySet().stream()
+                .filter(f -> !SeverityFilter.isChoice(criteria.source(), f.getKey(), f.getValue()))
+                .map(f -> new Chip(f.getKey(), f.getValue(), href(criteria.without(f.getKey()))))
                 .toList();
-        Optional<Link> carry = Optional.ofNullable(query.filters().get(SHARED_TAG))
-                .map(value -> new Link("Show " + query.source().other().key() + " with "
+        Optional<Link> carry = Optional.ofNullable(criteria.filters().get(SHARED_TAG))
+                .map(value -> new Link("Show " + criteria.source().other().key() + " with "
                         + SHARED_TAG + " " + value,
-                        href(MetricsQuery.of(query.source().other(), query.window()).with(SHARED_TAG, value)),
+                        href(MetricsCriteria.of(criteria.source().other(), criteria.window()).with(SHARED_TAG, value)),
                         false));
 
         List<MetricSample> series = seriesAnswer.rows().stream()
                 .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "sample")))
                 .toList();
-        boolean named = query.source().tags().contains(MeterNames.NAME);
+        boolean named = criteria.source().tags().contains(MeterNames.NAME);
         SeriesTree tree = SeriesTree.of(series, named ? MeterNames.NAME : "uri", named ? "." : "/",
-                seriesColumns(query));
+                seriesColumns(criteria));
         List<GaugeBar> gaugeBars = gauges.rows().stream()
                 .map(GaugeBar::of)
                 .flatMap(Optional::stream)
@@ -144,7 +144,7 @@ public class MetricsController {
                 .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "cache")))
                 .toList();
 
-        return new MetricsPage(query, shown.messages(), sources, windows, byOptions, carried, severities, chips, carry,
+        return new MetricsPage(criteria, shown.messages(), sources, windows, byOptions, carried, severities, chips, carry,
                 ranking.isAnswered(), ranked, bars,
                 timelineAnswer.isAnswered(), timeline, times,
                 seriesAnswer.isAnswered(), tree,
@@ -158,20 +158,20 @@ public class MetricsController {
      * source that has a name leaves those two columns out; grouping and filtering by them stay.
      * A tag the question filters on has the same value on every row, so it is left out too.
      */
-    private static List<String> seriesColumns(MetricsQuery query) {
-        Source source = query.source();
+    private static List<String> seriesColumns(MetricsCriteria criteria) {
+        Source source = criteria.source();
         boolean named = source.tags().contains(MeterNames.NAME);
         return source.tags().stream()
                 .filter(tag -> !named || !(tag.equals(MeterNames.CLASS) || tag.equals(MeterNames.METHOD)))
-                .filter(tag -> !query.filters().containsKey(tag))
+                .filter(tag -> !criteria.filters().containsKey(tag))
                 .toList();
     }
 
     /** The default question, every section unanswered: what the page shows when the explorer handed back nothing usable. */
     private static ExplorerView unanswered() {
-        MetricsQuery query = MetricsQuery.of(Source.OBSERVATIONS, Window.H24);
-        return new ExplorerView(query, MetricsAnswer.unanswered(), MetricsAnswer.unanswered(),
-                MetricsAnswer.unanswered(), Instant.now().minus(query.window().length()),
+        MetricsCriteria criteria = MetricsCriteria.of(Source.OBSERVATIONS, Window.H24);
+        return new ExplorerView(criteria, MetricsAnswer.unanswered(), MetricsAnswer.unanswered(),
+                MetricsAnswer.unanswered(), Instant.now().minus(criteria.window().length()),
                 List.of("The metrics explorer did not answer; showing observations for 24h"));
     }
 
@@ -187,21 +187,21 @@ public class MetricsController {
         return source == Source.OBSERVATIONS ? "Observations" : "Requests";
     }
 
-    private static String filterHref(MetricsQuery query, String value) {
+    private static String filterHref(MetricsCriteria criteria, String value) {
         if ("(none)".equals(value)) {
-            return href(query);
+            return href(criteria);
         }
-        return href(query.with(query.by(), value));
+        return href(criteria.with(criteria.by(), value));
     }
 
-    private static String href(MetricsQuery query) {
+    private static String href(MetricsCriteria criteria) {
         UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/metrics")
                 .queryParam("source", "{source}")
                 .queryParam("window", "{window}")
                 .queryParam("by", "{by}");
-        List<Object> values = new ArrayList<>(List.of(query.source().key(), query.window().key(), query.by()));
+        List<Object> values = new ArrayList<>(List.of(criteria.source().key(), criteria.window().key(), criteria.by()));
         int i = 0;
-        for (Map.Entry<String, String> filter : query.filters().entrySet()) {
+        for (Map.Entry<String, String> filter : criteria.filters().entrySet()) {
             builder.queryParam(filter.getKey(), "{f" + i++ + "}");
             values.add(filter.getValue());
         }
@@ -225,7 +225,7 @@ public class MetricsController {
     }
 
     /** Everything the template prints. */
-    public record MetricsPage(MetricsQuery query,
+    public record MetricsPage(MetricsCriteria criteria,
                               List<String> messages,
                               List<Link> sources,
                               List<Link> windows,

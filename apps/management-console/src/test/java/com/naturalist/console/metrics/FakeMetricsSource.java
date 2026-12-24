@@ -5,7 +5,7 @@ import com.naturalist.observability.metrics.Gauge;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
-import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.observability.metrics.MetricsSource;
 import com.naturalist.observability.metrics.Window;
 
@@ -18,17 +18,17 @@ import java.util.Map;
 /**
  * A {@link MetricsSource} that answers from what a test gave it: rankings and timelines by the
  * group-by tag, one list of series, tag values by tag, the health gauges and the cache readings. Anything not
- * registered answers empty. Tag values leave out the query's hidden prefixes, as a store does. {@link #down()} makes every question unanswered.
+ * registered answers empty. Tag values leave out the criteria's hidden prefixes, as a store does. {@link #down()} makes every question unanswered.
  */
 public class FakeMetricsSource implements MetricsSource {
 
-    public record TimelineCall(MetricsQuery query, Instant end) {
+    public record TimelineCall(MetricsCriteria criteria, Instant end) {
     }
 
     private final Map<String, List<MetricSample>> rankings = new HashMap<>();
     private final Map<String, List<MetricSeries>> timelines = new HashMap<>();
     private final Map<String, List<String>> tagValues = new HashMap<>();
-    private final List<MetricsQuery> rankingCalls = new ArrayList<>();
+    private final List<MetricsCriteria> rankingCalls = new ArrayList<>();
     private final List<TimelineCall> timelineCalls = new ArrayList<>();
     private List<MetricSample> series = List.of();
     private List<Gauge> gauges = List.of();
@@ -75,7 +75,7 @@ public class FakeMetricsSource implements MetricsSource {
         return this;
     }
 
-    public List<MetricsQuery> rankingCalls() {
+    public List<MetricsCriteria> rankingCalls() {
         return rankingCalls;
     }
 
@@ -84,25 +84,25 @@ public class FakeMetricsSource implements MetricsSource {
     }
 
     @Override
-    public MetricsAnswer<MetricSample> ranking(MetricsQuery query) {
-        rankingCalls.add(query);
-        return answer(rankings.getOrDefault(query.by(), List.of()));
+    public MetricsAnswer<MetricSample> ranking(MetricsCriteria criteria) {
+        rankingCalls.add(criteria);
+        return answer(rankings.getOrDefault(criteria.by(), List.of()));
     }
 
     @Override
-    public MetricsAnswer<MetricSeries> timeline(MetricsQuery query, Instant end) {
-        timelineCalls.add(new TimelineCall(query, end));
-        return answer(timelines.getOrDefault(query.by(), List.of()));
+    public MetricsAnswer<MetricSeries> timeline(MetricsCriteria criteria, Instant end) {
+        timelineCalls.add(new TimelineCall(criteria, end));
+        return answer(timelines.getOrDefault(criteria.by(), List.of()));
     }
 
     @Override
-    public MetricsAnswer<MetricSample> series(MetricsQuery query) {
+    public MetricsAnswer<MetricSample> series(MetricsCriteria criteria) {
         return answer(series);
     }
 
     @Override
-    public MetricsAnswer<String> tagValues(MetricsQuery query, String tag) {
-        List<String> hidden = query.hidden().getOrDefault(tag, List.of());
+    public MetricsAnswer<String> tagValues(MetricsCriteria criteria, String tag) {
+        List<String> hidden = criteria.hidden().getOrDefault(tag, List.of());
         return answer(tagValues.getOrDefault(tag, List.of()).stream()
                 .filter(value -> hidden.stream().noneMatch(value::startsWith))
                 .toList());

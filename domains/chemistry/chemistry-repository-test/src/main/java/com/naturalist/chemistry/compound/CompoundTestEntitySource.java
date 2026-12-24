@@ -35,7 +35,7 @@ public class CompoundTestEntitySource extends TestEntitySource<CompoundName, Com
 
                     @Override
                     public Function<Compound, ?> valueFunction() {
-                        return c -> c.compoundInfo().formula();
+                        return c -> c.classification().formula();
                     }
                 }
         );

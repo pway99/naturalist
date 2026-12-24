@@ -20,10 +20,10 @@ import java.util.function.Consumer;
  * A chemical compound — the aggregate root for compound data.
  * <p>
  * {@code Compound} carries stable slug identity via {@link CompoundName} and is the
- * consistency boundary. It owns {@link CompoundInfo} (chemical classification), all
+ * consistency boundary. It owns {@link CompoundClassification} (chemical classification), all
  * profile value objects, and {@code properties}.
  * <p>
- * {@link CompoundInfo} groups the physical-chemical classification fields.
+ * {@link CompoundClassification} groups the physical-chemical classification fields.
  * Profiles ({@link SolubilityProfile}, {@link BioavailabilityProfile}, etc.) and
  * {@code properties} have no independent lifecycle — they exist only as attributes of
  * their parent compound.
@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 public record Compound(
         CompoundName name,
         @UniqueValue String commonName,
-        CompoundInfo compoundInfo,
+        CompoundClassification classification,
         SolubilityProfile solubility,
         BioavailabilityProfile bioavailability,
         @Nullable VolatilizationProfile volatilization,
@@ -55,34 +55,34 @@ public record Compound(
     private static final Observer observer = Observer.forClass(Compound.class);
 
     public Compound withSafety(@Nullable SafetyProfile safety) {
-        return new Compound(name, commonName, compoundInfo, solubility, bioavailability,
+        return new Compound(name, commonName, classification, solubility, bioavailability,
                 volatilization, safety, omriListed, cdfaRegistered, properties);
     }
 
     // ── Chemical classification delegations ──────────────────────────────────
 
     public String formula() {
-        return compoundInfo.formula();
+        return classification.formula();
     }
 
     public @Nullable MolecularWeight molecularWeight() {
-        return compoundInfo.molecularWeight();
+        return classification.molecularWeight();
     }
 
     public PhCharacter phCharacter() {
-        return compoundInfo.phCharacter();
+        return classification.phCharacter();
     }
 
     public boolean isPHNeutral() {
-        return compoundInfo.isPHNeutral();
+        return classification.isPHNeutral();
     }
 
     public boolean isAcidic() {
-        return compoundInfo.isAcidic();
+        return classification.isAcidic();
     }
 
     public StructuralType structuralType() {
-        return compoundInfo.structuralType();
+        return classification.structuralType();
     }
 
     /**
@@ -96,7 +96,7 @@ public record Compound(
      * family-rollup cases.
      */
     public CompoundCategory category() {
-        return compoundInfo.structuralType().category();
+        return classification.structuralType().category();
     }
 
     // ── Structural-family predicates ─────────────────────────────────────────
@@ -213,7 +213,7 @@ public record Compound(
         observer.arguments("playsRole", i -> i
                 .valueObject(role, "role"))
                 .throwWhenInvalid();
-        return compoundInfo.functionalRoles().contains(role);
+        return classification.functionalRoles().contains(role);
     }
 
     /**
@@ -247,7 +247,7 @@ public record Compound(
                 .entityName(name, "name")
                 .notBlank(commonName, "commonName")
                 .maxLength(commonName, MAX_COMMON_NAME_LENGTH, "commonName")
-                .valueObject(compoundInfo, "compoundInfo")
+                .valueObject(classification, "classification")
                 .valueObject(solubility, "solubility")
                 .valueObject(bioavailability, "bioavailability")
                 .valueObjectOrNull(volatilization, "volatilization")

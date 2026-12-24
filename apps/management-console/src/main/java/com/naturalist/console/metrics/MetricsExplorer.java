@@ -4,7 +4,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observability.metrics.MetricsAnswer;
-import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.observability.metrics.MetricsSource;
 import com.naturalist.observability.metrics.Source;
 import com.naturalist.observability.metrics.Window;
@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Turns the metrics page's request parameters into a validated {@link MetricsQuery} and asks
+ * Turns the metrics page's request parameters into a validated {@link MetricsCriteria} and asks
  * it of the {@link MetricsSource}.
  *
  * <p>Nothing the browser sends reaches the metrics store unchecked: {@code source}, {@code window} and
@@ -70,41 +70,41 @@ public class MetricsExplorer {
                 "windowKnown", "Unknown window \"%s\"; showing 24h", messages);
         String requestedBy = given.get("by");
         Optional<String> by = Optional.ofNullable(requestedBy).filter(source.tags()::contains);
-        MetricsQuery asked = MetricsQuery.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
+        MetricsCriteria asked = MetricsCriteria.of(source, window).by(choose(requestedBy, by, source.defaultBy(),
                 "byKnown", "\"%s\" is not a tag of " + source.key() + "; grouping by " + source.defaultBy(), messages));
-        MetricsQuery query = showAdmin ? asked : AdminOnlyMetrics.hide(asked);
+        MetricsCriteria criteria = showAdmin ? asked : AdminOnlyMetrics.hide(asked);
 
         for (Map.Entry<String, String> param : given.entrySet()) {
             if (RESERVED.contains(param.getKey())) {
                 continue;
             }
-            query = filtered(query, param.getKey(), param.getValue(), messages);
+            criteria = filtered(criteria, param.getKey(), param.getValue(), messages);
         }
 
         Instant end = clock.instant();
         Instant start = end.minus(window.length());
-        return new ExplorerView(query,
-                metrics.ranking(query),
-                metrics.timeline(query, end),
-                metrics.series(query),
+        return new ExplorerView(criteria,
+                metrics.ranking(criteria),
+                metrics.timeline(criteria, end),
+                metrics.series(criteria),
                 start,
                 messages);
     }
 
-    private MetricsQuery filtered(MetricsQuery query, String tag, String value, List<String> messages) {
+    private MetricsCriteria filtered(MetricsCriteria criteria, String tag, String value, List<String> messages) {
         MethodObserver methodObserver = observer.forMethod("filtered");
-        boolean tagKnown = query.source().tags().contains(tag);
+        boolean tagKnown = criteria.source().tags().contains(tag);
         methodObserver.state(s -> s.isTrue(tagKnown, "tagKnown")).observe(Level.INFO);
         if (!tagKnown) {
-            messages.add("\"%s\" is not a tag of %s".formatted(tag, query.source().key()));
-            return query;
+            messages.add("\"%s\" is not a tag of %s".formatted(tag, criteria.source().key()));
+            return criteria;
         }
-        boolean vocabulary = SeverityFilter.isChoice(query.source(), tag, value);
+        boolean vocabulary = SeverityFilter.isChoice(criteria.source(), tag, value);
         if (vocabulary) {
             // A severity from the page's own vocabulary is not asked of the store.
-            return query.with(tag, value);
+            return criteria.with(tag, value);
         }
-        MetricsAnswer<String> known = metrics.tagValues(query, tag);
+        MetricsAnswer<String> known = metrics.tagValues(criteria, tag);
         // An invalid answer is treated as unanswered: the filter is used unverified, as when
         // the store is down, since the store's adapter escapes the value either way.
         boolean verifiable = !methodObserver.state(s -> s.valueObject(known, "tagValues"))
@@ -113,9 +113,9 @@ public class MetricsExplorer {
         methodObserver.state(s -> s.isTrue(valueKnown, "filterValueKnown")).observe(Level.INFO);
         if (!valueKnown) {
             messages.add("No %s \"%s\" in Prometheus".formatted(tag, value));
-            return query;
+            return criteria;
         }
-        return query.with(tag, value);
+        return criteria.with(tag, value);
     }
 
     private static <T> T choose(String requested, Optional<T> parsed, T fallback,

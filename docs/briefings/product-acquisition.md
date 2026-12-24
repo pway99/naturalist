@@ -116,12 +116,12 @@ same response under the `compounds` array. Use the schema and rules from
 authoritative source of truth for compound JSON. The relevant constraints
 in summary:
 
-- Top-level fields: `name`, `commonName`, `compoundInfo`, `solubility`,
+- Top-level fields: `name`, `commonName`, `classification`, `solubility`,
   `bioavailability`, `volatilization` (nullable), `safety` (nullable),
   `properties`.
 - `commonName` is `@UniqueValue` — globally unique across the compound
   catalog.
-- `compoundInfo.functionalRoles` is a non-empty set of
+- `classification.functionalRoles` is a non-empty set of
   `{ "kind": "<FunctionalRoleKind>" }` records.
 - `volatilization` is `null` for non-volatile compounds; `safety` is
   `null` for inert compounds. Inside non-null profiles every field is
@@ -190,7 +190,7 @@ populated:
     {
       "name": "hypothetical-acid",
       "commonName": "Hypothetical Acid",
-      "compoundInfo": { /* full schema per compound-acquisition.md */ },
+      "classification": { /* full schema per compound-acquisition.md */ },
       "solubility":      { /* ... */ },
       "bioavailability": { /* ... */ },
       "volatilization":  null,

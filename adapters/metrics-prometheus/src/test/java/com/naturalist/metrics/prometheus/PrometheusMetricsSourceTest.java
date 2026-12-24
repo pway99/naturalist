@@ -3,7 +3,7 @@ package com.naturalist.metrics.prometheus;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
-import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.observability.metrics.TimedValue;
 import com.naturalist.observability.metrics.Window;
 import com.naturalist.resilience.Resilience;
@@ -106,7 +106,7 @@ class PrometheusMetricsSourceTest {
     void timelineAsksForTheWindowEndingAtEnd() {
         Instant end = Instant.ofEpochSecond(1764763200);
 
-        source.timeline(MetricsQuery.of(OBSERVATIONS, Window.H24), end);
+        source.timeline(MetricsCriteria.of(OBSERVATIONS, Window.H24), end);
 
         assertThat(query(requests.getFirst()))
                 .containsEntry("start", String.valueOf(end.minus(Duration.ofHours(24)).getEpochSecond()))
@@ -118,7 +118,7 @@ class PrometheusMetricsSourceTest {
     void tagValuesParsesListAndMatchesTheSource() {
         body = "{\"status\":\"success\",\"data\":[\"A\",\"B\"]}";
 
-        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "class").rows()).containsExactly("A", "B");
+        assertThat(source.tagValues(MetricsCriteria.of(OBSERVATIONS, Window.H1), "class").rows()).containsExactly("A", "B");
         assertThat(requests.getFirst().getPath()).isEqualTo("/api/v1/label/class/values");
         assertThat(query(requests.getFirst()))
                 .containsEntry("match[]", "naturalist_invariant_check_total{outcome=\"violated\"}");
@@ -129,13 +129,13 @@ class PrometheusMetricsSourceTest {
         PrometheusMetricsSource noScheme = PrometheusMetricsSource.create(
                 URI.create("localhost:" + server.getAddress().getPort() + "/"), TIMEOUT, Resilience.noOp());
 
-        assertThat(noScheme.ranking(MetricsQuery.of(OBSERVATIONS, Window.H1)).isAnswered()).isFalse();
+        assertThat(noScheme.ranking(MetricsCriteria.of(OBSERVATIONS, Window.H1)).isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 
     @Test
     void tagThatIsNotTheSourcesIsUnansweredWithoutAsking() {
-        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "uri").isAnswered()).isFalse();
+        assertThat(source.tagValues(MetricsCriteria.of(OBSERVATIONS, Window.H1), "uri").isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 
@@ -179,7 +179,7 @@ class PrometheusMetricsSourceTest {
     void labelValuesThatAreNotAListAreUnanswered() {
         body = "{\"status\":\"success\",\"data\":{\"a\":\"A\"}}";
 
-        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "class").isAnswered()).isFalse();
+        assertThat(source.tagValues(MetricsCriteria.of(OBSERVATIONS, Window.H1), "class").isAnswered()).isFalse();
     }
 
     @Test
@@ -187,7 +187,7 @@ class PrometheusMetricsSourceTest {
         status = 503;
         body = "";
 
-        assertThat(source.tagValues(MetricsQuery.of(OBSERVATIONS, Window.H1), "class").isAnswered()).isFalse();
+        assertThat(source.tagValues(MetricsCriteria.of(OBSERVATIONS, Window.H1), "class").isAnswered()).isFalse();
     }
 
     @Test
@@ -213,18 +213,18 @@ class PrometheusMetricsSourceTest {
 
     @Test
     void invalidQueryIsUnansweredWithoutAsking() {
-        MetricsQuery query = MetricsQuery.of(OBSERVATIONS, Window.H1).by("password");
+        MetricsCriteria criteria = MetricsCriteria.of(OBSERVATIONS, Window.H1).by("password");
 
-        assertThat(source.ranking(query).isAnswered()).isFalse();
-        assertThat(source.timeline(query, Instant.now()).isAnswered()).isFalse();
-        assertThat(source.series(query).isAnswered()).isFalse();
+        assertThat(source.ranking(criteria).isAnswered()).isFalse();
+        assertThat(source.timeline(criteria, Instant.now()).isAnswered()).isFalse();
+        assertThat(source.series(criteria).isAnswered()).isFalse();
         assertThat(source.ranking(null).isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 
     @Test
     void timelineWithoutAnEndIsUnansweredWithoutAsking() {
-        assertThat(source.timeline(MetricsQuery.of(OBSERVATIONS, Window.H1), null).isAnswered()).isFalse();
+        assertThat(source.timeline(MetricsCriteria.of(OBSERVATIONS, Window.H1), null).isAnswered()).isFalse();
         assertThat(requests).isEmpty();
     }
 

@@ -34,7 +34,7 @@ com.naturalist.chemistry/
   compound/
     Compound                       — @AggregateRoot, NamedEntity<CompoundName>
                                      (now carries omriListed, cdfaRegistered booleans)
-    CompoundInfo                   — ValueObject (4-axis classification facts)
+    CompoundClassification                   — ValueObject (4-axis classification facts)
     ChemicalNature                 — enum (ORGANIC, INORGANIC, ORGANOMETALLIC)
     PhysicalForm                   — enum (ELEMENT, MINERAL, SALT, ACID, BASE, COMPLEX)
     CompoundCategory               — enum (14 buckets — structural-axis rollup)
@@ -115,7 +115,7 @@ aggregate.
 | Type                | Identity       | Branch                        | Aggregate?                 | Owns                                                                            |
 |---------------------|----------------|-------------------------------|----------------------------|---------------------------------------------------------------------------------|
 | `Element`           | `ElementName`  | NamedEntity (slug = symbol)   | No                         | `AtomicWeight`, ionic form/charge                                               |
-| `Compound`          | `CompoundName` | NamedEntity (slug)            | **Yes** (`@AggregateRoot`) | `CompoundInfo`, four profiles, omri/cdfa flags, `Map<String,String> properties` |
+| `Compound`          | `CompoundName` | NamedEntity (slug)            | **Yes** (`@AggregateRoot`) | `CompoundClassification`, four profiles, omri/cdfa flags, `Map<String,String> properties` |
 | `Product`           | `ProductName`  | NamedEntity (slug)            | No                         | `displayName`, `Set<CompoundName>`, `Map<String,String> properties`             |
 | `ReactionProfile`   | `ReactionName` | NamedEntity (slug)            | No                         | `ReactionConditions`, reactant/product `List<CompoundName>`                     |
 | `CompoundDepiction` | `DepictionId`  | **Entity** (UUIDv7 surrogate) | No                         | `CompoundName` (FK, `@EntityIdentifier`), `smiles`, `note`                      |
@@ -137,7 +137,7 @@ per compound (secondary unique constraint).
 public record Compound(
     CompoundName name,
     @UniqueValue String commonName,
-    CompoundInfo compoundInfo,
+    CompoundClassification classification,
     SolubilityProfile solubility,           // required
     BioavailabilityProfile bioavailability, // required
     @Nullable VolatilizationProfile volatilization,  // nullable: fumigants only
@@ -171,7 +171,7 @@ on the api today.
 
 ### Behavioral queries on Compound
 
-Classification delegations to `CompoundInfo`: `formula()`, `molecularWeight()`,
+Classification delegations to `CompoundClassification`: `formula()`, `molecularWeight()`,
 `phCharacter()`, `isPHNeutral()`, `isAcidic()`, `structuralType()`, `category()`.
 
 Structural-family rollups over `CompoundCategory`: `isAlkaloid()`, `isTerpenoid()`,
@@ -179,7 +179,7 @@ Structural-family rollups over `CompoundCategory`: `isAlkaloid()`, `isTerpenoid(
 GLYCOSIDE + SAPONIN), `isGlucosinolate()`.
 
 Functional-role predicate: `playsRole(FunctionalRole role)` checks
-`compoundInfo.functionalRoles().contains(role)`. Convenience predicates:
+`classification.functionalRoles().contains(role)`. Convenience predicates:
 `isFumigant()`, `isHazardous()`, `isChelated()`.
 
 Profile / property: `volatilizationOptional()`, `safetyOptional()`, `property(String)`.
@@ -198,7 +198,7 @@ Behavioral: `isHighlySoluble()`, `ecContributionPerGramPerLiter()`, `isSafe()`,
 2. A property has no independent lifecycle and is never referenced cross-domain.
 
 Do not re-introduce `CompoundProperty`. Promote a key to a typed field on `Compound`
-or `CompoundInfo` only when it gains typed behavior or cross-domain visibility — as
+or `CompoundClassification` only when it gains typed behavior or cross-domain visibility — as
 `omriListed` and `cdfaRegistered` did.
 
 ### Compound invariants (current)
@@ -206,7 +206,7 @@ or `CompoundInfo` only when it gains typed behavior or cross-domain visibility �
 ```java
 i.entityName(name, "name")
  .notBlank(commonName, "commonName")
- .valueObject(this, Compound::compoundInfo, "compoundInfo")
+ .valueObject(this, Compound::classification, "classification")
  .valueObject(this, Compound::solubility, "solubility")
  .valueObject(this, Compound::bioavailability, "bioavailability")
  .valueObjectOrNull(this, Compound::volatilization, "volatilization")
@@ -223,9 +223,9 @@ flags need no constraint.
 ## 5. Profile and Classification Value Objects
 
 All `ValueObject` records owned by `Compound` (directly or transitively through
-`CompoundInfo`). None has identity of its own; none has a repository.
+`CompoundClassification`). None has identity of its own; none has a repository.
 
-### `CompoundInfo` — four-axis classification
+### `CompoundClassification` — four-axis classification
 
 What the compound *is*, not who it is.
 
@@ -327,7 +327,7 @@ to stateful without chasing call sites.
 discriminator names: `"CHELATOR"`, `"FUMIGANT"`, `"BIOLOGICAL_CATALYST"`,
 `"FERTILIZER"`, `"ACARICIDE"`.
 
-`CompoundInfo.functionalRoles : Set<FunctionalRole>` is non-empty.
+`CompoundClassification.functionalRoles : Set<FunctionalRole>` is non-empty.
 
 ### `StructuralType` permits (28) and `CompoundCategory` (14 buckets)
 
@@ -388,7 +388,7 @@ Two coordinated representations of "an element":
 - `Element` — JSON-loaded `NamedEntity` with domain-enriched ionic context
   (`ionicForm`, `ionicCharge`).
 
-`CompoundInfo.constituentElements` uses `Set<PeriodicElement>` — symbol enum, not
+`CompoundClassification.constituentElements` uses `Set<PeriodicElement>` — symbol enum, not
 `Element`. JSON serializes by enum constant name.
 
 ### `ElementRepository`
@@ -661,14 +661,14 @@ Catalog conventions (per chemistry CLAUDE.md):
 - `"name": "<slug>"` is the EntityName. No `id` field on `NamedEntity` JSON —
   surrogate keys are adapter-internal only.
 - `CompoundDepiction` JSON carries `"name"` as a UUIDv7 string (Entity branch).
-- `compoundInfo`, `solubility`, `bioavailability`, `volatilization`, `safety`,
+- `classification`, `solubility`, `bioavailability`, `volatilization`, `safety`,
   `omriListed`, `cdfaRegistered`, `properties` keys mirror Compound's record
   component names exactly.
 - `volatilization` and `safety` may be `null`.
-- `compoundInfo.structuralType` is a discriminated record with a `"kind"` field
+- `classification.structuralType` is a discriminated record with a `"kind"` field
   (e.g. `{"kind": "MONOTERPENE"}`, `{"kind": "INORGANIC"}`). Always populated;
   never `null`.
-- `compoundInfo.functionalRoles` is a non-empty array of discriminated records,
+- `classification.functionalRoles` is a non-empty array of discriminated records,
   e.g. `[{"kind": "FUMIGANT"}, {"kind": "ACARICIDE"}]`.
 - `PeriodicElement` serializes as chemical symbol (`"Ca"`, `"Mg"`).
 - Other enums serialize by constant name (`"INORGANIC"`, `"ROOT_MASS_FLOW"`,
@@ -741,13 +741,13 @@ code".
   typed fields on `Compound` (as `omriListed` and `cdfaRegistered` were) when they
   earn it.
 - **Do not use `Element` where `PeriodicElement` is called for** (and vice versa).
-  `CompoundInfo.constituentElements` is `Set<PeriodicElement>` — symbol enum. The
+  `CompoundClassification.constituentElements` is `Set<PeriodicElement>` — symbol enum. The
   `Element` entity carries domain enrichment (ionic state) loaded from JSON.
 - **Do not rename `BioavailabilityProfile.isChelateEnhanced`.** Component name = JSON
   field name; the `is` prefix is part of the wire contract.
 - **Do not move `TemperatureFahrenheit` into `compound/` or `reaction/`.** It is
   shared across sub-packages; the api root is the correct package.
-- **Do not encode the inorganic case as `null` on `CompoundInfo.structuralType`.**
+- **Do not encode the inorganic case as `null` on `CompoundClassification.structuralType`.**
   Use the explicit `StructuralType.Inorganic` or `StructuralType.Element` permit.
   Every compound carries a positive answer on the structural axis.
 - **Do not collapse `CompoundCategory` and

@@ -30,7 +30,7 @@ class CompoundEntityRepositoryRdbmsIT implements CompoundEntityRepositoryTest {
 
     /**
      * Every sized free-text column holds a value at the entity's maximum length: the DDL width is at
-     * least the width {@link Compound}, {@link CompoundInfo} and {@link CompoundName} publish. Runs in
+     * least the width {@link Compound}, {@link CompoundClassification} and {@link CompoundName} publish. Runs in
      * the extension's rolled-back transaction.
      */
     @Test
@@ -38,8 +38,8 @@ class CompoundEntityRepositoryRdbmsIT implements CompoundEntityRepositoryTest {
         Compound widest = new Compound(
                 CompoundName.of(atLength(CompoundName.MAX_LENGTH)),
                 atLength(Compound.MAX_COMMON_NAME_LENGTH),
-                new CompoundInfo(
-                        atLength(CompoundInfo.MAX_FORMULA_LENGTH),
+                new CompoundClassification(
+                        atLength(CompoundClassification.MAX_FORMULA_LENGTH),
                         null,
                         PhCharacter.NEUTRAL,
                         ChemicalNature.ORGANIC,

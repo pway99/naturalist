@@ -107,7 +107,7 @@ or consuming console changes. The kernel never sees the implementation
 difference.
 
 **Derive search tokens, do not register.** A domain's
-`CatalogContribution.searchableEntities()` yields `(EntityRef, Stream<String>
+`CatalogContribution.searchEntries()` yields `(EntityRef, Stream<String>
 tokens)` per entity, derived from the entity's own data — slug, scientific
 binomial, genus, abbreviated binomial, common names. Adding an entity
 automatically contributes its tokens; adding a common name is one edit in
@@ -234,8 +234,8 @@ see M9a/M9b). Each with valid + invalid invariant unit tests.
 **M2′** — `Catalog.search(String) → SearchResults`. `MatchKind` enum
 (`EXACT_SLUG`, `EXACT_TOKEN`, `PREFIX`); `SearchHit` ValueObject;
 `SearchResults` `BehavioralCollection<SearchHit>` (ADR-011).
-`CatalogContribution.searchableEntities() → Stream<SearchableEntity>` where
-`SearchableEntity` is `(EntityRef target, Stream<String> tokens)`.
+`CatalogContribution.searchEntries() → Stream<SearchEntry>` where
+`SearchEntry` is `(EntityRef target, Stream<String> tokens)`.
 `InMemoryCatalog` builds `Map<String, Set<EntityRef>>` at assembly,
 lowercased and split on `[\s\p{Punct}]+`. Case-insensitive throughout —
 genus capitalisation is a presentation concern.
@@ -298,7 +298,7 @@ when species is catalogued at family level (genus null). No common-name
 tokens yet — `InsectSpecies` does not carry `Set<CommonName>`.
 
 **M-Chemistry-Catalog** — `ChemistryCatalogContribution` concatenates
-compound + product `SearchableEntity` streams. Compound tokens: slug,
+compound + product `SearchEntry` streams. Compound tokens: slug,
 `commonName`, chemical `formula`. Product tokens: slug, `displayName`.
 `ChemistryCompoundReferences` provides intra-domain compound → product
 back-references (same SPI as cross-domain providers; the kernel does not
@@ -400,7 +400,7 @@ index), M9a/M9b, the contributing domains' `*TestEntitySource` classes.
 
 - A `CatalogCoverageValidator` invoked from the app's composition root
   after the catalog is assembled. For each contribution, walks each
-  contributed `SearchableEntity` and asserts that
+  contributed `SearchEntry` and asserts that
   `catalog.search(entity.target.name())` returns a `SearchResults`
   containing the `target` under `EXACT_SLUG`. Misses fire a new
   `IncompleteContributionObservation` (WARN) — distinct from
@@ -413,7 +413,7 @@ index), M9a/M9b, the contributing domains' `*TestEntitySource` classes.
   drift between the catalog data files and the running index. The
   validator class should be callable both ways.
 - The walker requires no new SPI extension —
-  `CatalogContribution.searchableEntities()` already enumerates
+  `CatalogContribution.searchEntries()` already enumerates
   everything.
 
 **Acceptance.** Boot the console app with a deliberately broken

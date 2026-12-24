@@ -113,7 +113,7 @@ final class CatalogTestRegistry {
         }
 
         @Override
-        public Stream<SearchableEntity> searchableEntities() {
+        public Stream<SearchEntry> searchEntries() {
             return Stream.empty();
         }
     }

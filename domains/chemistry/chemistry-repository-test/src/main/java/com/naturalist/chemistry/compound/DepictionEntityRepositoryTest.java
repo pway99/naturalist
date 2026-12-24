@@ -56,19 +56,19 @@ interface DepictionEntityRepositoryTest
         Compound gypsum = db.getNamed(CompoundTestEntitySource.class)
                 .getByName(TestChemistryIdentifiers.Compounds.CalciumSulfateDihydrate.name)
                 .orElseThrow();
-        CompoundInfo info = gypsum.compoundInfo();
+        CompoundClassification classification = gypsum.classification();
         Compound undrawn = new Compound(
                 CompoundName.of(RandomValue.string()),
                 RandomValue.string(),
-                new CompoundInfo(
+                new CompoundClassification(
                         RandomValue.string(),
-                        info.molecularWeight(),
-                        info.phCharacter(),
-                        info.chemicalNature(),
-                        info.physicalForm(),
-                        info.structuralType(),
-                        info.functionalRoles(),
-                        info.constituentElements()),
+                        classification.molecularWeight(),
+                        classification.phCharacter(),
+                        classification.chemicalNature(),
+                        classification.physicalForm(),
+                        classification.structuralType(),
+                        classification.functionalRoles(),
+                        classification.constituentElements()),
                 gypsum.solubility(),
                 gypsum.bioavailability(),
                 gypsum.volatilization(),

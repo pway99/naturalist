@@ -9,7 +9,7 @@ import java.math.RoundingMode;
  * The molar mass of a compound in grams per mole (g/mol).
  * <p>
  * Scale of 4 reflects IUPAC significant-figure conventions for molecular weights.
- * Nullable on {@link CompoundInfo} — biological complexes and chelate categories
+ * Nullable on {@link CompoundClassification} — biological complexes and chelate categories
  * do not have a defined molar mass.
  * <p>
  * Scale: 4 decimal places. Rounding: {@link RoundingMode#HALF_UP}.

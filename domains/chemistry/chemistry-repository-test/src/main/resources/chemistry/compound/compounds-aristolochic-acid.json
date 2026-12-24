@@ -2,7 +2,7 @@
   {
     "name": "aristolochic-acid-i",
     "commonName": "Aristolochic Acid I",
-    "compoundInfo": {
+    "classification": {
       "formula": "C17H11NO7",
       "molecularWeight": 341.2700,
       "phCharacter": "ACIDIC",
@@ -67,7 +67,7 @@
   {
     "name": "aristolochic-acid-ii",
     "commonName": "Aristolochic Acid II",
-    "compoundInfo": {
+    "classification": {
       "formula": "C16H9NO6",
       "molecularWeight": 311.2500,
       "phCharacter": "ACIDIC",

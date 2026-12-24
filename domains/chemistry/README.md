@@ -14,7 +14,7 @@ chemical facts that other domains point at.
 
 **`Compound` is the aggregate root and the unit of cross-domain reference.** It
 is a `NamedEntity` with a slug identity and a unique common name, and it owns its
-classification facts (`CompoundInfo`) plus a set of profile value objects —
+classification facts (`CompoundClassification`) plus a set of profile value objects —
 `SolubilityProfile`, `BioavailabilityProfile`, and the nullable
 `VolatilizationProfile` and `SafetyProfile`, present only for fumigant and
 hazardous compounds respectively. Other domains reference a compound only by its
