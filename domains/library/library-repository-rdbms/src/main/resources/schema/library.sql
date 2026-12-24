@@ -41,6 +41,8 @@ CREATE TABLE citation_association (
     subject_rank   VARCHAR(32)  NOT NULL,
     subject_name   VARCHAR(128) NOT NULL,
     note           TEXT,
-    -- one association per citation and subject, as CitationAssociationTestEntitySource's citationName+subject
-    CONSTRAINT citation_association_citation_subject UNIQUE (citation_id, subject_domain, subject_name)
+    -- one association per citation and subject, as CitationAssociationTestEntitySource's citationName+subject. One
+    -- name at two ranks (the genus citrus, the species citrus) is two subjects
+    CONSTRAINT citation_association_citation_subject
+        UNIQUE (citation_id, subject_domain, subject_rank, subject_name)
 );
