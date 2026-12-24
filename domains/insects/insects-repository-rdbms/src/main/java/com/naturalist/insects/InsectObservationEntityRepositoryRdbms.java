@@ -8,6 +8,7 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
 import java.util.Map;
@@ -106,10 +107,10 @@ class InsectObservationEntityRepositoryRdbms
                 .identifierSet(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<InsectRankKey> keys = subjects.stream()
-                .map(s -> new InsectRankKey(s.rank().name(), s.value()))
+        List<RankCriteria> ranks = subjects.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return assemble(mapper.selectByNaturalistAndSubjects(NamedValues.value(observedBy), keys));
+        return assemble(mapper.selectByNaturalistAndSubjects(NamedValues.value(observedBy), ranks));
     }
 
     @Override

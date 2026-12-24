@@ -11,6 +11,7 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.RdbmsExceptions;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
 import java.util.Optional;
@@ -115,10 +116,10 @@ class ArachnidImageEntityRepositoryRdbms
         observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
                 .throwWhenInvalid();
         if (parentNames.isEmpty()) return List.of();
-        List<ArachnidRankKey> keys = parentNames.stream()
-                .map(p -> new ArachnidRankKey(p.rank().name(), p.value()))
+        List<RankCriteria> ranks = parentNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return mapper.selectByParentNames(keys).stream().map(ArachnidImageDbo::toEntity).toList();
+        return mapper.selectByParentNames(ranks).stream().map(ArachnidImageDbo::toEntity).toList();
     }
 
     @Override

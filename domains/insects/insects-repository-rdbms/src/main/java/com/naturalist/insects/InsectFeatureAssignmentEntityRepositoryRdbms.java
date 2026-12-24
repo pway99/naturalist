@@ -11,6 +11,7 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
 import java.util.Optional;
@@ -135,10 +136,10 @@ class InsectFeatureAssignmentEntityRepositoryRdbms
         observer().arguments("getByRankNames", i -> i.observableCollection(rankNames, "rankNames"))
                 .throwWhenInvalid();
         if (rankNames.isEmpty()) return List.of();
-        List<InsectRankKey> keys = rankNames.stream()
-                .map(r -> new InsectRankKey(r.rank().name(), r.value()))
+        List<RankCriteria> ranks = rankNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return mapper.selectByRankKeys(keys).stream()
+        return mapper.selectByRanks(ranks).stream()
                 .map(InsectFeatureAssignmentDbo::toEntity).toList();
     }
 

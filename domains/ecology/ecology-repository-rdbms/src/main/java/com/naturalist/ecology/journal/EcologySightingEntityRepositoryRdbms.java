@@ -2,6 +2,7 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.OrganismRefCriteria;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -118,11 +119,10 @@ class EcologySightingEntityRepositoryRdbms
                 .valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<EcologyRefKey> keys = subjects.stream()
-                .map(subject -> new EcologyRefKey(subject.domain().value(), codec.rankOf(subject),
-                        NamedValues.value(subject.name())))
+        List<OrganismRefCriteria> refs = subjects.stream()
+                .map(subject -> OrganismRefCriteria.of(subject, codec.rankOf(subject)))
                 .toList();
-        return assemble(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), keys));
+        return assemble(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), refs));
     }
 
     @Override
@@ -134,11 +134,10 @@ class EcologySightingEntityRepositoryRdbms
                 .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
-        EcologyRefKey key = new EcologyRefKey(participant.domain().value(), codec.rankOf(participant),
-                NamedValues.value(participant.name()));
+        OrganismRefCriteria ref = OrganismRefCriteria.of(participant, codec.rankOf(participant));
         return EcologyPages.page(request,
-                (limit, offset) -> mapper.selectByNaturalistAndParticipantPage(owner, key, limit, offset),
-                (skip, window) -> mapper.countByNaturalistAndParticipantInWindow(owner, key, skip, window),
+                (limit, offset) -> mapper.selectByNaturalistAndParticipantPage(owner, ref, limit, offset),
+                (skip, window) -> mapper.countByNaturalistAndParticipantInWindow(owner, ref, skip, window),
                 this::assemble);
     }
 
@@ -199,10 +198,8 @@ class EcologySightingEntityRepositoryRdbms
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
         String zoneId = NamedValues.value(zone).toString();
-        EcologyRefKey a = new EcologyRefKey(first.domain().value(), codec.rankOf(first),
-                NamedValues.value(first.name()));
-        EcologyRefKey b = new EcologyRefKey(second.domain().value(), codec.rankOf(second),
-                NamedValues.value(second.name()));
+        OrganismRefCriteria a = OrganismRefCriteria.of(first, codec.rankOf(first));
+        OrganismRefCriteria b = OrganismRefCriteria.of(second, codec.rankOf(second));
         return EcologyPages.page(request,
                 (limit, offset) -> mapper.selectByNaturalistZoneAndPairPage(owner, zoneId, a, b, limit, offset),
                 (skip, window) -> mapper.countByNaturalistZoneAndPairInWindow(owner, zoneId, a, b, skip, window),

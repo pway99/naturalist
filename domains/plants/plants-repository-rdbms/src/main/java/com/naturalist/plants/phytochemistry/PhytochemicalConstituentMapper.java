@@ -1,8 +1,6 @@
 package com.naturalist.plants.phytochemistry;
 
-import com.naturalist.ddd.Criteria;
-import com.naturalist.observability.Constraints;
-import com.naturalist.taxonomy.LinealRank;
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -13,7 +11,6 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * MyBatis mapper for the {@code phytochemical_constituent} link entity. The parent row's 1:1
@@ -73,11 +70,11 @@ interface PhytochemicalConstituentMapper {
             <script>
             SELECT name FROM phytochemical_constituent
             WHERE (plant_rank, plant_name) IN
-            <foreach item='p' collection='plants' open='(' separator=',' close=')'>(#{p.rank}, #{p.name})</foreach>
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>(#{r.rank}, #{r.name})</foreach>
             ORDER BY name
             </script>
             """)
-    List<String> selectNamesByPlants(@Param("plants") Collection<PlantKey> plants);
+    List<String> selectNamesByPlants(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Select("""
             <script>
@@ -88,18 +85,6 @@ interface PhytochemicalConstituentMapper {
             </script>
             """)
     List<String> selectNamesByCompounds(@Param("compoundNames") Collection<String> compoundNames);
-
-    /** A plant's polymorphic key: the {@code LinealRank} rung and the slug at that rung. */
-    record PlantKey(String rank, String name) implements Criteria {
-
-        @Override
-        public Consumer<? extends Constraints> invariants() {
-            return i -> i
-                    .notBlank(rank, "rank")
-                    .enumValue(rank, LinealRank.class, "rank")
-                    .kebabFormat(name, "name");
-        }
-    }
 
     // ── child reads (one batched query each; project constituent.name for grouping) ──
     @Select("""

@@ -121,6 +121,9 @@ Linnaean classification. `TaxonomicClassification` holds order, family, genus, a
 with `binomialName()` and `isSpeciesLevel()` convenience methods. Nullable genus and species
 accommodate family-level field identifications where species cannot be confirmed.
 
+`RankCriteria` is what a mapper is asked with to find the rows that belong to a rank: the two columns that store a
+`RankName`. Build it with `RankCriteria.of(rankName)`; do not write another rank-and-name pair.
+
 **Organism domain apis only** — insects, arachnids, worms, microbes, molluscs, vertebrates,
 plants. Chemistry, climate, soil, zone, and sensors have no use for Linnaean taxonomy.
 
@@ -138,6 +141,10 @@ validates slug uniqueness across registered contributions and providers at
 startup and fails fast on collision. The catalog kernel was renamed from
 `atlas` in the runtime architecture refactor; the historical name appears
 only in narrative records.
+
+`OrganismRefCriteria` is what a mapper is asked with to find the rows that point at an organism: the three
+columns that store its `EntityRef`. Build it with `OrganismRefCriteria.of(ref, rank)`. Other references, such as a
+compound's, have no rank and cannot be looked up with it.
 
 ### catalog-inmem  (`com.naturalist.catalog.inmem`)
 

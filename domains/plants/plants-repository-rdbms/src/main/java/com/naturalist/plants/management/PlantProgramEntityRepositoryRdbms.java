@@ -11,6 +11,7 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.plants.PlantRankName;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
 import java.util.Optional;
@@ -111,9 +112,9 @@ class PlantProgramEntityRepositoryRdbms
         observer().arguments("getByPlantNames", i -> i.identifierSet(plantNames, "plantNames"))
                 .throwWhenInvalid();
         if (plantNames.isEmpty()) return List.of();
-        List<PlantProgramMapper.PlantKey> keys = plantNames.stream()
-                .map(p -> new PlantProgramMapper.PlantKey(p.rank().name(), p.value()))
+        List<RankCriteria> ranks = plantNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return mapper.selectByPlantNames(keys).stream().map(PlantProgramDbo::toEntity).toList();
+        return mapper.selectByPlantNames(ranks).stream().map(PlantProgramDbo::toEntity).toList();
     }
 }

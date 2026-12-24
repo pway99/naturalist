@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.OrganismRefCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -99,13 +100,13 @@ interface EcologySightingMapper {
             FROM sighting
             WHERE observed_by = #{observedBy} AND id IN (
                 SELECT sighting_id FROM sighting_participant WHERE (subject_domain, subject_rank, subject_name) IN
-                <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.domain}, #{k.rank}, #{k.name})</foreach>
+                <foreach item='r' collection='refs' open='(' separator=',' close=')'>(#{r.domain}, #{r.rank}, #{r.name})</foreach>
             )
             ORDER BY observed_on DESC, id
             </script>
             """)
     List<EcologySightingDbo> selectByNaturalistAndParticipants(
-            @Param("observedBy") String observedBy, @Param("keys") Collection<EcologyRefKey> keys);
+            @Param("observedBy") String observedBy, @Param("refs") Collection<OrganismRefCriteria> refs);
 
     @Select("""
             SELECT id, observed_by, observed_on, zone_id, sub_zone_name, area_lat, area_lon, notes,
@@ -113,12 +114,12 @@ interface EcologySightingMapper {
             FROM sighting
             WHERE observed_by = #{observedBy} AND id IN (
                 SELECT sighting_id FROM sighting_participant
-                WHERE subject_domain = #{k.domain} AND subject_rank = #{k.rank} AND subject_name = #{k.name}
+                WHERE subject_domain = #{ref.domain} AND subject_rank = #{ref.rank} AND subject_name = #{ref.name}
             )
             ORDER BY observed_on DESC, id LIMIT #{limit} OFFSET #{offset}
             """)
     List<EcologySightingDbo> selectByNaturalistAndParticipantPage(
-            @Param("observedBy") String observedBy, @Param("k") EcologyRefKey key,
+            @Param("observedBy") String observedBy, @Param("ref") OrganismRefCriteria ref,
             @Param("limit") int limit, @Param("offset") int offset);
 
     @Select("""
@@ -126,13 +127,13 @@ interface EcologySightingMapper {
                 SELECT 1 FROM sighting
                 WHERE observed_by = #{observedBy} AND id IN (
                     SELECT sighting_id FROM sighting_participant
-                    WHERE subject_domain = #{k.domain} AND subject_rank = #{k.rank} AND subject_name = #{k.name}
+                    WHERE subject_domain = #{ref.domain} AND subject_rank = #{ref.rank} AND subject_name = #{ref.name}
                 )
                 ORDER BY observed_on DESC, id OFFSET #{skip} LIMIT #{window}
             ) t
             """)
     int countByNaturalistAndParticipantInWindow(@Param("observedBy") String observedBy,
-                                                @Param("k") EcologyRefKey key,
+                                                @Param("ref") OrganismRefCriteria ref,
                                                 @Param("skip") int skip, @Param("window") int window);
 
     /** The distinct stored references of one domain in one naturalist's sightings; only the subject columns are read. */
@@ -183,14 +184,14 @@ interface EcologySightingMapper {
             + " ORDER BY observed_on DESC, id LIMIT #{limit} OFFSET #{offset}")
     List<EcologySightingDbo> selectByNaturalistZoneAndPairPage(
             @Param("observedBy") String observedBy, @Param("zoneId") String zoneId,
-            @Param("a") EcologyRefKey first, @Param("b") EcologyRefKey second,
+            @Param("a") OrganismRefCriteria first, @Param("b") OrganismRefCriteria second,
             @Param("limit") int limit, @Param("offset") int offset);
 
     @Select("SELECT count(*) FROM (SELECT 1 FROM sighting " + ZONE_PAIR
             + " ORDER BY observed_on DESC, id OFFSET #{skip} LIMIT #{window}) t")
     int countByNaturalistZoneAndPairInWindow(
             @Param("observedBy") String observedBy, @Param("zoneId") String zoneId,
-            @Param("a") EcologyRefKey first, @Param("b") EcologyRefKey second,
+            @Param("a") OrganismRefCriteria first, @Param("b") OrganismRefCriteria second,
             @Param("skip") int skip, @Param("window") int window);
 
     @Select("""
