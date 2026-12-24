@@ -1,13 +1,13 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
-import com.naturalist.observability.Observable;
 
 import java.util.function.Consumer;
 
 /**
- * An observation emitted when the catalog detects a cross-aggregate reference
+ * What is reported when the catalog detects a cross-aggregate reference
  * to an entity that does not exist in any contributed catalogue. Soft
  * validation — never thrown, always observed.
  * <p>
@@ -29,12 +29,12 @@ import java.util.function.Consumer;
  *                   (e.g. {@code "no contribution registered for type"} or
  *                   {@code "slug not present in domain catalogue"})
  */
-public record UnresolvedReferenceObservation(
+public record UnresolvedReference(
         EntityRef source,
         Class<? extends EntityName> targetType,
         String targetSlug,
         String reason
-) implements Observable {
+) implements ValueObject {
 
     @Override
     public Consumer<? extends Constraints> invariants() {

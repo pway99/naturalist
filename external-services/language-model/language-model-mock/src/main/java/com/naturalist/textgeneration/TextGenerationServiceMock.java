@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  *
  * <p>A test that needs one value sets that field ({@link #fill}, {@link #leaveOut}); one that needs a whole reply, such
  * as a malformed one, sets it ({@link #answer}, {@link #answerWhen}); {@link #unavailable} plays an outage. A test that
- * expects no call says so: {@code requests()} is empty.
+ * expects no call says so: {@code receivedCalls()} is empty.
  */
 @ResilienceExempt(reason = "in-memory client; performs no I/O")
 public final class TextGenerationServiceMock implements TextGenerationService {
@@ -37,7 +37,7 @@ public final class TextGenerationServiceMock implements TextGenerationService {
     private final List<Answer> answers = new CopyOnWriteArrayList<>();
     private final Map<String, String> filled = new ConcurrentHashMap<>();
     private final Set<String> leftOut = ConcurrentHashMap.newKeySet();
-    private final List<Request> requests = new CopyOnWriteArrayList<>();
+    private final List<ReceivedCall> receivedCalls = new CopyOnWriteArrayList<>();
     private volatile boolean unavailable;
 
     /** The text the model writes for {@code field} when asked about {@code subject}, such as a taxon's name. */
@@ -92,13 +92,13 @@ public final class TextGenerationServiceMock implements TextGenerationService {
     }
 
     /** Every call received, oldest first, a failed one included. */
-    public List<Request> requests() {
-        return List.copyOf(requests);
+    public List<ReceivedCall> receivedCalls() {
+        return List.copyOf(receivedCalls);
     }
 
     /** The user prompt of every call received, oldest first. */
     public List<String> userPrompts() {
-        return requests.stream().map(Request::userPrompt).toList();
+        return receivedCalls.stream().map(ReceivedCall::userPrompt).toList();
     }
 
     @Override
@@ -109,7 +109,7 @@ public final class TextGenerationServiceMock implements TextGenerationService {
                 .notBlank(systemPrompt, "systemPrompt")
                 .notBlank(userPrompt, "userPrompt"))
                 .throwWhenInvalid();
-        requests.add(new Request(tool, systemPrompt, userPrompt));
+        receivedCalls.add(new ReceivedCall(tool, systemPrompt, userPrompt));
         methodObserver.state(i -> i
                 .isFalse(unavailable, "unavailable"))
                 .throwWhenInvalid(() -> new IllegalStateException(UNAVAILABLE));
@@ -135,7 +135,7 @@ public final class TextGenerationServiceMock implements TextGenerationService {
     }
 
     /** One call the model received. */
-    public record Request(ToolSchema tool, String systemPrompt, String userPrompt) implements ValueObject {
+    public record ReceivedCall(ToolSchema tool, String systemPrompt, String userPrompt) implements ValueObject {
 
         @Override
         public Consumer<? extends Constraints> invariants() {

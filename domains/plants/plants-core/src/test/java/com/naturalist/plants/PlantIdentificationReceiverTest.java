@@ -546,10 +546,10 @@ class PlantIdentificationReceiverTest {
         List<Integer> modelCallsAtCharge = new ArrayList<Integer>();
         PlantIdentificationReceiver receiver = receiver("TREE", "PERENNIAL");
 
-        receiver.prepare(byPat(oakPlacement("47119566")), () -> modelCallsAtCharge.add(model().requests().size()));
+        receiver.prepare(byPat(oakPlacement("47119566")), () -> modelCallsAtCharge.add(model().receivedCalls().size()));
 
         assertThat(modelCallsAtCharge).as("charged once, before the model is called").containsExactly(0);
-        assertThat(model().requests()).hasSize(1);
+        assertThat(model().receivedCalls()).hasSize(1);
     }
 
     @Test
@@ -809,9 +809,9 @@ class PlantIdentificationReceiverTest {
     /** Whatever a test asks of the model, it asks as a botanist and for both fields. */
     @AfterEach
     void everyCallAsksABotanistForBothFields() {
-        assertThat(model().requests()).allSatisfy(request -> {
-            assertThat(request.systemPrompt()).contains("expert botanist");
-            assertThat(request.tool().parametersJson()).contains("growthHabit").contains("lifeCycle");
+        assertThat(model().receivedCalls()).allSatisfy(call -> {
+            assertThat(call.systemPrompt()).contains("expert botanist");
+            assertThat(call.tool().parametersJson()).contains("growthHabit").contains("lifeCycle");
         });
     }
 

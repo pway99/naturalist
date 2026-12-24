@@ -820,10 +820,10 @@ class ArachnidIdentificationReceiverTest {
         List<Integer> modelCallsAtCharge = new ArrayList<Integer>();
         ArachnidIdentificationReceiver receiver = pageReceiver("WEB_BUILDER");
 
-        receiver.prepare(page("8785"), () -> modelCallsAtCharge.add(model().requests().size()));
+        receiver.prepare(page("8785"), () -> modelCallsAtCharge.add(model().receivedCalls().size()));
 
         assertThat(modelCallsAtCharge).as("charged once, before the model is called").containsExactly(0);
-        assertThat(model().requests()).hasSize(1);
+        assertThat(model().receivedCalls()).hasSize(1);
     }
 
     @Test
@@ -931,10 +931,10 @@ class ArachnidIdentificationReceiverTest {
     /** Whatever a test asks of the model, it asks as an arachnologist, and for a photo with the hunting strategy. */
     @AfterEach
     void everyCallAsksAnArachnologist() {
-        assertThat(model().requests()).allSatisfy(request -> {
-            assertThat(request.systemPrompt()).contains("expert arachnologist");
+        assertThat(model().receivedCalls()).allSatisfy(call -> {
+            assertThat(call.systemPrompt()).contains("expert arachnologist");
             if (everyCallAsksForTheStrategy) {
-                assertThat(request.tool().parametersJson()).contains("huntingStrategy");
+                assertThat(call.tool().parametersJson()).contains("huntingStrategy");
             }
         });
     }

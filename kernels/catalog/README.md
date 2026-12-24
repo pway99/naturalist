@@ -42,7 +42,7 @@ meter, `naturalist.catalog.search.miss` (Prometheus
 is shaped like a name (ASCII letters, digits, spaces and hyphens, at most 40
 characters and 3 digits; anything else is `__unshaped__`), and caps the tag at
 256 distinct values per process (`__overflow__` after that). Both adapters call
-it. `UnresolvedReferenceObservation` is the inverse-direction signal: a domain
+it. `UnresolvedReference` is the inverse-direction signal: a domain
 has something the catalog cannot yet resolve.
 
 ---

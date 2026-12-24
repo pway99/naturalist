@@ -129,7 +129,7 @@ at INFO. This is the catalog's growth signal — aggregated over time, the
 most-searched terms with no hits are the entities most worth adding next.
 Inverse-direction dangling references (a `PhytochemicalConstituent`
 referencing a `CompoundName` the chemistry catalog does not have) are
-`UnresolvedReferenceObservation` at WARN. Two observation types, two
+`UnresolvedReference` at WARN. Two observation types, two
 severities, same pipeline.
 
 **`DomainId` is open** (per ADR-023). Each domain's `*-api` ships its own
@@ -160,7 +160,7 @@ kernels/catalog/
     EntityRef.java                        — typed reference to an entity in some domain
     DomainId.java                         — open interface (ADR-023)
     UnresolvedSearchObservation.java      — INFO; forward-direction miss
-    UnresolvedReferenceObservation.java   — WARN; inverse-direction dangle
+    UnresolvedReference.java   — WARN; inverse-direction dangle
     InMemoryCatalog.java                  — token index + provider routing
   src/test/java/com/naturalist/catalog/
     InMemoryCatalogTest.java
@@ -223,7 +223,7 @@ full bodies — that is the working brief for the next session.
 `dependencyManagement`; empty `src/main/java` and `src/test/java` trees.
 
 **M1** — `EntityRef` (`(DomainId, EntityName)`), `DomainId` (originally
-sealed; opened in ADR-023), `UnresolvedReferenceObservation` (later split;
+sealed; opened in ADR-023), `UnresolvedReference` (later split;
 see M9a/M9b). Each with valid + invalid invariant unit tests.
 
 **M1.5** — `CommonName(String label, Locale locale)` in
@@ -343,7 +343,7 @@ the same across both.
 - `UnresolvedSearchObservation` exists and is fired from
   `InMemoryCatalog.search` (M2′ wired the firing site behind the observer
   pipeline; M9a tagged the emission `Level.INFO`).
-- `UnresolvedReferenceObservation` does **not** yet exist. Firing site for
+- `UnresolvedReference` does **not** yet exist. Firing site for
   the inverse direction is still open (kernel-side in
   `InMemoryCatalog.findReferencesTo` after fan-out vs. inside each
   `EntityReferences` provider vs. a separate validator). Current lean:

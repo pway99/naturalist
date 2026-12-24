@@ -416,7 +416,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         if (catalogued < deepest) {
             toWrite.put(identified, rungs.get(deepest).name());
         }
-        Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described = Map.of();
+        Map<ArachnidRankName, ArachnidRankDescriber.CitedDescription> described = Map.of();
         if (!toWrite.isEmpty()) {
             beforeModelCall.run();
             described = describer.describe(toWrite, proposedLineageOf(rungs), placement, EXTRAS_FOR_DESCRIPTIONS);
@@ -424,7 +424,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
         List<RankCitation> factRankCitations = new ArrayList<RankCitation>();
         for (int i = ORDER; i <= deepest; i++) {
-            ArachnidRankDescriber.DescribedRank rank = described.get(names.rankName(i));
+            ArachnidRankDescriber.CitedDescription rank = described.get(names.rankName(i));
             if (rank == null) {
                 continue;
             }

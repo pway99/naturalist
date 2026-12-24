@@ -409,7 +409,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             Rung identifiedRung = rungs.get(deepest);
             RankFactsCollection facts = factsOf(List.of(identifiedRung));
             beforeModelCall.run();
-            PlantRankDescriber.DescribedRank described = describe(identifiedRung, lineage, facts);
+            PlantRankDescriber.CitedDescription described = describe(identifiedRung, lineage, facts);
             description = described.written().description();
             factSources = described.citations();
             if (deepest == SPECIES) {
@@ -734,8 +734,8 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
      * with the citations of the facts it states: none when it was written from the lineage or fell back to the
      * placeholder.
      */
-    private PlantRankDescriber.DescribedRank describe(Rung rung, @Nullable EolLineage lineage,
-                                                      RankFactsCollection facts) {
+    private PlantRankDescriber.CitedDescription describe(Rung rung, @Nullable EolLineage lineage,
+                                                         RankFactsCollection facts) {
         @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
         @Nullable EolRankFacts read = pageId == null ? null : facts.forPage(pageId).orElse(null);
         // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing
@@ -745,7 +745,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
         String source = found == null ? lineageSummary(lineage, rung) : found.text();
         RankDescription written = rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source,
                 EXTRAS_FOR_DESCRIPTIONS);
-        return new PlantRankDescriber.DescribedRank(written,
+        return new PlantRankDescriber.CitedDescription(written,
                 found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations(), pageId);
     }
 
