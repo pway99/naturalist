@@ -133,7 +133,7 @@ have to walk back. Bounding at elicitation means the record is right when writte
 
 *Reusable:* the structure is. The entomological framing and the guild enum are not.
 
-### B2 — `IdentifiedRankEntity` — a sealed sum over *fully-formed rank entities*
+### B2 — `IdentifiedRank` — a sealed sum over *fully-formed rank entities*
 
 Not an enum of ranks plus a bag of fields. One permit per rank, each wrapping a
 constructed entity, each exposing `rankName()` polymorphically.
@@ -142,7 +142,7 @@ constructed entity, each exposing `rankName()` polymorphically.
 exhaustive dispatch, and gives the write-side aggregate a single typed handle for FK
 validation.
 
-*Source:* `insects-core/.../IdentifiedRankEntity.java`
+*Source:* `insects-core/.../IdentifiedRank.java`
 
 ### B3 — Ancestors are materialised, not merely asserted
 
