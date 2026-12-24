@@ -24,19 +24,16 @@ Step 6  among the arguments those checks read, list the ones the method uses bef
 Step 7  list what is wrong with the rules that only(...) and except(...) pick, in a check of a value as of an argument.
           UNDECLARED_RULE         no rule in the type's invariants() has the name, or the pick is a lambda and has none
           READS_UNPICKED_PART     the method reads a part of the argument whose rule its picks leave out
-        An argument Spring itself supplies to an endpoint (Model, request, response, redirect attributes) is
-        not an argument to observe in steps 1 and 3; in any other method it is. Nor are the arguments Spring
-        injects when the app starts: those of a @Bean method, and of the constructor of a bean class or of a class that
-        only such code creates. Nor are those a framework passes to a method of ours that implements one of its own
-        (a filter, a converter, a serializer), nor those of a method withX(...) of a record that answers the same record:
-        whoever asks for the copy checks it. Nor are those of a method that implements one of the six hooks
-        AbstractEntityRepository declares: its final method checked the argument before it called the hook. Nor
-        are those of a static factory whose whole body passes them, unchanged, to a constructor of its own class, or of a
-        constructor whose whole body passes them, unchanged, to super(...) or this(...). Nor are those of an exception's
-        constructor that only keeps them and puts them in its message. Nor are those of a record's compact constructor
-        that leaves a null as it is, where the record's invariants() still see it. Nor is
-        that of equals(Object), which answers false for whatever it is given. Nor are those of a one-statement method that
-        only compares them with equals and answers true or false.
+        An argument needs no check in steps 1 and 3 for one of rule 4's three reasons:
+          1 someone else answers for it: Spring supplies it to an endpoint (Model, request, response, redirect
+            attributes) or when the app starts (a @Bean method, the constructor of a bean class or of a class that only
+            such code creates); a framework passes it to a method of ours that implements one of its own; the final method
+            of AbstractEntityRepository checked it before it called one of its six hooks; the method only hands it, as it
+            is, to a constructor of ours; or a constructor keeps it, as it is, in a type that declares invariants()
+          2 the method does not work on it: it never reads it, only compares it to answer true or false, or is an
+            exception's constructor that only records it
+          3 no value of it is wrong: that of equals(Object), a primitive boolean, or a text that a method looks up in a
+            fixed list and answers empty or null when it does not know it
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards.md
@@ -54,6 +51,7 @@ from picked_rules import Parts, undeclared_rules, unpicked_parts
 
 ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
+OURS, PRIMITIVE = ROOT_PACKAGE + '.', set('BCDFIJSZ')
 SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;',
             'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
@@ -104,31 +102,6 @@ def private_methods(engine, module, path):
     return set(walk(engine.outline(path=f'{module}/src/main/java/{path}')['types']))
 
 
-def only_passes_on(engine, row):
-    """Whether a method's one statement passes its arguments on to a constructor, as they are, beside literals and
-    constants at most: a static factory that returns a new object of its own class, or a constructor that calls
-    super(...) or this(...)."""
-    def as_given(n):
-        if n['kind'] == 'Identifier':
-            return n['text'] in row['arguments'] or 'fieldName' in n
-        return n['kind'] == 'Literal' or n['kind'] == 'Unary' and n['children'][0]['kind'] == 'Literal' or (
-            n['kind'] == 'FieldAccess' and 'fieldName' in n['children'][-1] and n['children'][0]['text'] not in row['arguments'])
-
-    method = syntax(engine, row)
-    body = method['children'][-1]
-    if row['unnamedArguments'] or body['kind'] != 'Block' or len(body['children']) != 1:
-        return False
-    statement = body['children'][0]
-    built, *passed = (statement['children'] or [{}])[0].get('children') or [{}]
-    if row['method'] == '<init>':
-        builds = statement['kind'] == 'ExpressionStatement' and built.get('methodName') == '<init>'
-    else:
-        named = built['children'][0] if built.get('kind') == 'ParameterizedType' else built
-        builds = statement['kind'] == 'Return' and statement['children'][0]['kind'] == 'NewClass' and \
-            named.get('typeFqn') == row['owner'] and any(m['kind'] == 'Modifier' and m['text'] == 'static' for m in method['children'])
-    return builds and all(map(as_given, passed))
-
-
 def only_records(engine, row):
     """Whether an exception's constructor does nothing with its arguments that could throw: it keeps them, joins them to
     its message, or hands them to its super(...) or this(...), to a method of its own class, which checks its own
@@ -147,34 +120,67 @@ def only_records(engine, row):
     return not row['unnamedArguments'] and harmless(body, body)
 
 
-def only_uses(engine, row, harmless):
-    """Whether a method is one statement that uses each argument, and harmless(use, the node around it) for every use."""
-    def uses(n, around):
-        if n['kind'] == 'Identifier' and n['text'] in row['arguments'] and not n.keys() & {'fieldName', 'methodName', 'typeFqn'}:
-            yield n, around
-        for c in n['children']:
-            yield from uses(c, n)
-
-    body = syntax(engine, row)['children'][-1]
-    if row['unnamedArguments'] or body['kind'] != 'Block' or len(body['children']) != 1:
-        return False
-    found = list(uses(body, body))
-    return {n['text'] for n, _ in found} == set(row['arguments']) and all(harmless(n, around) for n, around in found)
-
-
 def called_by(n):
     """The name node of a method call: its owner is methodOwnerFqn, its name methodName."""
     return n['children'][0]['children'][-1] if n['children'][0]['kind'] == 'FieldAccess' else n['children'][0]
 
 
-def only_compares(engine, row):
-    """Whether a method answers true or false and only hands its arguments to equals, or tests them for null."""
-    def compared(n, around):
-        if around['kind'] == 'Binary':
-            return any(c['text'] == 'null' for c in around['children'])
-        return around['kind'] == 'MethodInvocation' and called_by(around).get('methodName') == 'equals'
+def uses(n, argument, around=()):
+    """(use, the nodes around it) for each place a tree names an argument."""
+    if n['kind'] == 'Identifier' and n['text'] == argument and not n.keys() & {'fieldName', 'methodName', 'typeFqn'}:
+        yield n, around
+    for c in n['children']:
+        yield from uses(c, argument, (*around, n))
 
-    return row['id'].endswith(')Z') and only_uses(engine, row, compared)
+
+def compares(n, around, primitive):
+    """Whether a use only compares the argument: with ==, != or equals(...), in a switch, or, for a primitive, which is
+    never null, with < or >."""
+    outer = around[-1]
+    if outer['kind'] == 'Binary':
+        left, right = (c['text'] for c in outer['children'][:2])
+        operator = outer['text'][len(left):len(outer['text']) - len(right)].strip()
+        return operator in ('==', '!=') or primitive and operator in ('<', '<=', '>', '>=')
+    if outer['kind'] == 'MethodInvocation':
+        return called_by(outer).get('methodName') == 'equals'
+    return any(o['kind'] in ('Switch', 'SwitchExpression') for o in around[-2:]) and \
+        outer['kind'] in ('Switch', 'SwitchExpression', 'Parenthesized', 'ControlParentheses')
+
+
+def hands_on(n, around):
+    """Whether a use hands the argument, as it is, to a constructor of ours, super(...) and this(...) included."""
+    outer = around[-1]
+    if outer['kind'] == 'MethodInvocation':
+        return called_by(outer).get('methodName') == '<init>'
+    if outer['kind'] != 'NewClass':
+        return False
+    built = outer['children'][0]
+    built = built['children'][0] if built['kind'] == 'ParameterizedType' else built
+    return built is not n and (built.get('typeFqn') or '').startswith(OURS)
+
+
+def needs_no_check(engine, row, kinds):
+    """The arguments of a method that need no check, by what its body does with them (rule 4): it hands them on or keeps
+    them for invariants() to judge, never reads them, only compares them, or looks a text up in a fixed list."""
+    method = syntax(engine, row)
+    body, signature = method['children'][-1], row['id'].split('#', 1)[1]
+    if body['kind'] != 'Block':
+        return set()
+    types, answers = dict(row['types']), signature.rsplit(')', 1)[1]
+    may_answer_nothing = answers == 'Ljava/util/Optional;' or any(
+        c['kind'] in ('Modifier', 'Annotation') and c['text'].startswith('@Nullable') for c in method['children'])
+
+    def free(argument):
+        found = list(uses(body, argument))
+        only_compared = all(compares(n, around, types[argument] in PRIMITIVE) for n, around in found)
+        if not found or only_compared and (answers == 'Z' or may_answer_nothing and types[argument] == 'Ljava/lang/String;'):
+            return True
+        handed_on = any(hands_on(n, around) for n, around in found)
+        kept = row['method'] == '<init>' and (handed_on or row['owner'] in kinds)
+        return all(hands_on(n, around) or kept and around[-1]['kind'] == 'Assignment' and around[-1]['children'][1] is n
+                   for n, around in found)
+
+    return {a for a in row['arguments'] if free(a)}
 
 
 def leaves_nulls(engine, row):
@@ -274,7 +280,7 @@ def unobserved_arguments(engine):
     work += [pool.submit(by_metrics, b[1]) for b in packed]
     work += [pool.submit(by_file, n['fqn']) for n in classes if n['packageName'] == ROOT_PACKAGE and n['fqn'].count('.') == 2]
     names = sorted(set().union({f'{n["fqn"]}#<init>' for n in classes}, *(w.result() for w in work)))
-    methods, supplied, at, flow = {}, {}, defaultdict(list), {}
+    methods, supplied, typed, at, flow = {}, {}, {}, defaultdict(list), {}
     for batch in pool.map(engine.parameters, [names[i:i + FLOW_BATCH] for i in range(0, len(names), FLOW_BATCH)]):
         for m in batch:
             _, _, module, _, rest = m['signature'].split(':', 4)
@@ -285,6 +291,8 @@ def unobserved_arguments(engine):
                    'arguments': [p['name'] for p in m['parameters']], 'unnamedArguments': m.get('parametersUnread', 0), 'id': m['signature']}
             types = parameter_types(row['id'])
             supplied[row['id']] = {p['name'] for p in m['parameters'] if types[p['index']] in SUPPLIED}
+            typed[row['id']] = [(p['name'], types[p['index']]) for p in m['parameters']]
+            row['arguments'] = [name for name, type_name in typed[row['id']] if type_name != 'Z']  # neither value is wrong
             methods[row['id']] = row
             flow[row['id']] = m
             at[(module, row['owner'], name)].append(row)
@@ -311,7 +319,9 @@ def unobserved_arguments(engine):
     source = {n['fqn']: n['sourcePath'] for n in classes}
     declaring = {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
     hidden = set().union(*pool.map(lambda f: private_methods(engine, *f), sorted(declaring)))
-    private = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hidden}
+    enums = {n['fqn'] for n in classes if n['kind'] == 'enum'}  # whose constructors are private without saying so
+    private = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hidden
+               or r['method'] == '<init>' and r['owner'] in enums}
 
     def rule(r):
         if f'L{METHOD_OBSERVER.replace(".", "/")};' in r['id'].split('#', 1)[1].split(')')[0]:
@@ -341,8 +351,6 @@ def unobserved_arguments(engine):
                  and (module, owner) not in startup.constructed and any(rule(r) for r in constructors if r['arguments'])}
     at_startup.update(r['id'] for owner in sorted(unchecked) if startup.only_wired(owner) for r in unchecked[owner])
     records = {n['fqn'] for n in classes if n['kind'] == 'record'}
-    copying = {i for i, r in methods.items() if r['owner'] in records and COPIES.match(r['method'])
-               and re.split(r'[/$]', i.rsplit(')', 1)[1].rstrip(';'))[-1] == r['owner'].rsplit('.', 1)[-1]}
     overriding = {(f['subprojectId'], f'{f["path"].replace(".", "/")}.java') for f in
                   engine.call('jvm_find_type', fqn='java.lang.Override', sourceSet='main', mode='counts')['files']}
     in_question = overriding & {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
@@ -353,16 +361,15 @@ def unobserved_arguments(engine):
     comparing = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in equality}
     exceptions = {t['fqn'] for t in engine.call('java_find_subtypes', fqn='java.lang.Throwable', sourceSet='main', maxSubtypes=100_000)['subtypes']}
     in_doubt = [r for i, r in sorted(methods.items()) if r['arguments'] and rule(r)]
-    # the one statement of such a method is the first use of every argument
-    one_statement = [r for r in in_doubt if all(len(p['firstUses']) == 1 and not p['firstUses'][0]['before'] for p in flow[r['id']]['parameters'])]
-    passing_on = {r['id'] for r, only in zip(one_statement, pool.map(lambda r: only_passes_on(engine, r), one_statement)) if only}
-    raised = [r for r in in_doubt if r['method'] == '<init>' and r['owner'] in exceptions and r['id'] not in passing_on]
+    raised = [r for r in in_doubt if r['method'] == '<init>' and r['owner'] in exceptions]
     recording = {r['id'] for r, only in zip(raised, pool.map(lambda r: only_records(engine, r), raised)) if only}
-    rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in passing_on | recording]
-    comparisons = {r['id'] for r, only in zip(rest, pool.map(lambda r: only_compares(engine, r), rest)) if only}
+    kinds, _ = kinds_and_constraints(engine)
+    engine.needs_no_check = lambda r: needs_no_check(engine, {**r, 'types': typed[r['id']]}, kinds)
+    rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in recording]
+    by_their_use = {r['id'] for r, free in zip(rest, pool.map(engine.needs_no_check, rest)) if free == set(r['arguments'])}
     compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
     keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
-    for i in at_startup | keeping | copying | called_back | hooked | comparing | passing_on | recording | comparisons:
+    for i in at_startup | keeping | called_back | hooked | comparing | recording | by_their_use:
         methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
@@ -374,7 +381,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'onlyPassOn': len(passing_on), 'onlyCompare': len(comparisons), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'copyARecord': len(copying), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
@@ -416,6 +423,9 @@ def arguments_left_out(engine):
                    if u['kind'] == 'CAPTURED' and any(first <= u['line'] <= last for first, last in spans)}
         row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
         left_out = [a for a in row['arguments'] if a not in checked]
+        if left_out and method not in engine.private:
+            free = engine.needs_no_check(row)
+            left_out = [a for a in left_out if a not in free]
         if left_out and method not in engine.private:
             findings.append({'rule': 'ARGUMENT_LEFT_OUT', **row, 'leftOut': left_out})
         if row['unnamedArguments']:
