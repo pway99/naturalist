@@ -35,34 +35,34 @@ class CatalogIdentificationTest {
     }
 
     @Test
-    void nullIdentifiedEntityReportsViolation() {
-        MethodObserver methodObserver = observer.forMethod("nullIdentifiedEntityReportsViolation");
+    void nullIdentifiedRankReportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("nullIdentifiedRankReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
                 null, taxonomy(), List.of(), List.of(), Set.of());
 
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .contains(".catalogIdentification.identifiedEntity");
+                .contains(".catalogIdentification.identifiedRank");
     }
 
     @Test
-    void anIdentifiedEntityWithoutItsRankReportsViolation() {
-        MethodObserver methodObserver = observer.forMethod("anIdentifiedEntityWithoutItsRankReportsViolation");
+    void anIdentifiedRankWithoutItsEntityReportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("anIdentifiedRankWithoutItsEntityReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(null), taxonomy(), List.of(), List.of(), Set.of());
+                new IdentifiedRank.Species(null), taxonomy(), List.of(), List.of(), Set.of());
 
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".catalogIdentification.identifiedEntity.species");
+                .containsExactly(".catalogIdentification.identifiedRank.species");
     }
 
     @Test
     void nullTaxonomyReportsViolation() {
         MethodObserver methodObserver = observer.forMethod("nullTaxonomyReportsViolation");
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()), null,
+                new IdentifiedRank.Species(species()), null,
                 List.of(), List.of(), Set.of());
 
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
@@ -75,7 +75,7 @@ class CatalogIdentificationTest {
     void aSpeciesToDescribe_reportsViolation() {
         MethodObserver methodObserver = observer.forMethod("aSpeciesToDescribe_reportsViolation");
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                new IdentifiedRank.Species(species()), taxonomy(),
                 List.of(), List.of(), Set.of(SPECIES_NAME));
 
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
@@ -89,7 +89,7 @@ class CatalogIdentificationTest {
         MethodObserver methodObserver = observer.forMethod("anInvalidCitation_reportsViolation");
         RankCitation unsourced = new RankCitation(new EntityRef(new InsectsDomain(), SPECIES_NAME), null, "a note");
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                new IdentifiedRank.Species(species()), taxonomy(),
                 List.of(), List.of(), Set.of(), List.of(unsourced));
 
         InvariantObservation result = methodObserver.observable(id, "catalogIdentification");
@@ -106,7 +106,7 @@ class CatalogIdentificationTest {
 
     private static CatalogIdentification validCatalogIdentification() {
         return new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                new IdentifiedRank.Species(species()), taxonomy(),
                 List.of(), List.of(), Set.of());
     }
 

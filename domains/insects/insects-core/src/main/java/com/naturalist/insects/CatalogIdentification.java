@@ -34,7 +34,7 @@ import java.util.function.Consumer;
  * its page. A rank EOL did not place has none; an identification EOL did not check carries none at all.
  */
 public record CatalogIdentification(
-        IdentifiedRankEntity identifiedEntity,
+        IdentifiedRank identifiedRank,
         TaxonomicClassification taxonomy,
         List<InsectFeature> newFeatures,
         List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
@@ -45,29 +45,29 @@ public record CatalogIdentification(
 
     /** An identification whose parent ranks carry no EOL pages. */
     public CatalogIdentification(
-            IdentifiedRankEntity identifiedEntity,
+            IdentifiedRank identifiedRank,
             TaxonomicClassification taxonomy,
             List<InsectFeature> newFeatures,
             List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
             Set<InsectRankName> ranksToDescribe,
             List<RankCitation> citations) {
-        this(identifiedEntity, taxonomy, newFeatures, featureAssignments, ranksToDescribe, citations, Map.of());
+        this(identifiedRank, taxonomy, newFeatures, featureAssignments, ranksToDescribe, citations, Map.of());
     }
 
     /** An identification that cites nothing, and whose parent ranks carry no EOL pages. */
     public CatalogIdentification(
-            IdentifiedRankEntity identifiedEntity,
+            IdentifiedRank identifiedRank,
             TaxonomicClassification taxonomy,
             List<InsectFeature> newFeatures,
             List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
             Set<InsectRankName> ranksToDescribe) {
-        this(identifiedEntity, taxonomy, newFeatures, featureAssignments, ranksToDescribe, List.of());
+        this(identifiedRank, taxonomy, newFeatures, featureAssignments, ranksToDescribe, List.of());
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .aggregate(identifiedEntity, "identifiedEntity")
+                .aggregate(identifiedRank, "identifiedRank")
                 .valueObject(taxonomy, "taxonomy")
                 .observableCollection(newFeatures, "newFeatures")
                 .observableCollection(featureAssignments, "featureAssignments")
