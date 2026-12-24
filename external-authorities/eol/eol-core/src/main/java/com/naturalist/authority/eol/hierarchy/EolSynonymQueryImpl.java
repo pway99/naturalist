@@ -36,7 +36,7 @@ class EolSynonymQueryImpl
         MethodObserver methodObserver = observer().forMethod("forTaxon");
         methodObserver.arguments(i -> i
                 .entityName(taxon, "taxon")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Page<EolSynonym> synonymRows = repository().getByAcceptedTaxon(taxon, request);
         return methodObserver.state(s -> s.valueObject(synonymRows, "synonymPage"))

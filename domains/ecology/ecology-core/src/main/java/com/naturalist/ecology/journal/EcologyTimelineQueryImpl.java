@@ -37,7 +37,7 @@ class EcologyTimelineQueryImpl implements JournalQuery.TimelineQuery {
         MethodObserver methodObserver = observer.forMethod("page");
         methodObserver.arguments(i -> i
                 .identifier(owner, "owner")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(size, 1, "size")
                 .atMost(size, JournalTimeline.MAX_SIZE, "size"))
                 .throwWhenInvalid();

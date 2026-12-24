@@ -29,7 +29,7 @@ final class EcologyPages {
                                  BiFunction<Integer, Integer, Integer> countInWindow,
                                  Function<List<ROW>, List<T>> assemble) {
         observer.arguments("page", i -> i
-                .valueObject(request, "request")
+                .criteria(request, "request")
                 .notNull(rows, "rows")
                 .notNull(countInWindow, "countInWindow")
                 .notNull(assemble, "assemble"))

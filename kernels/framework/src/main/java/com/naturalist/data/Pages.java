@@ -97,7 +97,7 @@ public final class Pages {
 
     /** No rows, at the position {@code request} asked for: what a list shows for a page it could not read. */
     public static <T> Page<T> empty(PageRequest request) {
-        observer.arguments("empty", i -> i.valueObject(request, "request")).throwWhenInvalid();
+        observer.arguments("empty", i -> i.criteria(request, "request")).throwWhenInvalid();
         return new Page<>(List.of(), request.pageNumber(), request.pageSize(), 0, false);
     }
 }

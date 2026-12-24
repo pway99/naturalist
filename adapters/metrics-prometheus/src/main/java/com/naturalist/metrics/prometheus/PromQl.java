@@ -1,5 +1,7 @@
 package com.naturalist.metrics.prometheus;
 
+import com.naturalist.ddd.Criteria;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.observability.metrics.MetricsQuery;
@@ -10,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -30,7 +33,7 @@ final class PromQl {
      * nothing; empty for an invalid query.
      */
     static Optional<String> ranking(MetricsQuery query) {
-        if (observer.arguments("ranking", i -> i.valueObject(query, "query")).observe(Level.WARN).isNotValid()) {
+        if (observer.arguments("ranking", i -> i.criteria(query, "query")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return Optional.of("topk(%d, sum by (%s) (%s)) > 0".formatted(MetricsQuery.RANKED,
@@ -42,7 +45,7 @@ final class PromQl {
      * bucket; empty for an invalid query.
      */
     static Optional<String> timeline(MetricsQuery query) {
-        if (observer.arguments("timeline", i -> i.valueObject(query, "query")).observe(Level.WARN).isNotValid()) {
+        if (observer.arguments("timeline", i -> i.criteria(query, "query")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return Optional.of("topk(%d, sum by (%s) (%s))".formatted(MetricsQuery.STACKED,
@@ -51,7 +54,7 @@ final class PromQl {
 
     /** Every matching series with all the source's tags, counted over the window; empty for an invalid query. */
     static Optional<String> series(MetricsQuery query) {
-        if (observer.arguments("series", i -> i.valueObject(query, "query")).observe(Level.WARN).isNotValid()) {
+        if (observer.arguments("series", i -> i.criteria(query, "query")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         List<String> tags = query.source().tags().stream().map(PromQl::label).toList();
@@ -66,7 +69,7 @@ final class PromQl {
      */
     static Optional<LabelQuery> tagValues(MetricsQuery query, String tag) {
         boolean invalid = observer.arguments("tagValues", i -> i
-                .valueObject(query, "query")
+                .criteria(query, "query")
                 .notNull(tag, "tag")
                 .isTrue(query != null && query.source() != null && tag != null
                         && query.source().tags().contains(tag), "tagIsSourceTag"))
@@ -134,7 +137,14 @@ final class PromQl {
     }
 
     /** A label to list ({@code class}) and the series selector to list it over. */
-    record LabelQuery(String label, String match) {
+    record LabelQuery(String label, String match) implements Criteria {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(label, "label")
+                    .notBlank(match, "match");
+        }
     }
 
     /** The series Prometheus stores a source's count under. */

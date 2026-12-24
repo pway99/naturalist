@@ -45,8 +45,8 @@ When excluding directories from a broad search, pass these paths to
 ## Identity
 
 Every domain class implements exactly one of `NamedEntity`, `Entity`, `Aggregate`,
-`ReadModel`, `ValueObject`, `BehavioralCollection` (all from `kernels/framework`; all extend
-`Observable` and declare `invariants()`). Signatures and rules in
+`ReadModel`, `Criteria`, `ValueObject`, `BehavioralCollection` (all from `kernels/framework`;
+all extend `Observable` and declare `invariants()`). Signatures and rules in
 [`domains/CLAUDE.md`](domains/CLAUDE.md).
 
 Two identity branches share a common `Named<KEY>` data-layer port (ADR-022):
@@ -69,7 +69,7 @@ Java (ADR-022, superseding ADR-021).
 ```
 kernels/
   framework/          — NamedEntity, Entity, EntityName, EntityId, Aggregate,
-                        ReadModel, ValueObject, Observable, Observer,
+                        ReadModel, Criteria, ValueObject, Observable, Observer,
                         BehavioralCollection, Resilience facade
   framework-test/     — TestEntitySource, TestEntitySourceTest, EntityRepositoryTest,
                         NaturalistDatabase, NaturalistTestExtension, TestDataHelper, and EmailSenderMock and
@@ -265,7 +265,7 @@ boundary. Per-domain `CLAUDE.md` files show each domain's sub-context layout.
   `EntityId` (any domain may hold one, ADR-022 amended 2026-12-14: `ZoneId`), never by a raw `UUID`.
 - **UUIDv7 only.** `EntityId.isValid()` enforces version 7. Do not call
   `UUID.randomUUID()` in domain or adapter code — use the kernel's generator.
-- **Records for NamedEntity/Entity/Aggregate/ReadModel/ValueObject.** `BehavioralCollection` is
+- **Records for NamedEntity/Entity/Aggregate/ReadModel/Criteria/ValueObject.** `BehavioralCollection` is
   a `final class` (see [ADR-011](docs/adr/ADR-011-behavioral-collections.md)). Record
   rules in [`domains/CLAUDE.md`](domains/CLAUDE.md).
 - **Observations and Events are immutable** — records or final fields, no setters,

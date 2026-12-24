@@ -1,9 +1,13 @@
 package com.naturalist.observation.filesystem;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.filesystem.PhotoScaler.Dimensions;
+import com.naturalist.observation.filesystem.PhotoScaler.Fitted;
 import com.naturalist.observation.test.ImageFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -32,6 +36,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class PhotoScalerTest {
 
+    private static final Observer observer = Observer.forClass(PhotoScalerTest.class);
+
     @RegisterExtension
     final ObserverCounts counts = ObserverCounts.create();
 
@@ -42,6 +48,21 @@ class PhotoScalerTest {
         assertThat(decode(result).getWidth()).isEqualTo(640);
         assertThat(decode(result).getHeight()).isEqualTo(480);
         assertThat(ImageUpload.of(result).mediaType()).isEqualTo("image/jpeg");
+    }
+
+    @Test
+    void fitted_holdsBytesOrDidNotDecode_neverBothOrNeither() {
+        MethodObserver methodObserver = observer.forMethod("fitted_holdsBytesOrDidNotDecode_neverBothOrNeither");
+        assertThat(methodObserver.observable(Fitted.of(new byte[]{1}), "fitted").violations()).isEmpty();
+        assertThat(methodObserver.observable(Fitted.notDecoded(), "fitted").violations()).isEmpty();
+        assertThat(methodObserver.observable(new Fitted(null, false), "fitted").violations()).isNotEmpty();
+        assertThat(methodObserver.observable(new Fitted(new byte[]{1}, true), "fitted").violations()).isNotEmpty();
+    }
+
+    @Test
+    void fitJpeg_refusesDimensionsNoImageHas() {
+        assertThatThrownBy(() -> PhotoScaler.fitJpeg(new byte[]{1}, new Dimensions(0, 10), 640, 1))
+                .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
@@ -293,13 +314,13 @@ class PhotoScalerTest {
 
     /**
      * A failure after the image decoded (drawing it upright, encoding the JPEG) is a fault, not a refusal of the photo: a
-     * {@link ReencodeFailedException}, noticed at {@code ERROR} as {@code encoded}. It is provoked here with declared dimensions
-     * no header read ever answers (a zero width), so drawing the upright raster fails; there is no test seam.
+     * {@link ReencodeFailedException}, noticed at {@code ERROR} as {@code encoded}. It is provoked here with a declared size
+     * and an edge whose raster Java refuses to create, so drawing the upright image fails; there is no test seam.
      */
     @Test
     void fitJpeg_reportsAFailureAfterTheDecodeAsAFault() {
         byte[] png = image("png", 10, 10, BufferedImage.TYPE_INT_RGB);
-        assertThatThrownBy(() -> PhotoScaler.fitJpeg(png, new Dimensions(0, 10), PhotoScaler.TILE_EDGE, 1))
+        assertThatThrownBy(() -> PhotoScaler.fitJpeg(png, new Dimensions(50_000, 50_000), 50_000, 1))
                 .isInstanceOf(ReencodeFailedException.class);
 
         assertThat(counts.checks("PhotoScaler.fitJpeg.jpegEncode"))

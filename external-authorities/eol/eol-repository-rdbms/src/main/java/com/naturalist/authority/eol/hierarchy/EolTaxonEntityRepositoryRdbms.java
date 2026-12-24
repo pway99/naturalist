@@ -167,7 +167,7 @@ class EolTaxonEntityRepositoryRdbms
     public Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request) {
         observer().arguments("getChildren", i -> i
                 .entityName(parent, "parent")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String parentName = NamedValues.value(parent);
         List<EolTaxon> fetched = mapper.selectChildren(parentName, request.pageSize() + 1, request.offset()).stream()

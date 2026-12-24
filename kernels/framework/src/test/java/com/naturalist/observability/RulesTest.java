@@ -1,5 +1,6 @@
 package com.naturalist.observability;
 
+import com.naturalist.ddd.Criteria;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.ValueObject;
 import org.jspecify.annotations.Nullable;
@@ -128,15 +129,29 @@ class RulesTest {
     @Test
     void everyKindTakesAPick() {
         Page page = new Page(BROKEN, " ");
+        Search search = new Search(" ", 0);
 
         assertThat(methodObserver.state(s -> s
                 .readModel(page, "readModel", only(Page::heading))
                 .readModelOrNull(page, "readModelOrNull", only(Page::heading))
+                .criteria(search, "criteria", only(Search::text))
+                .criteriaOrNull(search, "criteriaOrNull", only(Search::text))
                 .observable(page, "observable", only(Page::heading))
                 .observableOrNull(page, "observableOrNull", only(Page::heading)))
                 .violationNames())
                 .containsExactlyInAnyOrder(SCOPE + "readModel.heading", SCOPE + "readModelOrNull.heading",
+                        SCOPE + "criteria.text", SCOPE + "criteriaOrNull.text",
                         SCOPE + "observable.heading", SCOPE + "observableOrNull.heading");
+    }
+
+    private record Search(String text, Integer limit) implements Criteria {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(text, "text")
+                    .atLeast(limit, 1, "limit");
+        }
     }
 
     private record Page(Walk walk, String heading) implements ReadModel {

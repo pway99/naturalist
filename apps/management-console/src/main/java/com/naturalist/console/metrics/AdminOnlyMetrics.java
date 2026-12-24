@@ -59,7 +59,7 @@ final class AdminOnlyMetrics {
      */
     static MetricsQuery hide(MetricsQuery query) {
         boolean invalid = observer.arguments("hide", i -> i
-                .valueObject(query, "query"))
+                .criteria(query, "query"))
                 .observe(Level.WARN)
                 .isNotValid();
         if (invalid) {

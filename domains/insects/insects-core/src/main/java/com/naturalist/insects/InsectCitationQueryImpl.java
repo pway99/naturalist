@@ -38,7 +38,7 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
         this.ancestryResolver = ancestryResolver;
     }
 
-    record PendingCitation(CitationName citationName, InsectRankName attachedAt, String note) {
+    private record PendingCitation(CitationName citationName, InsectRankName attachedAt, String note) {
     }
 
     @Override

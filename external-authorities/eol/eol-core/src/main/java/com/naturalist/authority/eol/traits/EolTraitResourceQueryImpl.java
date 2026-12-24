@@ -31,7 +31,7 @@ class EolTraitResourceQueryImpl
     public Page<EolResource> all(PageRequest request) {
         MethodObserver methodObserver = observer().forMethod("all");
         methodObserver.arguments(i -> i
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Page<EolResource> resourceRows = repository().getPage(request);
         return methodObserver.state(s -> s.valueObject(resourceRows, "resourcePage"))

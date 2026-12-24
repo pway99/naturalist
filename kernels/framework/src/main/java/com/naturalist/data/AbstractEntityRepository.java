@@ -74,7 +74,7 @@ public abstract class AbstractEntityRepository<
 
     @Override
     public final Page<ENTITY> getPage(PageRequest pageRequest) {
-        observer.arguments("getPage", i -> i.valueObject(pageRequest, "pageRequest")).throwWhenInvalid();
+        observer.arguments("getPage", i -> i.criteria(pageRequest, "pageRequest")).throwWhenInvalid();
         return doGetPage(pageRequest);
     }
 

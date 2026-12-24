@@ -75,7 +75,7 @@ class EcologyStoryEntityRepositoryRdbms
     public List<Story> getByNaturalistOlderThan(NaturalistName writtenBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -87,7 +87,7 @@ class EcologyStoryEntityRepositoryRdbms
     public Page<Story> getByNaturalist(NaturalistName writtenBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String author = NamedValues.value(writtenBy);
         return EcologyPages.page(request,

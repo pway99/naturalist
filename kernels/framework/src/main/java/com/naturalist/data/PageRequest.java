@@ -1,6 +1,6 @@
 package com.naturalist.data;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.Criteria;
 import com.naturalist.observability.Constraints;
 
 import java.util.function.Consumer;
@@ -26,7 +26,7 @@ import java.util.function.Consumer;
  * @param lookahead  0..{@value MAX_LOOKAHEAD}
  */
 public record PageRequest(int pageNumber, int pageSize, int lookahead)
-        implements ValueObject {
+        implements Criteria {
 
     public static final int MAX_PAGE_SIZE = 1000;
 

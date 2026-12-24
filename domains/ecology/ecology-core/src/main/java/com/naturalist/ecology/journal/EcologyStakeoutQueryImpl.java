@@ -64,7 +64,7 @@ class EcologyStakeoutQueryImpl implements JournalQuery.StakeoutQuery {
     public List<Stakeout> olderThan(NaturalistName observedBy, @Nullable JournalCursor cursor, Integer limit) {
         observer.arguments("olderThan", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -75,7 +75,7 @@ class EcologyStakeoutQueryImpl implements JournalQuery.StakeoutQuery {
     public Page<Stakeout> forNaturalist(NaturalistName observedBy, PageRequest request) {
         observer.arguments("forNaturalist", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return factory.assemble(infos.getByNaturalist(observedBy, request));
     }

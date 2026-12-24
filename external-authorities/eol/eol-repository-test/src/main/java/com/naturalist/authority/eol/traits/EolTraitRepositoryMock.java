@@ -108,7 +108,7 @@ class EolTraitRepositoryMock
         observer().arguments("getByPageAndPredicate", i -> i
                 .namedValue(page, "page")
                 .namedValue(predicate, "predicate")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<EolTrait> traits = testEntitySource().entityStream()
                 .filter(trait -> page.equals(trait.page()) && predicate.equals(trait.predicate()))

@@ -35,7 +35,7 @@ class CitationQueryImpl implements CitationQuery {
 
     @Override
     public Page<Citation> findPage(PageRequest pageRequest) {
-        observer.arguments("findPage", i -> i.valueObject(pageRequest, "pageRequest")).throwWhenInvalid();
+        observer.arguments("findPage", i -> i.criteria(pageRequest, "pageRequest")).throwWhenInvalid();
         return repository.getPage(pageRequest);
     }
 }

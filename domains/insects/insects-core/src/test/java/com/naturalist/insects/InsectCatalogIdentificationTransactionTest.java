@@ -60,7 +60,7 @@ class InsectCatalogIdentificationTransactionTest {
 
         // Second identification of the same species
         CatalogIdentification second = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()),
+                new IdentifiedRank.Species(species()),
                 taxonomy(),
                 List.of(), List.of(), Set.of());
 
@@ -84,7 +84,7 @@ class InsectCatalogIdentificationTransactionTest {
                 Set.of(CommonName.of("Second Test Fly")),
                 null, null, null, null, null, null, null, null, null, null);
         CatalogIdentification second = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(secondSpecies),
+                new IdentifiedRank.Species(secondSpecies),
                 taxonomy(),
                 List.of(), List.of(), Set.of());
 
@@ -112,7 +112,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Bogusidae"),
                 null, null);
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Family(family), taxonomy,
+                new IdentifiedRank.Family(family), taxonomy,
                 List.of(), List.of(), Set.of());
 
         transaction.execute(id);
@@ -142,7 +142,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Nonexistentidae"),
                 TaxonomicGenus.of("Fictus"), null);
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Genus(genus), taxonomy,
+                new IdentifiedRank.Genus(genus), taxonomy,
                 List.of(), List.of(), Set.of());
 
         transaction.execute(id);
@@ -169,7 +169,7 @@ class InsectCatalogIdentificationTransactionTest {
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Placedidae"), null, null);
 
         transaction.execute(new CatalogIdentification(
-                new IdentifiedRankEntity.Family(family), taxonomy, List.of(), List.of(), Set.of()));
+                new IdentifiedRank.Family(family), taxonomy, List.of(), List.of(), Set.of()));
 
         // the order (neuroptera) is placed in holometabola, but the family arrived placed, and that stands
         assertThat(query.families().getByName(familyName).get().placedIn()).isEqualTo(INSECTA);
@@ -184,7 +184,7 @@ class InsectCatalogIdentificationTransactionTest {
                         InsectFeatureAssignmentId.create(), featureId,
                         SPECIES_NAME, 0);
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                new IdentifiedRank.Species(species()), taxonomy(),
                 List.of(feature), List.of(assignment), Set.of());
 
         transaction.execute(id);
@@ -199,7 +199,7 @@ class InsectCatalogIdentificationTransactionTest {
     @Test
     void executeSavesANewParentRankWithThePlaceholder() {
         CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()), taxonomy(),
+                new IdentifiedRank.Species(species()), taxonomy(),
                 List.of(), List.of(), Set.of(ORDER_NAME));
 
         transaction.execute(id);
@@ -221,7 +221,7 @@ class InsectCatalogIdentificationTransactionTest {
 
     private static CatalogIdentification catalogIdentification() {
         return new CatalogIdentification(
-                new IdentifiedRankEntity.Species(species()),
+                new IdentifiedRank.Species(species()),
                 taxonomy(),
                 List.of(), List.of(), Set.of());
     }
@@ -266,7 +266,7 @@ class InsectCatalogIdentificationTransactionTest {
                 Set.of(CommonName.of("Third Test Fly")),
                 null, null, null, null, null, null, null, null, null, null);
         CatalogIdentification second = new CatalogIdentification(
-                new IdentifiedRankEntity.Species(secondSpecies),
+                new IdentifiedRank.Species(secondSpecies),
                 taxonomy(),
                 List.of(), List.of(), Set.of());
 

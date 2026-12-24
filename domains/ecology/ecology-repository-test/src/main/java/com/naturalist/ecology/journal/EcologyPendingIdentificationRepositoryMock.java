@@ -42,7 +42,7 @@ class EcologyPendingIdentificationRepositoryMock
     public Page<PendingIdentification> forNaturalist(NaturalistName naturalist, PageRequest request) {
         observer().arguments("forNaturalist", i -> i
                 .identifier(naturalist, "naturalist")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<PendingIdentification> newestFirst = testEntitySource().entityStream()
                 .filter(pending -> naturalist.equals(pending.naturalist()))
@@ -151,7 +151,7 @@ class EcologyPendingIdentificationRepositoryMock
     public Page<PendingIdentification> claimable(Instant staleBefore, PageRequest request) {
         observer().arguments("claimable", i -> i
                 .notNull(staleBefore, "staleBefore")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<PendingIdentification> oldestFirst = testEntitySource().entityStream()
                 .filter(pending -> pending.isClaimableAt(staleBefore))
@@ -164,7 +164,7 @@ class EcologyPendingIdentificationRepositoryMock
     public Page<PendingIdentification> settledBefore(Instant before, PageRequest request) {
         observer().arguments("settledBefore", i -> i
                 .notNull(before, "before")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<PendingIdentification> oldestFirst = testEntitySource().entityStream()
                 .filter(pending -> !pending.waiting())

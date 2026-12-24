@@ -59,15 +59,16 @@ public class AnthropicTextGenerationService implements TextGenerationService {
 
     private static final Observer observer = Observer.forClass(AnthropicTextGenerationService.class);
 
+    private static final String MODEL = "claude-haiku-4-5-20251001";
+    private static final int MAX_TOKENS = 4096;
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private final AnthropicTextGenerationConfig config;
     private final AnthropicClient client;
     private final Resilience resilience;
 
-    public AnthropicTextGenerationService(AnthropicTextGenerationConfig config, SecretProvider secrets,
+    public AnthropicTextGenerationService(SecretProvider secrets,
                                           Resilience resilience) {
-        this.config = config;
         this.resilience = resilience;
         Secret credential = secrets.require(CREDENTIAL);
         this.client = AnthropicOkHttpClient.builder().apiKey(credential.value()).build();
@@ -99,8 +100,8 @@ public class AnthropicTextGenerationService implements TextGenerationService {
 
         // 4. Send the request, forcing the model to use the named tool
         MessageCreateParams params = MessageCreateParams.builder()
-                .model(config.model())
-                .maxTokens(config.maxTokens())
+                .model(MODEL)
+                .maxTokens(MAX_TOKENS)
                 .systemOfTextBlockParams(List.of(systemBlock))
                 .addUserMessageOfContentBlockParams(List.of(textBlock))
                 .addTool(toolDef)

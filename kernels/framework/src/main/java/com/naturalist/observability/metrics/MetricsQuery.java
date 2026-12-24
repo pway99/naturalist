@@ -1,6 +1,6 @@
 package com.naturalist.observability.metrics;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.Criteria;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -36,7 +36,7 @@ import java.util.function.Consumer;
  */
 public record MetricsQuery(Source source, String by, SequencedMap<String, String> filters, Window window,
                            SequencedMap<String, List<String>> hidden)
-        implements ValueObject {
+        implements Criteria {
 
     /** Values in a ranking, largest first. */
     public static final int RANKED = 20;

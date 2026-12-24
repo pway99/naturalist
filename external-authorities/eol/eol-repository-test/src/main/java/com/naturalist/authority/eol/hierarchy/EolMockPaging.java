@@ -17,7 +17,7 @@ public final class EolMockPaging {
     public static <T> Page<T> pageOf(List<T> sorted, PageRequest request) {
         observer.arguments("pageOf", i -> i
                 .notNull(sorted, "sorted")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         int total = sorted.size();
         int pageSize = request.pageSize();

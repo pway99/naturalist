@@ -7,11 +7,9 @@ import com.naturalist.secrets.MissingSecretException;
 import com.naturalist.secrets.SecretProvider;
 import com.naturalist.textgeneration.NoOpTextGenerationService;
 import com.naturalist.textgeneration.TextGenerationService;
-import com.naturalist.textgeneration.anthropic.AnthropicTextGenerationConfig;
 import com.naturalist.textgeneration.anthropic.AnthropicTextGenerationService;
 import com.naturalist.vision.NoOpVisionService;
 import com.naturalist.vision.VisionService;
-import com.naturalist.vision.anthropic.AnthropicVisionConfig;
 import com.naturalist.vision.anthropic.AnthropicVisionService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -42,7 +40,7 @@ class VisionConfiguration {
             return new NoOpVisionService();
         }
         try {
-            return new AnthropicVisionService(AnthropicVisionConfig.defaults(), secrets, resilience);
+            return new AnthropicVisionService(secrets, resilience);
         } catch (MissingSecretException e) {
             throw new IllegalStateException("naturalist.vision.provider=anthropic but secret '" + e.name()
                     + "' was not found in source '" + e.source()
@@ -59,7 +57,7 @@ class VisionConfiguration {
             return new NoOpTextGenerationService();
         }
         try {
-            return new AnthropicTextGenerationService(AnthropicTextGenerationConfig.defaults(), secrets, resilience);
+            return new AnthropicTextGenerationService(secrets, resilience);
         } catch (MissingSecretException e) {
             throw new IllegalStateException("naturalist.vision.provider=anthropic but secret '" + e.name()
                     + "' was not found in source '" + e.source()

@@ -45,7 +45,7 @@ class AccountRepositoryMock
     public Page<Account> getLapsedRegistrations(Instant now, PageRequest pageRequest) {
         observer().arguments("getLapsedRegistrations", i -> i
                 .notNull(now, "now")
-                .valueObject(pageRequest, "pageRequest"))
+                .criteria(pageRequest, "pageRequest"))
                 .throwWhenInvalid();
         // Per account: does it hold a verification token at all, and is any of them still live?
         Map<AccountName, Boolean> anyLive = database.getNamed(EmailVerificationTokenTestEntitySource.class)

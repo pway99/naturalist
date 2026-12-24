@@ -42,7 +42,7 @@ class EcologySightingRepositoryMock
     public List<Sighting> getByNaturalistOlderThan(NaturalistName observedBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -59,7 +59,7 @@ class EcologySightingRepositoryMock
     public Page<Sighting> getByNaturalist(NaturalistName observedBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<Sighting> newestFirst = testEntitySource().entityStream()
                 .filter(sighting -> observedBy.equals(sighting.observedBy()))
@@ -88,7 +88,7 @@ class EcologySightingRepositoryMock
         observer().arguments("forNaturalistAndParticipant", i -> i
                 .identifier(observedBy, "observedBy")
                 .valueObject(participant, "participant")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<Sighting> newestFirst = testEntitySource().entityStream()
                 .filter(sighting -> observedBy.equals(sighting.observedBy()))
@@ -152,7 +152,7 @@ class EcologySightingRepositoryMock
                 .valueObject(first, "first")
                 .valueObject(second, "second")
                 .isTrue(first == null || !first.equals(second), "pairDistinct")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Set<EntityRef> pair = Set.of(first, second);
         // a stored entry that fails its rules is counted at WARN and skipped, as summaryOfZone does

@@ -80,7 +80,7 @@ public class MetricsController {
         MethodObserver methodObserver = observer.forMethod("page");
         boolean drawable = !methodObserver.state(s -> s
                 .notNull(view, "view")
-                .valueObject(view == null ? null : view.query(), "query")
+                .criteria(view == null ? null : view.query(), "query")
                 .notNull(view == null ? null : view.start(), "start"))
                 .observe(Level.WARN)
                 .isNotValid();

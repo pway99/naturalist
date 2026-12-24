@@ -144,7 +144,7 @@ class EolTraitEntityRepositoryRdbms
         observer().arguments("getByPageAndPredicate", i -> i
                 .namedValue(page, "page")
                 .namedValue(predicate, "predicate")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Long pageId = pageIdOf(page);
         String uri = NamedValues.value(predicate);

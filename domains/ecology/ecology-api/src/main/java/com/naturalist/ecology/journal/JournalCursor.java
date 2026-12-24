@@ -1,6 +1,6 @@
 package com.naturalist.ecology.journal;
 
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.Criteria;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * @param at       the instant of the last entry shown
  * @param tieBreak the id value of that entry
  */
-public record JournalCursor(Instant at, UUID tieBreak) implements ValueObject {
+public record JournalCursor(Instant at, UUID tieBreak) implements Criteria {
 
     private static final Observer observer = Observer.forClass(JournalCursor.class);
 

@@ -66,7 +66,7 @@ public abstract class AbstractEntityQuery<
     @Override
     public Page<E> findPage(PageRequest pageRequest) {
         observer.arguments("findPage", i -> i
-                .valueObject(pageRequest, "pageRequest"))
+                .criteria(pageRequest, "pageRequest"))
                 .throwWhenInvalid();
         return repository.getPage(pageRequest);
     }

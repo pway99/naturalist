@@ -124,7 +124,7 @@ class EolTaxonQueryImpl
         MethodObserver methodObserver = observer().forMethod("children");
         methodObserver.arguments(i -> i
                 .entityName(parent, "parent")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Page<EolTaxon> childRows = repository().getChildren(parent, request);
         return methodObserver.state(s -> s.valueObject(childRows, "childPage"))
@@ -139,7 +139,7 @@ class EolTaxonQueryImpl
         MethodObserver methodObserver = observer().forMethod("children");
         methodObserver.arguments(i -> i
                 .namedValue(parent, "parent")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Optional<EolTaxon> found = repository().getByPageId(parent)
                 .filter(methodObserver.validState(Level.WARN, (i, taxon) -> i.namedEntity(taxon, "parent")));

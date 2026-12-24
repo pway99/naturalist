@@ -91,7 +91,7 @@ class EcologySightingPhotoEntityRepositoryRdbms
     public Page<SightingPhoto> getByShareStatus(ShareStatus status, PageRequest request) {
         observer().arguments("getByShareStatus", i -> i
                 .notNull(status, "status")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String stored = status.name();
         return EcologyPages.page(request,
