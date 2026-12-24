@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -13,7 +14,7 @@ import java.util.List;
  * MyBatis mapper for {@code plant_feature_assignment} — a surrogate-UUID entity. Both the
  * {@code id} and the within-plants {@code feature_id} FK travel as text and are cast in SQL
  * ({@code ::uuid}); no JOIN is needed because the feature reference is a direct id. A set of ranks
- * is resolved in one query by {@link #selectByRankKeys}, a row-value {@code IN} over the
+ * is resolved in one query by {@link #selectByRanks}, a row-value {@code IN} over the
  * {@code (rank, rank_name)} pair — the plants analogue of {@code CitationAssociationMapper.selectBySubjects}.
  */
 @Mapper
@@ -52,13 +53,13 @@ interface PlantFeatureAssignmentMapper {
             <script>
             SELECT id, feature_id, rank, rank_name, ordinal FROM plant_feature_assignment
             WHERE (rank, rank_name) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>
-                (#{k.rank}, #{k.rankName})
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>
+                (#{r.rank}, #{r.name})
             </foreach>
             ORDER BY ordinal
             </script>
             """)
-    List<PlantFeatureAssignmentDbo> selectByRankKeys(@Param("keys") Collection<PlantFeatureAssignmentRankKey> keys);
+    List<PlantFeatureAssignmentDbo> selectByRanks(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Select("""
             SELECT id, feature_id, rank, rank_name, ordinal FROM plant_feature_assignment

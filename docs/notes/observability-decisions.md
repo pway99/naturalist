@@ -238,4 +238,5 @@ of these are Pat's:
   comparisons, and the line that had a test data source check its database. Pat, 2026-12-24.
 - A record that a lookup is asked with is `Criteria`, a kind of its own, and it may hold a primary key: an object's type
   says what the object is for, to a reader and to a script. First cases: `PageRequest`, `JournalCursor`, `MetricsQuery`
-  and the row keys the mappers take. Pat, 2026-12-24.
+  and `RankCriteria`. There is no composite key kind: it would say that a key has parts, not what it is for. Pat,
+  2026-12-24.
