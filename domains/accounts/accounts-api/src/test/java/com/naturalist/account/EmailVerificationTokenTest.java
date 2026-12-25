@@ -1,5 +1,8 @@
 package com.naturalist.account;
 
+import com.naturalist.observability.InvariantObservation;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -7,6 +10,8 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EmailVerificationTokenTest {
+
+    private static final Observer observer = Observer.forClass(EmailVerificationTokenTest.class);
 
     private static EmailVerificationToken sample() {
         return new EmailVerificationToken(
@@ -37,5 +42,24 @@ class EmailVerificationTokenTest {
         assertThat(redeemed.consumedAt()).isEqualTo(consumedAt);
         assertThat(redeemed.id()).isEqualTo(token.id());
         assertThat(token.consumedAt()).isNull();
+    }
+
+    @Test
+    void redeemedAsItExpires_isValid() {
+        MethodObserver methodObserver = observer.forMethod("redeemedAsItExpires_isValid");
+
+        InvariantObservation result = methodObserver.observable(sample().withConsumedAt(sample().expiresAt()), "subject");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint())).isEmpty();
+    }
+
+    @Test
+    void redeemedAfterItExpired_isRefused() {
+        MethodObserver methodObserver = observer.forMethod("redeemedAfterItExpired_isRefused");
+
+        InvariantObservation result = methodObserver.observable(sample().withConsumedAt(sample().expiresAt().plusSeconds(1)), "subject");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactlyInAnyOrder(".subject.consumedNotAfterExpiry");
     }
 }

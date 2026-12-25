@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import static com.naturalist.ecology.journal.JournalFixtures.BEE;
@@ -19,6 +20,7 @@ class PatternTest {
 
     private static final Observer observer = Observer.forClass(PatternTest.class);
     private static final Instant AT = Instant.parse("2026-07-01T12:00:00Z");
+    private static final LocalDate DAY = LocalDate.of(2026, 7, 1);
 
     private static Sighting sighting() {
         return new Sighting(SightingId.create(), NaturalistName.of("pat"), List.of(new Participant(BEE, null, null)),
@@ -65,5 +67,30 @@ class PatternTest {
         assertThat(JournalFixtures.violations(observer, "aStoryEntry_isRefused",
                 pattern(List.of(), List.of(), List.of(new JournalEntry.OfStory(story)))))
                 .containsExactly(".subject.entriesMatchCounts");
+    }
+
+    @Test
+    void seenOnceOrOverTime_isValid() {
+        assertThat(JournalFixtures.violations(observer, "seenOnceOrOverTime_isValid", seen(DAY, DAY))).isEmpty();
+        assertThat(JournalFixtures.violations(observer, "seenOnceOrOverTime_isValid", seen(DAY, DAY.plusDays(1)))).isEmpty();
+    }
+
+    @Test
+    void lastSeenBeforeFirstSeen_isRefused() {
+        assertThat(JournalFixtures.violations(observer, "lastSeenBeforeFirstSeen_isRefused", seen(DAY, DAY.minusDays(1))))
+                .containsExactly(".subject.lastSeenNotBeforeFirstSeen");
+    }
+
+    @Test
+    void oneSeenDateWithoutTheOther_isRefused() {
+        assertThat(JournalFixtures.violations(observer, "oneSeenDateWithoutTheOther_isRefused", seen(DAY, null)))
+                .containsExactly(".subject.firstAndLastSeenTogether");
+        assertThat(JournalFixtures.violations(observer, "oneSeenDateWithoutTheOther_isRefused", seen(null, DAY)))
+                .containsExactly(".subject.firstAndLastSeenTogether");
+    }
+
+    private static Pattern seen(LocalDate first, LocalDate last) {
+        return new Pattern(new PatternSubject.Of(BEE), first, last, List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of());
     }
 }

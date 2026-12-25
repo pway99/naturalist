@@ -58,6 +58,7 @@ public record MulchLayer(
         return i -> i
                 .notNull(mulchType, "mulchType")
                 .namedValue(depthInches, "depthInches")
-                .notNull(appliedDate, "appliedDate");
+                .notNull(appliedDate, "appliedDate")
+                .atLeastOrNull(replacedDate, appliedDate, "replacedNotBeforeApplied");
     }
 }
