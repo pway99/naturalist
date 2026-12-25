@@ -84,8 +84,9 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
         MethodObserver methodObserver = observer.forMethod("of");
         methodObserver.arguments(i -> i
                 .observableCollection(clades, "clades")
-                .notNull(lineages, "lineages")
-                .observableCollection(lineages == null ? List.of() : lineages.values(), "lineageValues"))
+                .entries(lineages, "lineages",
+                        (c, node) -> c.namedValue(node, "node"),
+                        (c, lineage) -> c.readModel(lineage, "lineage")))
                 .throwWhenInvalid();
         methodObserver.state(i -> i
                 .isTrue(clades.stream().map(CladeInfo::name).distinct().count() == clades.size(), "uniqueName")
@@ -163,8 +164,9 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .observableCollection(clades, "clades")
-                .notNull(lineages, "lineages")
-                .observableCollection(lineages == null ? List.of() : lineages.values(), "lineageValues")
+                .entries(lineages, "lineages",
+                        (c, node) -> c.namedValue(node, "node"),
+                        (c, lineage) -> c.readModel(lineage, "lineage"))
                 .isTrue(clades == null || clades.stream().map(CladeInfo::name).distinct().count() == clades.size(),
                         "uniqueName")
                 .isTrue(clades == null || bookmarkNodes(clades).distinct().count() == bookmarkNodes(clades).count(),

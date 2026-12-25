@@ -32,14 +32,15 @@ class JournalConditionsTest {
         assertThat(JournalFixtures.violations(observer, "anInvalidId_isAViolation", new JournalConditions(
                 Map.of(SightingId.of(NOT_VERSION_7), Conditions.none()),
                 Map.of(StakeoutId.of(NOT_VERSION_7), Conditions.none()))))
-                .containsExactlyInAnyOrder(".subject.sightings", ".subject.stakeouts");
+                .containsExactlyInAnyOrder(".subject.sightings.sighting", ".subject.stakeouts.stakeout");
     }
 
     @Test
     void invalidConditions_areAViolation() {
         assertThat(JournalFixtures.violations(observer, "invalidConditions_areAViolation", new JournalConditions(
                 Map.of(SightingId.create(), MALFORMED), Map.of(StakeoutId.create(), MALFORMED))))
-                .containsExactlyInAnyOrder(".subject.sightings.soilProfile", ".subject.stakeouts.soilProfile");
+                .containsExactlyInAnyOrder(
+                        ".subject.sightings.conditions.soilProfile", ".subject.stakeouts.conditions.soilProfile");
     }
 
     @Test

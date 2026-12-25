@@ -76,10 +76,9 @@ public record CatalogIdentification(
                         .entityNameCollection(ranksToDescribe.stream().map(rank -> (EntityName) rank).toList(), "ranksToDescribe"))
                 .isTrue(rankDescribable(), "rankDescribable")
                 .observableCollection(citations, "citations")
-                .notNull(parentPages, "parentPages")
-                .whenNotNull(parentPages, p -> p
-                        .identifierSet(parentPages.keySet(), "parentPages")
-                        .namedValueCollection(parentPages.values(), "parentPages"));
+                .entries(parentPages, "parentPages",
+                        (c, rank) -> c.identifier(rank, "rank"),
+                        (c, page) -> c.namedValue(page, "page"));
     }
 
     /**

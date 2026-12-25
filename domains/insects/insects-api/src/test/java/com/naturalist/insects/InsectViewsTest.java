@@ -7,13 +7,18 @@ import com.naturalist.observation.OrganismObservation;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InsectViewsTest {
     private static final Observer observer = Observer.forClass(InsectViewsTest.class);
+
+    /** A version 4 UUID, which no id of ours has. */
+    private static final UUID NOT_VERSION_7 = UUID.fromString("f47ac10b-58cc-4372-a567-0e02b2c3d479");
 
     @Test
     void viewer_rejectsObservationKeyedByForeignImage() {
@@ -25,6 +30,18 @@ class InsectViewsTest {
 
         assertThatThrownBy(() -> observer.forMethod("viewer_rejectsObservationKeyedByForeignImage").observable(viewer, "viewer").throwWhenInvalid())
                 .isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void viewer_observationUnderAnInvalidImageIdIsAViolation() {
+        InsectViews.Viewer viewer = InsectViews.Viewer.of(true, null,
+                Collections.singletonMap(InsectImageId.of(NOT_VERSION_7), null));
+
+        assertThat(observer.forMethod("viewer_observationUnderAnInvalidImageIdIsAViolation").observable(viewer, "viewer")
+                .violationNames())
+                .extracting(name -> name.substring(name.indexOf(".viewer.")))
+                .containsExactlyInAnyOrder(".viewer.ownImages", ".viewer.ownObservationByImage.image",
+                        ".viewer.ownObservationByImage.observation");
     }
 
     @Test

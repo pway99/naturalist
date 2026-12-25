@@ -63,9 +63,11 @@ public record EolNames(Map<EolTermUri, EolTerm> terms, Map<EolPageId, EolTaxon> 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .noNullElements(terms.keySet(), "termUris")
-                .observableCollection(terms.values(), "terms")
-                .noNullElements(pages.keySet(), "pageIds")
-                .observableCollection(pages.values(), "pages");
+                .entries(terms, "terms",
+                        (c, uri) -> c.namedValue(uri, "uri"),
+                        (c, term) -> c.namedEntity(term, "term"))
+                .entries(pages, "pages",
+                        (c, page) -> c.namedValue(page, "page"),
+                        (c, taxon) -> c.namedEntity(taxon, "taxon"));
     }
 }

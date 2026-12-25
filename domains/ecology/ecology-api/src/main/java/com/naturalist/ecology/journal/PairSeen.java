@@ -8,7 +8,6 @@ import com.naturalist.taxonomy.RankName;
 
 import java.util.Comparator;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -43,10 +42,11 @@ public record PairSeen(EntityRef first, EntityRef second, Map<InteractionKind, I
                 .valueObject(first, "first")
                 .valueObject(second, "second")
                 .notEmpty(kinds, "kinds")
-                .isTrue(kindsNamed(), "kindsNamed")
+                .entries(kinds, "kinds",
+                        (c, kind) -> c.notNull(kind, "kind"),
+                        (c, count) -> c.atLeast(count, 1, "count"))
                 .atLeast(sightings, 1, "sightingsPositive")
                 .isTrue(pairOrdered(), "pairOrdered")
-                .isTrue(kindsPositive(), "kindsPositive")
                 .isTrue(kindsWithinSightings(), "kindsWithinSightings");
     }
 
@@ -56,14 +56,6 @@ public record PairSeen(EntityRef first, EntityRef second, Map<InteractionKind, I
             return true;
         }
         return REF_ORDER.compare(first, second) < 0;
-    }
-
-    private boolean kindsNamed() {
-        return kinds == null || kinds.keySet().stream().allMatch(Objects::nonNull);
-    }
-
-    private boolean kindsPositive() {
-        return kinds == null || kinds.values().stream().allMatch(count -> count != null && count >= 1);
     }
 
     private boolean kindsWithinSightings() {

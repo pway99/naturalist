@@ -7,6 +7,8 @@ findings are the same for the same code, so any difference is the edit's.
 python3 tooling/observability-review/review.py . > before.json
 ```
 
+The tests of how the scripts read `entries(...)` need no engine: `python3 tooling/observability-review/test_entries.py`.
+
 Read in the source every finding that appeared or went. A count that moved for a reason nobody can name is a bug.
 
 After an edit to `.claude/agents/observability-reviewer.md`, dispatch the agent on a small change and on a path, and check

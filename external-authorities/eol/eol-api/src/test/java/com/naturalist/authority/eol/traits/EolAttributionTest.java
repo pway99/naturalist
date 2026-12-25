@@ -181,6 +181,15 @@ class EolAttributionTest {
         assertThat(violations("pageTraits_emptyGroup", view)).contains("hasRecords");
     }
 
+    @Test
+    void pageTraits_aTermUnderAMalformedUri_violates() {
+        EolPageTraits view = new EolPageTraits(APIS, List.of(), Map.of(EolTermUri.of("not a uri"), present()));
+
+        assertThat(violations("pageTraits_malformedTermUri", view).split(",")).hasSize(2)
+                .anyMatch(name -> name.endsWith("model.terms.uri"))
+                .anyMatch(name -> name.endsWith("model.termsKeyedByTheirUri"));
+    }
+
     private static EolTerm present() {
         return new EolTerm(EolTermName.forUri(PRESENT), PRESENT, "geographic distribution", EolTerm.Kind.MEASUREMENT,
                 Set.of());

@@ -130,7 +130,7 @@ class ZoneSightingsTest {
                 .containsExactly(".subject.kindsWithinSightings");
         assertThat(JournalFixtures.violations(observer, "kindZero",
                 new PairSeen(BEE, CLOVER, Map.of(InteractionKind.VISITS, 0), 1)))
-                .containsExactly(".subject.kindsPositive");
+                .containsExactly(".subject.kinds.count");
     }
 
     @Test
@@ -168,7 +168,7 @@ class ZoneSightingsTest {
         kinds.put(null, 1);
 
         assertThat(JournalFixtures.violations(observer, "unnamedKind", new PairSeen(BEE, CLOVER, kinds, 1)))
-                .containsExactly(".subject.kindsNamed");
+                .containsExactly(".subject.kinds.kind");
         assertThat(JournalFixtures.violations(observer, "namedKind",
                 new PairSeen(BEE, CLOVER, new EnumMap<>(Map.of(InteractionKind.VISITS, 1)), 1)))
                 .isEmpty();

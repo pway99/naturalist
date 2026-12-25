@@ -32,7 +32,8 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 from kaname import (AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS, kinds_and_constraints,
-                    LEFT_OUT, listed, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, test_classes)
+                    LEFT_OUT, listed, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, syntax, test_classes)
+from picked_rules import checks_in_entries
 
 FILTERS = {'validState', 'validArguments'}
 SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
@@ -397,12 +398,14 @@ def unchecked_values(engine):
 def weakly_checked(engine):
     """Step 2. The compiler lets a constraint read only the kind it is for, so what is left to ask is whether it reads
     the value's own invariants at all."""
-    def asks(check, may_be_null):
-        name = check['constraint']
+    def asks(value, check):
+        name, may_be_null = check['constraint'], value['mayBeNull']
+        if name == 'entries':
+            return check['used'] and bool(ASKS_THE_VALUE & checks_in_entries(syntax(engine, value), check['reads'] or value['value']))
         return check['used'] and name.removesuffix('OrNull') in ASKS_THE_VALUE and (may_be_null or not name.endswith('OrNull'))
 
     weak = [{**r, 'rule': 'VALUE_CONSTRAINT_TOO_WEAK'} for r in engine.checked
-            if not any(asks(c, r['mayBeNull']) for c in r['checks'])]
+            if not any(asks(r, c) for c in r['checks'])]
     return {'counts': {'checked': len(engine.checked), 'VALUE_CONSTRAINT_TOO_WEAK': len(weak)}, 'found': weak}
 
 
