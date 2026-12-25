@@ -77,8 +77,7 @@ class EolHierarchyAuthority implements ExternalAuthority {
                 .throwWhenInvalid();
         // a citation that breaks its rules is handed on: whoever cites it checks it, and the content stands without it
         methodObserver.state(s -> s
-                .valueObject(facts.get(), "facts", except(EolRankFacts::citations))
-                .notNull(facts.get(), EolRankFacts::citations, "facts.citations"))
+                .valueObject(facts.get(), "facts", except(EolRankFacts::citations)))
                 .throwWhenInvalid();
         return new AuthorityContent(ref, facts.get().text(), facts.get().citations());
     }

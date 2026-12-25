@@ -128,10 +128,8 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                 .when(found.isPresent(), c -> c
                         .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
                 .throwWhenInvalid(EntryNotFoundException::new);
-        StakeoutInfo stored = found.get();
         // only what a delete needs is checked, so a stored stakeout that breaks a rule of the whole can still go
-        Stakeout whole = factory.assemble(List.of(stored)).get(0);
-        StakeoutRemoval removal = new StakeoutRemoval(whole.info(), whole.finds());
+        StakeoutRemoval removal = new StakeoutRemoval(found.get());
         methodObserver.state(s -> s
                 .aggregate(removal, "removal"))
                 .throwWhenInvalid();

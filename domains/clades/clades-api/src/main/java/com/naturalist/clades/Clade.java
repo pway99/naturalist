@@ -5,7 +5,7 @@ import com.naturalist.ddd.Aggregate;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 
-import java.util.List;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -77,16 +77,31 @@ public record Clade(
         return i -> i
                 .namedEntity(info, "info")
                 .observableCollection(references, "references")
-                .whenNotNull(references, r -> {
-                    List<CladeReference> present = references.stream().filter(Objects::nonNull).toList();
-                    r
-                            .isTrue(info == null || present.stream()
-                                    .allMatch(reference -> Objects.equals(info.name(), reference.clade())),
-                                    "referencesBelongToClade")
-                            .isTrue(present.stream().map(CladeReference::citation).distinct().count() == present.size(),
-                                    "distinctCitations")
-                            .isTrue(info == null || !info.isBetweenRungs() || !present.isEmpty(),
-                                    "betweenRungsHasReference");
-                });
+                .whenNotNull(references, r -> r
+                        .isTrue(distinctCitations(), "distinctCitations")
+                        .isTrue(referencesBelongToClade(), "referencesBelongToClade")
+                        .isTrue(betweenRungsHasReference(), "betweenRungsHasReference"));
+    }
+
+    // The rules across the clade's parts. A null reference is left to the references' own rule.
+
+    /** No citation is named twice. */
+    private boolean distinctCitations() {
+        Set<CitationName> seen = new HashSet<>();
+        return references.stream()
+                .filter(Objects::nonNull)
+                .allMatch(reference -> seen.add(reference.citation()));
+    }
+
+    /** Every reference names this clade. */
+    private boolean referencesBelongToClade() {
+        return info == null || references.stream()
+                .filter(Objects::nonNull)
+                .allMatch(reference -> Objects.equals(info.name(), reference.clade()));
+    }
+
+    /** A clade EOL's tree does not have carries at least one reference. */
+    private boolean betweenRungsHasReference() {
+        return info == null || !info.isBetweenRungs() || references.stream().anyMatch(Objects::nonNull);
     }
 }

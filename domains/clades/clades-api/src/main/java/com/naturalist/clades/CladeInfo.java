@@ -143,15 +143,22 @@ public record CladeInfo(
                     .namedValue(upper, "upper")
                     .whenNotNull(upper, u -> u.maxLength(NamedValues.value(upper), MAX_EOL_NODE_LENGTH, "upper"))
                     .notEmpty(lower, "lower")
-                    .whenNotNull(lower, l -> {
-                        l
-                                .namedValueCollection(lower, "lower")
-                                .isFalse(upper != null && lower.stream().anyMatch(upper::equals), "upperNotInLower");
-                        lower.stream()
-                                .filter(Objects::nonNull)
-                                .forEach(node -> l
-                                        .maxLength(NamedValues.value(node), MAX_EOL_NODE_LENGTH, "lower"));
-                    });
+                    .whenNotNull(lower, l -> l
+                            .namedValueCollection(lower, "lower")
+                            .isTrue(lowerFitsTheStore(), "lower")
+                            .isTrue(upperNotInLower(), "upperNotInLower"));
+        }
+
+        /** No lower node is longer than the store holds. A null one is left to the nodes' own rule. */
+        private boolean lowerFitsTheStore() {
+            return lower.stream()
+                    .filter(Objects::nonNull)
+                    .allMatch(node -> NamedValues.value(node).length() <= MAX_EOL_NODE_LENGTH);
+        }
+
+        /** The node above the clade is not also one it gathers below. */
+        private boolean upperNotInLower() {
+            return upper == null || !lower.contains(upper);
         }
     }
 }

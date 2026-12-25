@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -206,6 +207,22 @@ class EcologySightingCommandImplTest {
         assertThat(store.deleted()).containsExactlyInAnyOrderElementsOf(files);
     }
 
+    @Test
+    void delete_withAStoredPhotoThatBreaksItsRules_stillDeletes_andReleasesTheOthers() {
+        SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
+        Set<PhotoId> stored = query.photos().forSightings(Set.of(id)).stream()
+                .map(SightingPhoto::photo).collect(Collectors.toSet());
+        PhotoId notVersion7 = PhotoId.of(UUID.fromString("f47ac10b-58cc-4372-a567-0e02b2c3d479"));
+
+        commandAlsoReading(new SightingPhoto(SightingPhotoId.create(), id, WHEN, notVersion7, List.of(), null))
+                .delete(PATRICK, id);
+
+        assertThat(query.sightings().getByName(id)).isEmpty();
+        assertThat(query.photos().forSightings(Set.of(id)).size()).isZero();
+        assertThat(photoQuery.byIds(stored).size()).isZero();
+        assertThat(nte.counts().violations("EcologySightingCommandImpl.delete.photo.photo")).hasSize(1);
+    }
+
     /**
      * A shared photo is on its organism's public page, which refers to the same stored photo: deleting its sighting
      * removes the journal rows but keeps that photo stored and public. The sighting's private photo is released.
@@ -327,16 +344,8 @@ class EcologySightingCommandImplTest {
         SightingId id = TestEcologyIdentifiers.Sightings.PipevineLarvae.id;
         SightingPhoto broken = new SightingPhoto(SightingPhotoId.create(), id, WHEN, PhotoId.create(),
                 List.of(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL), null);
-        JournalRepository.SightingPhotoRepository stored = nte.get(JournalRepository.SightingPhotoRepository.class);
-        EcologySightingCommandImpl withBroken = new EcologySightingCommandImpl(
-                nte.get(JournalRepository.SightingRepository.class), alsoReading(stored, broken),
-                nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
-                nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), photoStore,
-                nte.get(EcologySharedPhotoReceivers.class), nte.get(EcologyPendingIdentifications.class),
-                nte.get(EcologyPhotoCommandImpl.class),
-                nte.get(EcologyRecordKeptIdentificationTransaction.class));
 
-        withBroken.correct(PATRICK, id, sighting -> sighting
+        commandAlsoReading(broken).correct(PATRICK, id, sighting -> sighting
                 .withInteractions(List.of())
                 .withParticipants(List.of(new Participant(EcologyFixtureRefs.CALIFORNIA_PIPEVINE, null, null))));
 
@@ -344,6 +353,18 @@ class EcologySightingCommandImplTest {
         assertThat(query.sightings().getByName(id).orElseThrow().participants()).hasSize(1);
         assertThat(query.photos().getByName(TestEcologyIdentifiers.Sightings.PipevineLarvae.Photos.First.id)
                 .orElseThrow().shows()).isEmpty();
+    }
+
+    /** The sighting command over a photo repository that also reads {@code broken}, a row no fixture may hold. */
+    private EcologySightingCommandImpl commandAlsoReading(SightingPhoto broken) {
+        return new EcologySightingCommandImpl(
+                nte.get(JournalRepository.SightingRepository.class),
+                alsoReading(nte.get(JournalRepository.SightingPhotoRepository.class), broken),
+                nte.get(EcologyCorrectSightingTransaction.class), nte.get(EcologyDeleteSightingTransaction.class),
+                nte.get(EcologyParticipants.class), nte.get(EcologyZones.class), photoStore,
+                nte.get(EcologySharedPhotoReceivers.class), nte.get(EcologyPendingIdentifications.class),
+                nte.get(EcologyPhotoCommandImpl.class),
+                nte.get(EcologyRecordKeptIdentificationTransaction.class));
     }
 
     /** The repository, with {@code extra} added to what {@code getBySightings} answers. */
