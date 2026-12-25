@@ -156,7 +156,7 @@ class IdentificationPromptTest {
 
         assertThat(prompt).contains("<location>" + "a".repeat(IdentificationCommand.MAX_LOCATION_LENGTH) + "</location>")
                 .doesNotContain("BEYOND");
-        assertThat(counts.violations("IdentificationPrompt.userPrompt.locationLength")).hasSize(1);
+        assertThat(counts.violations("IdentificationPrompt.userPrompt.location")).hasSize(1);
     }
 
     @Test

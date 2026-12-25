@@ -24,6 +24,9 @@ class ReferenceSiteCommandImpl implements LibraryCommand.ReferenceSiteCommand {
                 .namedValue(host, "host"))
                 .throwWhenInvalid();
         ReferenceSite site = ReferenceSite.of(host);
+        methodObserver.state(s -> s
+                .namedEntity(site, "site"))
+                .throwWhenInvalid();
         try {
             repository.insert(site);
         } catch (UniqueConstraintException e) {

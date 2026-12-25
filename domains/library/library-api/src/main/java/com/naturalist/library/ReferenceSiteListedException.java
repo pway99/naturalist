@@ -7,7 +7,7 @@ import java.util.Collection;
 
 /**
  * Thrown when the host to list is already a reference site, with nothing written. The refusal is counted where it is
- * thrown, so a caller that answers it does not count it again.
+ * thrown; a caller that answers it counts it under its own name.
  */
 public final class ReferenceSiteListedException extends InvariantViolationException {
     public ReferenceSiteListedException(String scope, Collection<? extends Constraint<?>> violations) {

@@ -7,6 +7,7 @@ import com.naturalist.library.ReferenceSiteId;
 import com.naturalist.library.ReferenceSiteListedException;
 import com.naturalist.library.ReferenceSiteQuery;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -46,7 +47,7 @@ public class ReferenceSitesController {
         List<ReferenceSite> sites = referenceSiteQuery.all().stream()
                 // an invalid stored site allows no page: it is counted and left out
                 .filter(observer.validState("list", Level.WARN, (i, site) -> i
-                        .observable(site, "site")))
+                        .namedEntity(site, "site")))
                 .toList();
         model.addAttribute("sites", sites);
         model.addAttribute("notice", noticeOf(error));
@@ -55,8 +56,9 @@ public class ReferenceSitesController {
 
     @PostMapping(PAGE)
     String add(@RequestParam(name = "host", required = false) ReferenceSiteHost host) {
+        MethodObserver methodObserver = observer.forMethod("add");
         // a missing or malformed host reaches this check
-        if (observer.arguments("add", i -> i
+        if (methodObserver.arguments(i -> i
                 .namedValue(host, "host"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -65,7 +67,7 @@ public class ReferenceSitesController {
         try {
             libraryCommand.referenceSites().add(host);
         } catch (ReferenceSiteListedException listed) {
-            // counted where it was thrown
+            methodObserver.refused("hostNotListed").observe(Level.INFO);
             return "redirect:" + PAGE + "?error=" + LISTED;
         }
         return "redirect:" + PAGE;

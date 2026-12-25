@@ -200,16 +200,19 @@ final class IdentificationPrompt {
                 .notBlank(target, "target")
                 .valueObjectOrNull(area, "area"))
                 .throwWhenInvalid();
-        String where = StringUtils.trimToNull(location);
-        methodObserver.state(s -> s
-                .maxLength(where, IdentificationCommand.MAX_LOCATION_LENGTH, "locationLength"))
-                .observe(Level.WARN);
+        String typed = StringUtils.trimToNull(location);
+        String where = methodObserver.arguments(a -> a
+                .whenNotNull(typed, c -> c
+                        .maxLength(typed, IdentificationCommand.MAX_LOCATION_LENGTH, "location")))
+                .observe(Level.WARN)
+                .whenValid(() -> typed)
+                .otherwise(() -> StringUtils.truncate(typed, IdentificationCommand.MAX_LOCATION_LENGTH));
         StringBuilder prompt = new StringBuilder("Identify the organism the naturalist asked for.\n\n")
                 .append('<').append(INPUT_BLOCK).append(">\n")
                 .append("<target>").append(asData(target.strip())).append("</target>\n");
         if (where != null) {
             prompt.append("<location>")
-                    .append(asData(StringUtils.truncate(where, IdentificationCommand.MAX_LOCATION_LENGTH)))
+                    .append(asData(where))
                     .append("</location>\n");
         }
         prompt.append("</").append(INPUT_BLOCK).append('>');
