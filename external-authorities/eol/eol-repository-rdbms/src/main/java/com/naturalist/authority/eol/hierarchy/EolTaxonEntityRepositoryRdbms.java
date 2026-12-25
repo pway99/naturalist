@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,7 +37,6 @@ class EolTaxonEntityRepositoryRdbms
     private final EolTaxonMapper mapper;
 
     EolTaxonEntityRepositoryRdbms(EolTaxonMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 
@@ -169,7 +167,7 @@ class EolTaxonEntityRepositoryRdbms
     public Page<EolTaxon> getChildren(EolTaxonName parent, PageRequest request) {
         observer().arguments("getChildren", i -> i
                 .entityName(parent, "parent")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String parentName = NamedValues.value(parent);
         List<EolTaxon> fetched = mapper.selectChildren(parentName, request.pageSize() + 1, request.offset()).stream()

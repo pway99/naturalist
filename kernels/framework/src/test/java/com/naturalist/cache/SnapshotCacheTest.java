@@ -1,5 +1,6 @@
 package com.naturalist.cache;
 
+import com.naturalist.ddd.DomainEvent;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -27,7 +28,7 @@ class SnapshotCacheTest {
     private static final int EMPTY_VALUE = -1;
     private static final Count EMPTY = new Count(EMPTY_VALUE);
 
-    record Changed(int number) implements ValueObject {
+    record Changed(int number) implements DomainEvent {
         @Override
         public Consumer<Constraints> invariants() {
             return c -> {
@@ -343,6 +344,13 @@ class SnapshotCacheTest {
     void invalidEmpty_refusedAtStart() {
         assertThatThrownBy(() -> SnapshotCache.start(CacheName.of("test-snapshot"), SnapshotCacheTest.class,
                 new Count(-5), () -> new Count(1), Count::value, events, List.of(Changed.class), LONG_DELAY))
+                .isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void malformedName_refusedAtStart() {
+        assertThatThrownBy(() -> SnapshotCache.start(CacheName.of("Tree_Of_Life"), SnapshotCacheTest.class,
+                EMPTY, () -> new Count(1), Count::value, events, List.of(Changed.class), LONG_DELAY))
                 .isInstanceOf(InvariantViolationException.class);
     }
 }

@@ -39,7 +39,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Map;
 
@@ -64,9 +63,6 @@ public class EolController {
     private final EolTaxonPages pages;
 
     EolController(EolHierarchyQuery hierarchy, EolTraitQuery traits, TreeOfLifeQuery treeOfLife) {
-        Objects.requireNonNull(hierarchy, "hierarchy");
-        Objects.requireNonNull(traits, "traits");
-        Objects.requireNonNull(treeOfLife, "treeOfLife");
         this.hierarchy = hierarchy;
         this.traits = traits;
         this.treeOfLife = treeOfLife;

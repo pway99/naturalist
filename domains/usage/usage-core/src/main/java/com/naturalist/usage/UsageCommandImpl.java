@@ -11,7 +11,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Objects;
 
 /**
  * Write-side adapter for {@link UsageCommand} — the mutation half of what was a
@@ -60,12 +59,12 @@ class UsageCommandImpl implements UsageCommand {
                      Clock clock,
                      UsageRepository.EventRepository events,
                      UsageRepository.AlertRepository alerts) {
-        this.query = Objects.requireNonNull(query, "query");
-        this.entitlements = Objects.requireNonNull(entitlements, "entitlements");
-        this.warningPercent = Objects.requireNonNull(warningPercent, "warningPercent").value();
-        this.clock = Objects.requireNonNull(clock, "clock");
-        this.events = Objects.requireNonNull(events, "events");
-        this.alerts = Objects.requireNonNull(alerts, "alerts");
+        this.query = query;
+        this.entitlements = entitlements;
+        this.warningPercent = warningPercent.value();
+        this.clock = clock;
+        this.events = events;
+        this.alerts = alerts;
     }
 
     @Override

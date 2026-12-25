@@ -34,7 +34,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -61,12 +60,6 @@ public class ChemistryController {
                         CompoundQuery compoundQuery,
                         ProductQuery productQuery,
                         ElementQuery elementQuery) {
-        Objects.requireNonNull(depictionRenderer, "depictionRenderer");
-        Objects.requireNonNull(catalog, "catalog");
-        Objects.requireNonNull(linker, "linker");
-        Objects.requireNonNull(compoundQuery, "compoundQuery");
-        Objects.requireNonNull(productQuery, "productQuery");
-        Objects.requireNonNull(elementQuery, "elementQuery");
         this.depictionRenderer = depictionRenderer;
         this.catalog = catalog;
         this.linker = linker;

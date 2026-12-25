@@ -17,8 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The release watch's gauge values, read off a scripted status. The gauges register on the global registry,
- * which keeps the first supplier per name, so the values are read from the methods the suppliers call.
+ * The release watch's gauge values, read off a scripted status, from the methods the gauges call.
  */
 class EolReleaseMetricsTest {
 

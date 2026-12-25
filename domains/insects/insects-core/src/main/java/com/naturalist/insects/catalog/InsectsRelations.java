@@ -95,11 +95,6 @@ public class InsectsRelations implements EntityRelations {
                             InsectQuery.FamilyQuery families,
                             InsectLifeStageQuery lifeStages,
                             InsectQuery.ImageQuery images) {
-        Objects.requireNonNull(species, "species");
-        Objects.requireNonNull(genera, "genera");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(lifeStages, "lifeStages");
-        Objects.requireNonNull(images, "images");
         this.species = species;
         this.genera = genera;
         this.families = families;

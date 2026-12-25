@@ -21,7 +21,6 @@ import com.naturalist.plants.PlantsDomain;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,7 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 
 /**
  * Forward-direction catalog contribution for the plants domain — emits one
- * {@link SearchableEntity} per catalogued plant taxon — order, family, genus and
+ * {@link SearchEntry} per catalogued plant taxon — order, family, genus and
  * {@link PlantSpecies} — with the tokens under which a young naturalist might search:
  *
  * <ul>
@@ -54,7 +53,7 @@ import org.apache.commons.lang3.StringUtils;
  * search-and-discovery surface.
  *
  * <h2>Live derivation</h2>
- * {@link #searchableEntities()} returns a fresh stream on every call, reading
+ * {@link #searchEntries()} returns a fresh stream on every call, reading
  * from the underlying {@link PlantQuery.SpeciesQuery}. Plants added to the
  * catalog after assembly are reflected automatically when the kernel iterates
  * the stream.
@@ -80,10 +79,6 @@ public class PlantsCatalogContribution implements CatalogContribution {
                                      PlantQuery.OrderQuery orders,
                                      PlantQuery.FamilyQuery families,
                                      PlantQuery.GenusQuery genera) {
-        Objects.requireNonNull(plants, "plants");
-        Objects.requireNonNull(orders, "orders");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(genera, "genera");
         this.plants = plants;
         this.orders = orders;
         this.families = families;
@@ -105,7 +100,7 @@ public class PlantsCatalogContribution implements CatalogContribution {
     }
 
     @Override
-    public Stream<SearchableEntity> searchableEntities() {
+    public Stream<SearchEntry> searchEntries() {
         List<PlantGenus> allGenera = Pages.stream(ASSEMBLY_PAGE_SIZE, genera::findPage).toList();
         return Stream.of(plantEntities(allGenera), orderEntities(), familyEntities(), genusEntities(allGenera))
                 .flatMap(s -> s);
@@ -119,7 +114,7 @@ public class PlantsCatalogContribution implements CatalogContribution {
      * plant. A species whose genus is missing still contributes its slug and common names —
      * degraded, not absent.
      */
-    private Stream<SearchableEntity> plantEntities(List<PlantGenus> allGenera) {
+    private Stream<SearchEntry> plantEntities(List<PlantGenus> allGenera) {
         Map<String, String> genusEpithets = allGenera.stream()
                 .collect(Collectors.toMap(g -> NamedValues.value(g.name()), g -> NamedValues.value(g.genus())));
         return Pages.stream(ASSEMBLY_PAGE_SIZE, plants::findPage)
@@ -127,39 +122,39 @@ public class PlantsCatalogContribution implements CatalogContribution {
                         plant, genusEpithets.get(NamedValues.value(plant.genusName()))));
     }
 
-    private Stream<SearchableEntity> orderEntities() {
+    private Stream<SearchEntry> orderEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, orders::findPage)
                 .map(PlantsCatalogContribution::toSearchableOrder);
     }
 
-    private Stream<SearchableEntity> familyEntities() {
+    private Stream<SearchEntry> familyEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, families::findPage)
                 .map(PlantsCatalogContribution::toSearchableFamily);
     }
 
-    private static Stream<SearchableEntity> genusEntities(List<PlantGenus> allGenera) {
+    private static Stream<SearchEntry> genusEntities(List<PlantGenus> allGenera) {
         return allGenera.stream()
                 .map(PlantsCatalogContribution::toSearchableGenus);
     }
 
-    private static SearchableEntity toSearchablePlant(PlantSpecies plant, String genusEpithet) {
+    private static SearchEntry toSearchablePlant(PlantSpecies plant, String genusEpithet) {
         EntityRef target = new EntityRef(DOMAIN, plant.name());
-        return new SearchableEntity(target, tokensFor(plant, genusEpithet));
+        return new SearchEntry(target, tokensFor(plant, genusEpithet));
     }
 
-    private static SearchableEntity toSearchableOrder(PlantOrder orderEntity) {
+    private static SearchEntry toSearchableOrder(PlantOrder orderEntity) {
         EntityRef target = new EntityRef(DOMAIN, orderEntity.name());
-        return new SearchableEntity(target, tokensFor(orderEntity));
+        return new SearchEntry(target, tokensFor(orderEntity));
     }
 
-    private static SearchableEntity toSearchableFamily(PlantFamily family) {
+    private static SearchEntry toSearchableFamily(PlantFamily family) {
         EntityRef target = new EntityRef(DOMAIN, family.name());
-        return new SearchableEntity(target, tokensFor(family));
+        return new SearchEntry(target, tokensFor(family));
     }
 
-    private static SearchableEntity toSearchableGenus(PlantGenus genusEntity) {
+    private static SearchEntry toSearchableGenus(PlantGenus genusEntity) {
         EntityRef target = new EntityRef(DOMAIN, genusEntity.name());
-        return new SearchableEntity(target, tokensFor(genusEntity));
+        return new SearchEntry(target, tokensFor(genusEntity));
     }
 
     private static Stream<String> tokensFor(PlantSpecies plant, String genusEpithet) {

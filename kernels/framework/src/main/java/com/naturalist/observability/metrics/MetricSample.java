@@ -33,6 +33,7 @@ public record MetricSample(Map<String, String> labels, Double value) implements 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return (Constraints c) -> c
+                .notNull(labels, "labels")
                 .notNull(value, "value")
                 .isTrue(value, v -> Double.isFinite(v), "isFinite");
     }

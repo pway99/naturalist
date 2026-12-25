@@ -27,7 +27,7 @@ class VisionServiceMockTest {
                 .isEqualTo(new ToolResult("propose", "{\"bee\": 1}"));
         assertThat(model.identify(PHOTO, PROPOSE, "Read this photo.", "find the spider").result().argumentsJson())
                 .isEqualTo("{\"any\": 1}");
-        assertThat(model.requests()).extracting(VisionServiceMock.Request::userPrompt)
+        assertThat(model.receivedCalls()).extracting(VisionServiceMock.ReceivedCall::userPrompt)
                 .containsExactly("find the bee", "find the spider");
     }
 
@@ -88,7 +88,7 @@ class VisionServiceMockTest {
         assertThatThrownBy(() -> first.respond("{}", RESOLVE)).hasMessage(VisionServiceMock.FOLLOW_UP_UNAVAILABLE);
         model.unavailable();
         assertThatThrownBy(() -> model.identify(PHOTO, PROPOSE, "system", "Read this photo.")).hasMessage(VisionServiceMock.UNAVAILABLE);
-        assertThat(model.requests()).hasSize(2);
+        assertThat(model.receivedCalls()).hasSize(2);
     }
 
     @Test

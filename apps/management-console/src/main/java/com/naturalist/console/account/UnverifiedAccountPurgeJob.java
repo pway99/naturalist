@@ -5,7 +5,6 @@ import com.naturalist.observability.Observer;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 
 /**
  * Runs {@link UnverifiedAccountPurgeTransaction} on a schedule, hourly by default, so a registration
@@ -23,7 +22,7 @@ class UnverifiedAccountPurgeJob {
     private final UnverifiedAccountPurgeTransaction transaction;
 
     UnverifiedAccountPurgeJob(UnverifiedAccountPurgeTransaction transaction) {
-        this.transaction = Objects.requireNonNull(transaction, "transaction");
+        this.transaction = transaction;
     }
 
     @Scheduled(cron = "${naturalist.accounts.purge-cron:0 17 * * * *}")

@@ -36,7 +36,7 @@ final class InsectSpeciesViews {
      */
     static InsectSpeciesView of(InsectViews.RankPage page, boolean signedIn, InsectTrees trees) {
         Insect insect = page.insect();
-        InsectSpeciesInfo species = Objects.requireNonNull(insect.species(), "species").info();
+        InsectSpeciesInfo species = insect.species().info();
         List<LifeStage> stages = stagesOf(insect);
         return new InsectSpeciesView(
                 "insects/" + NamedValues.value(species.name()),

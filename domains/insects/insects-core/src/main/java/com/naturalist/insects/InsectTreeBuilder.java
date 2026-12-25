@@ -13,8 +13,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -41,7 +39,7 @@ final class InsectTreeBuilder {
     private final TreeOfLifeQuery treeOfLifeQuery;
 
     InsectTreeBuilder(TreeOfLifeQuery treeOfLifeQuery) {
-        this.treeOfLifeQuery = Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
+        this.treeOfLifeQuery = treeOfLifeQuery;
     }
 
     /** The rows of a page of no one entity, such as the orders list: down to Class Insecta, with no gap. */
@@ -147,7 +145,7 @@ final class InsectTreeBuilder {
                 .filter(methodObserver.validState(Level.WARN, (s, step) -> s
                         .valueObject(step, "step")))
                 .filter(step -> step.rank().isPresent())
-                .map(step -> new InsectRankStep(words(step.rank().get()), step.displayName(),
+                .map(step -> new InsectRankStep(step.rank().get().label(), step.displayName(),
                         step.name() == null ? null : NamedValues.value(step.name()), null,
                         treeRefused || step.name() == null ? List.of() : peersOf(tree, step.name())))
                 .toList();
@@ -164,15 +162,9 @@ final class InsectTreeBuilder {
     }
 
     private static InsectTreeStep step(CladeStep step) {
-        return new InsectTreeStep(step.displayName(), step.rank().map(InsectTreeBuilder::words).orElse(null),
+        return new InsectTreeStep(step.displayName(), step.rank().map(LinealRank::label).orElse(null),
                 step.name() == null ? null : NamedValues.value(step.name()),
                 step.node() == null ? null : NamedValues.value(step.node()));
-    }
-
-    /** {@code PHYLUM} → {@code "Phylum"}. */
-    private static String words(LinealRank rank) {
-        String name = rank.name();
-        return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
     }
 
     /**

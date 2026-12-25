@@ -26,7 +26,7 @@ public record JournalTimeline(List<JournalEntry> entries, @Nullable JournalCurso
         return i -> i
                 .noNullElements(entries, "entries")
                 .observableCollection(entries, "entries")
-                .valueObjectOrNull(older, "older")
+                .criteriaOrNull(older, "older")
                 .isTrue(older == null || older.equals(lastPosition()), "olderIsLastPosition");
     }
 

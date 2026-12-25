@@ -15,7 +15,7 @@ import java.util.stream.Stream;
  * findable.
  * <p>
  * Each contribution names a single {@link DomainId} and emits a
- * {@link Stream} of {@link SearchableEntity} records pairing a typed
+ * {@link Stream} of {@link SearchEntry} records pairing a typed
  * {@link EntityRef} with the tokens that should index it. The
  * configured {@link Catalog} adapter collects every contribution at
  * assembly time and answers {@link Catalog#search(String)} from the
@@ -29,7 +29,7 @@ import java.util.stream.Stream;
  * The canonical implementation computes tokens live from the domain's
  * own entity data — slug, scientific binomial, genus, abbreviated
  * binomial, common names — rather than authoring a parallel
- * registration list. {@link #searchableEntities()} returns a fresh
+ * registration list. {@link #searchEntries()} returns a fresh
  * stream on every call so a contribution backed by a mutable repository
  * can reflect newly added entities without re-registration.
  *
@@ -65,7 +65,7 @@ public interface CatalogContribution {
      * Consumers that need to iterate twice should collect the stream
      * themselves.
      */
-    Stream<SearchableEntity> searchableEntities();
+    Stream<SearchEntry> searchEntries();
 
     /**
      * How to rebuild the typed name of each entity type this domain stores, keyed by the {@code entity_type} its
@@ -93,7 +93,7 @@ public interface CatalogContribution {
      * @param target the typed reference the search hit will point at
      * @param tokens the surface forms under which {@code target} is findable
      */
-    record SearchableEntity(EntityRef target, Stream<String> tokens) implements ValueObject {
+    record SearchEntry(EntityRef target, Stream<String> tokens) implements ValueObject {
 
         @Override
         public Consumer<? extends Constraints> invariants() {

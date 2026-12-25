@@ -8,7 +8,6 @@ import com.naturalist.observability.Observer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -31,10 +30,6 @@ class PlantEolPageQueryImpl implements PlantQuery.EolPageQuery {
                           PlantRepository.GenusRepository genera,
                           PlantRepository.FamilyRepository families,
                           PlantRepository.OrderRepository orders) {
-        Objects.requireNonNull(species, "species");
-        Objects.requireNonNull(genera, "genera");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(orders, "orders");
         this.species = species;
         this.genera = genera;
         this.families = families;

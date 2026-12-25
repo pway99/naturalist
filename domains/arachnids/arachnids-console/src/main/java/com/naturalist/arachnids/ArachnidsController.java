@@ -23,6 +23,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.observation.OrganismImage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -39,9 +40,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -84,9 +83,6 @@ public class ArachnidsController {
 
     ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery,
                         JournalQuery journalQuery) {
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(journalQuery, "journalQuery");
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.journalQuery = journalQuery;
@@ -702,7 +698,7 @@ public class ArachnidsController {
         return BreadcrumbSegment.link(step.displayName(),
                 ARACHNIDA.equals(step.name()) ? ORDERS : ArachnidCladeTree.pageUrl(step),
                 step.rank()
-                        .map(rank -> rank.name().charAt(0) + rank.name().substring(1).toLowerCase(Locale.ROOT))
+                        .map(LinealRank::label)
                         .orElse(null));
     }
 

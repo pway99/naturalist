@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.OrganismRefCriteria;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -15,7 +16,6 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -39,8 +39,8 @@ class CitationAssociationEntityRepositoryRdbms
     private final EntityRefResolver resolver;
 
     CitationAssociationEntityRepositoryRdbms(CitationAssociationMapper mapper, EntityRefResolver resolver) {
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.resolver = Objects.requireNonNull(resolver, "resolver");
+        this.mapper = mapper;
+        this.resolver = resolver;
     }
 
     @Override
@@ -150,9 +150,9 @@ class CitationAssociationEntityRepositoryRdbms
         observer().arguments("getBySubjects", i -> i.valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<CitationSubjectKey> keys = subjects.stream()
-                .map(s -> new CitationSubjectKey(s.domain().value(), resolver.rankOf(s), NamedValues.value(s.name())))
+        List<OrganismRefCriteria> refs = subjects.stream()
+                .map(s -> OrganismRefCriteria.of(s, resolver.rankOf(s)))
                 .toList();
-        return mapper.selectBySubjects(keys).stream().map(d -> d.toEntity(resolver)).toList();
+        return mapper.selectBySubjects(refs).stream().map(d -> d.toEntity(resolver)).toList();
     }
 }

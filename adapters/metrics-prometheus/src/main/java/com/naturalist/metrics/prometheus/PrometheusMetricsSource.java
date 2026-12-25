@@ -12,7 +12,7 @@ import com.naturalist.observability.metrics.Gauge;
 import com.naturalist.observability.metrics.MetricSample;
 import com.naturalist.observability.metrics.MetricSeries;
 import com.naturalist.observability.metrics.MetricsAnswer;
-import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.observability.metrics.MetricsSource;
 import com.naturalist.observability.metrics.TimedValue;
 import com.naturalist.observability.metrics.Window;
@@ -34,14 +34,13 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
  * {@link MetricsSource} over Prometheus's HTTP API ({@code /api/v1/query},
  * {@code /api/v1/query_range}, {@code /api/v1/label/<name>/values}), on the JDK HTTP client.
  * {@link PromQl} turns each question into PromQL; this class sends it and reads the answer.
- * A question it cannot ask (an invalid query, a missing argument) is observed at WARN and
+ * A question it cannot ask (invalid criteria, a missing argument) is observed at WARN and
  * answered unanswered: the metrics path degrades rather than throws.
  *
  * <p>Every way a query can fail (no connection, a timeout, an HTTP error, a body that is not
@@ -69,10 +68,10 @@ public class PrometheusMetricsSource implements MetricsSource {
     private final Resilience resilience;
 
     PrometheusMetricsSource(HttpClient http, URI url, Duration timeout, Resilience resilience) {
-        this.http = Objects.requireNonNull(http, "http");
-        this.baseUrl = Objects.requireNonNull(url, "url").toString().replaceAll("/+$", "");
-        this.timeout = Objects.requireNonNull(timeout, "timeout");
-        this.resilience = Objects.requireNonNull(resilience, "resilience");
+        this.http = http;
+        this.baseUrl = url.toString().replaceAll("/+$", "");
+        this.timeout = timeout;
+        this.resilience = resilience;
     }
 
     /** A source reading the Prometheus at {@code url}, with {@code timeout} on connect and on each request. */
@@ -82,28 +81,28 @@ public class PrometheusMetricsSource implements MetricsSource {
     }
 
     @Override
-    public MetricsAnswer<MetricSample> ranking(MetricsQuery query) {
-        return PromQl.ranking(query).map(this::instant).orElseGet(MetricsAnswer::unanswered);
+    public MetricsAnswer<MetricSample> ranking(MetricsCriteria criteria) {
+        return PromQl.ranking(criteria).map(this::instant).orElseGet(MetricsAnswer::unanswered);
     }
 
     @Override
-    public MetricsAnswer<MetricSeries> timeline(MetricsQuery query, Instant end) {
-        Optional<String> promQl = PromQl.timeline(query);
+    public MetricsAnswer<MetricSeries> timeline(MetricsCriteria criteria, Instant end) {
+        Optional<String> promQl = PromQl.timeline(criteria);
         boolean noEnd = observer.arguments("timeline", i -> i.notNull(end, "end")).observe(Level.WARN).isNotValid();
         if (promQl.isEmpty() || noEnd) {
             return MetricsAnswer.unanswered();
         }
-        return range(promQl.get(), end.minus(query.window().length()), end, query.window().step());
+        return range(promQl.get(), end.minus(criteria.window().length()), end, criteria.window().step());
     }
 
     @Override
-    public MetricsAnswer<MetricSample> series(MetricsQuery query) {
-        return PromQl.series(query).map(this::instant).orElseGet(MetricsAnswer::unanswered);
+    public MetricsAnswer<MetricSample> series(MetricsCriteria criteria) {
+        return PromQl.series(criteria).map(this::instant).orElseGet(MetricsAnswer::unanswered);
     }
 
     @Override
-    public MetricsAnswer<String> tagValues(MetricsQuery query, String tag) {
-        return PromQl.tagValues(query, tag)
+    public MetricsAnswer<String> tagValues(MetricsCriteria criteria, String tag) {
+        return PromQl.tagValues(criteria, tag)
                 .map(q -> labelValues(q.label(), q.match()))
                 .orElseGet(MetricsAnswer::unanswered);
     }

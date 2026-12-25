@@ -15,7 +15,6 @@ import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -32,7 +31,6 @@ class PlantingEntityRepositoryRdbms
     private final PlantingMapper mapper;
 
     PlantingEntityRepositoryRdbms(PlantingMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

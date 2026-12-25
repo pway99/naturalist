@@ -7,8 +7,8 @@ the entire codebase — treat them as stable contracts, not convenient places to
 
 ### framework
 
-DDD building blocks. `NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `ValueObject`,
-`BehavioralCollection`, `Observable`, `Constraints`, `EntityName`, `EntityId`, `Observer`.
+DDD building blocks. `NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `Criteria`, `Request`, `DomainEvent`,
+`ValueObject`, `BehavioralCollection`, `Observable`, `Constraints`, `EntityName`, `EntityId`, `Observer`.
 No domain knowledge — pure structural vocabulary. Everything else depends on this.
 
 Two entity branches sharing a `Named<KEY>` supertype (ADR-022). The shared port
@@ -46,8 +46,10 @@ a `ChallengeSubmission` in, a `ChallengeVerdict` of `PASSED | FAILED | UNAVAILAB
 out; the fail-open/closed decision belongs to the caller, never the port). Every
 default is an explicit composition-root opt-in, never a silent fallback.
 
-The framework also ships **`DomainEvents`** (`com.naturalist.events`): an in-process event port. A publisher
-hands a `ValueObject` event over and every subscriber whose type matches receives it; a handler that throws is
+The framework also ships **`DomainEvents`** (`com.naturalist.events`): an in-process port for
+events and requests. `publish` hands over a `DomainEvent` (this happened) and `request` a `Request` (please do this);
+every handler registered for the type, with `subscribe` or `onRequest`, receives it. A message that
+breaks its own rules is refused where it is sent; a handler that throws is
 counted (`noticeError`, tagged with the event's type as `event`) and never stops the handlers after it. `InMemoryDomainEvents` delivers each subscribed
 event type on its own daemon thread, `domain-events-<SimpleName>`, in publish order, so a slow handler of one type
 never delays another's; `DomainEvents.immediate()` delivers synchronously on the publishing thread,
@@ -119,6 +121,9 @@ Linnaean classification. `TaxonomicClassification` holds order, family, genus, a
 with `binomialName()` and `isSpeciesLevel()` convenience methods. Nullable genus and species
 accommodate family-level field identifications where species cannot be confirmed.
 
+`RankCriteria` is what a mapper is asked with to find the rows that belong to a rank: the two columns that store a
+`RankName`. Build it with `RankCriteria.of(rankName)`; do not write another rank-and-name pair.
+
 **Organism domain apis only** — insects, arachnids, worms, microbes, molluscs, vertebrates,
 plants. Chemistry, climate, soil, zone, and sensors have no use for Linnaean taxonomy.
 
@@ -136,6 +141,10 @@ validates slug uniqueness across registered contributions and providers at
 startup and fails fast on collision. The catalog kernel was renamed from
 `atlas` in the runtime architecture refactor; the historical name appears
 only in narrative records.
+
+`OrganismRefCriteria` is what a mapper is asked with to find the rows that point at an organism: the three
+columns that store its `EntityRef`. Build it with `OrganismRefCriteria.of(ref, rank)`. Other references, such as a
+compound's, have no rank and cannot be looked up with it.
 
 ### catalog-inmem  (`com.naturalist.catalog.inmem`)
 
@@ -301,6 +310,8 @@ field (when `this` is the enclosing record):
 - `inRange(value, min, max, name)`, `atLeast`, `atMost`, `greaterThan` (exclusive) — a present `Comparable`
   within the bound; null fails. `inRangeOrNull` / `atLeastOrNull` / `atMostOrNull` / `greaterThanOrNull` pass null.
   Never spell a range or sign check as an `isTrue` expression
+- `entries(map, name, (c, key) -> ..., (c, value) -> ...)` — a map: null fails, and every key and every value passes its
+  own check, counted as `name.key` and `name.value`
 
 **By-function form** — pass the parent object and a method reference. Use this only when evaluating a child property
 from outside the parent (e.g. `namedEntity(this, FooAggregate::fooInfo, "fooInfo")` to descend into a child Observable):
@@ -309,6 +320,8 @@ from outside the parent (e.g. `namedEntity(this, FooAggregate::fooInfo, "fooInfo
 - `valueObject(o, fn, name)` — validates a `ValueObject` child and descends into its invariants
 - `observable(o, fn, name)` — validates any `Observable` child (e.g. a `BehavioralCollection`)
 - `readModel(o, fn, name)` — validates a `ReadModel` child and descends into its invariants
+- `criteria(o, fn, name)` — validates a `Criteria` child and descends into its invariants
+- `request(o, fn, name)`, `domainEvent(o, fn, name)` — the same for a `Request` and a `DomainEvent`
 - `notNull(o, fn, name)` — general null check on a child property
 - `notBlank(o, fn, name)` — not-blank check on a child String property
 - `namedValue(o, fn, name)` — validates a `NamedValue<?>` child property
@@ -326,8 +339,8 @@ carry-on) is recorded with `methodObserver.refused("<name>").observe(Level.WARN)
 
 **Part of an observable: `only` and `except`.** A consumer whose process needs some of an observable's rules picks them
 from its `invariants()` by method reference: `namedEntity(info, "info", only(CladeInfo::placement))`, or
-`except(Sighting::participantsNotEmpty)` for all but those named. `namedEntity`, `valueObject`, `readModel`, `aggregate`,
-`observable` and their `...OrNull` forms take the pick (`Rules`, static factories). A rule is found by its name, so a
+`except(Sighting::participantsNotEmpty)` for all but those named. `namedEntity`, `valueObject`, `readModel`, `criteria`,
+`request`, `domainEvent`, `aggregate`, `observable` and their `...OrNull` forms take the pick (`Rules`, static factories). A rule is found by its name, so a
 rule across parts must be named for the method that computes it. Each rule is counted under the name a full check gives
 it. A pick that names no rule, or a lambda (which has no name), fails as `UndeclaredRuleConstraint`; when `invariants()`
 skipped a `when` or `whenNotNull` block the rule may be in there, so it passes and the script covers it. When to pick:
@@ -395,8 +408,8 @@ field documentation.
 
 ## Testing Observables
 
-Every domain type (`NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `ValueObject`,
-`BehavioralCollection`) implements `Observable` and declares `invariants()`. Unit tests verify invariants via
+Every domain type (`NamedEntity`, `Entity`, `Aggregate`, `ReadModel`, `Criteria`, `Request`,
+`DomainEvent`, `ValueObject`, `BehavioralCollection`) implements `Observable` and declares `invariants()`. Unit tests verify invariants via
 `Observer` → `MethodObserver` → `InvariantObservation` — never by calling `isValid()` on
 individual `Constraint` objects. The `InvariantObservation` gives the full set of failing
 invariant names in a single assertion, eliminating the need to debug which constraint broke.
@@ -415,7 +428,7 @@ with `containsExactlyInAnyOrder`.
 Key rules:
 
 - `mo.forMethod(...)` must match the test method name exactly — it scopes the observation
-- `mo.namedEntity(e, label)` for `NamedEntity`/`Aggregate`; `mo.observable(o, label)` for any other `Observable` (`ReadModel`, `BehavioralCollection`)
+- `mo.namedEntity(e, label)` for `NamedEntity`/`Aggregate`; `mo.observable(o, label)` for any other `Observable` (`ReadModel`, `Criteria`, `Request`, `DomainEvent`, `BehavioralCollection`)
 - Invalid-case assertions use `containsExactlyInAnyOrder` — exact set, no extras, no missing
 - `observationPoint()` returns `ClassName.methodName` — the prefix before the label segment
 

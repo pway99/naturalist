@@ -24,14 +24,13 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
  * Forward-direction catalog contribution for the insects domain — emits one
- * {@link SearchableEntity} per {@link InsectSpeciesInfo} in the live catalog with
+ * {@link SearchEntry} per {@link InsectSpeciesInfo} in the live catalog with
  * the tokens under which a young naturalist might search:
  *
  * <ul>
@@ -54,7 +53,7 @@ import java.util.stream.Stream;
  * index's concern, not the contribution's.
  *
  * <h2>Live derivation</h2>
- * {@link #searchableEntities()} returns a fresh stream on every call,
+ * {@link #searchEntries()} returns a fresh stream on every call,
  * reading from the underlying {@link InsectQuery.SpeciesQuery}. Species
  * added to the catalog after assembly are reflected automatically.
  */
@@ -79,10 +78,6 @@ public class InsectsCatalogContribution implements CatalogContribution {
                                       InsectQuery.FamilyQuery families,
                                       InsectQuery.GenusQuery genera,
                                       InsectQuery.OrderQuery orders) {
-        Objects.requireNonNull(species, "species");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(genera, "genera");
-        Objects.requireNonNull(orders, "orders");
         this.species = species;
         this.families = families;
         this.genera = genera;
@@ -104,12 +99,12 @@ public class InsectsCatalogContribution implements CatalogContribution {
     }
 
     @Override
-    public Stream<SearchableEntity> searchableEntities() {
+    public Stream<SearchEntry> searchEntries() {
         // Build the genus lookup once per stream so species token assembly can resolve
         // the parent genus's TaxonomicGenus epithet without re-querying per species. Each entity is
         // observed at WARN and an invalid one left out, so one bad row cannot fail the whole catalog.
         List<InsectGenusInfo> allGenera = Pages.stream(ASSEMBLY_PAGE_SIZE, genera::findPage)
-                .filter(observer.validState("searchableEntities", Level.WARN, (s, genus) -> s.namedEntity(genus, "genus")))
+                .filter(observer.validState("searchEntries", Level.WARN, (s, genus) -> s.namedEntity(genus, "genus")))
                 .toList();
         Map<InsectGenusName, InsectGenusInfo> genusByName = allGenera.stream()
                 .collect(Collectors.toMap(InsectGenusInfo::name, Function.identity()));
@@ -121,32 +116,32 @@ public class InsectsCatalogContribution implements CatalogContribution {
         ).flatMap(s -> s);
     }
 
-    private Stream<SearchableEntity> speciesEntities(Map<InsectGenusName, InsectGenusInfo> genusByName) {
+    private Stream<SearchEntry> speciesEntities(Map<InsectGenusName, InsectGenusInfo> genusByName) {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, species::findPage)
                 .filter(observer.validState("speciesEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "species")))
                 .map(entity -> toSearchableSpecies(entity, genusByName));
     }
 
-    private Stream<SearchableEntity> familyEntities() {
+    private Stream<SearchEntry> familyEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, families::findPage)
                 .filter(observer.validState("familyEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "family")))
                 .map(InsectsCatalogContribution::toSearchableFamily);
     }
 
-    private static SearchableEntity toSearchableSpecies(InsectSpeciesInfo entity,
-                                                        Map<InsectGenusName, InsectGenusInfo> genusByName) {
+    private static SearchEntry toSearchableSpecies(InsectSpeciesInfo entity,
+                                                   Map<InsectGenusName, InsectGenusInfo> genusByName) {
         EntityRef target = new EntityRef(DOMAIN, entity.name());
-        return new SearchableEntity(target, tokensFor(entity, genusByName));
+        return new SearchEntry(target, tokensFor(entity, genusByName));
     }
 
-    private static SearchableEntity toSearchableFamily(InsectFamilyInfo entity) {
+    private static SearchEntry toSearchableFamily(InsectFamilyInfo entity) {
         EntityRef target = new EntityRef(DOMAIN, entity.name());
-        return new SearchableEntity(target, tokensFor(entity));
+        return new SearchEntry(target, tokensFor(entity));
     }
 
-    private static SearchableEntity toSearchableGenus(InsectGenusInfo entity) {
+    private static SearchEntry toSearchableGenus(InsectGenusInfo entity) {
         EntityRef target = new EntityRef(DOMAIN, entity.name());
-        return new SearchableEntity(target, tokensFor(entity));
+        return new SearchEntry(target, tokensFor(entity));
     }
 
     private static Stream<String> tokensFor(InsectSpeciesInfo entity,
@@ -187,15 +182,15 @@ public class InsectsCatalogContribution implements CatalogContribution {
         return tokens.build();
     }
 
-    private Stream<SearchableEntity> orderEntities() {
+    private Stream<SearchEntry> orderEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, orders::findPage)
                 .filter(observer.validState("orderEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "order")))
                 .map(InsectsCatalogContribution::toSearchableOrder);
     }
 
-    private static SearchableEntity toSearchableOrder(InsectOrderInfo entity) {
+    private static SearchEntry toSearchableOrder(InsectOrderInfo entity) {
         EntityRef target = new EntityRef(DOMAIN, entity.name());
-        return new SearchableEntity(target, tokensFor(entity));
+        return new SearchEntry(target, tokensFor(entity));
     }
 
     private static Stream<String> tokensFor(InsectOrderInfo entity) {

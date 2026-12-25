@@ -13,6 +13,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.SuppressRepeatedSelect;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankDescription;
 import com.naturalist.identification.RankDescriptionWriter;
@@ -20,6 +21,7 @@ import com.naturalist.identification.ReceiverExtrasSchema;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.LibraryCommand;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -31,9 +33,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
+
+import static com.naturalist.observability.Rules.except;
 
 /**
  * Describes arachnid orders, families, genera and species from what EOL knows of their pages, and cites the facts each
@@ -59,7 +64,16 @@ class ArachnidRankDescriber {
      * A rank's written description, with the citations of the facts it states, and the EOL page its lineage step
      * placed it on: null when EOL did not place it, or placed it on a step with no page.
      */
-    record DescribedRank(RankDescription written, List<OnlineSource> citations, @Nullable EolPageId page) {
+    record CitedDescription(RankDescription written, List<OnlineSource> citations, @Nullable EolPageId page)
+            implements ReadModel {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .valueObject(written, "written")
+                    .observableCollection(citations, "citations")
+                    .namedValueOrNull(page, "page");
+        }
     }
 
     private final EolHierarchyQuery hierarchy;
@@ -71,10 +85,6 @@ class ArachnidRankDescriber {
                           EolRankSource rankSource,
                           LibraryCommand libraryCommand,
                           RankDescriptionWriter rankDescriptionWriter) {
-        Objects.requireNonNull(hierarchy, "hierarchy");
-        Objects.requireNonNull(rankSource, "rankSource");
-        Objects.requireNonNull(libraryCommand, "libraryCommand");
-        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
         this.hierarchy = hierarchy;
         this.rankSource = rankSource;
         this.rankDescriptionWriter = rankDescriptionWriter;
@@ -87,8 +97,8 @@ class ArachnidRankDescriber {
      * whose page has no facts is written from its EOL lineage and cites nothing. A rank EOL does not place on the
      * lineage, or any failure on the way, answers the placeholder and no citations: identification never waits on this.
      */
-    Map<ArachnidRankName, DescribedRank> describe(Map<ArachnidRankName, String> ranks, EolProposedLineage lineage,
-                                                  @Nullable EolPlacement placed) {
+    Map<ArachnidRankName, CitedDescription> describe(Map<ArachnidRankName, String> ranks, EolProposedLineage lineage,
+                                                     @Nullable EolPlacement placed) {
         return describe(ranks, lineage, placed, null);
     }
 
@@ -97,9 +107,9 @@ class ArachnidRankDescriber {
      * {@code familyExtras} (a new family's required hunting strategy), answered in its description's extras; the other
      * ranks' calls ask for none.
      */
-    Map<ArachnidRankName, DescribedRank> describe(Map<ArachnidRankName, String> ranks, EolProposedLineage lineage,
-                                                  @Nullable EolPlacement placed,
-                                                  @Nullable ReceiverExtrasSchema familyExtras) {
+    Map<ArachnidRankName, CitedDescription> describe(Map<ArachnidRankName, String> ranks, EolProposedLineage lineage,
+                                                     @Nullable EolPlacement placed,
+                                                     @Nullable ReceiverExtrasSchema familyExtras) {
         MethodObserver methodObserver = observer.forMethod("describe");
         methodObserver.arguments(i -> i
                 .notNull(ranks, "ranks")
@@ -113,7 +123,7 @@ class ArachnidRankDescriber {
                     .notBlank(rank.getValue(), "ranks"))
                     .throwWhenInvalid();
         }
-        Map<ArachnidRankName, DescribedRank> described = new LinkedHashMap<ArachnidRankName, DescribedRank>();
+        Map<ArachnidRankName, CitedDescription> described = new LinkedHashMap<ArachnidRankName, CitedDescription>();
         if (ranks.isEmpty()) {
             return described;
         }
@@ -177,19 +187,19 @@ class ArachnidRankDescriber {
      * Writes one placed rank from its page's facts when EOL has them, else from its lineage. A description that fell
      * back to the placeholder states none of the facts, so it cites none.
      */
-    private DescribedRank describe(MethodObserver methodObserver, String displayName, List<EolLineage.Step> steps,
-                                   int index, RankFactsCollection facts, @Nullable ReceiverExtrasSchema extras) {
+    private CitedDescription describe(MethodObserver methodObserver, String displayName, List<EolLineage.Step> steps,
+                                      int index, RankFactsCollection facts, @Nullable ReceiverExtrasSchema extras) {
         @Nullable EolPageId page = steps.get(index).pageId();
-        @Nullable EolRankFacts read = page == null ? null : facts.forPage(page).orElse(null);
-        // facts that fail their own rules are not stated: the rank is described from its lineage and cites nothing
-        @Nullable EolRankFacts found = read != null && methodObserver.state(s -> s
-                .valueObject(read, "facts"))
-                .observe(Level.WARN)
-                .isNotValid() ? null : read;
-        String source = found == null ? lineageSummary(steps, index) : found.text();
+        // facts that fail their own rules are not stated; each citation is checked by whoever cites it
+        Optional<EolRankFacts> valid = Optional.ofNullable(page)
+                .flatMap(facts::forPage)
+                .filter(methodObserver.validState(Level.WARN, (s, read) -> s
+                        .valueObject(read, "facts", except(EolRankFacts::citations))));
+        String source = valid.map(EolRankFacts::text).orElseGet(() -> lineageSummary(steps, index));
         RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, source, extras);
-        return new DescribedRank(written,
-                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations(), page);
+        List<OnlineSource> cited = Boolean.TRUE.equals(written.fallback())
+                ? List.of() : valid.map(EolRankFacts::citations).orElse(List.of());
+        return new CitedDescription(written, cited, page);
     }
 
     /**
@@ -278,8 +288,8 @@ class ArachnidRankDescriber {
                 .collect(Collectors.joining(" > "));
     }
 
-    private static DescribedRank placeholder() {
-        return new DescribedRank(
+    private static CitedDescription placeholder() {
+        return new CitedDescription(
                 new RankDescription(Description.PLACEHOLDER, List.of(), null, Boolean.TRUE),
                 List.of(), null);
     }

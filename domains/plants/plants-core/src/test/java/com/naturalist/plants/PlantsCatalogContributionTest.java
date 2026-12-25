@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The contribution and the four rank queries it reads come from the dynamic test context, over the
@@ -45,34 +44,6 @@ class PlantsCatalogContributionTest {
     @Test
     void domainIsPlants() {
         assertThat(contribution.domain()).isEqualTo(new PlantsDomain());
-    }
-
-    @Test
-    void constructorRejectsNullPlantQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(null, orderQuery, familyQuery, genusQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("plants");
-    }
-
-    @Test
-    void constructorRejectsNullOrderQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, null, familyQuery, genusQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("orders");
-    }
-
-    @Test
-    void constructorRejectsNullFamilyQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, orderQuery, null, genusQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("families");
-    }
-
-    @Test
-    void constructorRejectsNullGenusQuery() {
-        assertThatThrownBy(() -> new PlantsCatalogContribution(entityQuery, orderQuery, familyQuery, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("genera");
     }
 
     @Test
@@ -160,12 +131,12 @@ class PlantsCatalogContributionTest {
     }
 
     @Test
-    void contributionEmitsOneSearchableEntityPerCatalogEntry() {
+    void contributionEmitsOneSearchEntryPerCatalogEntry() {
         long plantCount = Pages.stream(1000, entityQuery::findPage).count();
         long orderCount = Pages.stream(1000, orderQuery::findPage).count();
         long familyCount = Pages.stream(1000, familyQuery::findPage).count();
         long genusCount = Pages.stream(1000, genusQuery::findPage).count();
-        long entityCount = contribution.searchableEntities().count();
+        long entityCount = contribution.searchEntries().count();
 
         assertThat(entityCount)
                 .isEqualTo(plantCount + orderCount + familyCount + genusCount);
@@ -202,8 +173,8 @@ class PlantsCatalogContributionTest {
     }
 
     @Test
-    void everySearchableEntityIsAttributedToThePlantsDomain() {
-        contribution.searchableEntities().forEach(entity ->
+    void everySearchEntryIsAttributedToThePlantsDomain() {
+        contribution.searchEntries().forEach(entity ->
                 assertThat(entity.target().domain()).isEqualTo(new PlantsDomain()));
     }
 

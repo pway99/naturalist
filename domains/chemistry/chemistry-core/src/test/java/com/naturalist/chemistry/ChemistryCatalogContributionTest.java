@@ -22,7 +22,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The contribution and the three queries it reads come from the dynamic test context, over the seeded
@@ -48,38 +47,17 @@ class ChemistryCatalogContributionTest {
     }
 
     @Test
-    void constructorRejectsNullCompoundQuery() {
-        assertThatThrownBy(() -> new ChemistryCatalogContribution(null, products, elements))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("compounds");
-    }
-
-    @Test
-    void constructorRejectsNullProductQuery() {
-        assertThatThrownBy(() -> new ChemistryCatalogContribution(compounds, null, elements))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("products");
-    }
-
-    @Test
-    void constructorRejectsNullElementQuery() {
-        assertThatThrownBy(() -> new ChemistryCatalogContribution(compounds, products, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("elements");
-    }
-
-    @Test
-    void contributionEmitsOneSearchableEntityPerCompoundAndProductAndElement() {
+    void contributionEmitsOneSearchEntryPerCompoundAndProductAndElement() {
         long compoundCount = Pages.stream(1000, compounds::findPage).count();
         long productCount = Pages.stream(1000, products::findPage).count();
         long elementCount = Pages.stream(1000, elements::findPage).count();
-        assertThat(contribution.searchableEntities().count())
+        assertThat(contribution.searchEntries().count())
                 .isEqualTo(compoundCount + productCount + elementCount);
     }
 
     @Test
-    void everySearchableEntityIsAttributedToTheChemistryDomain() {
-        contribution.searchableEntities().forEach(e ->
+    void everySearchEntryIsAttributedToTheChemistryDomain() {
+        contribution.searchEntries().forEach(e ->
                 assertThat(e.target().domain()).isEqualTo(new ChemistryDomain()));
     }
 

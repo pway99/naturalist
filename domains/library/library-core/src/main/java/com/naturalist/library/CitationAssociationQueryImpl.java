@@ -5,7 +5,6 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 import java.util.Set;
 
 @DomainService
@@ -16,7 +15,7 @@ class CitationAssociationQueryImpl implements CitationAssociationQuery {
     private final CitationAssociationRepository repository;
 
     CitationAssociationQueryImpl(CitationAssociationRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "repository");
+        this.repository = repository;
     }
 
     @Override

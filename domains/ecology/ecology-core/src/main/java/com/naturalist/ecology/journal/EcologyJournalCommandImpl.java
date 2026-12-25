@@ -2,7 +2,6 @@ package com.naturalist.ecology.journal;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * The {@link JournalCommand} namespace: hands out the nested commands and does nothing else.
@@ -18,12 +17,11 @@ class EcologyJournalCommandImpl implements JournalCommand {
 
     EcologyJournalCommandImpl(SightingCommand sightingCommand, StakeoutCommand stakeoutCommand, StoryCommand storyCommand,
                               PhotoCommand photoCommand, PendingIdentificationCommand pendingIdentificationCommand) {
-        this.sightingCommand = Objects.requireNonNull(sightingCommand, "sightingCommand");
-        this.stakeoutCommand = Objects.requireNonNull(stakeoutCommand, "stakeoutCommand");
-        this.storyCommand = Objects.requireNonNull(storyCommand, "storyCommand");
-        this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
-        this.pendingIdentificationCommand = Objects.requireNonNull(pendingIdentificationCommand,
-                "pendingIdentificationCommand");
+        this.sightingCommand = sightingCommand;
+        this.stakeoutCommand = stakeoutCommand;
+        this.storyCommand = storyCommand;
+        this.photoCommand = photoCommand;
+        this.pendingIdentificationCommand = pendingIdentificationCommand;
     }
 
     @Override

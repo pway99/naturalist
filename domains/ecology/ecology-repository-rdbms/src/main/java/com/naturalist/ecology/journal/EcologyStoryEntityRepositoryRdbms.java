@@ -14,7 +14,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,8 +32,6 @@ class EcologyStoryEntityRepositoryRdbms
     private final EcologyStoryTransaction transaction;
 
     EcologyStoryEntityRepositoryRdbms(EcologyStoryMapper mapper, EcologyStoryTransaction transaction) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(transaction, "transaction");
         this.mapper = mapper;
         this.transaction = transaction;
     }
@@ -78,7 +75,7 @@ class EcologyStoryEntityRepositoryRdbms
     public List<Story> getByNaturalistOlderThan(NaturalistName writtenBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -90,7 +87,7 @@ class EcologyStoryEntityRepositoryRdbms
     public Page<Story> getByNaturalist(NaturalistName writtenBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String author = NamedValues.value(writtenBy);
         return EcologyPages.page(request,

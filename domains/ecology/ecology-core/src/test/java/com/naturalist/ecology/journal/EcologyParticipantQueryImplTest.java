@@ -152,8 +152,8 @@ class EcologyParticipantQueryImplTest {
             }
 
             @Override
-            public Stream<SearchableEntity> searchableEntities() {
-                return Stream.of(refs).map(ref -> new SearchableEntity(ref, Stream.of(ref.displayLabel(), "bee")));
+            public Stream<SearchEntry> searchEntries() {
+                return Stream.of(refs).map(ref -> new SearchEntry(ref, Stream.of(ref.displayLabel(), "bee")));
             }
         };
     }

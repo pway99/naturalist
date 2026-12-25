@@ -79,6 +79,28 @@ class FeatureViewAssemblerTest {
     }
 
     @Test
+    void assemble_malformedRank_keepsItsFeaturesForThePageToShow() {
+        Rank malformed = new Rank("Not A Slug");
+
+        OrganismFeatureView<Rank, String> view = FeatureViewAssembler.assemble(GENUS, ancestry(malformed, GENUS),
+                List.of(assign(TAILS, malformed, 0), assign(SHEEN, GENUS, 0)), FEATURES);
+
+        assertThat(view.groups()).containsExactly(
+                new RankGroup<>(malformed, List.of("Tailed hindwings")),
+                new RankGroup<>(GENUS, List.of("Blue sheen")));
+        assertThat(counts.violations()).as("whoever read the stored rank counts it").isEmpty();
+    }
+
+    @Test
+    void assemble_assignmentWithoutARank_isCountedAndLeftOut() {
+        OrganismFeatureView<Rank, String> view = FeatureViewAssembler.assemble(GENUS, ancestry(GENUS),
+                List.of(assign(TAILS, null, 0), assign(SHEEN, GENUS, 1)), FEATURES);
+
+        assertThat(view.groups()).containsExactly(new RankGroup<>(GENUS, List.of("Blue sheen")));
+        assertThat(counts.violationsUnder("FeatureViewAssembler.assemble")).hasSize(1);
+    }
+
+    @Test
     void assemble_missingArgument_answersAViewWithoutGroups() {
         OrganismFeatureView<Rank, String> view = FeatureViewAssembler.assemble(GENUS, ancestry(GENUS),
                 List.of(assign(TAILS, GENUS, 0)), null);

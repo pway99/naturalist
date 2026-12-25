@@ -10,7 +10,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.photos.Visibility;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -36,10 +35,10 @@ class ZoneCommandImpl implements ZoneCommand {
 
     ZoneCommandImpl(ZoneRepository.InfoRepository repository, ZoneRepository.PhotoRepository gallery,
                     PhotoCommand photoCommand, com.naturalist.photos.PhotoCommand photoStore) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.gallery = Objects.requireNonNull(gallery, "gallery");
-        this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
-        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
+        this.repository = repository;
+        this.gallery = gallery;
+        this.photoCommand = photoCommand;
+        this.photoStore = photoStore;
     }
 
     @Override

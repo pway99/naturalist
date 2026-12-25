@@ -2,6 +2,8 @@ package com.naturalist.observability;
 
 import com.naturalist.ddd.Aggregate;
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.ddd.Criteria;
+import com.naturalist.ddd.DomainEvent;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.ddd.Entity;
@@ -12,10 +14,12 @@ import com.naturalist.ddd.Named;
 import com.naturalist.ddd.NamedValue;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
+import com.naturalist.ddd.Request;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.constraints.AggregateOrNullConstraint;
 import com.naturalist.observability.constraints.EmailFormatConstraint;
 import com.naturalist.observability.constraints.EntityIdConstraints;
+import com.naturalist.observability.constraints.EntriesConstraint;
 import com.naturalist.observability.constraints.EnumValueConstraint;
 import com.naturalist.observability.constraints.EntityNameConstraints;
 import com.naturalist.observability.constraints.IdentifierConstraints;
@@ -46,8 +50,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -166,6 +172,96 @@ public class Constraints {
         return add(new ObservableOrNullConstraint<>(readModel, Function.identity(), name, rules));
     }
 
+    /**
+     * Validate non-null {@link Criteria} and descend into their invariants: what a lookup is asked with, such as a
+     * {@code PageRequest}.
+     */
+    public <C extends Criteria> Constraints criteria(C criteria, String name) {
+        return criteria(criteria, Function.identity(), name);
+    }
+
+    public <O, C extends Criteria> Constraints criteria(O o, Function<O, C> valueFunction, String name) {
+        return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #criteria} by the rules the caller needs and no other: see {@link Rules}. */
+    public <C extends Criteria> Constraints criteria(C criteria, String name, Rules<C> rules) {
+        return add(new ObservableConstraint<>(criteria, Function.identity(), name, rules));
+    }
+
+    /**
+     * Null-tolerant variant of {@link #criteria}: a null reference passes, a non-null one is descended into. Use for a
+     * {@code @Nullable Criteria}, such as the cursor of a first page.
+     */
+    public <C extends Criteria> Constraints criteriaOrNull(C criteria, String name) {
+        return criteriaOrNull(criteria, Function.identity(), name);
+    }
+
+    public <O, C extends Criteria> Constraints criteriaOrNull(O o, Function<O, C> valueFunction, String name) {
+        return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #criteriaOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <C extends Criteria> Constraints criteriaOrNull(C criteria, String name, Rules<C> rules) {
+        return add(new ObservableOrNullConstraint<>(criteria, Function.identity(), name, rules));
+    }
+
+    /** Validate a non-null {@link Request} and descend into its invariants: what is asked to be done. */
+    public <R extends Request> Constraints request(R request, String name) {
+        return request(request, Function.identity(), name);
+    }
+
+    public <O, R extends Request> Constraints request(O o, Function<O, R> valueFunction, String name) {
+        return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #request} by the rules the caller needs and no other: see {@link Rules}. */
+    public <R extends Request> Constraints request(R request, String name, Rules<R> rules) {
+        return add(new ObservableConstraint<>(request, Function.identity(), name, rules));
+    }
+
+    /** Null-tolerant variant of {@link #request}: a null reference passes, a non-null one is descended into. */
+    public <R extends Request> Constraints requestOrNull(R request, String name) {
+        return requestOrNull(request, Function.identity(), name);
+    }
+
+    public <O, R extends Request> Constraints requestOrNull(O o, Function<O, R> valueFunction, String name) {
+        return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #requestOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <R extends Request> Constraints requestOrNull(R request, String name, Rules<R> rules) {
+        return add(new ObservableOrNullConstraint<>(request, Function.identity(), name, rules));
+    }
+
+    /** Validate a non-null {@link DomainEvent} and descend into its invariants: what happened. */
+    public <E extends DomainEvent> Constraints domainEvent(E domainEvent, String name) {
+        return domainEvent(domainEvent, Function.identity(), name);
+    }
+
+    public <O, E extends DomainEvent> Constraints domainEvent(O o, Function<O, E> valueFunction, String name) {
+        return add(new ObservableConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #domainEvent} by the rules the caller needs and no other: see {@link Rules}. */
+    public <E extends DomainEvent> Constraints domainEvent(E domainEvent, String name, Rules<E> rules) {
+        return add(new ObservableConstraint<>(domainEvent, Function.identity(), name, rules));
+    }
+
+    /** Null-tolerant variant of {@link #domainEvent}: a null reference passes, a non-null one is descended into. */
+    public <E extends DomainEvent> Constraints domainEventOrNull(E domainEvent, String name) {
+        return domainEventOrNull(domainEvent, Function.identity(), name);
+    }
+
+    public <O, E extends DomainEvent> Constraints domainEventOrNull(O o, Function<O, E> valueFunction, String name) {
+        return add(new ObservableOrNullConstraint<>(o, valueFunction, name));
+    }
+
+    /** {@link #domainEventOrNull} by the rules the caller needs and no other: see {@link Rules}. */
+    public <E extends DomainEvent> Constraints domainEventOrNull(E domainEvent, String name, Rules<E> rules) {
+        return add(new ObservableOrNullConstraint<>(domainEvent, Function.identity(), name, rules));
+    }
+
     public <V extends ValueObject> Constraints valueObject(V valueObject, String name) {
         return valueObject(valueObject, Function.identity(), name);
     }
@@ -223,6 +319,23 @@ public class Constraints {
      */
     public <O extends Observable> Constraints observableCollection(Collection<? extends O> value, String name) {
         return add(new ObservableCollectionConstraint<>(value, name));
+    }
+
+    /**
+     * Every key and every value of a map passes its check, each written as for a single value:
+     *
+     * <pre>{@code
+     * .entries(parentPages, "parentPages",
+     *         (c, rank) -> c.identifier(rank, "rank"),
+     *         (c, page) -> c.namedValue(page, "page"))
+     * }</pre>
+     *
+     * <p>A null map is invalid under {@code name}, so no {@link #notNull} is needed beside it; an empty map is valid. A
+     * bad key or value is counted below {@code name} ({@code parentPages.rank}), once however many there are.
+     */
+    public <K, V> Constraints entries(Map<K, V> map, String name, BiConsumer<Constraints, K> keyCheck,
+                                      BiConsumer<Constraints, V> valueCheck) {
+        return add(new EntriesConstraint<>(map, name, keyCheck, valueCheck));
     }
 
     /**

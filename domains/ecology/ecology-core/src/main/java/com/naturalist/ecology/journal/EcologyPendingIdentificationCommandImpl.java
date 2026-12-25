@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Objects;
 
 /**
  * Tries again, discards, resumes and purges a naturalist's identification requests. A retry is a submit: it meets the
@@ -35,9 +34,9 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
     EcologyPendingIdentificationCommandImpl(JournalRepository.PendingIdentificationRepository requests,
                                             EcologyPendingIdentifications pendingIdentifications,
                                             DomainEvents events) {
-        this.requests = Objects.requireNonNull(requests, "requests");
-        this.pendingIdentifications = Objects.requireNonNull(pendingIdentifications, "pendingIdentifications");
-        this.events = Objects.requireNonNull(events, "events");
+        this.requests = requests;
+        this.pendingIdentifications = pendingIdentifications;
+        this.events = events;
     }
 
     @Override

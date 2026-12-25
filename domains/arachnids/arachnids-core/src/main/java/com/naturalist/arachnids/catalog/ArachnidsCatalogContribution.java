@@ -23,13 +23,12 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Forward-direction catalog contribution for the arachnids domain: one {@link SearchableEntity} per
+ * Forward-direction catalog contribution for the arachnids domain: one {@link SearchEntry} per
  * order, family, genus and species in the live catalog, with the tokens under which a young
  * naturalist might search.
  *
@@ -43,7 +42,7 @@ import java.util.stream.Stream;
  * </ul>
  *
  * <p>Token collisions are normal: every derivable token is emitted, and ambiguity is the search index's
- * concern. {@link #searchableEntities()} returns a fresh stream on every call, so records added after
+ * concern. {@link #searchEntries()} returns a fresh stream on every call, so records added after
  * assembly are reflected.
  */
 @DomainService
@@ -65,10 +64,6 @@ public class ArachnidsCatalogContribution implements CatalogContribution {
                                         ArachnidQuery.FamilyQuery families,
                                         ArachnidQuery.GenusQuery genera,
                                         ArachnidQuery.OrderQuery orders) {
-        Objects.requireNonNull(species, "species");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(genera, "genera");
-        Objects.requireNonNull(orders, "orders");
         this.species = species;
         this.families = families;
         this.genera = genera;
@@ -90,12 +85,12 @@ public class ArachnidsCatalogContribution implements CatalogContribution {
     }
 
     @Override
-    public Stream<SearchableEntity> searchableEntities() {
+    public Stream<SearchEntry> searchEntries() {
         // The genus lookup is built once per stream so a species' tokens can name its parent genus without a
         // query per species. Each entity is observed at WARN and an invalid one left out, so one bad row
         // cannot fail the whole catalog.
         List<ArachnidGenus> allGenera = Pages.stream(ASSEMBLY_PAGE_SIZE, genera::findPage)
-                .filter(observer.validState("searchableEntities", Level.WARN, (s, genus) -> s.namedEntity(genus, "genus")))
+                .filter(observer.validState("searchEntries", Level.WARN, (s, genus) -> s.namedEntity(genus, "genus")))
                 .toList();
         Map<ArachnidGenusName, ArachnidGenus> genusByName = allGenera.stream()
                 .collect(Collectors.toMap(ArachnidGenus::name, Function.identity()));
@@ -107,26 +102,26 @@ public class ArachnidsCatalogContribution implements CatalogContribution {
         ).flatMap(s -> s);
     }
 
-    private Stream<SearchableEntity> speciesEntities(Map<ArachnidGenusName, ArachnidGenus> genusByName) {
+    private Stream<SearchEntry> speciesEntities(Map<ArachnidGenusName, ArachnidGenus> genusByName) {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, species::findPage)
                 .filter(observer.validState("speciesEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "species")))
-                .map(entity -> new SearchableEntity(new EntityRef(DOMAIN, entity.name()), tokensFor(entity, genusByName)));
+                .map(entity -> new SearchEntry(new EntityRef(DOMAIN, entity.name()), tokensFor(entity, genusByName)));
     }
 
-    private Stream<SearchableEntity> familyEntities() {
+    private Stream<SearchEntry> familyEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, families::findPage)
                 .filter(observer.validState("familyEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "family")))
-                .map(entity -> new SearchableEntity(new EntityRef(DOMAIN, entity.name()), tokensFor(entity)));
+                .map(entity -> new SearchEntry(new EntityRef(DOMAIN, entity.name()), tokensFor(entity)));
     }
 
-    private Stream<SearchableEntity> orderEntities() {
+    private Stream<SearchEntry> orderEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, orders::findPage)
                 .filter(observer.validState("orderEntities", Level.WARN, (s, entity) -> s.namedEntity(entity, "order")))
-                .map(entity -> new SearchableEntity(new EntityRef(DOMAIN, entity.name()), tokensFor(entity)));
+                .map(entity -> new SearchEntry(new EntityRef(DOMAIN, entity.name()), tokensFor(entity)));
     }
 
-    private static SearchableEntity toSearchableGenus(ArachnidGenus entity) {
-        return new SearchableEntity(new EntityRef(DOMAIN, entity.name()), tokensFor(entity));
+    private static SearchEntry toSearchableGenus(ArachnidGenus entity) {
+        return new SearchEntry(new EntityRef(DOMAIN, entity.name()), tokensFor(entity));
     }
 
     private static Stream<String> tokensFor(ArachnidSpecies entity, Map<ArachnidGenusName, ArachnidGenus> genusByName) {

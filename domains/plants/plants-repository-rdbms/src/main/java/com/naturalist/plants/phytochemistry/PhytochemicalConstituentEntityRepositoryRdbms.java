@@ -8,10 +8,10 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.phytochemistry.role.PhytochemicalRole;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -37,8 +37,6 @@ class PhytochemicalConstituentEntityRepositoryRdbms
 
     PhytochemicalConstituentEntityRepositoryRdbms(PhytochemicalConstituentMapper mapper,
                                                   PhytochemicalConstituentTransaction transaction) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(transaction, "transaction");
         this.mapper = mapper;
         this.transaction = transaction;
     }
@@ -116,10 +114,10 @@ class PhytochemicalConstituentEntityRepositoryRdbms
     public List<PhytochemicalConstituent> getByPlantNames(Set<PlantRankName> plantNames) {
         observer().arguments("getByPlantNames", i -> i.identifierSet(plantNames, "plantNames")).throwWhenInvalid();
         if (plantNames.isEmpty()) return List.of();
-        List<PhytochemicalConstituentMapper.PlantKey> keys = plantNames.stream()
-                .map(p -> new PhytochemicalConstituentMapper.PlantKey(p.rank().name(), p.value()))
+        List<RankCriteria> ranks = plantNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        List<String> names = mapper.selectNamesByPlants(keys);
+        List<String> names = mapper.selectNamesByPlants(ranks);
         if (names.isEmpty()) return List.of();
         return assemble(mapper.selectByNameSet(names), Set.copyOf(names));
     }

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -53,12 +54,12 @@ interface InsectFunctionalRoleMapper {
             <script>
             SELECT id, parent_rank, parent_name, beneficial FROM insect_functional_role
             WHERE (parent_rank, parent_name) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>
-                (#{k.rank}, #{k.name})
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>
+                (#{r.rank}, #{r.name})
             </foreach>
             </script>
             """)
-    List<InsectFunctionalRoleDbo> selectByParentNames(@Param("keys") Collection<InsectRankKey> keys);
+    List<InsectFunctionalRoleDbo> selectByParentNames(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Select("""
             SELECT r.id, r.parent_rank, r.parent_name, r.beneficial FROM insect_functional_role r

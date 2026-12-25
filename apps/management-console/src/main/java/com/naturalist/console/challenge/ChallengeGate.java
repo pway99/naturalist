@@ -10,7 +10,6 @@ import com.naturalist.observability.Observer;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 
 /**
  * What a form endpoint needs from the bot challenge: read the widget's token off the request and
@@ -35,8 +34,7 @@ public class ChallengeGate {
     private final String siteKey;
 
     ChallengeGate(ChallengeVerifier verifier, ChallengeProperties properties) {
-        this.verifier = Objects.requireNonNull(verifier, "verifier");
-        Objects.requireNonNull(properties, "properties");
+        this.verifier = verifier;
         this.siteKey = properties.siteKey() == null ? "" : properties.siteKey().strip();
     }
 

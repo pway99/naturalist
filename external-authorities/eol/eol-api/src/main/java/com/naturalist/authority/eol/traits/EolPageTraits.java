@@ -113,7 +113,9 @@ public record EolPageTraits(EolPageId page, List<Group> groups, Map<EolTermUri, 
                 .namedValue(page, "page")
                 .valueObjectCollection(groups, "groups")
                 .isTrue(inheritedFromMatchesRecordPage(), "inheritedFromMatchesRecordPage")
-                .observableCollection(terms.values(), "terms")
+                .entries(terms, "terms",
+                        (c, uri) -> c.namedValue(uri, "uri"),
+                        (c, term) -> c.namedEntity(term, "term"))
                 .isTrue(termsKeyedByTheirUri(), "termsKeyedByTheirUri");
     }
 }

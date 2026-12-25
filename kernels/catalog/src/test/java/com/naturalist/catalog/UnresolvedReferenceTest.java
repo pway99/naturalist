@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class UnresolvedReferenceObservationTest {
+class UnresolvedReferenceTest {
 
     private record Plants() implements DomainId {
         @Override
@@ -19,7 +19,7 @@ class UnresolvedReferenceObservationTest {
         }
     }
 
-    private static final Observer observer = Observer.forClass(UnresolvedReferenceObservationTest.class);
+    private static final Observer observer = Observer.forClass(UnresolvedReferenceTest.class);
 
     private static final EntityRef SOURCE = new EntityRef(
             new Plants(), TestPlantsIdentifiers.Plants.CaliforniaPipevine.name);
@@ -27,7 +27,7 @@ class UnresolvedReferenceObservationTest {
 
     @Test
     void wellFormedObservationPassesInvariants() {
-        UnresolvedReferenceObservation event = new UnresolvedReferenceObservation(
+        UnresolvedReference reference = new UnresolvedReference(
                 SOURCE,
                 CompoundName.class,
                 UNKNOWN_SLUG,
@@ -35,14 +35,14 @@ class UnresolvedReferenceObservationTest {
         );
 
         InvariantObservation result = observer.forMethod("wellFormedObservationPassesInvariants")
-                .observable(event, "event");
+                .observable(reference, "reference");
 
         assertThat(result.violations()).isEmpty();
     }
 
     @Test
     void nullSourceViolatesInvariants() {
-        UnresolvedReferenceObservation event = new UnresolvedReferenceObservation(
+        UnresolvedReference reference = new UnresolvedReference(
                 null,
                 CompoundName.class,
                 UNKNOWN_SLUG,
@@ -50,7 +50,7 @@ class UnresolvedReferenceObservationTest {
         );
 
         InvariantObservation result = observer.forMethod("nullSourceViolatesInvariants")
-                .observable(event, "event");
+                .observable(reference, "reference");
 
         assertThat(result.violationNames())
                 .anyMatch(n -> n.contains(".source"));
@@ -58,7 +58,7 @@ class UnresolvedReferenceObservationTest {
 
     @Test
     void nullTargetTypeViolatesInvariants() {
-        UnresolvedReferenceObservation event = new UnresolvedReferenceObservation(
+        UnresolvedReference reference = new UnresolvedReference(
                 SOURCE,
                 null,
                 UNKNOWN_SLUG,
@@ -66,7 +66,7 @@ class UnresolvedReferenceObservationTest {
         );
 
         InvariantObservation result = observer.forMethod("nullTargetTypeViolatesInvariants")
-                .observable(event, "event");
+                .observable(reference, "reference");
 
         assertThat(result.violationNames())
                 .anyMatch(n -> n.endsWith(".targetType"));
@@ -74,7 +74,7 @@ class UnresolvedReferenceObservationTest {
 
     @Test
     void blankTargetSlugViolatesInvariants() {
-        UnresolvedReferenceObservation event = new UnresolvedReferenceObservation(
+        UnresolvedReference reference = new UnresolvedReference(
                 SOURCE,
                 CompoundName.class,
                 "   ",
@@ -82,7 +82,7 @@ class UnresolvedReferenceObservationTest {
         );
 
         InvariantObservation result = observer.forMethod("blankTargetSlugViolatesInvariants")
-                .observable(event, "event");
+                .observable(reference, "reference");
 
         assertThat(result.violationNames())
                 .anyMatch(n -> n.endsWith(".targetSlug"));
@@ -90,7 +90,7 @@ class UnresolvedReferenceObservationTest {
 
     @Test
     void blankReasonViolatesInvariants() {
-        UnresolvedReferenceObservation event = new UnresolvedReferenceObservation(
+        UnresolvedReference reference = new UnresolvedReference(
                 SOURCE,
                 CompoundName.class,
                 UNKNOWN_SLUG,
@@ -98,7 +98,7 @@ class UnresolvedReferenceObservationTest {
         );
 
         InvariantObservation result = observer.forMethod("blankReasonViolatesInvariants")
-                .observable(event, "event");
+                .observable(reference, "reference");
 
         assertThat(result.violationNames())
                 .anyMatch(n -> n.endsWith(".reason"));
@@ -106,16 +106,16 @@ class UnresolvedReferenceObservationTest {
 
     @Test
     void componentsAreReadable() {
-        UnresolvedReferenceObservation event = new UnresolvedReferenceObservation(
+        UnresolvedReference reference = new UnresolvedReference(
                 SOURCE,
                 CompoundName.class,
                 UNKNOWN_SLUG,
                 "slug not present in domain catalogue"
         );
 
-        assertThat(event.source()).isEqualTo(SOURCE);
-        assertThat(event.targetType()).isEqualTo(CompoundName.class);
-        assertThat(event.targetSlug()).isEqualTo(UNKNOWN_SLUG);
-        assertThat(event.reason()).isEqualTo("slug not present in domain catalogue");
+        assertThat(reference.source()).isEqualTo(SOURCE);
+        assertThat(reference.targetType()).isEqualTo(CompoundName.class);
+        assertThat(reference.targetSlug()).isEqualTo(UNKNOWN_SLUG);
+        assertThat(reference.reason()).isEqualTo("slug not present in domain catalogue");
     }
 }

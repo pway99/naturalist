@@ -4,6 +4,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.test.ImageFixtures;
+import com.naturalist.vision.Image;
 import com.naturalist.vision.UnreadableImageException;
 import com.sun.management.ThreadMXBean;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,7 @@ class ImageDownscalerTest {
 
     @Test
     void largePng_isDownscaledToTheLongestEdge_asJpeg() throws IOException {
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(png(4000, 3000, BufferedImage.TYPE_INT_RGB), "image/png");
+        Image sized = ImageDownscaler.fit(png(4000, 3000, BufferedImage.TYPE_INT_RGB), "image/png");
         BufferedImage out = ImageIO.read(new ByteArrayInputStream(sized.bytes()));
         assertThat(sized.mediaType()).isEqualTo("image/jpeg");
         assertThat(out.getWidth()).isEqualTo(1568);
@@ -51,7 +52,7 @@ class ImageDownscalerTest {
 
     @Test
     void portrait_isScaledOnItsLongestEdge() throws IOException {
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(png(1000, 4000, BufferedImage.TYPE_INT_RGB), "image/png");
+        Image sized = ImageDownscaler.fit(png(1000, 4000, BufferedImage.TYPE_INT_RGB), "image/png");
         BufferedImage out = ImageIO.read(new ByteArrayInputStream(sized.bytes()));
         assertThat(out.getHeight()).isEqualTo(1568);
         assertThat(out.getWidth()).isEqualTo(392);
@@ -59,7 +60,7 @@ class ImageDownscalerTest {
 
     @Test
     void argbPng_isFlattenedToJpeg() throws IOException {
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(png(3000, 3000, BufferedImage.TYPE_INT_ARGB), "image/png");
+        Image sized = ImageDownscaler.fit(png(3000, 3000, BufferedImage.TYPE_INT_ARGB), "image/png");
         assertThat(sized.mediaType()).isEqualTo("image/jpeg");
         assertThat(ImageIO.read(new ByteArrayInputStream(sized.bytes())).getWidth()).isEqualTo(1568);
     }
@@ -67,7 +68,7 @@ class ImageDownscalerTest {
     @Test
     void smallJpeg_passesThroughUnchanged() throws IOException {
         byte[] jpeg = jpeg(800, 600);
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(jpeg, "image/jpeg");
+        Image sized = ImageDownscaler.fit(jpeg, "image/jpeg");
         assertThat(sized.bytes()).isSameAs(jpeg);
         assertThat(sized.mediaType()).isEqualTo("image/jpeg");
     }
@@ -82,7 +83,7 @@ class ImageDownscalerTest {
     @Test
     void smallWebp_passesThroughUnchanged() {
         byte[] webp = ImageFixtures.webp(false, false);
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(webp, "image/webp");
+        Image sized = ImageDownscaler.fit(webp, "image/webp");
         assertThat(sized.bytes()).isSameAs(webp);
         assertThat(sized.mediaType()).isEqualTo("image/webp");
     }
@@ -194,7 +195,7 @@ class ImageDownscalerTest {
     /** A large image just under {@link ImageDownscaler#MAX_PIXELS} is still decoded and scaled. */
     @Test
     void largeImageUnderThePixelCap_isStillDownscaled() throws IOException {
-        ImageDownscaler.Sized sized = ImageDownscaler.fit(jpeg(8000, 6000), "image/jpeg");
+        Image sized = ImageDownscaler.fit(jpeg(8000, 6000), "image/jpeg");
         BufferedImage out = ImageIO.read(new ByteArrayInputStream(sized.bytes()));
         assertThat(out.getWidth()).isEqualTo(1568);
         assertThat(out.getHeight()).isEqualTo(1176);

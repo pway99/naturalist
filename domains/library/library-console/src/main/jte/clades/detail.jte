@@ -17,8 +17,7 @@
             @for(var step : view.cladeAncestry())
                 <span class="breadcrumb-segment">
                     @if(step.rank().isPresent())
-                        !{var r = step.rank().get().name();}
-                        <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(step.name()))}">${r.charAt(0) + r.substring(1).toLowerCase()}</a></span>
+                        <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(step.name()))}">${step.rank().get().label()}</a></span>
                     @endif
                     <a href="${CladeUrls.of(NamedValues.value(step.name()))}">${step.displayName()}</a>
                     @if(step.kind() == CladeStep.Kind.BETWEEN_RUNGS)
@@ -29,8 +28,7 @@
             @endfor
             <span class="breadcrumb-segment">
                 @if(view.subject().rank().isPresent())
-                    !{var sr = view.subject().rank().get().name();}
-                    <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(view.subject().name()))}">${sr.charAt(0) + sr.substring(1).toLowerCase()}</a></span>
+                    <span class="breadcrumb-rank"><a href="${rankLinks.get(NamedValues.value(view.subject().name()))}">${view.subject().rank().get().label()}</a></span>
                 @endif
                 <span class="breadcrumb-current"><strong>${view.subject().displayName()}</strong></span>
             </span>

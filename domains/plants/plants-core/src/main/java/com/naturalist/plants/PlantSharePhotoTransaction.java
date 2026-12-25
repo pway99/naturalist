@@ -4,7 +4,6 @@ import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observation.ObservedPhoto;
 
-import java.util.Objects;
 
 /**
  * Writes a shared photo atomically: the observation first, then the image that references it, so the image's
@@ -21,7 +20,6 @@ class PlantSharePhotoTransaction
     private final PlantEntityCommands commands;
 
     PlantSharePhotoTransaction(PlantEntityCommands commands) {
-        Objects.requireNonNull(commands, "commands");
         this.commands = commands;
     }
 

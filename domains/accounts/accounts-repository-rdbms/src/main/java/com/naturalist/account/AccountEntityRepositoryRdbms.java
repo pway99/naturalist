@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -26,7 +25,7 @@ class AccountEntityRepositoryRdbms
     private final AccountMapper mapper;
 
     AccountEntityRepositoryRdbms(AccountMapper mapper) {
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.mapper = mapper;
     }
 
     @Override
@@ -108,7 +107,7 @@ class AccountEntityRepositoryRdbms
     public Page<Account> getLapsedRegistrations(Instant now, PageRequest pageRequest) {
         observer().arguments("getLapsedRegistrations", i -> i
                 .notNull(now, "now")
-                .valueObject(pageRequest, "pageRequest"))
+                .criteria(pageRequest, "pageRequest"))
                 .throwWhenInvalid();
         int pageSize = pageRequest.pageSize();
         List<AccountDbo> rows = mapper.selectLapsedPage(now, pageSize + 1, pageRequest.offset());

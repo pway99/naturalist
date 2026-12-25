@@ -434,8 +434,8 @@ class PlantIdentificationReceiverTest {
 
     @Test
     void pageSpecies_takesHabitAndCycleFromOneCall() {
-        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        List<PlantRanksToDescribe> requested = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(PlantRanksToDescribe.class, requested::add);
         PlantIdentificationReceiver receiver = receiver("TREE", "PERENNIAL");
         PlantSpeciesName species = PlantSpeciesName.of("quercus-agrifolia");
         CitationAssociationQuery associations = nte.get(CitationAssociationQuery.class);
@@ -464,7 +464,7 @@ class PlantIdentificationReceiverTest {
         assertThat(kept.landed()).isEqualTo(new EntityRef(new PlantsDomain(), species));
         assertThat(query.species().getByName(species).orElseThrow().description().preschool())
                 .isEqualTo(TextGenerationServiceMock.written("Quercus agrifolia", "descriptionPreschool"));
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
                         PlantGenusName.of("quercus")));
         assertThat(kept.citations()).as("page 1151806 has TraitBank facts").isNotEmpty().allSatisfy(citation -> {
@@ -547,10 +547,10 @@ class PlantIdentificationReceiverTest {
         List<Integer> modelCallsAtCharge = new ArrayList<Integer>();
         PlantIdentificationReceiver receiver = receiver("TREE", "PERENNIAL");
 
-        receiver.prepare(byPat(oakPlacement("47119566")), () -> modelCallsAtCharge.add(model().requests().size()));
+        receiver.prepare(byPat(oakPlacement("47119566")), () -> modelCallsAtCharge.add(model().receivedCalls().size()));
 
         assertThat(modelCallsAtCharge).as("charged once, before the model is called").containsExactly(0);
-        assertThat(model().requests()).hasSize(1);
+        assertThat(model().receivedCalls()).hasSize(1);
     }
 
     @Test
@@ -684,15 +684,15 @@ class PlantIdentificationReceiverTest {
     // ----- the background description -----
 
     @Test
-    void newRanks_areSavedAsPlaceholders_andPublishedOnce() {
-        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+    void newRanks_areSavedAsPlaceholders_andRequestedOnce() {
+        List<PlantRanksToDescribe> requested = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(PlantRanksToDescribe.class, requested::add);
         PlantIdentificationReceiver receiver = receiver(null, null);
 
         receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", BOTH_FIELDS)),
                 oakPlacement("47119566")), null));
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
                         PlantGenusName.of("quercus"), PlantSpeciesName.of("quercus-agrifolia")));
         assertThat(query.orders().getByName(PlantOrderName.of("fagales")).orElseThrow().description())
@@ -704,16 +704,16 @@ class PlantIdentificationReceiverTest {
     }
 
     @Test
-    void newSpecies_underDescribedParents_isTheOnlyRankPublished() {
-        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+    void newSpecies_underDescribedParents_isTheOnlyRankRequested() {
+        List<PlantRanksToDescribe> requested = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(PlantRanksToDescribe.class, requested::add);
         PlantIdentificationReceiver receiver = receiver(null, null);
         EolProposedLineage thyme = new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae",
                 "Thymus", "Thymus testensis");
 
         receiver.commit(receiver.prepare(placed(proposing(thyme, Map.of("plant", BOTH_FIELDS)), null), null));
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(PlantSpeciesName.of("thymus-testensis")));
     }
 
@@ -722,28 +722,28 @@ class PlantIdentificationReceiverTest {
         PlantIdentificationReceiver receiver = receiver(null, null);
         PlantFamily lamiaceae = query.families().getByName(PlantFamilyName.of("lamiaceae")).orElseThrow();
         nte.get(PlantCommand.class).families().update(lamiaceae.withDescription(Description.PLACEHOLDER));
-        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        List<PlantRanksToDescribe> requested = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(PlantRanksToDescribe.class, requested::add);
         EolProposedLineage thyme = new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae",
                 "Thymus", "Thymus testensis");
 
         receiver.commit(receiver.prepare(placed(proposing(thyme, Map.of("plant", BOTH_FIELDS)), null), null));
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(PlantFamilyName.of("lamiaceae"), PlantSpeciesName.of("thymus-testensis")));
     }
 
     @Test
     void aSpeciesWithoutGrowthHabit_takesOnlyTheFieldFromItsCall_andIsQueued() {
-        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        List<PlantRanksToDescribe> requested = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(PlantRanksToDescribe.class, requested::add);
         PlantIdentificationReceiver receiver = receiver("TREE", null);
 
         receiver.commit(receiver.prepare(placed(proposing(modelLineage(), Map.of("plant", "{\"lifeCycle\":\"PERENNIAL\"}")),
                 oakPlacement("47119566")), null));
 
         assertThat(model().userPrompts()).singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Quercus agrifolia"));
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactlyInAnyOrder(PlantOrderName.of("fagales"), PlantFamilyName.of("fagaceae"),
                         PlantGenusName.of("quercus"), PlantSpeciesName.of("quercus-agrifolia")));
     }
@@ -753,15 +753,15 @@ class PlantIdentificationReceiverTest {
         PlantIdentificationReceiver receiver = receiver(null, null);
         PlantFamily stored = query.families().getByName(PlantFamilyName.of("lamiaceae")).orElseThrow();
         nte.get(PlantCommand.class).families().update(stored.withDescription(Description.PLACEHOLDER));
-        List<PlantRanksToDescribe> published = new ArrayList<PlantRanksToDescribe>();
-        nte.get(DomainEvents.class).subscribe(PlantRanksToDescribe.class, published::add);
+        List<PlantRanksToDescribe> requested = new ArrayList<PlantRanksToDescribe>();
+        nte.get(DomainEvents.class).onRequest(PlantRanksToDescribe.class, requested::add);
         ProposedAnswer proposed = proposing(new EolProposedLineage("Plantae", "Magnoliopsida", "Lamiales", "Lamiaceae", null, null), Map.of());
         ProposedAnswer family = new ProposedAnswer(proposed.lineage(), "FAMILY", proposed.commonName(),
                 proposed.confidence(), proposed.evidence(), proposed.alternatives(), proposed.referenceUrl(), null, proposed.extrasJson());
 
         receiver.commit(receiver.prepare(placed(family, null), null));
 
-        assertThat(published).singleElement().satisfies(event -> assertThat(event.ranks())
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
                 .containsExactly(PlantFamilyName.of("lamiaceae")));
     }
 
@@ -810,9 +810,9 @@ class PlantIdentificationReceiverTest {
     /** Whatever a test asks of the model, it asks as a botanist and for both fields. */
     @AfterEach
     void everyCallAsksABotanistForBothFields() {
-        assertThat(model().requests()).allSatisfy(request -> {
-            assertThat(request.systemPrompt()).contains("expert botanist");
-            assertThat(request.tool().parametersJson()).contains("growthHabit").contains("lifeCycle");
+        assertThat(model().receivedCalls()).allSatisfy(call -> {
+            assertThat(call.systemPrompt()).contains("expert botanist");
+            assertThat(call.tool().parametersJson()).contains("growthHabit").contains("lifeCycle");
         });
     }
 

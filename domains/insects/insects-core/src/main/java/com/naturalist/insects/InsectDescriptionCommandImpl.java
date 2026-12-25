@@ -17,7 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -67,9 +66,6 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
 
     InsectDescriptionCommandImpl(InsectRankDescriber describer, InsectQuery insectQuery,
                                  InsectRankDescriptionTransaction transaction) {
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(transaction, "transaction");
         this.describer = describer;
         this.insectQuery = insectQuery;
         this.transaction = transaction;
@@ -100,7 +96,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
 
         Map<InsectRankName, String> names = new LinkedHashMap<InsectRankName, String>();
         placeholders.forEach((rank, found) -> names.put(rank, found.displayName()));
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
+        Map<InsectRankName, InsectRankDescriber.CitedDescription> described =
                 describer.describe(names, lineageOf(placeholders), null);
         Map<InsectRankName, EolPageId> pages = pagesToWrite(described, methodObserver);
         // the features each rank already carries: a feature is assigned to a rank once, so never written again
@@ -109,7 +105,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
 
         for (Map.Entry<InsectRankName, Stored> entry : placeholders.entrySet()) {
             InsectRankName rank = entry.getKey();
-            InsectRankDescriber.DescribedRank result = described.get(rank);
+            InsectRankDescriber.CitedDescription result = described.get(rank);
             // The placeholder states no fact and is no description: the rank keeps it, counted at WARN under the
             // kind of rank.
             if (methodObserver.state(s -> s
@@ -147,7 +143,7 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
      * of which ranks already hold those pages. A page another catalogued rank holds is our own data out of step: counted
      * at WARN ({@code pageHeldByAnotherRank}), and the rank is saved without it, so its description still lands.
      */
-    private Map<InsectRankName, EolPageId> pagesToWrite(Map<InsectRankName, InsectRankDescriber.DescribedRank> described,
+    private Map<InsectRankName, EolPageId> pagesToWrite(Map<InsectRankName, InsectRankDescriber.CitedDescription> described,
                                                         MethodObserver methodObserver) {
         Map<InsectRankName, EolPageId> pages = new LinkedHashMap<InsectRankName, EolPageId>();
         described.forEach((rank, result) -> {

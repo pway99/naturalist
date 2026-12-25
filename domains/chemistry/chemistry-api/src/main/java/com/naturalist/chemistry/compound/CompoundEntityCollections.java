@@ -45,7 +45,7 @@ public interface CompoundEntityCollections {
                     .throwWhenInvalid();
             return new CompoundCollection(
                     stream()
-                            .filter(c -> c.compoundInfo().chemicalNature() == nature)
+                            .filter(c -> c.classification().chemicalNature() == nature)
                             .toList()
             );
         }

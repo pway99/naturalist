@@ -8,7 +8,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoCommand;
 
 import java.time.Instant;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -29,10 +28,10 @@ class EcologyPhotoReviewCommandImpl implements PhotoReviewCommand {
     EcologyPhotoReviewCommandImpl(JournalRepository.SightingRepository sightings,
                                   JournalRepository.SightingPhotoRepository photos, PhotoCommand photoStore,
                                   EcologySharedPhotoReceivers receivers) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
-        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
-        this.receivers = Objects.requireNonNull(receivers, "receivers");
+        this.sightings = sightings;
+        this.photos = photos;
+        this.photoStore = photoStore;
+        this.receivers = receivers;
     }
 
     @Override

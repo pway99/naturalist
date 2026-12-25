@@ -23,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -52,8 +51,6 @@ public class ChemistryRelations implements EntityRelations {
     private final ProductQuery products;
 
     public ChemistryRelations(CompoundQuery.CompoundEntityQuery compounds, ProductQuery products) {
-        Objects.requireNonNull(compounds, "compounds");
-        Objects.requireNonNull(products, "products");
         this.compounds = compounds;
         this.products = products;
     }
@@ -189,7 +186,7 @@ public class ChemistryRelations implements EntityRelations {
 
     private static NodeSummary summary(Compound compound) {
         return new NodeSummary(new EntityRef(CHEMISTRY, compound.name()), COMPOUND_KIND, compound.commonName(),
-                compound.compoundInfo().formula(), null, true, null);
+                compound.classification().formula(), null, true, null);
     }
 
     private static NodeSummary summary(Product product) {

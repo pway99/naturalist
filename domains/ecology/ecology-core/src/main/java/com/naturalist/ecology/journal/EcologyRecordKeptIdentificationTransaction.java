@@ -3,7 +3,6 @@ package com.naturalist.ecology.journal;
 import com.naturalist.data.Transaction;
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * Records a kept identification atomically: the waiting request is deleted, then its sighting inserted, or the stored
@@ -23,9 +22,9 @@ class EcologyRecordKeptIdentificationTransaction extends Transaction<KeptIdentif
     EcologyRecordKeptIdentificationTransaction(JournalRepository.PendingIdentificationRepository requests,
                                                JournalRepository.SightingRepository sightings,
                                                JournalRepository.SightingPhotoRepository photos) {
-        this.requests = Objects.requireNonNull(requests, "requests");
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
+        this.requests = requests;
+        this.sightings = sightings;
+        this.photos = photos;
     }
 
     @Override

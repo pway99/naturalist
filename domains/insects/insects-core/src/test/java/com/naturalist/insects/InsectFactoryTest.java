@@ -8,7 +8,9 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.lifestage.AdultStage;
 import com.naturalist.insects.lifestage.EggStage;
 import com.naturalist.insects.lifestage.LarvaStage;
+import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.insects.lifestage.InsectLifeStageTestEntitySource;
+import com.naturalist.insects.lifestage.InsectLifeStages;
 import com.naturalist.insects.lifestage.LifeStage;
 import com.naturalist.insects.lifestage.StageHabitat;
 import com.naturalist.insects.lifestage.StagePhenology;
@@ -17,6 +19,8 @@ import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,6 +37,27 @@ class InsectFactoryTest {
     /** Provided by {@link InsectsTestContextInternal} over the graph's real queries, life stages included. */
     @Wired
     InsectFactory factory;
+
+    @Wired
+    InsectQuery.SpeciesQuery speciesQuery;
+    @Wired
+    InsectQuery.ImageQuery imageQuery;
+    @Wired
+    InsectQuery.GenusQuery genusQuery;
+    @Wired
+    InsectQuery.FamilyQuery familyQuery;
+    @Wired
+    InsectQuery.OrderQuery orderQuery;
+    @Wired
+    InsectLifeStageQuery lifeStageQuery;
+    @Wired
+    InsectCitationQueryImpl citationQuery;
+    @Wired
+    InsectFeatureQueryImpl featureQuery;
+    @Wired
+    InsectQuery.FunctionalRoleQuery roleQuery;
+    @Wired
+    InsectLifeStages lifeStages;
 
     @Test
     void buildByName_rejectsNull() {
@@ -202,5 +227,41 @@ class InsectFactoryTest {
 
         assertThat(insect.lifeStages().stream().map(LifeStage::kind).toList())
                 .containsExactly(LifeStageKind.EGG, LifeStageKind.ADULT, LifeStageKind.LARVA);
+    }
+
+    /** The page below a bad name still answers: the genus keeps it for the page to show, and nothing is looked up by it. */
+    @Test
+    void buildByName_speciesOfAGenusWithAMalformedFamily_answersUpToTheGenus() {
+        InsectFamilyName malformed = InsectFamilyName.of("Not A Slug");
+
+        Insect insect = factoryWithEveryGenusIn(malformed)
+                .buildByName(TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name).orElseThrow();
+
+        assertThat(insect.species()).isNotNull();
+        assertThat(insect.genus().familyName()).isEqualTo(malformed);
+        assertThat(insect.family()).isNull();
+        assertThat(insect.order()).isNull();
+        assertThat(insect.features()).isNotNull();
+        assertThat(insect.citations()).isNotNull();
+        assertThat(nte.counts().violations("InsectFactory.buildByName.familyName")).isNotEmpty();
+    }
+
+    private InsectFactory factoryWithEveryGenusIn(InsectFamilyName familyName) {
+        InsectQuery.GenusQuery spoiled = (InsectQuery.GenusQuery) Proxy.newProxyInstance(
+                InsectQuery.GenusQuery.class.getClassLoader(), new Class<?>[]{InsectQuery.GenusQuery.class},
+                (proxy, method, args) -> {
+                    Object answer;
+                    try {
+                        answer = method.invoke(genusQuery, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                    return method.getName().equals("getByName")
+                            ? ((Optional<?>) answer).map(InsectGenusInfo.class::cast).map(g -> new InsectGenusInfo(g.name(),
+                            familyName, g.genus(), g.description(), g.commonNames(), g.placedIn(), g.eolPage()))
+                            : answer;
+                });
+        return new InsectFactory(speciesQuery, imageQuery, spoiled, familyQuery, orderQuery, lifeStageQuery,
+                citationQuery, featureQuery, roleQuery, lifeStages);
     }
 }

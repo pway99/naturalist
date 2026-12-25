@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
-import com.naturalist.ddd.ValueObject;
+import com.naturalist.ddd.DomainEvent;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
@@ -62,7 +62,7 @@ public final class SnapshotCache<T extends Observable> {
     private volatile long builtAtNanos;
 
     private SnapshotCache(CacheName name, Class<?> owner, T empty, Supplier<T> build, ToIntFunction<T> entries,
-                          DomainEvents events, List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
+                          DomainEvents events, List<Class<? extends DomainEvent>> refreshOn, Duration retryDelay) {
         this.name = name;
         this.owner = owner;
         this.build = build;
@@ -71,7 +71,7 @@ public final class SnapshotCache<T extends Observable> {
         // refresh first: no publisher runs during construction, and subscribing first would let `this` escape to the
         // delivery thread mid-constructor
         refresh();
-        for (Class<? extends ValueObject> type : refreshOn) {
+        for (Class<? extends DomainEvent> type : refreshOn) {
             events.subscribe(type, changed -> refresh());
         }
         if (!built.get()) {
@@ -93,15 +93,15 @@ public final class SnapshotCache<T extends Observable> {
      */
     public static <T extends Observable> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
                                                                 ToIntFunction<T> entries, DomainEvents events,
-                                                                List<Class<? extends ValueObject>> refreshOn) {
+                                                                List<Class<? extends DomainEvent>> refreshOn) {
         return start(name, owner, empty, build, entries, events, refreshOn, RETRY_DELAY);
     }
 
     static <T extends Observable> SnapshotCache<T> start(CacheName name, Class<?> owner, T empty, Supplier<T> build,
                                                          ToIntFunction<T> entries, DomainEvents events,
-                                                         List<Class<? extends ValueObject>> refreshOn, Duration retryDelay) {
+                                                         List<Class<? extends DomainEvent>> refreshOn, Duration retryDelay) {
         observer.arguments("start", i -> i
-                .notNull(name, "name")
+                .namedValue(name, "name")
                 .notNull(owner, "owner")
                 .observable(empty, "empty")
                 .notNull(build, "build")

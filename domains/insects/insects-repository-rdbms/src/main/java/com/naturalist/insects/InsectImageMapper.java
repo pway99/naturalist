@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -52,11 +53,11 @@ interface InsectImageMapper {
             <script>
             SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM insect_image WHERE (parent_rank, parent_name) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>(#{r.rank}, #{r.name})</foreach>
             ORDER BY id
             </script>
             """)
-    List<InsectImageDbo> selectByParentNames(@Param("keys") Collection<InsectRankKey> keys);
+    List<InsectImageDbo> selectByParentNames(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Insert("""
             INSERT INTO insect_image (id, parent_rank, parent_name, date_added, photo_id, observation_id)

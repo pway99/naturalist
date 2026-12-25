@@ -1,10 +1,14 @@
 package com.naturalist.taxonomy;
 
+import com.naturalist.ddd.ReadModel;
+import com.naturalist.observability.Constraints;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -54,6 +58,13 @@ public final class RankAncestry {
     }
 
     /** An attribute tagged with the ancestry rank it was attached at. */
-    public record AtRank<R extends RankName, A>(A value, R sourceRank) {
+    public record AtRank<R extends RankName, A>(A value, R sourceRank) implements ReadModel {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notNull(value, "value")
+                    .identifier(sourceRank, "sourceRank");
+        }
     }
 }

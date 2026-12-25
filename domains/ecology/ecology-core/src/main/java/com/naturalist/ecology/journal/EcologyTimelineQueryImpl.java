@@ -9,7 +9,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * The whole journal as one newest-first list (the {@link JournalQuery.TimelineQuery} port). A page reads one more than its
@@ -28,9 +27,9 @@ class EcologyTimelineQueryImpl implements JournalQuery.TimelineQuery {
 
     EcologyTimelineQueryImpl(JournalQuery.SightingQuery sightings, JournalQuery.StakeoutQuery stakeouts,
                              JournalQuery.StoryQuery stories) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.stakeouts = Objects.requireNonNull(stakeouts, "stakeouts");
-        this.stories = Objects.requireNonNull(stories, "stories");
+        this.sightings = sightings;
+        this.stakeouts = stakeouts;
+        this.stories = stories;
     }
 
     @Override
@@ -38,7 +37,7 @@ class EcologyTimelineQueryImpl implements JournalQuery.TimelineQuery {
         MethodObserver methodObserver = observer.forMethod("page");
         methodObserver.arguments(i -> i
                 .identifier(owner, "owner")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(size, 1, "size")
                 .atMost(size, JournalTimeline.MAX_SIZE, "size"))
                 .throwWhenInvalid();

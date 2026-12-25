@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.zone.ZoneId;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,7 +29,6 @@ class SoilProfileInfoEntityRepositoryRdbms
     private final SoilProfileInfoMapper mapper;
 
     SoilProfileInfoEntityRepositoryRdbms(SoilProfileInfoMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

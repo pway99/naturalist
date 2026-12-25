@@ -2,7 +2,6 @@ package com.naturalist.insects;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 @DomainService
 class InsectCommandImpl implements InsectCommand {
@@ -17,10 +16,6 @@ class InsectCommandImpl implements InsectCommand {
 
     InsectCommandImpl(InsectEntityCommands commands, SightingCommand sightings, PhotoCommand photos,
                       DescriptionCommand descriptions) {
-        Objects.requireNonNull(commands, "commands");
-        Objects.requireNonNull(sightings, "sightings");
-        Objects.requireNonNull(photos, "photos");
-        Objects.requireNonNull(descriptions, "descriptions");
         this.commands = commands;
         this.sightings = sightings;
         this.photos = photos;

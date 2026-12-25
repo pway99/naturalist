@@ -35,7 +35,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -79,16 +78,17 @@ public class AnthropicVisionService implements VisionService {
 
     private static final Observer observer = Observer.forClass(AnthropicVisionService.class);
 
+    private static final String MODEL = "claude-sonnet-4-6";
+    private static final int MAX_TOKENS = 4096;
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    private final AnthropicVisionConfig config;
     private final AnthropicClient client;
     private final Resilience resilience;
 
-    public AnthropicVisionService(AnthropicVisionConfig config, SecretProvider secrets, Resilience resilience) {
-        this.config = Objects.requireNonNull(config, "config");
-        this.resilience = Objects.requireNonNull(resilience, "resilience");
-        Secret credential = Objects.requireNonNull(secrets, "secrets").require(CREDENTIAL);
+    public AnthropicVisionService(SecretProvider secrets, Resilience resilience) {
+        this.resilience = resilience;
+        Secret credential = secrets.require(CREDENTIAL);
         this.client = AnthropicOkHttpClient.builder().apiKey(credential.value()).build();
     }
 
@@ -128,8 +128,8 @@ public class AnthropicVisionService implements VisionService {
         Tool toolDef = buildTool(tool);
 
         MessageCreateParams params = MessageCreateParams.builder()
-                .model(config.model())
-                .maxTokens(config.maxTokens())
+                .model(MODEL)
+                .maxTokens(MAX_TOKENS)
                 .systemOfTextBlockParams(List.of(systemBlock))
                 .messages(messages)
                 .addTool(toolDef)
@@ -207,12 +207,12 @@ public class AnthropicVisionService implements VisionService {
     // -------------------------------------------------------------------------
 
     /** The first turn's message: the image, then the caller's words with none of ours. */
-    static MessageParam userMessage(ImageDownscaler.Sized sized, String userPrompt) {
+    static MessageParam userMessage(Image image, String userPrompt) {
         ContentBlockParam imageBlock = ContentBlockParam.ofImage(
                 ImageBlockParam.builder()
                         .source(Base64ImageSource.builder()
-                                .data(Base64.getEncoder().encodeToString(sized.bytes()))
-                                .mediaType(resolveMediaType(sized.mediaType()))
+                                .data(Base64.getEncoder().encodeToString(image.bytes()))
+                                .mediaType(resolveMediaType(image.mediaType()))
                                 .build())
                         .build());
         ContentBlockParam textBlock = ContentBlockParam.ofText(

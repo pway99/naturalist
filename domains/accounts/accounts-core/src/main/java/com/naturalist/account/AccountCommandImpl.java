@@ -12,7 +12,6 @@ import jakarta.transaction.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.HashSet;
 import java.util.Optional;
@@ -67,11 +66,11 @@ class AccountCommandImpl implements AccountCommand {
                        SecureTokens secureTokens,
                        Clock clock,
                        AccountPolicy policy) {
-        this.accounts = Objects.requireNonNull(accounts, "accounts");
-        this.tokens = Objects.requireNonNull(tokens, "tokens");
-        this.secureTokens = Objects.requireNonNull(secureTokens, "secureTokens");
-        this.clock = Objects.requireNonNull(clock, "clock");
-        this.policy = Objects.requireNonNull(policy, "policy");
+        this.accounts = accounts;
+        this.tokens = tokens;
+        this.secureTokens = secureTokens;
+        this.clock = clock;
+        this.policy = policy;
     }
 
     @Override

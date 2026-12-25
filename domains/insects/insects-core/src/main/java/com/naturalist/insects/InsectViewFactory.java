@@ -36,7 +36,6 @@ class InsectViewFactory {
     private final InsectQuery insectQuery;
 
     InsectViewFactory(InsectQuery insectQuery) {
-        Objects.requireNonNull(insectQuery, "insectQuery");
         this.insectQuery = insectQuery;
     }
 
@@ -84,7 +83,7 @@ class InsectViewFactory {
 
     Page<InsectViews.SpeciesCard> speciesCards(PageRequest request, @Nullable NaturalistName viewer) {
         observer.arguments("speciesCards", i -> i
-                .valueObject(request, "request")
+                .criteria(request, "request")
                 .entityNameOrNull(viewer, "viewer"))
                 .throwWhenInvalid();
         Page<InsectSpeciesInfo> page = insectQuery.species().findPage(request);
@@ -99,7 +98,7 @@ class InsectViewFactory {
         observer.arguments("collectedBy", i -> i
                 .entityName(viewer, "viewer")
                 .entityNameCollection(recordedElsewhere, "recordedElsewhere")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Set<InsectSpeciesName> collected = insectQuery.observations().forNaturalist(viewer).stream()
                 .map(OrganismObservation::subject)
@@ -171,7 +170,7 @@ class InsectViewFactory {
 
     Page<InsectViews.RankCard> orderCards(PageRequest request) {
         MethodObserver methodObserver = observer.forMethod("orderCards");
-        methodObserver.arguments(i -> i.valueObject(request, "request")).throwWhenInvalid();
+        methodObserver.arguments(i -> i.criteria(request, "request")).throwWhenInvalid();
         Page<InsectOrderInfo> page = insectQuery.orders().findPage(request);
         List<InsectOrderInfo> content = validOnly(methodObserver, page.content(), "order");
         return rankCards(page, content, o -> o.name(), InsectOrderInfo::displayName,
@@ -180,7 +179,7 @@ class InsectViewFactory {
 
     Page<InsectViews.RankCard> familyCards(PageRequest request) {
         MethodObserver methodObserver = observer.forMethod("familyCards");
-        methodObserver.arguments(i -> i.valueObject(request, "request")).throwWhenInvalid();
+        methodObserver.arguments(i -> i.criteria(request, "request")).throwWhenInvalid();
         Page<InsectFamilyInfo> page = insectQuery.families().findPage(request);
         List<InsectFamilyInfo> content = validOnly(methodObserver, page.content(), "family");
         Set<InsectOrderName> orderNames = content.stream().map(InsectFamilyInfo::orderName).collect(Collectors.toSet());
@@ -193,7 +192,7 @@ class InsectViewFactory {
 
     Page<InsectViews.RankCard> genusCards(PageRequest request) {
         MethodObserver methodObserver = observer.forMethod("genusCards");
-        methodObserver.arguments(i -> i.valueObject(request, "request")).throwWhenInvalid();
+        methodObserver.arguments(i -> i.criteria(request, "request")).throwWhenInvalid();
         Page<InsectGenusInfo> page = insectQuery.genera().findPage(request);
         List<InsectGenusInfo> content = validOnly(methodObserver, page.content(), "genus");
         Set<InsectFamilyName> familyNames = content.stream().map(InsectGenusInfo::familyName).collect(Collectors.toSet());

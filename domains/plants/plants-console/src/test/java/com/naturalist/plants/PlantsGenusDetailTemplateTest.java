@@ -87,4 +87,15 @@ class PlantsGenusDetailTemplateTest {
                 .contains("/plants/trifolium-repens")
                 .doesNotContain("No species catalogued");
     }
+
+    @Test
+    void genusDetail_namesAPartItCouldNotShow() {
+        PlantGenus record = nte.getNamed(PlantGenusTestEntitySource.class).entityStream().findFirst().orElseThrow();
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("plants/genera/detail.jte",
+                Map.of("genus", record, "unshownParts", List.of("lineage (Family \u2014 Not A Slug)")), output);
+
+        assertThat(output.toString()).contains("could not be shown just now: lineage (Family \u2014 Not A Slug).");
+    }
 }

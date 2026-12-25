@@ -3,7 +3,6 @@ package com.naturalist.soil;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -18,7 +17,6 @@ class SoilProfileQueryImpl implements SoilProfileQuery {
     private final SoilProfileFactory factory;
 
     SoilProfileQueryImpl(SoilProfileFactory factory) {
-        Objects.requireNonNull(factory, "factory");
         this.factory = factory;
     }
 

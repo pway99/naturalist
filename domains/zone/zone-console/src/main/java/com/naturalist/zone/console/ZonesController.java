@@ -44,7 +44,6 @@ import java.util.Locale;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -97,10 +96,6 @@ public class ZonesController {
 
     ZonesController(ZoneQuery zoneQuery, ZoneCommand zoneCommand, NaturalistQuery naturalistQuery,
                     ImageStore imageStore) {
-        Objects.requireNonNull(zoneQuery, "zoneQuery");
-        Objects.requireNonNull(zoneCommand, "zoneCommand");
-        Objects.requireNonNull(naturalistQuery, "naturalistQuery");
-        Objects.requireNonNull(imageStore, "imageStore");
         this.zoneQuery = zoneQuery;
         this.zoneCommand = zoneCommand;
         this.naturalistQuery = naturalistQuery;

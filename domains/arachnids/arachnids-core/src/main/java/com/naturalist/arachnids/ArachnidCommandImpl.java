@@ -2,7 +2,6 @@ package com.naturalist.arachnids;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 @DomainService
 class ArachnidCommandImpl implements ArachnidCommand {
@@ -14,9 +13,6 @@ class ArachnidCommandImpl implements ArachnidCommand {
     private final DescriptionCommand descriptions;
 
     ArachnidCommandImpl(ArachnidEntityCommands commands, PhotoCommand photos, DescriptionCommand descriptions) {
-        Objects.requireNonNull(commands, "commands");
-        Objects.requireNonNull(photos, "photos");
-        Objects.requireNonNull(descriptions, "descriptions");
         this.commands = commands;
         this.photos = photos;
         this.descriptions = descriptions;

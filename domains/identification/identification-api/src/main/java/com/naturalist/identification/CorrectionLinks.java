@@ -125,11 +125,8 @@ public record CorrectionLinks(EolPageId page, List<WebAddress> citations) implem
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .namedValue(page, "page")
-                .notNull(citations, "citations")
+                .namedValueCollection(citations, "citations")
                 .whenNotNull(citations, c -> c
-                        .noNullElements(citations, "citations")
-                        .atMost(citations.size(), MAX_LINKS - 1, "citations")
-                        .isTrue(citations.stream().allMatch(link -> link == null || link.isValid()),
-                                "linksAreWebAddresses"));
+                        .atMost(citations.size(), MAX_LINKS - 1, "citations"));
     }
 }

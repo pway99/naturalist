@@ -13,7 +13,6 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -27,7 +26,6 @@ class EolTraitReleaseEntityRepositoryRdbms
     private final EolTraitReleaseMapper mapper;
 
     EolTraitReleaseEntityRepositoryRdbms(EolTraitReleaseMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

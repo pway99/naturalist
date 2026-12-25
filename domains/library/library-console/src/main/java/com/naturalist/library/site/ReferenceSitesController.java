@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * The administrator's list of the sites a model's suggested reference page may point to, at
@@ -38,8 +37,8 @@ public class ReferenceSitesController {
     private final LibraryCommand libraryCommand;
 
     ReferenceSitesController(ReferenceSiteQuery referenceSiteQuery, LibraryCommand libraryCommand) {
-        this.referenceSiteQuery = Objects.requireNonNull(referenceSiteQuery, "referenceSiteQuery");
-        this.libraryCommand = Objects.requireNonNull(libraryCommand, "libraryCommand");
+        this.referenceSiteQuery = referenceSiteQuery;
+        this.libraryCommand = libraryCommand;
     }
 
     @GetMapping(PAGE)

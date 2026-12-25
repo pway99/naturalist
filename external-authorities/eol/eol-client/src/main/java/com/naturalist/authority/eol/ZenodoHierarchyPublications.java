@@ -15,7 +15,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.Objects;
 
 /**
  * {@link EolHierarchyPublications} over Zenodo's records API, on the JDK HTTP client:
@@ -54,11 +53,11 @@ public final class ZenodoHierarchyPublications implements EolHierarchyPublicatio
 
     /** With shorter timeouts, so a test need not wait ten seconds for a slow server. */
     ZenodoHierarchyPublications(URI baseUrl, Resilience resilience, Duration connectTimeout, Duration requestTimeout) {
-        this.baseUrl = Objects.requireNonNull(baseUrl, "baseUrl");
-        this.resilience = Objects.requireNonNull(resilience, "resilience");
-        this.requestTimeout = Objects.requireNonNull(requestTimeout, "requestTimeout");
+        this.baseUrl = baseUrl;
+        this.resilience = resilience;
+        this.requestTimeout = requestTimeout;
         this.http = HttpClient.newBuilder()
-                .connectTimeout(Objects.requireNonNull(connectTimeout, "connectTimeout"))
+                .connectTimeout(connectTimeout)
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
     }

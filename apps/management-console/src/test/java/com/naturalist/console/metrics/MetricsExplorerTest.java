@@ -1,6 +1,6 @@
 package com.naturalist.console.metrics;
 
-import com.naturalist.observability.metrics.MetricsQuery;
+import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.observability.metrics.Source;
 import com.naturalist.observability.metrics.Window;
 import org.junit.jupiter.api.Test;
@@ -25,18 +25,18 @@ class MetricsExplorerTest {
     void defaultsToObservationsByClassOneDay() {
         ExplorerView view = explorer.explore(Map.of(), true);
 
-        assertThat(view.query().source()).isEqualTo(Source.OBSERVATIONS);
-        assertThat(view.query().by()).isEqualTo("class");
-        assertThat(view.query().window()).isEqualTo(Window.H24);
+        assertThat(view.criteria().source()).isEqualTo(Source.OBSERVATIONS);
+        assertThat(view.criteria().by()).isEqualTo("class");
+        assertThat(view.criteria().window()).isEqualTo(Window.H24);
         assertThat(view.messages()).isEmpty();
-        assertThat(metrics.rankingCalls()).containsExactly(view.query());
+        assertThat(metrics.rankingCalls()).containsExactly(view.criteria());
     }
 
     @Test
     void noParamsAtAllIsTheDefaultQuestion() {
         ExplorerView view = explorer.explore(null, true);
 
-        assertThat(view.query()).isEqualTo(MetricsQuery.of(Source.OBSERVATIONS, Window.H24));
+        assertThat(view.criteria()).isEqualTo(MetricsCriteria.of(Source.OBSERVATIONS, Window.H24));
         assertThat(view.messages()).isEmpty();
     }
 
@@ -47,8 +47,8 @@ class MetricsExplorerTest {
         ExplorerView view = explorer.explore(params(
                 "source", "requests", "by", "status", "uri", "/insects/orders/{name}"), true);
 
-        assertThat(view.query().by()).isEqualTo("status");
-        assertThat(view.query().filters()).containsExactly(Map.entry("uri", "/insects/orders/{name}"));
+        assertThat(view.criteria().by()).isEqualTo("status");
+        assertThat(view.criteria().filters()).containsExactly(Map.entry("uri", "/insects/orders/{name}"));
     }
 
     @Test
@@ -57,7 +57,7 @@ class MetricsExplorerTest {
 
         ExplorerView view = explorer.explore(params("class", "Gone"), true);
 
-        assertThat(view.query().filters()).isEmpty();
+        assertThat(view.criteria().filters()).isEmpty();
         assertThat(view.messages()).containsExactly("No class \"Gone\" in Prometheus");
     }
 
@@ -65,7 +65,7 @@ class MetricsExplorerTest {
     void severityValueIsAcceptedWithoutAskingPrometheus() {
         ExplorerView view = explorer.explore(params("level", "warn"), true);
 
-        assertThat(view.query().filters()).containsExactly(Map.entry("level", "warn"));
+        assertThat(view.criteria().filters()).containsExactly(Map.entry("level", "warn"));
         assertThat(view.messages()).isEmpty();
     }
 
@@ -73,7 +73,7 @@ class MetricsExplorerTest {
     void requestOutcomeIsAcceptedWithoutAskingPrometheus() {
         ExplorerView view = explorer.explore(params("source", "requests", "outcome", "SERVER_ERROR"), true);
 
-        assertThat(view.query().filters()).containsExactly(Map.entry("outcome", "SERVER_ERROR"));
+        assertThat(view.criteria().filters()).containsExactly(Map.entry("outcome", "SERVER_ERROR"));
     }
 
     @Test
@@ -82,7 +82,7 @@ class MetricsExplorerTest {
 
         ExplorerView view = explorer.explore(params("level", "fatal"), true);
 
-        assertThat(view.query().filters()).isEmpty();
+        assertThat(view.criteria().filters()).isEmpty();
         assertThat(view.messages()).containsExactly("No level \"fatal\" in Prometheus");
     }
 
@@ -90,7 +90,7 @@ class MetricsExplorerTest {
     void signInContinueMarkerIsNotAFilter() {
         ExplorerView view = explorer.explore(params("continue", ""), true);
 
-        assertThat(view.query().filters()).isEmpty();
+        assertThat(view.criteria().filters()).isEmpty();
         assertThat(view.messages()).isEmpty();
     }
 
@@ -98,7 +98,7 @@ class MetricsExplorerTest {
     void filterKeyNotATagIsDropped() {
         ExplorerView view = explorer.explore(params("source", "observations", "uri", "/x"), true);
 
-        assertThat(view.query().filters()).isEmpty();
+        assertThat(view.criteria().filters()).isEmpty();
         assertThat(view.messages()).containsExactly("\"uri\" is not a tag of observations");
     }
 
@@ -106,7 +106,7 @@ class MetricsExplorerTest {
     void badWindowFallsBack() {
         ExplorerView view = explorer.explore(params("window", "7d"), true);
 
-        assertThat(view.query().window()).isEqualTo(Window.H24);
+        assertThat(view.criteria().window()).isEqualTo(Window.H24);
         assertThat(view.messages()).containsExactly("Unknown window \"7d\"; showing 24h");
     }
 
@@ -114,7 +114,7 @@ class MetricsExplorerTest {
     void badByFallsBack() {
         ExplorerView view = explorer.explore(params("by", "uri"), true);
 
-        assertThat(view.query().by()).isEqualTo("class");
+        assertThat(view.criteria().by()).isEqualTo("class");
         assertThat(view.messages()).containsExactly("\"uri\" is not a tag of observations; grouping by class");
     }
 
@@ -124,7 +124,7 @@ class MetricsExplorerTest {
 
         ExplorerView view = explorer.explore(params("class", "X"), true);
 
-        assertThat(view.query().filters()).containsExactly(Map.entry("class", "X"));
+        assertThat(view.criteria().filters()).containsExactly(Map.entry("class", "X"));
         assertThat(view.ranking().isAnswered()).isFalse();
         assertThat(view.timeline().isAnswered()).isFalse();
         assertThat(view.series().isAnswered()).isFalse();
@@ -136,7 +136,7 @@ class MetricsExplorerTest {
         explorer.explore(params("window", "6h"), true);
 
         assertThat(metrics.timelineCalls()).singleElement().satisfies(call -> {
-            assertThat(call.query().window()).isEqualTo(Window.H6);
+            assertThat(call.criteria().window()).isEqualTo(Window.H6);
             assertThat(call.end()).isEqualTo(NOW);
         });
     }
@@ -145,15 +145,15 @@ class MetricsExplorerTest {
     void forANonAdmin_requestsHideAdminPages() {
         ExplorerView view = explorer.explore(params("source", "requests"), false);
 
-        assertThat(view.query().hidden()).containsExactly(Map.entry("uri", List.of("/admin/")));
-        assertThat(metrics.rankingCalls()).containsExactly(view.query());
+        assertThat(view.criteria().hidden()).containsExactly(Map.entry("uri", List.of("/admin/")));
+        assertThat(metrics.rankingCalls()).containsExactly(view.criteria());
     }
 
     @Test
     void forANonAdmin_observationsHideAdminControllers() {
         ExplorerView view = explorer.explore(Map.of(), false);
 
-        assertThat(view.query().hidden().get("class")).containsExactly(
+        assertThat(view.criteria().hidden().get("class")).containsExactly(
                 "AdminAccountsController", "AdminCatalogController", "AdminDomainServicesController",
                 "AdminEolHierarchyController", "AdminEolPageBackfillController", "AdminResilienceController",
                 "ArachnidRedescribeController",
@@ -167,7 +167,7 @@ class MetricsExplorerTest {
 
         ExplorerView view = explorer.explore(params("source", "requests", "uri", "/admin/accounts"), false);
 
-        assertThat(view.query().filters()).isEmpty();
+        assertThat(view.criteria().filters()).isEmpty();
         assertThat(view.messages()).containsExactly("No uri \"/admin/accounts\" in Prometheus");
     }
 
@@ -177,22 +177,22 @@ class MetricsExplorerTest {
 
         ExplorerView view = explorer.explore(params("source", "requests", "uri", "/admin/accounts"), true);
 
-        assertThat(view.query().hidden()).isEmpty();
-        assertThat(view.query().filters()).containsExactly(Map.entry("uri", "/admin/accounts"));
+        assertThat(view.criteria().hidden()).isEmpty();
+        assertThat(view.criteria().filters()).containsExactly(Map.entry("uri", "/admin/accounts"));
     }
 
     @Test
     void aMissingAdminFlagHidesAdminTraffic() {
         ExplorerView view = explorer.explore(params("source", "requests"), null);
 
-        assertThat(view.query().hidden()).containsExactly(Map.entry("uri", List.of("/admin/")));
+        assertThat(view.criteria().hidden()).containsExactly(Map.entry("uri", List.of("/admin/")));
     }
 
     @Test
     void shortWindowsParse() {
-        assertThat(explorer.explore(params("window", "5m"), true).query().window()).isEqualTo(Window.M5);
-        assertThat(explorer.explore(params("window", "15m"), true).query().window()).isEqualTo(Window.M15);
-        assertThat(explorer.explore(params("window", "30m"), true).query().window()).isEqualTo(Window.M30);
+        assertThat(explorer.explore(params("window", "5m"), true).criteria().window()).isEqualTo(Window.M5);
+        assertThat(explorer.explore(params("window", "15m"), true).criteria().window()).isEqualTo(Window.M15);
+        assertThat(explorer.explore(params("window", "30m"), true).criteria().window()).isEqualTo(Window.M30);
     }
 
     private static Map<String, String> params(String... keysAndValues) {

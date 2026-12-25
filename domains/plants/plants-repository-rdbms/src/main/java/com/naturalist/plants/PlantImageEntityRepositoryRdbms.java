@@ -12,8 +12,8 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.persistence.RdbmsExceptions;
 
+import com.naturalist.taxonomy.RankCriteria;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -31,7 +31,6 @@ class PlantImageEntityRepositoryRdbms
     private final PlantImageMapper mapper;
 
     PlantImageEntityRepositoryRdbms(PlantImageMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 
@@ -117,10 +116,10 @@ class PlantImageEntityRepositoryRdbms
         observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
                 .throwWhenInvalid();
         if (parentNames.isEmpty()) return List.of();
-        List<PlantRankKey> keys = parentNames.stream()
-                .map(p -> new PlantRankKey(p.rank().name(), p.value()))
+        List<RankCriteria> ranks = parentNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return mapper.selectByParentNames(keys).stream().map(PlantImageDbo::toEntity).toList();
+        return mapper.selectByParentNames(ranks).stream().map(PlantImageDbo::toEntity).toList();
     }
 
     @Override

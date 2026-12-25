@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The provider comes from the dynamic test context, over the real constituent query and its seeded
@@ -48,13 +47,6 @@ class PlantsCompoundReferencesTest {
     @Test
     void referenceTypeIsCompoundName() {
         assertThat(provider.referenceType()).isEqualTo(CompoundName.class);
-    }
-
-    @Test
-    void constructorRejectsNullEntityQuery() {
-        assertThatThrownBy(() -> new PlantsCompoundReferences(null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContaining("constituents");
     }
 
     @Test

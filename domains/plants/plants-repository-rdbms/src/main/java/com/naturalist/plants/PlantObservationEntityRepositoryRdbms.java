@@ -8,10 +8,10 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -36,8 +36,6 @@ class PlantObservationEntityRepositoryRdbms
 
     PlantObservationEntityRepositoryRdbms(PlantObservationMapper mapper,
                                           PlantObservationTransaction transaction) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(transaction, "transaction");
         this.mapper = mapper;
         this.transaction = transaction;
     }
@@ -110,10 +108,10 @@ class PlantObservationEntityRepositoryRdbms
                 .identifierSet(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<ObservationSubjectKey> keys = subjects.stream()
-                .map(s -> new ObservationSubjectKey(s.rank().name(), s.value()))
+        List<RankCriteria> ranks = subjects.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return assemble(mapper.selectByNaturalistAndSubjects(NamedValues.value(observedBy), keys));
+        return assemble(mapper.selectByNaturalistAndSubjects(NamedValues.value(observedBy), ranks));
     }
 
     /** Assemble observations from parent rows + one batched candidate load, grouped/ordered by ordinal. */

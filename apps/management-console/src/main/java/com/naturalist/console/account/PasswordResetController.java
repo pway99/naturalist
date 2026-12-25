@@ -86,12 +86,12 @@ class PasswordResetController {
                             EmailProperties emailProperties,
                             AccountSessions accountSessions,
                             @Qualifier("applicationTaskExecutor") TaskExecutor mailExecutor) {
-        this.passwordReset = Objects.requireNonNull(passwordReset, "passwordReset");
-        this.challenge = Objects.requireNonNull(challenge, "challenge");
-        this.emailSender = Objects.requireNonNull(emailSender, "emailSender");
-        this.emailProperties = Objects.requireNonNull(emailProperties, "emailProperties");
-        this.accountSessions = Objects.requireNonNull(accountSessions, "accountSessions");
-        this.mailExecutor = Objects.requireNonNull(mailExecutor, "mailExecutor");
+        this.passwordReset = passwordReset;
+        this.challenge = challenge;
+        this.emailSender = emailSender;
+        this.emailProperties = emailProperties;
+        this.accountSessions = accountSessions;
+        this.mailExecutor = mailExecutor;
     }
 
     @GetMapping("/reset/request")

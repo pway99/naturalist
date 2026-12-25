@@ -732,7 +732,7 @@ class IdentificationCommandImplTest {
         assertThat(store.calls()).containsExactly("requireStorable");
         assertThat(charged()).isEmpty();
         assertThat(refusals()).containsExactly(PAT);
-        assertThat(vision.requests()).isEmpty();
+        assertThat(vision.receivedCalls()).isEmpty();
         assertThat(violations("identify.withinRate", Level.ERROR)).hasSize(1);
     }
 
@@ -764,7 +764,7 @@ class IdentificationCommandImplTest {
         assertThat(store.held("identification")).isEmpty();
         assertThat(charged()).isEmpty();
         assertThat(refusals()).containsExactly(PAT);
-        assertThat(vision.requests()).isEmpty();
+        assertThat(vision.receivedCalls()).isEmpty();
         assertThat(violations("identify.withinBudget", Level.ERROR)).hasSize(1);
     }
 
@@ -869,7 +869,7 @@ class IdentificationCommandImplTest {
     void identify_oneVisionCallPerPhoto() {
         identify();
 
-        assertThat(vision.requests()).hasSize(1);
+        assertThat(vision.receivedCalls()).hasSize(1);
     }
 
     @Test
@@ -879,7 +879,7 @@ class IdentificationCommandImplTest {
                 .hasMessageContaining("target");
 
         assertThat(store.calls()).isEmpty();
-        assertThat(vision.requests()).isEmpty();
+        assertThat(vision.receivedCalls()).isEmpty();
     }
 
     @Test
@@ -931,13 +931,13 @@ class IdentificationCommandImplTest {
     void identify_sendsTheAreaSentence_andStrippedBytes_toVision() {
         identifySpider(portlandUpload(), new ImageMetadata("Sacramento Valley, CA", null), null, PORTLAND_CELL);
 
-        assertThat(vision.requests().getLast().userPrompt())
+        assertThat(vision.receivedCalls().getLast().userPrompt())
                 .contains("<location>Sacramento Valley, CA</location>")
                 .endsWith(PORTLAND_SENTENCE);
-        assertThat(vision.requests().getLast().systemPrompt())
+        assertThat(vision.receivedCalls().getLast().systemPrompt())
                 .as("the instructions hold nothing the naturalist typed")
                 .doesNotContain("the spider", "Sacramento");
-        assertThat(ImageUpload.of(vision.requests().getLast().image().bytes()).gps()).isEmpty();
+        assertThat(ImageUpload.of(vision.receivedCalls().getLast().image().bytes()).gps()).isEmpty();
     }
 
     @Test
@@ -963,7 +963,7 @@ class IdentificationCommandImplTest {
         identifySpider(portlandUpload(), new ImageMetadata(null, null), null, null);
 
         assertThat(arachnids.answers().getFirst().area()).isEqualTo(PORTLAND_CELL);
-        assertThat(vision.requests().getLast().userPrompt())
+        assertThat(vision.receivedCalls().getLast().userPrompt())
                 .doesNotContain("<location>")
                 .endsWith(PORTLAND_SENTENCE);
     }
@@ -976,7 +976,7 @@ class IdentificationCommandImplTest {
         PlacedAnswer placed = arachnids.answers().getFirst();
         assertThat(placed.area()).isNull();
         assertThat(placed.location()).isEqualTo("Sacramento Valley, CA");
-        assertThat(vision.requests().getLast().userPrompt())
+        assertThat(vision.receivedCalls().getLast().userPrompt())
                 .endsWith("<location>Sacramento Valley, CA</location>\n</naturalist_input>");
     }
 
@@ -1002,7 +1002,7 @@ class IdentificationCommandImplTest {
         assertThatThrownBy(() -> identifySpider(upload, new ImageMetadata("Sacramento Valley, CA", null), null, null))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(vision.receivedCalls()).as("vision is never called").isEmpty();
         assertThat(store.calls()).as("nothing is stored").isEmpty();
     }
 
@@ -1012,7 +1012,7 @@ class IdentificationCommandImplTest {
                 GridCell.of(2160, 0)))
                 .isInstanceOf(InvariantViolationException.class);
 
-        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(vision.receivedCalls()).as("vision is never called").isEmpty();
         assertThat(store.calls()).as("nothing is stored").isEmpty();
     }
 
@@ -1024,7 +1024,7 @@ class IdentificationCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("notes");
 
-        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(vision.receivedCalls()).as("vision is never called").isEmpty();
         assertThat(store.calls()).as("nothing is stored").isEmpty();
         assertThat(charged()).isEmpty();
     }
@@ -1038,7 +1038,7 @@ class IdentificationCommandImplTest {
                 .isInstanceOf(InvariantViolationException.class);
 
         assertThat(charged()).as("the budget is never charged").isEmpty();
-        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(vision.receivedCalls()).as("vision is never called").isEmpty();
         assertThat(store.files()).as("nothing is stored").isEmpty();
     }
 
@@ -1056,7 +1056,7 @@ class IdentificationCommandImplTest {
 
         assertThat(charged()).as("the budget is never charged").isEmpty();
         assertThat(refusals()).as("no usage event is written").isEmpty();
-        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(vision.receivedCalls()).as("vision is never called").isEmpty();
         assertThat(store.files()).as("nothing is stored").isEmpty();
     }
 
@@ -1073,7 +1073,7 @@ class IdentificationCommandImplTest {
                         assertThat(refused.reason()).isEqualTo(IdentificationRefused.Reason.BUSY));
 
         assertThat(charged()).as("the budget is never charged").isEmpty();
-        assertThat(vision.requests()).as("vision is never called").isEmpty();
+        assertThat(vision.receivedCalls()).as("vision is never called").isEmpty();
         assertThat(store.files()).as("nothing is stored").isEmpty();
     }
 
@@ -1186,7 +1186,7 @@ class IdentificationCommandImplTest {
         });
         assertThat(insects.committed()).hasSize(1);
         assertThat(arachnids.asked()).isEmpty();
-        assertThat(vision.requests()).isEmpty();
+        assertThat(vision.receivedCalls()).isEmpty();
         assertThat(store.calls()).isEmpty();
 
         assertThat(attributions()).as("each link is attributed once").isEqualTo(3);

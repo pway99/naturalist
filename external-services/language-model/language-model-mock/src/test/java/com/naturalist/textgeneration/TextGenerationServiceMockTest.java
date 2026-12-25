@@ -20,8 +20,8 @@ class TextGenerationServiceMockTest {
         model.answer("{\"a\": 1}");
 
         assertThat(model.generate(TOOL, "system", "user")).isEqualTo(new ToolResult("describe_taxon", "{\"a\": 1}"));
-        assertThat(model.requests())
-                .containsExactly(new TextGenerationServiceMock.Request(TOOL, "system", "user"));
+        assertThat(model.receivedCalls())
+                .containsExactly(new TextGenerationServiceMock.ReceivedCall(TOOL, "system", "user"));
         assertThat(model.userPrompts()).containsExactly("user");
     }
 
@@ -92,6 +92,6 @@ class TextGenerationServiceMockTest {
         model.answer("{}");
 
         assertThatThrownBy(() -> model.generate(TOOL, "system", " ")).isInstanceOf(InvariantViolationException.class);
-        assertThat(model.requests()).isEmpty();
+        assertThat(model.receivedCalls()).isEmpty();
     }
 }

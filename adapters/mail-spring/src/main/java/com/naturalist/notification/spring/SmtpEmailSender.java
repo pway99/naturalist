@@ -11,7 +11,6 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
 
-import java.util.Objects;
 
 /**
  * {@link EmailSender} over Spring's {@link MailSender} (SMTP transport). An invalid message
@@ -43,8 +42,8 @@ public final class SmtpEmailSender implements EmailSender {
     private final String fromAddress;
 
     public SmtpEmailSender(MailSender mailSender, String fromAddress) {
-        this.mailSender = Objects.requireNonNull(mailSender, "mailSender");
-        this.fromAddress = Objects.requireNonNull(fromAddress, "fromAddress");
+        this.mailSender = mailSender;
+        this.fromAddress = fromAddress;
     }
 
     @Override

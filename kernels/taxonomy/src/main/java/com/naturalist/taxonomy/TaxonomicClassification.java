@@ -65,6 +65,8 @@ public record TaxonomicClassification(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .namedValue(order, "order")
-                .namedValue(family, "family");
+                .namedValue(family, "family")
+                .namedValueOrNull(genus, "genus")
+                .namedValueOrNull(species, "species");
     }
 }

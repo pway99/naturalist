@@ -228,15 +228,6 @@ public class JournalController {
                       PatternQuery patternQuery, ParticipantQuery participantQuery, ImageStore imageStore,
                       ParticipantRefCodec codec,
                       ZoneQuery zoneQuery, IdentificationCommand identificationCommand) {
-        Objects.requireNonNull(journalQuery, "journalQuery");
-        Objects.requireNonNull(journalCommand, "journalCommand");
-        Objects.requireNonNull(conditionQuery, "conditionQuery");
-        Objects.requireNonNull(patternQuery, "patternQuery");
-        Objects.requireNonNull(participantQuery, "participantQuery");
-        Objects.requireNonNull(imageStore, "imageStore");
-        Objects.requireNonNull(codec, "codec");
-        Objects.requireNonNull(zoneQuery, "zoneQuery");
-        Objects.requireNonNull(identificationCommand, "identificationCommand");
         this.journalQuery = journalQuery;
         this.journalCommand = journalCommand;
         this.conditionQuery = conditionQuery;
@@ -281,7 +272,7 @@ public class JournalController {
             JournalCursor older = timeline.older();
             // an invalid cursor, or one that is not the page's last entry, is counted and leaves out the older link
             if (older != null && !methodObserver.state(i -> i
-                    .valueObjectOrNull(older, "older")
+                    .criteriaOrNull(older, "older")
                     .isTrue(older.equals(timeline.lastPosition()), "olderIsLastPosition"))
                     .observe(Level.WARN).isNotValid()) {
                 olderHref = "/journal?before=" + URLEncoder.encode(older.at().toString(), StandardCharsets.UTF_8)

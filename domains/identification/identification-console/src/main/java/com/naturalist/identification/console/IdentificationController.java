@@ -32,7 +32,6 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeoutException;
@@ -76,8 +75,8 @@ public class IdentificationController {
     private final ImageStore imageStore;
 
     public IdentificationController(JournalCommand journalCommand, ImageStore imageStore) {
-        this.journalCommand = Objects.requireNonNull(journalCommand, "journalCommand");
-        this.imageStore = Objects.requireNonNull(imageStore, "imageStore");
+        this.journalCommand = journalCommand;
+        this.imageStore = imageStore;
     }
 
     private static Optional<NaturalistName> currentNaturalist(HttpServletRequest request) {

@@ -25,7 +25,7 @@ public final class EolPaging {
     public static <T> Page<T> pageOf(List<T> fetched, PageRequest request, IntBinaryOperator countInWindow) {
         observer.arguments("pageOf", i -> i
                 .notNull(fetched, "fetched")
-                .valueObject(request, "request")
+                .criteria(request, "request")
                 .notNull(countInWindow, "countInWindow"))
                 .throwWhenInvalid();
         int pageSize = request.pageSize();

@@ -48,7 +48,7 @@ short-circuited when the parent is null. Use this form when:
    (rare inside `invariants()`; common inside argument validation).
 
 ```java
-i.valueObject(this, Compound::compoundInfo, "compoundInfo")
+i.valueObject(this, Compound::classification, "classification")
  .valueObjectOrNull(this, Compound::safety, "safety")
  .namedValue(this, SolubilityProfile::gramsPerLiterAt20C, "gramsPerLiterAt20C");
 ```
@@ -242,17 +242,17 @@ declaring:
 
 ```java
 i.entityName(name, "name")
- .valueObject(this, Compound::compoundInfo, "compoundInfo")
+ .valueObject(this, Compound::classification, "classification")
  .valueObjectCollection(this, Compound::windows, "windows");
 ```
 
-…with `CompoundInfo.invariants()` declaring `notNull(this, CompoundInfo::formula, "formula")`
+…with `CompoundClassification.invariants()` declaring `notNull(this, CompoundClassification::formula, "formula")`
 and `windows.[1]` failing `onset`, produces flattened constraint names:
 
 ```
 Compound.compoundIsValid.c.name
-Compound.compoundIsValid.c.compoundInfo
-Compound.compoundIsValid.c.compoundInfo.formula
+Compound.compoundIsValid.c.classification
+Compound.compoundIsValid.c.classification.formula
 Compound.compoundIsValid.c.windows
 Compound.compoundIsValid.c.windows.[0].onset
 Compound.compoundIsValid.c.windows.[1].onset
@@ -301,7 +301,7 @@ class CompoundTest {
         var obs = mo.observable(c, "c");
         assertThat(obs.violationNamesRemovingPrefix(mo.observationPoint() + ".c."))
             .containsExactlyInAnyOrder(
-                "name", "commonName", "compoundInfo", "solubility",
+                "name", "commonName", "classification", "solubility",
                 "bioavailability", "properties"
             );
     }

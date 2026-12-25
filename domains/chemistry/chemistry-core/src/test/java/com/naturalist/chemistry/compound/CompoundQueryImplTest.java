@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CompoundQueryImplTest {
 
@@ -30,20 +29,6 @@ class CompoundQueryImplTest {
     void accessors_idempotent() {
         assertThat(compoundQuery.compounds()).isSameAs(compoundQuery.compounds());
         assertThat(compoundQuery.depictions()).isSameAs(compoundQuery.depictions());
-    }
-
-    @Test
-    void constructor_rejectsNullCompoundEntityQuery() {
-        assertThatThrownBy(() -> new CompoundQueryImpl(null, depictionQuery))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("compoundEntityQuery");
-    }
-
-    @Test
-    void constructor_rejectsNullDepictionQuery() {
-        assertThatThrownBy(() -> new CompoundQueryImpl(compoundEntityQuery, null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessageContainingAll("depictionQuery");
     }
 
 }

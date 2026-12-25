@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
+import com.naturalist.catalog.GraphNodeCollection;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.catalog.RelationshipGraph;
@@ -97,10 +98,6 @@ public class ZoneNetworkController {
 
     ZoneNetworkController(JournalQuery journalQuery, ZoneQuery zoneQuery, RelationshipGraph graph,
                           EntityRefLinker linker) {
-        Objects.requireNonNull(journalQuery, "journalQuery");
-        Objects.requireNonNull(zoneQuery, "zoneQuery");
-        Objects.requireNonNull(graph, "graph");
-        Objects.requireNonNull(linker, "linker");
         this.journalQuery = journalQuery;
         this.zoneQuery = zoneQuery;
         this.graph = graph;
@@ -181,15 +178,13 @@ public class ZoneNetworkController {
         // the catalogue is our own read: one that is missing its parts is counted and read as saying nothing
         boolean catalogueUsable = !methodObserver.state(i -> i
                 .notNull(catalogue, "catalogue")
-                .whenNotNull(catalogue, c -> c
-                        .notNull(catalogue.relations(), "relations")
-                        .notNull(catalogue.nodes(), "nodes")))
+                .isTrue(catalogue, Surroundings::hasItsParts, "hasItsParts"))
                 .observe(Level.WARN)
                 .isNotValid();
         List<Relation> relations = catalogueUsable ? catalogue.relations().stream()
                 .filter(methodObserver.validState(Level.WARN, (s, relation) -> s.valueObject(relation, "relation")))
                 .toList() : List.of();
-        List<GraphNode> catalogueNodes = catalogueUsable ? catalogue.nodes() : List.of();
+        GraphNodeCollection catalogueNodes = catalogueUsable ? catalogue.nodes() : GraphNodeCollection.empty();
         // the pair's ends are what the page draws: a participant seen here, or the catalogue's neighbour of one
         Map<String, EntityRef> known = new HashMap<>();
         refs.forEach(ref -> known.put(idOf(ref), ref));

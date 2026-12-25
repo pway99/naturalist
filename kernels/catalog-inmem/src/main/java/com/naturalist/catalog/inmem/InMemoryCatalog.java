@@ -10,7 +10,7 @@ import com.naturalist.catalog.ReferenceRouting;
 import com.naturalist.catalog.SearchHit;
 import com.naturalist.catalog.SearchMisses;
 import com.naturalist.catalog.SearchResults;
-import com.naturalist.catalog.CatalogContribution.SearchableEntity;
+import com.naturalist.catalog.CatalogContribution.SearchEntry;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
@@ -43,7 +43,7 @@ import org.apache.commons.lang3.StringUtils;
  * <h2>Token index</h2>
  * Every contributed token is lowercased and split on whitespace and ASCII
  * punctuation, and each resulting term is mapped to the contributing
- * {@link EntityRef}s. The slug of each {@link SearchableEntity} is also
+ * {@link EntityRef}s. The slug of each {@link SearchEntry} is also
  * recorded as a slug-token so {@link MatchKind#EXACT_SLUG} can be reported
  * separately from {@link MatchKind#EXACT_TOKEN}. Multiple entities indexing
  * the same token is the normal case, not a conflict.
@@ -88,7 +88,7 @@ final class InMemoryCatalog implements Catalog {
         for (CatalogContribution contribution : contributions) {
             observer.arguments("constructor", i -> i.notNull(contribution, "contribution"))
                     .throwWhenInvalid();
-            contribution.searchableEntities().forEach(entity -> {
+            contribution.searchEntries().forEach(entity -> {
                 observer.state("constructor", i -> i.notNull(entity, "entity"))
                         .throwWhenInvalid();
                 EntityRef target = entity.target();

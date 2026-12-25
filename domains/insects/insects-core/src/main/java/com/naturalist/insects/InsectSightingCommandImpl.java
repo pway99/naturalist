@@ -9,7 +9,6 @@ import com.naturalist.observation.OrganismObservation;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Optional;
 
 @DomainService
@@ -21,8 +20,6 @@ class InsectSightingCommandImpl implements InsectCommand.SightingCommand {
 
     InsectSightingCommandImpl(InsectCommand.ObservationCommand observations,
                               InsectQuery.ObservationQuery observationQuery) {
-        Objects.requireNonNull(observations, "observations");
-        Objects.requireNonNull(observationQuery, "observationQuery");
         this.observations = observations;
         this.observationQuery = observationQuery;
     }

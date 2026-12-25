@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.Objects;
 import java.util.Optional;
 
 @Controller
@@ -33,10 +32,10 @@ class HomeController {
     private final ZoneScopedGraphQuery zoneScope;
 
     HomeController(ChallengeGate challenge, GraphQuery graphQuery, JsonMapper json, ZoneScopedGraphQuery zoneScope) {
-        this.challenge = Objects.requireNonNull(challenge, "challenge");
-        this.graphQuery = Objects.requireNonNull(graphQuery, "graphQuery");
-        this.json = Objects.requireNonNull(json, "json");
-        this.zoneScope = Objects.requireNonNull(zoneScope, "zoneScope");
+        this.challenge = challenge;
+        this.graphQuery = graphQuery;
+        this.json = json;
+        this.zoneScope = zoneScope;
     }
 
     /**

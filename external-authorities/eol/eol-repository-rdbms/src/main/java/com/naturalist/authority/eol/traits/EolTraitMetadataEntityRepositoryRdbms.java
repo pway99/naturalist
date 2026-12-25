@@ -15,7 +15,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -34,8 +33,6 @@ class EolTraitMetadataEntityRepositoryRdbms
     private final EolTraitTexts texts;
 
     EolTraitMetadataEntityRepositoryRdbms(EolTraitMetadataMapper mapper, EolTraitTextMapper textMapper) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(textMapper, "textMapper");
         this.mapper = mapper;
         this.texts = new EolTraitTexts(textMapper);
     }

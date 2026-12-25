@@ -26,13 +26,13 @@ class AnthropicTextGenerationServiceTest {
     void constructs_withAResolvableCredential_andNoNetwork() {
         EnvironmentSecretProvider secrets = new EnvironmentSecretProvider(Map.of(
                 AnthropicTextGenerationService.CREDENTIAL.environmentVariable(), "not-a-real-secret"));
-        assertThat(new AnthropicTextGenerationService(AnthropicTextGenerationConfig.defaults(), secrets, Resilience.noOp())).isNotNull();
+        assertThat(new AnthropicTextGenerationService(secrets, Resilience.noOp())).isNotNull();
     }
 
     @Test
     void missingCredential_failsConstruction_namingTheSecretAndTheSource() {
         assertThatThrownBy(() -> new AnthropicTextGenerationService(
-                AnthropicTextGenerationConfig.defaults(), new EnvironmentSecretProvider(Map.of()), Resilience.noOp()))
+                new EnvironmentSecretProvider(Map.of()), Resilience.noOp()))
                 .isInstanceOf(MissingSecretException.class)
                 .hasMessageContaining(AnthropicTextGenerationService.CREDENTIAL.value())
                 .hasMessageContaining("environment");
@@ -48,7 +48,7 @@ class AnthropicTextGenerationServiceTest {
         EnvironmentSecretProvider secrets = new EnvironmentSecretProvider(Map.of(
                 AnthropicTextGenerationService.CREDENTIAL.environmentVariable(), "not-a-real-secret"));
         AnthropicTextGenerationService service = new AnthropicTextGenerationService(
-                AnthropicTextGenerationConfig.defaults(), secrets, Resilience.noOp());
+                secrets, Resilience.noOp());
         ToolSchema tool = new ToolSchema("describe", "Describe.", "{\"type\":\"object\",\"properties\":{}}");
         assertThatThrownBy(() -> service.generate(null, "System.", "User."))
                 .isInstanceOf(InvariantViolationException.class);

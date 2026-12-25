@@ -7,9 +7,12 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static com.naturalist.ecology.journal.JournalFixtures.BEE;
 import static com.naturalist.ecology.journal.JournalFixtures.CLOVER;
@@ -19,6 +22,7 @@ class PatternTest {
 
     private static final Observer observer = Observer.forClass(PatternTest.class);
     private static final Instant AT = Instant.parse("2026-07-01T12:00:00Z");
+    private static final LocalDate DAY = LocalDate.of(2026, 7, 1);
 
     private static Sighting sighting() {
         return new Sighting(SightingId.create(), NaturalistName.of("pat"), List.of(new Participant(BEE, null, null)),
@@ -65,5 +69,51 @@ class PatternTest {
         assertThat(JournalFixtures.violations(observer, "aStoryEntry_isRefused",
                 pattern(List.of(), List.of(), List.of(new JournalEntry.OfStory(story)))))
                 .containsExactly(".subject.entriesMatchCounts");
+    }
+
+    /** A version 4 UUID, which no id of ours has. */
+    private static final UUID NOT_VERSION_7 = UUID.fromString("f47ac10b-58cc-4372-a567-0e02b2c3d479");
+
+    @Test
+    void anInvalidCountedId_isAViolation() {
+        assertThat(JournalFixtures.violations(observer, "anInvalidCountedId_isAViolation",
+                pattern(List.of(SightingId.of(NOT_VERSION_7)), List.of(StakeoutId.of(NOT_VERSION_7)), List.of())))
+                .contains(".subject.sightings", ".subject.stakeouts");
+    }
+
+    @Test
+    void anInvalidIdInAGroup_isAViolation() {
+        assertThat(JournalFixtures.violations(observer, "anInvalidIdInAGroup_isAViolation",
+                new Pattern.Group("loam", 1, List.of(SightingId.of(NOT_VERSION_7)))))
+                .containsExactly(".subject.entries");
+        assertThat(JournalFixtures.violations(observer, "anInvalidIdInAGroup_isAViolation",
+                new Pattern.RateGroup("loam", BigDecimal.ONE, Duration.ofMinutes(10),
+                        List.of(StakeoutId.of(NOT_VERSION_7)))))
+                .containsExactly(".subject.entries");
+    }
+
+    @Test
+    void seenOnceOrOverTime_isValid() {
+        assertThat(JournalFixtures.violations(observer, "seenOnceOrOverTime_isValid", seen(DAY, DAY))).isEmpty();
+        assertThat(JournalFixtures.violations(observer, "seenOnceOrOverTime_isValid", seen(DAY, DAY.plusDays(1)))).isEmpty();
+    }
+
+    @Test
+    void lastSeenBeforeFirstSeen_isRefused() {
+        assertThat(JournalFixtures.violations(observer, "lastSeenBeforeFirstSeen_isRefused", seen(DAY, DAY.minusDays(1))))
+                .containsExactly(".subject.lastSeenNotBeforeFirstSeen");
+    }
+
+    @Test
+    void oneSeenDateWithoutTheOther_isRefused() {
+        assertThat(JournalFixtures.violations(observer, "oneSeenDateWithoutTheOther_isRefused", seen(DAY, null)))
+                .containsExactly(".subject.firstAndLastSeenTogether");
+        assertThat(JournalFixtures.violations(observer, "oneSeenDateWithoutTheOther_isRefused", seen(null, DAY)))
+                .containsExactly(".subject.firstAndLastSeenTogether");
+    }
+
+    private static Pattern seen(LocalDate first, LocalDate last) {
+        return new Pattern(new PatternSubject.Of(BEE), first, last, List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of());
     }
 }

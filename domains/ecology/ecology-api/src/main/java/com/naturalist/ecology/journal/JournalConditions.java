@@ -62,7 +62,11 @@ public record JournalConditions(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notNull(sightings, "sightings")
-                .notNull(stakeouts, "stakeouts");
+                .entries(sightings, "sightings",
+                        (c, sighting) -> c.entityId(sighting, "sighting"),
+                        (c, conditions) -> c.readModel(conditions, "conditions"))
+                .entries(stakeouts, "stakeouts",
+                        (c, stakeout) -> c.entityId(stakeout, "stakeout"),
+                        (c, conditions) -> c.readModel(conditions, "conditions"));
     }
 }

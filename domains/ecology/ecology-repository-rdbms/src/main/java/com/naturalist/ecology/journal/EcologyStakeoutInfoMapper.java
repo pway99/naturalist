@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.catalog.OrganismRefCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -97,17 +98,17 @@ interface EcologyStakeoutInfoMapper {
             FROM stakeout
             WHERE observed_by = #{observedBy} AND (
                 (target_domain, target_rank, target_name) IN
-                <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.domain}, #{k.rank}, #{k.name})</foreach>
+                <foreach item='r' collection='refs' open='(' separator=',' close=')'>(#{r.domain}, #{r.rank}, #{r.name})</foreach>
                 OR id IN (
                     SELECT stakeout_id FROM stakeout_find WHERE (subject_domain, subject_rank, subject_name) IN
-                    <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.domain}, #{k.rank}, #{k.name})</foreach>
+                    <foreach item='r' collection='refs' open='(' separator=',' close=')'>(#{r.domain}, #{r.rank}, #{r.name})</foreach>
                 )
             )
             ORDER BY started_on DESC, id
             </script>
             """)
     List<EcologyStakeoutInfoDbo> selectByNaturalistAndParticipants(
-            @Param("observedBy") String observedBy, @Param("keys") Collection<EcologyRefKey> keys);
+            @Param("observedBy") String observedBy, @Param("refs") Collection<OrganismRefCriteria> refs);
 
     @Insert("""
             INSERT INTO stakeout (id, observed_by, target_domain, target_rank, target_name, target_count, target_stage,

@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.zone.ZoneId;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -29,7 +28,6 @@ class SensorEntityRepositoryRdbms
     private final SensorMapper mapper;
 
     SensorEntityRepositoryRdbms(SensorMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

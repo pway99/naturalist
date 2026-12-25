@@ -11,18 +11,17 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
 /**
  * The admin's Redescribe button on an arachnid order, family, genus or species page whose description is still the
- * placeholder: publishes {@link ArachnidRanksToDescribe} for the rank, so the background worker writes it again from
- * EOL's facts, and lands back on the page with a notice that it is being written. It is the only publisher of a
+ * placeholder: requests {@link ArachnidRanksToDescribe} for the rank, so the background worker writes it again from
+ * EOL's facts, and lands back on the page with a notice that it is being written. It is the only one to ask for a
  * species: the identification receiver describes the species it identifies inline and never queues one. Admin-only by
  * its {@code /admin/} path (the app's security chain); the pages show the button only to an admin. The edge checks
- * what it can before publishing: a malformed name, a rank the catalogue does not hold, or a description that is not a
+ * what it can before asking: a malformed name, a rank the catalogue does not hold, or a description that is not a
  * placeholder is answered with a notice here and counted at INFO. A rank that changed after the read is the worker's
  * to skip. Mirrors insects' {@code InsectRedescribeController}.
  */
@@ -41,8 +40,6 @@ public class ArachnidRedescribeController {
     private final DomainEvents events;
 
     ArachnidRedescribeController(ArachnidQuery arachnidQuery, DomainEvents events) {
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(events, "events");
         this.arachnidQuery = arachnidQuery;
         this.events = events;
     }
@@ -126,7 +123,7 @@ public class ArachnidRedescribeController {
             redirect.addFlashAttribute(NOTICE, NOT_A_PLACEHOLDER);
             return "redirect:" + page;
         }
-        events.publish(ArachnidRanksToDescribe.of(Set.of(rank)));
+        events.request(ArachnidRanksToDescribe.of(Set.of(rank)));
         redirect.addFlashAttribute(NOTICE, BEING_WRITTEN);
         return "redirect:" + page;
     }

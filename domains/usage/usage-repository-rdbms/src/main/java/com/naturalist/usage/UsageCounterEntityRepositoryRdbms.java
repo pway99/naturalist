@@ -11,7 +11,6 @@ import com.naturalist.observability.Handling;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,7 +26,7 @@ class UsageCounterEntityRepositoryRdbms
     private final UsageCounterMapper mapper;
 
     UsageCounterEntityRepositoryRdbms(UsageCounterMapper mapper) {
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.mapper = mapper;
     }
 
     @Override

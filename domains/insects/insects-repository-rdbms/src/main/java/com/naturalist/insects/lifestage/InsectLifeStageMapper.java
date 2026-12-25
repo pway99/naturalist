@@ -1,5 +1,6 @@
 package com.naturalist.insects.lifestage;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -66,15 +67,11 @@ interface InsectLifeStageMapper {
     @Select("<script>SELECT " + COLUMNS + """
             FROM insect_life_stage
             WHERE (parent_rank, parent_name) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.name})</foreach>
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>(#{r.rank}, #{r.name})</foreach>
             ORDER BY name
             </script>
             """)
-    List<InsectLifeStageDbo> selectByParentKeys(@Param("keys") Collection<ParentKey> keys);
-
-    /** A stored (rank, slug) parent pair: the batched row-value {@code IN} parameter of {@link #selectByParentKeys}. */
-    record ParentKey(String rank, String name) {
-    }
+    List<InsectLifeStageDbo> selectByParents(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Select("<script>SELECT " + COLUMNS + """
             FROM insect_life_stage ls

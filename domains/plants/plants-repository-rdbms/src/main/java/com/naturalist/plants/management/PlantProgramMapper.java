@@ -1,5 +1,6 @@
 package com.naturalist.plants.management;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -61,15 +62,11 @@ interface PlantProgramMapper {
             SELECT id, name, plant_rank, plant_name, program_constraint, notes,
                    description_preschool, description_elementary, description_secondary, description_university
             FROM plant_program WHERE (plant_rank, plant_name) IN
-            <foreach item='p' collection='plants' open='(' separator=',' close=')'>(#{p.rank}, #{p.name})</foreach>
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>(#{r.rank}, #{r.name})</foreach>
             ORDER BY name
             </script>
             """)
-    List<PlantProgramDbo> selectByPlantNames(@Param("plants") Collection<PlantKey> plants);
-
-    /** A plant's polymorphic key: the {@code LinealRank} rung and the slug at that rung. */
-    record PlantKey(String rank, String name) {
-    }
+    List<PlantProgramDbo> selectByPlantNames(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Insert("""
             INSERT INTO plant_program (name, plant_rank, plant_name, program_constraint, notes,

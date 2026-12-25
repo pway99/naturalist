@@ -4,7 +4,6 @@ import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.insects.InsectEntityCollections.GenusCollection;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,7 +21,6 @@ class InsectGenusQueryImpl
     InsectGenusQueryImpl(InsectRepository.GenusRepository repository,
                          InsectQuery.FamilyQuery familyQuery) {
         super(repository);
-        Objects.requireNonNull(familyQuery, "familyQuery");
         this.familyQuery = familyQuery;
     }
 

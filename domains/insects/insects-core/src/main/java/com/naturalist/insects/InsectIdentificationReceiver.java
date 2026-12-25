@@ -55,7 +55,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -118,12 +117,6 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                                  InsectQuery insectQuery,
                                  InsectCatalogIdentificationTransaction transaction,
                                  InsectRankDescriber describer) {
-        Objects.requireNonNull(events, "events");
-        Objects.requireNonNull(citationQuery, "citationQuery");
-        Objects.requireNonNull(referenceSiteQuery, "referenceSiteQuery");
-        Objects.requireNonNull(insectQuery, "insectQuery");
-        Objects.requireNonNull(transaction, "transaction");
-        Objects.requireNonNull(describer, "describer");
         this.events = events;
         this.citationQuery = citationQuery;
         this.referenceSiteQuery = referenceSiteQuery;
@@ -187,9 +180,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .throwWhenInvalid();
         // the pages of the lineage EOL placed the answer on, by the name each rank is catalogued under
         Map<InsectRankName, EolPageId> pages = pagesOf(answer.placement(), taxonomy);
-        IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(proposed.identifiedRank(),
+        IdentifiedRank identifiedRank = buildIdentifiedRank(proposed.identifiedRank(),
                 Description.PLACEHOLDER, Set.of(), null, taxonomy, pages);
-        InsectRankName rankName = identifiedEntity.rankName();
+        InsectRankName rankName = identifiedRank.rankName();
 
         // 2. EOL'S PAGES TO CITE -- those its placement gave; an answer it did not place, or a rank it has no page
         // for under this name, cites none
@@ -202,7 +195,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         }
 
         // 3. RANKS TO DESCRIBE -- new ranks saved with the placeholder and catalogued ranks still holding it, the
-        // identified rank included; commit publishes them to be described in the background
+        // identified rank included; commit asks for them to be described in the background
         Set<InsectRankName> ranksToDescribe = ranksToDescribe(taxonomy, rankName);
 
         // 4. CITATIONS -- built here, best-effort, and returned by commit; an invalid one is counted and left out
@@ -210,7 +203,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
         // 5. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
         return new CatalogIdentification(
-                identifiedEntity, taxonomy, List.of(), List.of(), ranksToDescribe, citations, parentPages(pages, rankName));
+                identifiedRank, taxonomy, List.of(), List.of(), ranksToDescribe, citations, parentPages(pages, rankName));
     }
 
     /**
@@ -357,16 +350,16 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
         // 4. THE IDENTIFIED RANK, DESCRIBED INLINE -- from its page's facts; the writer's features are not kept
         // the rank's own name rules are checked before the model is called; it is named as catalogued looks it up
-        buildIdentifiedEntity(rank, Description.PLACEHOLDER, Set.of(), null, taxonomy, Map.of());
+        buildIdentifiedRank(rank, Description.PLACEHOLDER, Set.of(), null, taxonomy, Map.of());
         @Nullable InsectRankName rankName = identifiedName(rank, taxonomy);
         methodObserver.state(s -> s
                 .notNull(rankName, "identifiedName")
                 .whenNotNull(rankName, c -> c.entityName((EntityName) rankName, "pageName")))
                 .throwWhenInvalid();
         beforeModelCall.run();
-        Map<InsectRankName, InsectRankDescriber.DescribedRank> described =
+        Map<InsectRankName, InsectRankDescriber.CitedDescription> described =
                 describer.describe(Map.of(rankName, placed.canonicalName()), lineageOf(taxonomy), placement);
-        InsectRankDescriber.DescribedRank written = described.get(rankName);
+        InsectRankDescriber.CitedDescription written = described.get(rankName);
         methodObserver.state(s -> s
                 .notNull(written, "rankDescribed"))
                 .throwWhenInvalid();
@@ -374,7 +367,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         // the identified rank is the page the naturalist named; the parents take their lineage steps' pages
         Map<InsectRankName, EolPageId> pages = new LinkedHashMap<InsectRankName, EolPageId>(pagesOf(placement, taxonomy));
         pages.put(rankName, placed.pageId());
-        IdentifiedRankEntity identifiedEntity = buildIdentifiedEntity(rank, description, Set.of(), null, taxonomy, pages);
+        IdentifiedRank identifiedRank = buildIdentifiedRank(rank, description, Set.of(), null, taxonomy, pages);
 
         // 5. RANKS TO DESCRIBE -- the ranks above the identified one: new ones saved with the placeholder, and
         // catalogued ones still holding it; never the identified rank
@@ -398,12 +391,12 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .toList());
 
         // 7. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
-        return new CatalogIdentification(identifiedEntity, taxonomy, List.of(), List.of(), ranksToDescribe,
+        return new CatalogIdentification(identifiedRank, taxonomy, List.of(), List.of(), ranksToDescribe,
                 citations, parentPages(pages, rankName));
     }
 
     /**
-     * Writes the prepared catalogue in one insects transaction, then publishes the ranks to describe. Returns the
+     * Writes the prepared catalogue in one insects transaction, then asks for the ranks to be described. Returns the
      * identified rank and the prepared citations, which the caller writes now that the ranks are saved.
      */
     @Override
@@ -413,9 +406,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 .throwWhenInvalid();
         transaction.execute(prepared);
         if (!prepared.ranksToDescribe().isEmpty()) {
-            events.publish(InsectRanksToDescribe.of(prepared.ranksToDescribe()));
+            events.request(InsectRanksToDescribe.of(prepared.ranksToDescribe()));
         }
-        return new Catalogued(new EntityRef(INSECTS_DOMAIN, (EntityName) prepared.identifiedEntity().rankName()),
+        return new Catalogued(new EntityRef(INSECTS_DOMAIN, (EntityName) prepared.identifiedRank().rankName()),
                 prepared.citations());
     }
 
@@ -763,10 +756,10 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * hold. A taxonomy missing a part the rank's name needs is refused before the name is built. The rank holds its
      * EOL page from {@code pages}, by its name; none when {@code pages} has none for it.
      */
-    private static IdentifiedRankEntity buildIdentifiedEntity(
+    private static IdentifiedRank buildIdentifiedRank(
             String rank, Description description, Set<CommonName> commonNames,
             @Nullable String sightingNotes, TaxonomicClassification taxonomy, Map<InsectRankName, EolPageId> pages) {
-        MethodObserver methodObserver = observer.forMethod("buildIdentifiedEntity");
+        MethodObserver methodObserver = observer.forMethod("buildIdentifiedRank");
         methodObserver.state(s -> s
                 .isTrue(rank != null && ProposedAnswer.IDENTIFIABLE_RANKS.contains(rank), "identifiableRank"))
                 .throwWhenInvalid();
@@ -778,7 +771,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .namedValue(taxonomy.species(), "species"))
                         .throwWhenInvalid();
                 InsectSpeciesName species = InsectSpeciesName.of(slugs.binomialSlug());
-                yield new IdentifiedRankEntity.Species(new InsectSpeciesInfo(
+                yield new IdentifiedRank.Species(new InsectSpeciesInfo(
                         species, slugs.genusName(), taxonomy.species(), description,
                         commonNames, sightingNotes,
                         null, null, null, null, null, null, null, null, pages.get(species)));
@@ -788,7 +781,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .namedValue(taxonomy.genus(), "genus")
                         .namedValue(taxonomy.family(), "family"))
                         .throwWhenInvalid();
-                yield new IdentifiedRankEntity.Genus(new InsectGenusInfo(
+                yield new IdentifiedRank.Genus(new InsectGenusInfo(
                         slugs.genusName(), slugs.familyName(), taxonomy.genus(), description,
                         commonNames, null, pages.get(slugs.genusName())));
             }
@@ -797,7 +790,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                         .namedValue(taxonomy.family(), "family")
                         .namedValue(taxonomy.order(), "order"))
                         .throwWhenInvalid();
-                yield new IdentifiedRankEntity.Family(new InsectFamilyInfo(
+                yield new IdentifiedRank.Family(new InsectFamilyInfo(
                         slugs.familyName(), slugs.orderName(), taxonomy.family(), description,
                         commonNames, null, pages.get(slugs.familyName())));
             }
@@ -805,7 +798,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
                 methodObserver.state(s -> s
                         .namedValue(taxonomy.order(), "order"))
                         .throwWhenInvalid();
-                yield new IdentifiedRankEntity.Order(new InsectOrderInfo(
+                yield new IdentifiedRank.Order(new InsectOrderInfo(
                         slugs.orderName(), taxonomy.order(), description,
                         commonNames, null, pages.get(slugs.orderName())));
             }

@@ -31,6 +31,7 @@
 @param boolean canRedescribe = false
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
+@param List<String> unshownParts = List.of()
 
 @template.layout.page(title = plant.name().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -41,6 +42,9 @@
     </p>
     !{var genusSlug = plant.genusName().value();}
     @template.components.eolFacts(name = genusSlug.substring(0, 1).toUpperCase() + genusSlug.substring(1) + " " + plant.epithet().value(), rank = "species")
+    @if(!unshownParts.isEmpty())
+        <p class="parts-unshown">Some parts of this page could not be shown just now: ${String.join(", ", unshownParts)}.</p>
+    @endif
     @template.components.graphLink(domain = "plants", slug = plant.name().value())
 
     @template.components.description(

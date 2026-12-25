@@ -337,7 +337,7 @@ final class JournalForms {
             return null;
         }
         JournalCursor read = cursor;
-        if (methodObserver.state(i -> i.valueObject(read, "cursor")).observe(Level.INFO).isNotValid()) {
+        if (methodObserver.state(i -> i.criteria(read, "cursor")).observe(Level.INFO).isNotValid()) {
             return null;
         }
         return cursor;

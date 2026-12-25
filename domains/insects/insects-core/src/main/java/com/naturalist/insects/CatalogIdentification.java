@@ -35,7 +35,7 @@ import java.util.function.Consumer;
  * its page. A rank EOL did not place has none; an identification EOL did not check carries none at all.
  */
 public record CatalogIdentification(
-        IdentifiedRankEntity identifiedEntity,
+        IdentifiedRank identifiedRank,
         TaxonomicClassification taxonomy,
         List<InsectFeature> newFeatures,
         List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
@@ -46,31 +46,29 @@ public record CatalogIdentification(
 
     /** An identification whose parent ranks carry no EOL pages. */
     public CatalogIdentification(
-            IdentifiedRankEntity identifiedEntity,
+            IdentifiedRank identifiedRank,
             TaxonomicClassification taxonomy,
             List<InsectFeature> newFeatures,
             List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
             Set<InsectRankName> ranksToDescribe,
             List<RankCitation> citations) {
-        this(identifiedEntity, taxonomy, newFeatures, featureAssignments, ranksToDescribe, citations, Map.of());
+        this(identifiedRank, taxonomy, newFeatures, featureAssignments, ranksToDescribe, citations, Map.of());
     }
 
     /** An identification that cites nothing, and whose parent ranks carry no EOL pages. */
     public CatalogIdentification(
-            IdentifiedRankEntity identifiedEntity,
+            IdentifiedRank identifiedRank,
             TaxonomicClassification taxonomy,
             List<InsectFeature> newFeatures,
             List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> featureAssignments,
             Set<InsectRankName> ranksToDescribe) {
-        this(identifiedEntity, taxonomy, newFeatures, featureAssignments, ranksToDescribe, List.of());
+        this(identifiedRank, taxonomy, newFeatures, featureAssignments, ranksToDescribe, List.of());
     }
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notNull(identifiedEntity, "identifiedEntity")
-                .whenNotNull(identifiedEntity, c -> c
-                        .namedEntity(identifiedEntity.info(), "identifiedEntity.info"))
+                .aggregate(identifiedRank, "identifiedRank")
                 .valueObject(taxonomy, "taxonomy")
                 .observableCollection(newFeatures, "newFeatures")
                 .observableCollection(featureAssignments, "featureAssignments")
@@ -80,35 +78,31 @@ public record CatalogIdentification(
                 .isTrue(rankDescribable(), "rankDescribable")
                 .isTrue(queuedIdentifiedRankHoldsPlaceholder(), "queuedIdentifiedRankHoldsPlaceholder")
                 .observableCollection(citations, "citations")
-                .notNull(parentPages, "parentPages")
-                .isTrue(parentPagesValid(), "parentPagesValid");
-    }
-
-    /** Every parent page is a valid EOL page id under a rank name. */
-    private boolean parentPagesValid() {
-        return parentPages == null || parentPages.entrySet().stream()
-                .allMatch(page -> page.getKey() != null && page.getValue() != null && page.getValue().isValid());
+                .entries(parentPages, "parentPages",
+                        (c, rank) -> c.identifier(rank, "rank"),
+                        (c, page) -> c.namedValue(page, "page"));
     }
 
     /** Every rank named is an order, a family or a genus above the identified rank, or the identified rank itself. */
     private boolean rankDescribable() {
         return ranksToDescribe == null || ranksToDescribe.stream().allMatch(rank -> rank instanceof InsectOrderName
                 || rank instanceof InsectFamilyName || rank instanceof InsectGenusName
-                || rank instanceof InsectSpeciesName && identifiedEntity != null
-                && rank.equals(identifiedEntity.rankName()));
+                || rank instanceof InsectSpeciesName && identifiedRank != null
+                && rank.equals(identifiedRank.rankName()));
     }
 
     /** An identified rank prepared with real text (a correction to an EOL page describes it inline) is not queued. */
     private boolean queuedIdentifiedRankHoldsPlaceholder() {
-        if (ranksToDescribe == null || identifiedEntity == null
-                || !ranksToDescribe.contains(identifiedEntity.rankName())) {
+        // a missing record or name is counted by the identified rank's own invariants
+        if (ranksToDescribe == null || identifiedRank == null || identifiedRank.rankName() == null
+                || !ranksToDescribe.contains(identifiedRank.rankName())) {
             return true;
         }
-        Description description = switch (identifiedEntity) {
-            case IdentifiedRankEntity.Species(InsectSpeciesInfo species) -> species.description();
-            case IdentifiedRankEntity.Genus(InsectGenusInfo genus) -> genus.description();
-            case IdentifiedRankEntity.Family(InsectFamilyInfo family) -> family.description();
-            case IdentifiedRankEntity.Order(InsectOrderInfo order) -> order.description();
+        Description description = switch (identifiedRank) {
+            case IdentifiedRank.Species(InsectSpeciesInfo species) -> species.description();
+            case IdentifiedRank.Genus(InsectGenusInfo genus) -> genus.description();
+            case IdentifiedRank.Family(InsectFamilyInfo family) -> family.description();
+            case IdentifiedRank.Order(InsectOrderInfo order) -> order.description();
         };
         return description != null && description.isPlaceholderText();
     }

@@ -49,7 +49,7 @@ Example invocation: *"Acquire `aristolochic-acid-i` and
 {
   "name": "<kebab-case-slug>",                      // CompoundName — required
   "commonName": "<Display Name>",                   // @UniqueValue String — required
-  "compoundInfo": {
+  "classification": {
     "formula": "<Hill-system formula>",             // String — required
     "molecularWeight": <number | null>,             // g/mol, scale 4
     "phCharacter": "<PhCharacter>",                 // required, see enum
@@ -175,7 +175,7 @@ Example invocation: *"Acquire `aristolochic-acid-i` and
 
 ### When to use `null`
 
-- `compoundInfo.molecularWeight` — for chelate categories or biological
+- `classification.molecularWeight` — for chelate categories or biological
   complexes with no defined molar mass.
 - `volatilization` — for non-volatile compounds (almost everything except
   fumigants).
@@ -193,7 +193,7 @@ Inside non-null profiles every field is required.
 {
   "name": "formic-acid",
   "commonName": "Formic Acid",
-  "compoundInfo": {
+  "classification": {
     "formula": "HCOOH",
     "molecularWeight": 46.025,
     "phCharacter": "STRONGLY_ACIDIC",

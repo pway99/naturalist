@@ -46,7 +46,8 @@ public record EmailVerificationToken(
                 .notBlank(tokenHash, "tokenHash")
                 .maxLength(tokenHash, MAX_TOKEN_HASH_LENGTH, "tokenHash")
                 .notNull(purpose, "purpose")
-                .notNull(expiresAt, "expiresAt");
+                .notNull(expiresAt, "expiresAt")
+                .atMostOrNull(consumedAt, expiresAt, "consumedNotAfterExpiry");
     }
 
     public boolean hasPurpose(TokenPurpose expected) {

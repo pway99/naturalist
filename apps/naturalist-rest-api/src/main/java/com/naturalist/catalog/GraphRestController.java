@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -32,7 +31,7 @@ class GraphRestController {
     private final AppGraphQuery graphQuery;
 
     GraphRestController(AppGraphQuery graphQuery) {
-        this.graphQuery = Objects.requireNonNull(graphQuery, "graphQuery");
+        this.graphQuery = graphQuery;
     }
 
     /**

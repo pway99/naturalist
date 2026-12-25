@@ -34,6 +34,8 @@ public record MetricSeries(Map<String, String> labels, List<TimedValue> values) 
 
     @Override
     public Consumer<? extends Constraints> invariants() {
-        return (Constraints c) -> c.valueObjectCollection(values, "values");
+        return (Constraints c) -> c
+                .notNull(labels, "labels")
+                .valueObjectCollection(values, "values");
     }
 }

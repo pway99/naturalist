@@ -27,12 +27,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+
+import static com.naturalist.observability.Rules.only;
 
 /**
  * Records, corrects and deletes a naturalist's own sightings. Every refusal is counted and thrown before
@@ -65,17 +67,17 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                                EcologyPendingIdentifications pendingIdentifications,
                                EcologyPhotoCommandImpl photoCommand,
                                EcologyRecordKeptIdentificationTransaction keptTransaction) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
-        this.correctTransaction = Objects.requireNonNull(correctTransaction, "correctTransaction");
-        this.deleteTransaction = Objects.requireNonNull(deleteTransaction, "deleteTransaction");
-        this.participants = Objects.requireNonNull(participants, "participants");
-        this.zones = Objects.requireNonNull(zones, "zones");
-        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
-        this.receivers = Objects.requireNonNull(receivers, "receivers");
-        this.pendingIdentifications = Objects.requireNonNull(pendingIdentifications, "pendingIdentifications");
-        this.photoCommand = Objects.requireNonNull(photoCommand, "photoCommand");
-        this.keptTransaction = Objects.requireNonNull(keptTransaction, "keptTransaction");
+        this.sightings = sightings;
+        this.photos = photos;
+        this.correctTransaction = correctTransaction;
+        this.deleteTransaction = deleteTransaction;
+        this.participants = participants;
+        this.zones = zones;
+        this.photoStore = photoStore;
+        this.receivers = receivers;
+        this.pendingIdentifications = pendingIdentifications;
+        this.photoCommand = photoCommand;
+        this.keptTransaction = keptTransaction;
     }
 
     @Override
@@ -596,20 +598,19 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
                 .when(found.isPresent(), c -> c
                         .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
                 .throwWhenInvalid(EntryNotFoundException::new);
-        Sighting sighting = found.get();
         List<SightingPhoto> attached = photos.getBySightings(Set.of(id));
-        SightingRemoval removal = new SightingRemoval(sighting, attached);
+        SightingRemoval removal = new SightingRemoval(found.get());
         methodObserver.state(s -> s.aggregate(removal, "removal")).throwWhenInvalid();
         deleteTransaction.execute(removal);
         // The rows are gone and committed: the stored photos are best-effort now, released from one read. A failed
         // release leaves them stored, so it is counted, not thrown. A shared photo stays: its organism's public page
-        // refers to the same stored photo.
-        Set<PhotoId> stored = new LinkedHashSet<>();
-        for (SightingPhoto photo : attached) {
-            if (photo.share() == null || photo.share().status() != ShareStatus.SHARED) {
-                stored.add(photo.photo());
-            }
-        }
+        // refers to the same stored photo. One whose photo or share is not valid stays too, counted: the rest go.
+        Set<PhotoId> stored = attached.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s
+                        .namedEntity(photo, "photo", only(SightingPhoto::photo, SightingPhoto::share))))
+                .filter(photo -> photo.share() == null || photo.share().status() != ShareStatus.SHARED)
+                .map(SightingPhoto::photo)
+                .collect(Collectors.toSet());
         try {
             photoStore.releaseAll(stored);
         } catch (RuntimeException releaseFailure) {

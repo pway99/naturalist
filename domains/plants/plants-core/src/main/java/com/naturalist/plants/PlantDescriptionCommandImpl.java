@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -61,9 +60,6 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
     private final PlantEntityCommands commands;
 
     PlantDescriptionCommandImpl(PlantRankDescriber describer, PlantQuery plantQuery, PlantEntityCommands commands) {
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(plantQuery, "plantQuery");
-        Objects.requireNonNull(commands, "commands");
         this.describer = describer;
         this.plantQuery = plantQuery;
         this.commands = commands;
@@ -94,13 +90,13 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
 
         Map<PlantRankName, String> names = new LinkedHashMap<PlantRankName, String>();
         placeholders.forEach((rank, found) -> names.put(rank, found.displayName()));
-        Map<PlantRankName, PlantRankDescriber.DescribedRank> described =
+        Map<PlantRankName, PlantRankDescriber.CitedDescription> described =
                 describer.describe(names, lineageOf(placeholders), null);
         Map<PlantRankName, EolPageId> pages = pagesToWrite(described, methodObserver);
 
         for (Map.Entry<PlantRankName, Stored<?>> entry : placeholders.entrySet()) {
             PlantRankName rank = entry.getKey();
-            PlantRankDescriber.DescribedRank result = described.get(rank);
+            PlantRankDescriber.CitedDescription result = described.get(rank);
             // The placeholder states no fact and is no description: the rank keeps it, counted at WARN under the
             // kind of rank.
             if (methodObserver.state(s -> s
@@ -123,7 +119,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
      * of which ranks already hold those pages. A page another catalogued rank holds is our own data out of step: counted
      * at WARN ({@code pageHeldByAnotherRank}), and the rank is saved without it, so its description still lands.
      */
-    private Map<PlantRankName, EolPageId> pagesToWrite(Map<PlantRankName, PlantRankDescriber.DescribedRank> described,
+    private Map<PlantRankName, EolPageId> pagesToWrite(Map<PlantRankName, PlantRankDescriber.CitedDescription> described,
                                                        MethodObserver methodObserver) {
         Map<PlantRankName, EolPageId> pages = new LinkedHashMap<PlantRankName, EolPageId>();
         described.forEach((rank, result) -> {

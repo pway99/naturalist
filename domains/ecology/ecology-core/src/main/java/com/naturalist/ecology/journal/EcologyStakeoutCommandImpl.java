@@ -13,7 +13,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
@@ -38,13 +37,13 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                                EcologyReviseStakeoutTransaction reviseTransaction,
                                EcologyDeleteStakeoutTransaction deleteTransaction,
                                EcologyParticipants participants, EcologyZones zones) {
-        this.infos = Objects.requireNonNull(infos, "infos");
-        this.factory = Objects.requireNonNull(factory, "factory");
-        this.recordTransaction = Objects.requireNonNull(recordTransaction, "recordTransaction");
-        this.reviseTransaction = Objects.requireNonNull(reviseTransaction, "reviseTransaction");
-        this.deleteTransaction = Objects.requireNonNull(deleteTransaction, "deleteTransaction");
-        this.participants = Objects.requireNonNull(participants, "participants");
-        this.zones = Objects.requireNonNull(zones, "zones");
+        this.infos = infos;
+        this.factory = factory;
+        this.recordTransaction = recordTransaction;
+        this.reviseTransaction = reviseTransaction;
+        this.deleteTransaction = deleteTransaction;
+        this.participants = participants;
+        this.zones = zones;
     }
 
     @Override
@@ -129,10 +128,8 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                 .when(found.isPresent(), c -> c
                         .isTrue(viewer.equals(found.get().observedBy()), "ownedByViewer")))
                 .throwWhenInvalid(EntryNotFoundException::new);
-        StakeoutInfo stored = found.get();
         // only what a delete needs is checked, so a stored stakeout that breaks a rule of the whole can still go
-        Stakeout whole = factory.assemble(List.of(stored)).get(0);
-        StakeoutRemoval removal = new StakeoutRemoval(whole.info(), whole.finds());
+        StakeoutRemoval removal = new StakeoutRemoval(found.get());
         methodObserver.state(s -> s
                 .aggregate(removal, "removal"))
                 .throwWhenInvalid();

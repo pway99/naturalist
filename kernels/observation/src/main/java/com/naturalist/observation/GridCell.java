@@ -41,7 +41,18 @@ public record GridCell(int latIndex, int lonIndex) implements ValueObject {
     private static final int MAX_LON_INDEX = 180 * CELLS_PER_DEGREE - 1;
 
     /** The edges of a cell in decimal degrees. */
-    public record Bounds(double south, double north, double west, double east) {
+    public record Bounds(double south, double north, double west, double east) implements ValueObject {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .inRange(south, -90.0, 90.0, "south")
+                    .inRange(north, -90.0, 90.0, "north")
+                    .greaterThan(north, south, "north")
+                    .inRange(west, -180.0, 180.0, "west")
+                    .inRange(east, -180.0, 180.0, "east")
+                    .greaterThan(east, west, "east");
+        }
     }
 
     /**

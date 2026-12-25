@@ -52,7 +52,6 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -116,13 +115,6 @@ class IdentificationCommandImpl implements IdentificationCommand {
                               ImageStore imageStore,
                               List<IdentificationReceiver<?>> receivers,
                               LibraryCommand libraryCommand) {
-        Objects.requireNonNull(resilience, "resilience");
-        Objects.requireNonNull(budget, "budget");
-        Objects.requireNonNull(visionService, "visionService");
-        Objects.requireNonNull(eol, "eol");
-        Objects.requireNonNull(imageStore, "imageStore");
-        Objects.requireNonNull(receivers, "receivers");
-        Objects.requireNonNull(libraryCommand, "libraryCommand");
         this.rateLimiter = resilience.rateLimiter(RATE_STRATEGY);
         this.bulkhead = resilience.bulkhead(RATE_STRATEGY);
         this.budget = budget;
@@ -472,18 +464,18 @@ class IdentificationCommandImpl implements IdentificationCommand {
         }
 
         return switch (decision) {
-            case Decision.Discard discard -> {
+            case Discard discard -> {
                 // never kept: the staged photo is deleted before anything else sees it
                 discardStored(methodObserver, STAGING_SPACE, staged, null);
                 IdentificationOutcome.NotKept notKept = discard.notKept();
                 identifyObserver.refused(outcomeName(notKept.reason())).observe(Level.INFO);
                 yield notKept;
             }
-            case Decision.Unplaceable unplaceable -> {
+            case Unplaceable unplaceable -> {
                 discardStored(methodObserver, STAGING_SPACE, staged, null);
                 throw unplaceable(identifyObserver);
             }
-            case Decision.Route route -> handOff(route.receiver(), route, request, staged);
+            case Route route -> handOff(route.receiver(), route, request, staged);
         };
     }
 
@@ -509,22 +501,22 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
     /** What to do with the staged photo once the model has answered and EOL has placed it. */
     private sealed interface Decision {
+    }
 
-        /** Not kept: the outcome to return once the staged photo is deleted. */
-        record Discard(IdentificationOutcome.NotKept notKept) implements Decision {
-        }
+    /** Not kept: the outcome to return once the staged photo is deleted. */
+    private record Discard(IdentificationOutcome.NotKept notKept) implements Decision {
+    }
 
-        /** A working release placed it under no receiver's anchor, though the model named one. */
-        record Unplaceable() implements Decision {
-        }
+    /** A working release placed it under no receiver's anchor, though the model named one. */
+    private record Unplaceable() implements Decision {
+    }
 
-        /**
-         * Kept by {@code receiver}. {@code placement} is null when the answer was routed by the model's own names,
-         * and {@code exchange} stays open for the receiver's follow-up turn.
-         */
-        record Route(IdentificationReceiver<?> receiver, ProposedAnswer answer, @Nullable EolPlacement placement,
-                     VisionExchange exchange) implements Decision {
-        }
+    /**
+     * Kept by {@code receiver}. {@code placement} is null when the answer was routed by the model's own names,
+     * and {@code exchange} stays open for the receiver's follow-up turn.
+     */
+    private record Route(IdentificationReceiver<?> receiver, ProposedAnswer answer, @Nullable EolPlacement placement,
+                         VisionExchange exchange) implements Decision {
     }
 
     /**
@@ -550,7 +542,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
             IdentificationOutcome.Reason reason = Boolean.TRUE.equals(reply.revealsAddress()) ? IdentificationOutcome.Reason.REVEALS_ADDRESS
                     : reply.outcome() == IdentificationReply.Outcome.NOT_FOUND ? IdentificationOutcome.Reason.NOT_FOUND
                     : IdentificationOutcome.Reason.TOO_MANY;
-            return new Decision.Discard(new IdentificationOutcome.NotKept(reason, null, null, reply.addressSeen(),
+            return new Discard(new IdentificationOutcome.NotKept(reason, null, null, reply.addressSeen(),
                     reply.modelNote()));
         }
         ProposedAnswer answer = reply.answer();
@@ -565,7 +557,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
         if (Boolean.TRUE.equals(reply.revealsAddress())) {
             // shown once, with EOL's placement, and never handed to a receiver
-            return new Decision.Discard(new IdentificationOutcome.NotKept(
+            return new Discard(new IdentificationOutcome.NotKept(
                     IdentificationOutcome.Reason.REVEALS_ADDRESS, answer, placement, reply.addressSeen(), null));
         }
 
@@ -579,12 +571,12 @@ class IdentificationCommandImpl implements IdentificationCommand {
         Optional<IdentificationReceiver<?>> receiver = ReceiverRouting.route(answer, placed ? placement : null, receivers);
         if (receiver.isEmpty()) {
             if (placed && ReceiverRouting.route(answer, null, receivers).isPresent()) {
-                return new Decision.Unplaceable();
+                return new Unplaceable();
             }
-            return new Decision.Discard(new IdentificationOutcome.NotKept(
+            return new Discard(new IdentificationOutcome.NotKept(
                     IdentificationOutcome.Reason.NO_RECEIVER, answer, placement, null, null));
         }
-        return new Decision.Route(receiver.get(), answer, placed ? placement : null, exchange);
+        return new Route(receiver.get(), answer, placed ? placement : null, exchange);
     }
 
     /**
@@ -613,7 +605,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
      * hand-off ends, kept or failed: a failure propagates, and the photo is never moved. The citations the commit
      * returned are written last, and never fail the identification.
      */
-    private <P> IdentificationOutcome handOff(IdentificationReceiver<P> receiver, Decision.Route route, Request request,
+    private <P> IdentificationOutcome handOff(IdentificationReceiver<P> receiver, Route route, Request request,
                                               FileName staged) {
         MethodObserver methodObserver = observer.forMethod("handOff");
         Catalogued returned;

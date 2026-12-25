@@ -107,7 +107,7 @@ or consuming console changes. The kernel never sees the implementation
 difference.
 
 **Derive search tokens, do not register.** A domain's
-`CatalogContribution.searchableEntities()` yields `(EntityRef, Stream<String>
+`CatalogContribution.searchEntries()` yields `(EntityRef, Stream<String>
 tokens)` per entity, derived from the entity's own data — slug, scientific
 binomial, genus, abbreviated binomial, common names. Adding an entity
 automatically contributes its tokens; adding a common name is one edit in
@@ -129,7 +129,7 @@ at INFO. This is the catalog's growth signal — aggregated over time, the
 most-searched terms with no hits are the entities most worth adding next.
 Inverse-direction dangling references (a `PhytochemicalConstituent`
 referencing a `CompoundName` the chemistry catalog does not have) are
-`UnresolvedReferenceObservation` at WARN. Two observation types, two
+`UnresolvedReference` at WARN. Two observation types, two
 severities, same pipeline.
 
 **`DomainId` is open** (per ADR-023). Each domain's `*-api` ships its own
@@ -160,7 +160,7 @@ kernels/catalog/
     EntityRef.java                        — typed reference to an entity in some domain
     DomainId.java                         — open interface (ADR-023)
     UnresolvedSearchObservation.java      — INFO; forward-direction miss
-    UnresolvedReferenceObservation.java   — WARN; inverse-direction dangle
+    UnresolvedReference.java   — WARN; inverse-direction dangle
     InMemoryCatalog.java                  — token index + provider routing
   src/test/java/com/naturalist/catalog/
     InMemoryCatalogTest.java
@@ -223,7 +223,7 @@ full bodies — that is the working brief for the next session.
 `dependencyManagement`; empty `src/main/java` and `src/test/java` trees.
 
 **M1** — `EntityRef` (`(DomainId, EntityName)`), `DomainId` (originally
-sealed; opened in ADR-023), `UnresolvedReferenceObservation` (later split;
+sealed; opened in ADR-023), `UnresolvedReference` (later split;
 see M9a/M9b). Each with valid + invalid invariant unit tests.
 
 **M1.5** — `CommonName(String label, Locale locale)` in
@@ -234,8 +234,8 @@ see M9a/M9b). Each with valid + invalid invariant unit tests.
 **M2′** — `Catalog.search(String) → SearchResults`. `MatchKind` enum
 (`EXACT_SLUG`, `EXACT_TOKEN`, `PREFIX`); `SearchHit` ValueObject;
 `SearchResults` `BehavioralCollection<SearchHit>` (ADR-011).
-`CatalogContribution.searchableEntities() → Stream<SearchableEntity>` where
-`SearchableEntity` is `(EntityRef target, Stream<String> tokens)`.
+`CatalogContribution.searchEntries() → Stream<SearchEntry>` where
+`SearchEntry` is `(EntityRef target, Stream<String> tokens)`.
 `InMemoryCatalog` builds `Map<String, Set<EntityRef>>` at assembly,
 lowercased and split on `[\s\p{Punct}]+`. Case-insensitive throughout —
 genus capitalisation is a presentation concern.
@@ -298,7 +298,7 @@ when species is catalogued at family level (genus null). No common-name
 tokens yet — `InsectSpecies` does not carry `Set<CommonName>`.
 
 **M-Chemistry-Catalog** — `ChemistryCatalogContribution` concatenates
-compound + product `SearchableEntity` streams. Compound tokens: slug,
+compound + product `SearchEntry` streams. Compound tokens: slug,
 `commonName`, chemical `formula`. Product tokens: slug, `displayName`.
 `ChemistryCompoundReferences` provides intra-domain compound → product
 back-references (same SPI as cross-domain providers; the kernel does not
@@ -343,7 +343,7 @@ the same across both.
 - `UnresolvedSearchObservation` exists and is fired from
   `InMemoryCatalog.search` (M2′ wired the firing site behind the observer
   pipeline; M9a tagged the emission `Level.INFO`).
-- `UnresolvedReferenceObservation` does **not** yet exist. Firing site for
+- `UnresolvedReference` does **not** yet exist. Firing site for
   the inverse direction is still open (kernel-side in
   `InMemoryCatalog.findReferencesTo` after fan-out vs. inside each
   `EntityReferences` provider vs. a separate validator). Current lean:
@@ -400,7 +400,7 @@ index), M9a/M9b, the contributing domains' `*TestEntitySource` classes.
 
 - A `CatalogCoverageValidator` invoked from the app's composition root
   after the catalog is assembled. For each contribution, walks each
-  contributed `SearchableEntity` and asserts that
+  contributed `SearchEntry` and asserts that
   `catalog.search(entity.target.name())` returns a `SearchResults`
   containing the `target` under `EXACT_SLUG`. Misses fire a new
   `IncompleteContributionObservation` (WARN) — distinct from
@@ -413,7 +413,7 @@ index), M9a/M9b, the contributing domains' `*TestEntitySource` classes.
   drift between the catalog data files and the running index. The
   validator class should be callable both ways.
 - The walker requires no new SPI extension —
-  `CatalogContribution.searchableEntities()` already enumerates
+  `CatalogContribution.searchEntries()` already enumerates
   everything.
 
 **Acceptance.** Boot the console app with a deliberately broken

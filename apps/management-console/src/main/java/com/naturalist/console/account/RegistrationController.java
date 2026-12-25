@@ -14,6 +14,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.notification.EmailMessage;
 import com.naturalist.notification.EmailSender;
 import com.naturalist.observability.Constraint;
+import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
@@ -36,9 +37,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -86,13 +88,13 @@ class RegistrationController {
                            UserDetailsService userDetailsService,
                            AccountCommand accountCommand,
                            AccountSessions accountSessions) {
-        this.registration = Objects.requireNonNull(registration, "registration");
-        this.challenge = Objects.requireNonNull(challenge, "challenge");
-        this.emailSender = Objects.requireNonNull(emailSender, "emailSender");
-        this.emailProperties = Objects.requireNonNull(emailProperties, "emailProperties");
-        this.userDetailsService = Objects.requireNonNull(userDetailsService, "userDetailsService");
-        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
-        this.accountSessions = Objects.requireNonNull(accountSessions, "accountSessions");
+        this.registration = registration;
+        this.challenge = challenge;
+        this.emailSender = emailSender;
+        this.emailProperties = emailProperties;
+        this.userDetailsService = userDetailsService;
+        this.accountCommand = accountCommand;
+        this.accountSessions = accountSessions;
     }
 
     @GetMapping("/register")
@@ -116,6 +118,18 @@ class RegistrationController {
                   @RequestParam String givenName,
                   @RequestParam(required = false) String familyName,
                   HttpServletRequest request, HttpServletResponse response, Model model) {
+        // counted first, answered after the challenge: an unverified browser learns nothing about the form it sent
+        InvariantObservation given = observer.arguments("submit", i -> i
+                .emailAddress(EmailAddress.of(email), "email")
+                .notBlank(password, "password")
+                .whenNotNull(password, c -> c
+                        .atLeast(password.length(), RegistrationTransaction.MIN_PASSWORD_LENGTH,
+                                "password.length")
+                        .atMost(password.getBytes(StandardCharsets.UTF_8).length,
+                                RegistrationTransaction.MAX_PASSWORD_BYTES, "password.bytes"))
+                .notBlank(publicHandle, "publicHandle")
+                .notBlank(givenName, "givenName"))
+                .observe(Level.INFO);
         // Before the transaction and its rate limits (ADR-027 D7): no vendor call inside a database
         // transaction, and a failed challenge spends none of the budget honest sign-ups share.
         ChallengeVerdict verdict = challenge.verify(request, CHALLENGE_ACTION);
@@ -131,6 +145,11 @@ class RegistrationController {
                     email, publicHandle, givenName, familyName);
         }
 
+        if (given.isNotValid()) {
+            return reRender(model, request, invalidDetailsMessage(given.violations()),
+                    email, publicHandle, givenName, familyName);
+        }
+
         RegistrationTransaction.Result result;
         String client = ClientKey.of(request);
         try {
@@ -141,8 +160,8 @@ class RegistrationController {
                     "That email is already registered — try logging in instead.",
                     email, publicHandle, givenName, familyName);
         } catch (InvariantViolationException invalid) {
-            // The transaction observed the form's fields and named the failing ones; render those.
-            return reRender(model, request, invalidDetailsMessage(invalid),
+            // The form's fields passed above, so a rule below this edge refused them; name what it named.
+            return reRender(model, request, invalidDetailsMessage(invalid.violations()),
                     email, publicHandle, givenName, familyName);
         } catch (RateLimitExceededException tooMany) {
             response.setStatus(429);
@@ -288,10 +307,10 @@ class RegistrationController {
         return value == null ? "" : value;
     }
 
-    private static String invalidDetailsMessage(InvariantViolationException invalid) {
-        // Violation names are scoped (RegistrationTransaction.register.<field>); match on the tail.
+    private static String invalidDetailsMessage(Collection<Constraint<?>> violations) {
+        // Violation names are scoped (RegistrationController.submit.<field>); match on the tail.
         List<String> needed = new ArrayList<>();
-        for (Constraint<?> violation : invalid.violations()) {
+        for (Constraint<?> violation : violations) {
             String field = violation.name();
             if (field.endsWith("password.length")) {
                 needed.add("a password of at least " + RegistrationTransaction.MIN_PASSWORD_LENGTH + " characters");

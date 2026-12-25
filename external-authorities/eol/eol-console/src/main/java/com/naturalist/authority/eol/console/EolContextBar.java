@@ -12,7 +12,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -104,12 +103,7 @@ public record EolContextBar(CladeView tree) implements ReadModel {
                 .isNotValid()) {
             return null;
         }
-        return step.rank().map(EolContextBar::label).orElse(null);
-    }
-
-    private static String label(LinealRank rank) {
-        String name = rank.name();
-        return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
+        return step.rank().map(LinealRank::label).orElse(null);
     }
 
     @Override

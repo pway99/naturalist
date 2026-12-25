@@ -12,7 +12,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -32,15 +31,15 @@ class EcologyPhotoReviewQueryImpl implements PhotoReviewQuery {
 
     EcologyPhotoReviewQueryImpl(JournalRepository.SightingRepository sightings,
                                 JournalRepository.SightingPhotoRepository photos) {
-        this.sightings = Objects.requireNonNull(sightings, "sightings");
-        this.photos = Objects.requireNonNull(photos, "photos");
+        this.sightings = sightings;
+        this.photos = photos;
     }
 
     @Override
     public Page<PhotoReview> pending(PageRequest request) {
         MethodObserver methodObserver = observer.forMethod("pending");
         methodObserver.arguments(i -> i
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         Page<SightingPhoto> submitted = photos.getByShareStatus(ShareStatus.SUBMITTED, request);
         // a stored row that fails its rules is counted and left out of the queue

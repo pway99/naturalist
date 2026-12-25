@@ -2,7 +2,6 @@ package com.naturalist.library;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 @DomainService
 class LibraryCommandImpl implements LibraryCommand {
@@ -16,10 +15,10 @@ class LibraryCommandImpl implements LibraryCommand {
                        CitationAssociationCommand citationAssociationCommand,
                        ReferenceSiteCommand referenceSiteCommand,
                        CitationAttributionTransaction citationAttributionTransaction) {
-        this.citationCommand = Objects.requireNonNull(citationCommand, "citationCommand");
-        this.citationAssociationCommand = Objects.requireNonNull(citationAssociationCommand, "citationAssociationCommand");
-        this.referenceSiteCommand = Objects.requireNonNull(referenceSiteCommand, "referenceSiteCommand");
-        this.citationAttributionTransaction = Objects.requireNonNull(citationAttributionTransaction, "citationAttributionTransaction");
+        this.citationCommand = citationCommand;
+        this.citationAssociationCommand = citationAssociationCommand;
+        this.referenceSiteCommand = referenceSiteCommand;
+        this.citationAttributionTransaction = citationAttributionTransaction;
     }
 
     @Override

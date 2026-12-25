@@ -28,8 +28,6 @@ class EolTraitAttributions {
 
     EolTraitAttributions(EolTraitRepository.ResourceRepository resources,
                          EolTraitRepository.MetadataRepository metadata) {
-        Objects.requireNonNull(resources, "resources");
-        Objects.requireNonNull(metadata, "metadata");
         this.resources = resources;
         this.metadata = metadata;
     }

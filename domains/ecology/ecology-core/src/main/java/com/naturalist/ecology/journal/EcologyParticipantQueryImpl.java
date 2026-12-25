@@ -16,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -34,9 +33,9 @@ class EcologyParticipantQueryImpl implements ParticipantQuery {
     private final EcologySharedPhotoReceivers receivers;
 
     EcologyParticipantQueryImpl(Catalog catalog, ParticipantRefCodec codec, EcologySharedPhotoReceivers receivers) {
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.codec = Objects.requireNonNull(codec, "codec");
-        this.receivers = Objects.requireNonNull(receivers, "receivers");
+        this.catalog = catalog;
+        this.codec = codec;
+        this.receivers = receivers;
     }
 
     @Override

@@ -5,7 +5,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -22,7 +21,6 @@ class PlantedZoneQueryImpl implements PlantedZoneQuery {
     private final PlantedZoneFactory factory;
 
     PlantedZoneQueryImpl(PlantedZoneFactory factory) {
-        Objects.requireNonNull(factory, "factory");
         this.factory = factory;
     }
 

@@ -24,7 +24,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -59,11 +58,6 @@ final class RdbmsCatalog implements Catalog {
                  List<CatalogContribution> contributions,
                  List<EntityReferences<?>> providers,
                  Resilience resilience) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(domains, "domains");
-        Objects.requireNonNull(contributions, "contributions");
-        Objects.requireNonNull(providers, "providers");
-        Objects.requireNonNull(resilience, "resilience");
         this.mapper = mapper;
         this.domainsBySlug = bySlug(domains);
         this.reconstructors = reconstructorsOf(contributions);

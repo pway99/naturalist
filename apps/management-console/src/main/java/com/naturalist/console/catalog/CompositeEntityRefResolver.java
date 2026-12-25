@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * App-shell composite that routes a {@code CitationAssociation} subject ref to the
@@ -52,7 +51,6 @@ public class CompositeEntityRefResolver implements EntityRefResolver {
 
     CompositeEntityRefResolver(List<EntityRefResolver> delegates) {
         Map<String, EntityRefResolver> index = new LinkedHashMap<>();
-        Objects.requireNonNull(delegates, "delegates");
         for (EntityRefResolver delegate : delegates) {
             if (delegate == this) {
                 continue;

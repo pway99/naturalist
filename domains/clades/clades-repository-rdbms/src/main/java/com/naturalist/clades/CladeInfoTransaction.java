@@ -12,7 +12,6 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link CladeInfoEntityRepositoryRdbms}, each run as one transaction: the {@code clade}
@@ -32,7 +31,6 @@ class CladeInfoTransaction {
     private final CladeInfoMapper mapper;
 
     CladeInfoTransaction(CladeInfoMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

@@ -10,7 +10,6 @@ import com.naturalist.observability.Observer;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,7 +28,7 @@ class EcologyStakeoutFactory {
     private final JournalRepository.StakeoutFindRepository finds;
 
     EcologyStakeoutFactory(JournalRepository.StakeoutFindRepository finds) {
-        this.finds = Objects.requireNonNull(finds, "finds");
+        this.finds = finds;
     }
 
     /** The stakeouts of the roots, in the roots' order, each with its finds in the order they were recorded. */

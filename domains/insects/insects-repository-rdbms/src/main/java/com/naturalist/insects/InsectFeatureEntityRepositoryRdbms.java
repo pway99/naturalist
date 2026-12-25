@@ -12,7 +12,6 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,7 +29,6 @@ class InsectFeatureEntityRepositoryRdbms
     private final InsectFeatureMapper mapper;
 
     InsectFeatureEntityRepositoryRdbms(InsectFeatureMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The contribution and the arachnid queries it reads come from the test graph: the contribution through
@@ -44,30 +43,18 @@ class ArachnidsCatalogContributionTest {
     }
 
     @Test
-    void constructorRejectsNullQueries() {
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(null, familyQuery, genusQuery, orderQuery))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("species");
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(speciesQuery, null, genusQuery, orderQuery))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("families");
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(speciesQuery, familyQuery, null, orderQuery))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("genera");
-        assertThatThrownBy(() -> new ArachnidsCatalogContribution(speciesQuery, familyQuery, genusQuery, null))
-                .isInstanceOf(NullPointerException.class).hasMessageContaining("orders");
-    }
-
-    @Test
-    void contributionEmitsOneSearchableEntityPerRecord() {
+    void contributionEmitsOneSearchEntryPerRecord() {
         long expected = Pages.stream(1000, speciesQuery::findPage).count()
                 + Pages.stream(1000, familyQuery::findPage).count()
                 + Pages.stream(1000, genusQuery::findPage).count()
                 + Pages.stream(1000, orderQuery::findPage).count();
 
-        assertThat(contribution.searchableEntities().count()).isEqualTo(expected);
+        assertThat(contribution.searchEntries().count()).isEqualTo(expected);
     }
 
     @Test
-    void everySearchableEntityIsAttributedToTheArachnidsDomain() {
-        contribution.searchableEntities().forEach(entity ->
+    void everySearchEntryIsAttributedToTheArachnidsDomain() {
+        contribution.searchEntries().forEach(entity ->
                 assertThat(entity.target().domain()).isEqualTo(new ArachnidsDomain()));
     }
 

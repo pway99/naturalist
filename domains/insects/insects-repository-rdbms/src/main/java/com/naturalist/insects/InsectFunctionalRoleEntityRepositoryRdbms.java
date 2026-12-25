@@ -6,10 +6,10 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -37,8 +37,6 @@ class InsectFunctionalRoleEntityRepositoryRdbms
 
     InsectFunctionalRoleEntityRepositoryRdbms(InsectFunctionalRoleMapper mapper,
                                               InsectFunctionalRoleTransaction transaction) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(transaction, "transaction");
         this.mapper = mapper;
         this.transaction = transaction;
     }
@@ -114,10 +112,10 @@ class InsectFunctionalRoleEntityRepositoryRdbms
         observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
                 .throwWhenInvalid();
         if (parentNames.isEmpty()) return List.of();
-        List<InsectRankKey> keys = parentNames.stream()
-                .map(r -> new InsectRankKey(r.rank().name(), r.value()))
+        List<RankCriteria> ranks = parentNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return assemble(mapper.selectByParentNames(keys));
+        return assemble(mapper.selectByParentNames(ranks));
     }
 
     /** Assemble entities from parent rows + one batched load of their guild rows (grouped by id). */

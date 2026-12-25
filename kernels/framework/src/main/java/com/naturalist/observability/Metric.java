@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 import org.apache.commons.lang3.StringUtils;
 
@@ -58,7 +57,7 @@ public final class Metric {
     }
 
     /**
-     * Create a gauge metric with the given name; {@link #registerGauge} is its terminal operation.
+     * Create a gauge metric with the given name; {@link #replaceGauge} is its terminal operation.
      */
     public static Metric gauge(String name) {
         return new Metric(name);
@@ -89,16 +88,6 @@ public final class Metric {
      */
     public void incrementCounter() {
         Metrics.counter(name, tagsAsArray()).increment();
-    }
-
-    /**
-     * Terminal operation — registers this gauge on Micrometer's global {@link Metrics#globalRegistry}, read
-     * from {@code value} at each scrape, which must not throw. Micrometer keeps one gauge per name and tags:
-     * registering the same ones again is harmless and keeps the first supplier. The supplier is held
-     * strongly, so the gauge outlives the caller's reference to it.
-     */
-    public void registerGauge(Supplier<Number> value) {
-        Gauge.builder(name, value).tags(tagsAsArray()).strongReference(true).register(Metrics.globalRegistry);
     }
 
     /**

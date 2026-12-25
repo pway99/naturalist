@@ -59,7 +59,7 @@ class EcologyStoryQueryImpl
     public List<Story> olderThan(NaturalistName writtenBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("olderThan", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -70,7 +70,7 @@ class EcologyStoryQueryImpl
     public Page<Story> forNaturalist(NaturalistName writtenBy, PageRequest request) {
         observer().arguments("forNaturalist", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return repository().getByNaturalist(writtenBy, request);
     }

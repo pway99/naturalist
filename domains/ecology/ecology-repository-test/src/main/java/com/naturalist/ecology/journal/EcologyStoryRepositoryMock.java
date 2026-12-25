@@ -89,7 +89,7 @@ class EcologyStoryRepositoryMock
     public List<Story> getByNaturalistOlderThan(NaturalistName writtenBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -106,7 +106,7 @@ class EcologyStoryRepositoryMock
     public Page<Story> getByNaturalist(NaturalistName writtenBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(writtenBy, "writtenBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<Story> newestFirst = testEntitySource().entityStream()
                 .filter(story -> writtenBy.equals(story.writtenBy()))

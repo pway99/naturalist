@@ -343,7 +343,7 @@ Plant compounds are classified along two orthogonal axes:
 
 1. **Structural type** (chemistry domain) — carbon-skeleton taxonomy:
    indole alkaloid, monoterpene, flavonol, etc. This is a property of the
-   molecule, not the plant. Modelled on `chemistry.CompoundInfo` as a
+   molecule, not the plant. Modelled on `chemistry.CompoundClassification` as a
    required `StructuralType` (sealed interface in
    `chemistry.compound.structure`). The non-organic case is named
    explicitly via the `Element` and `Inorganic` permits rather than left
@@ -591,13 +591,13 @@ inserted top-down in one transaction. It writes names and ranks only: no photo a
 - **A placed lineage with no order** is refused `UNPLACEABLE`; the pipeline deletes the photo.
 - **Ranks holding the placeholder are described in the background.** `prepare` saves each new rank, the
   identified one included, with the placeholder description and no common name (the model's reply comes from a photo and
-  words anyone may have written, so none of its text is saved), and `commit` publishes `PlantRanksToDescribe`
+  words anyone may have written, so none of its text is saved), and `commit` requests `PlantRanksToDescribe`
   after the transaction, naming those ranks and every catalogued rank of the chain that still holds the placeholder, the
   identified rank included (one read per rank query), so a placeholder heals on the next identification to it or under
   it. `PlantDescriptionWorker` calls `PlantCommand.descriptions().describe(ranks)`, which writes each description from
   EOL's facts and cites them; a rank whose save fails is noticed (`sqlUpdateRank`, `SWALLOWED`), keeps the
   placeholder, and the batch goes on. The admin's Redescribe button (`PlantRedescribeController`, `POST /admin/plants/{orders|families|genera|species}/{name}/redescribe`,
-  shown on a rank page to an admin while its description is the placeholder) publishes one rank the same way.
+  shown on a rank page to an admin while its description is the placeholder) asks for one rank the same way.
   The aggregate refuses to queue a new rank that already holds real text.
 - **Required-field cut.** A new species needs a growth habit and a life cycle (the model's `plant` block, else the
   species' own description call, run only to fill a missing one). Without both, the catalogue is cut to the genus.

@@ -40,7 +40,18 @@ public record StagePhenology(
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .notNull(onset, "onset")
-                    .notNull(tail, "tail");
+                    .notNull(tail, "tail")
+                    .whenNotNull(peak, c -> c.isTrue(peakInWindow(), "peakInWindow"));
+        }
+
+        /** Whether the peak lies from onset to tail, over the new year when the tail comes earlier in the year. */
+        private boolean peakInWindow() {
+            if (onset == null || tail == null) {
+                return true;
+            }
+            boolean fromOnset = !peak.isBefore(onset);
+            boolean toTail = !peak.isAfter(tail);
+            return onset.isAfter(tail) ? fromOnset || toTail : fromOnset && toTail;
         }
     }
 }

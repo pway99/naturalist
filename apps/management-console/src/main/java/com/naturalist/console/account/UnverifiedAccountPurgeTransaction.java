@@ -8,7 +8,6 @@ import com.naturalist.observability.Observer;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -43,8 +42,8 @@ class UnverifiedAccountPurgeTransaction {
     private final NaturalistCommand naturalistCommand;
 
     UnverifiedAccountPurgeTransaction(AccountCommand accountCommand, NaturalistCommand naturalistCommand) {
-        this.accountCommand = Objects.requireNonNull(accountCommand, "accountCommand");
-        this.naturalistCommand = Objects.requireNonNull(naturalistCommand, "naturalistCommand");
+        this.accountCommand = accountCommand;
+        this.naturalistCommand = naturalistCommand;
     }
 
     /** Purges up to {@link #BATCH_SIZE} lapsed registrations and their naturalists; returns how many accounts went. */

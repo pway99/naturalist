@@ -8,7 +8,7 @@ import java.util.Set;
  * <p>
  * A {@code ConstraintCollection} exposes child constraints that {@link #collectConstraints()}
  * will descend into, producing a flattened set where each constraint name is qualified by
- * its path through the graph using dotted notation (e.g. {@code compoundInfo.molecularWeight}).
+ * its path through the graph using dotted notation (e.g. {@code classification.molecularWeight}).
  * <p>
  * Each recursion level prepends exactly one segment — the collection's own {@link #name()} —
  * to each child's name. When a child is itself a {@code ConstraintCollection}, its flattened

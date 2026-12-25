@@ -22,7 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -47,8 +46,8 @@ class EolPageBackfill {
     private final List<RankPages> domains;
 
     EolPageBackfill(EolHierarchyQuery hierarchy, List<RankPages> domains) {
-        this.hierarchy = Objects.requireNonNull(hierarchy, "hierarchy");
-        this.domains = List.copyOf(Objects.requireNonNull(domains, "domains"));
+        this.hierarchy = hierarchy;
+        this.domains = List.copyOf(domains);
     }
 
     /** A rank without a page: its key, the lineage EOL places it by, and the write that gives it a page. */

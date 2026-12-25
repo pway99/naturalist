@@ -21,13 +21,12 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
  * Forward-direction catalog contribution for the chemistry domain. Emits one
- * {@link SearchableEntity} per {@link Compound} and one per {@link Product}
+ * {@link SearchEntry} per {@link Compound} and one per {@link Product}
  * with the tokens under which a young naturalist might search:
  *
  * <ul>
@@ -45,7 +44,7 @@ import java.util.stream.Stream;
  * token unconditionally — ambiguity filtering is the search index's concern.
  *
  * <h2>Live derivation</h2>
- * {@link #searchableEntities()} returns a fresh stream on every call. Compounds
+ * {@link #searchEntries()} returns a fresh stream on every call. Compounds
  * or products added after assembly are reflected automatically.
  */
 @DomainService
@@ -67,9 +66,6 @@ public class ChemistryCatalogContribution implements CatalogContribution {
     public ChemistryCatalogContribution(CompoundQuery.CompoundEntityQuery compounds,
                                         ProductQuery products,
                                         ElementQuery elements) {
-        Objects.requireNonNull(compounds, "compounds");
-        Objects.requireNonNull(products, "products");
-        Objects.requireNonNull(elements, "elements");
         this.compounds = compounds;
         this.products = products;
         this.elements = elements;
@@ -89,43 +85,43 @@ public class ChemistryCatalogContribution implements CatalogContribution {
     }
 
     @Override
-    public Stream<SearchableEntity> searchableEntities() {
+    public Stream<SearchEntry> searchEntries() {
         // Each stored entity is observed at WARN and an invalid one left out, so one bad row cannot
         // fail the whole catalog.
         return Stream.concat(Stream.concat(compoundEntities(), productEntities()), elementEntities());
     }
 
-    private Stream<SearchableEntity> compoundEntities() {
+    private Stream<SearchEntry> compoundEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, compounds::findPage)
                 .filter(observer.validState("compoundEntities", Level.WARN, (s, compound) -> s.namedEntity(compound, "compound")))
                 .map(ChemistryCatalogContribution::toSearchableCompound);
     }
 
-    private Stream<SearchableEntity> productEntities() {
+    private Stream<SearchEntry> productEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, products::findPage)
                 .filter(observer.validState("productEntities", Level.WARN, (s, product) -> s.namedEntity(product, "product")))
                 .map(ChemistryCatalogContribution::toSearchableProduct);
     }
 
-    private Stream<SearchableEntity> elementEntities() {
+    private Stream<SearchEntry> elementEntities() {
         return Pages.stream(ASSEMBLY_PAGE_SIZE, elements::findPage)
                 .filter(observer.validState("elementEntities", Level.WARN, (s, element) -> s.namedEntity(element, "element")))
                 .map(ChemistryCatalogContribution::toSearchableElement);
     }
 
-    private static SearchableEntity toSearchableCompound(Compound compound) {
+    private static SearchEntry toSearchableCompound(Compound compound) {
         EntityRef target = new EntityRef(DOMAIN, compound.name());
-        return new SearchableEntity(target, compoundTokens(compound));
+        return new SearchEntry(target, compoundTokens(compound));
     }
 
-    private static SearchableEntity toSearchableProduct(Product product) {
+    private static SearchEntry toSearchableProduct(Product product) {
         EntityRef target = new EntityRef(DOMAIN, product.name());
-        return new SearchableEntity(target, productTokens(product));
+        return new SearchEntry(target, productTokens(product));
     }
 
-    private static SearchableEntity toSearchableElement(Element element) {
+    private static SearchEntry toSearchableElement(Element element) {
         EntityRef target = new EntityRef(DOMAIN, element.name());
-        return new SearchableEntity(target, elementTokens(element));
+        return new SearchEntry(target, elementTokens(element));
     }
 
     private static Stream<String> compoundTokens(Compound compound) {

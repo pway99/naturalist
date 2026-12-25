@@ -13,7 +13,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import jakarta.transaction.Transactional;
 
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * The multi-statement writes of {@link CompoundEntityRepositoryRdbms}, each run as one transaction:
@@ -36,7 +35,6 @@ class CompoundTransaction {
     private final CompoundMapper mapper;
 
     CompoundTransaction(CompoundMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 
@@ -86,10 +84,10 @@ class CompoundTransaction {
 
     private void insertChildren(Compound c) {
         CompoundName name = c.name();
-        for (FunctionalRole role : c.compoundInfo().functionalRoles()) {
+        for (FunctionalRole role : c.classification().functionalRoles()) {
             mapper.insertFunctionalRole(CompoundFunctionalRoleDbo.from(name, role));
         }
-        for (PeriodicElement element : c.compoundInfo().constituentElements()) {
+        for (PeriodicElement element : c.classification().constituentElements()) {
             mapper.insertConstituentElement(CompoundConstituentElementDbo.from(name, element));
         }
         for (Map.Entry<String, String> property : c.properties().entrySet()) {

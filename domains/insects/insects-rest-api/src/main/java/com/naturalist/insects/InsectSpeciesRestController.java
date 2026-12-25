@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Objects;
 
 /**
  * The species card for the naturalist app: {@code GET /api/v1/insects/species/{slug}}, the
@@ -39,7 +38,7 @@ class InsectSpeciesRestController {
     private final InsectViewQuery viewQuery;
 
     InsectSpeciesRestController(InsectViewQuery viewQuery) {
-        this.viewQuery = Objects.requireNonNull(viewQuery, "viewQuery");
+        this.viewQuery = viewQuery;
     }
 
     /**

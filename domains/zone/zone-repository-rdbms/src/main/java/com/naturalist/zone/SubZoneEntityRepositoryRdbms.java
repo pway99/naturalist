@@ -14,7 +14,6 @@ import com.naturalist.zone.subzone.SubZone;
 import com.naturalist.zone.subzone.SubZoneName;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,7 +29,6 @@ class SubZoneEntityRepositoryRdbms
     private final SubZoneMapper mapper;
 
     SubZoneEntityRepositoryRdbms(SubZoneMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

@@ -39,8 +39,8 @@
                 <p class="description-preview">
                     <strong>Formula:</strong> <code>${c.formula()}</code><br>
                     <strong>Structural type:</strong> ${c.structuralType().getClass().getSimpleName()}<br>
-                    <strong>Nature:</strong> ${c.compoundInfo().chemicalNature().name()}
-                    &middot; <strong>Form:</strong> ${c.compoundInfo().physicalForm().name()}<br>
+                    <strong>Nature:</strong> ${c.classification().chemicalNature().name()}
+                    &middot; <strong>Form:</strong> ${c.classification().physicalForm().name()}<br>
                     <strong>pH:</strong> ${c.phCharacter().name()}
                 </p>
                 <footer>

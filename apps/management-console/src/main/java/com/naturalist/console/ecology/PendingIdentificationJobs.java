@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * Keeps the journal's queued identifications moving. When the application is ready, and then every five minutes
@@ -35,8 +34,8 @@ class PendingIdentificationJobs {
     private final Clock clock;
 
     PendingIdentificationJobs(PendingIdentificationCommand command, Clock clock) {
-        this.command = Objects.requireNonNull(command, "command");
-        this.clock = Objects.requireNonNull(clock, "clock");
+        this.command = command;
+        this.clock = clock;
     }
 
     @EventListener(ApplicationReadyEvent.class)

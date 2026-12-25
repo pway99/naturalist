@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,15 +33,12 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
     InsectCitationQueryImpl(CitationAssociationQuery citationAssociationQuery,
                             CitationQuery citationQuery,
                             InsectAncestryResolver ancestryResolver) {
-        Objects.requireNonNull(citationAssociationQuery, "citationAssociationQuery");
-        Objects.requireNonNull(citationQuery, "citationQuery");
-        Objects.requireNonNull(ancestryResolver, "ancestryResolver");
         this.citationAssociationQuery = citationAssociationQuery;
         this.citationQuery = citationQuery;
         this.ancestryResolver = ancestryResolver;
     }
 
-    record PendingCitation(CitationName citationName, InsectRankName attachedAt, String note) {
+    private record PendingCitation(CitationName citationName, InsectRankName attachedAt, String note) {
     }
 
     @Override

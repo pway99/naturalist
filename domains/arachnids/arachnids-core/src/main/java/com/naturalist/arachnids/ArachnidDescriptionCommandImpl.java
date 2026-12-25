@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -64,9 +63,6 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
     private final ArachnidEntityCommands commands;
 
     ArachnidDescriptionCommandImpl(ArachnidRankDescriber describer, ArachnidQuery arachnidQuery, ArachnidEntityCommands commands) {
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(commands, "commands");
         this.describer = describer;
         this.arachnidQuery = arachnidQuery;
         this.commands = commands;
@@ -97,13 +93,13 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
 
         Map<ArachnidRankName, String> names = new LinkedHashMap<ArachnidRankName, String>();
         placeholders.forEach((rank, found) -> names.put(rank, found.displayName()));
-        Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described =
+        Map<ArachnidRankName, ArachnidRankDescriber.CitedDescription> described =
                 describer.describe(names, lineageOf(placeholders), null);
         Map<ArachnidRankName, EolPageId> pages = pagesToWrite(described, methodObserver);
 
         for (Map.Entry<ArachnidRankName, Stored<?>> entry : placeholders.entrySet()) {
             ArachnidRankName rank = entry.getKey();
-            ArachnidRankDescriber.DescribedRank result = described.get(rank);
+            ArachnidRankDescriber.CitedDescription result = described.get(rank);
             // The placeholder states no fact and is no description: the rank keeps it, counted at WARN under the
             // kind of rank.
             if (methodObserver.state(s -> s
@@ -126,7 +122,7 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
      * of which ranks already hold those pages. A page another catalogued rank holds is our own data out of step: counted
      * at WARN ({@code pageHeldByAnotherRank}), and the rank is saved without it, so its description still lands.
      */
-    private Map<ArachnidRankName, EolPageId> pagesToWrite(Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described,
+    private Map<ArachnidRankName, EolPageId> pagesToWrite(Map<ArachnidRankName, ArachnidRankDescriber.CitedDescription> described,
                                                           MethodObserver methodObserver) {
         Map<ArachnidRankName, EolPageId> pages = new LinkedHashMap<ArachnidRankName, EolPageId>();
         described.forEach((rank, result) -> {

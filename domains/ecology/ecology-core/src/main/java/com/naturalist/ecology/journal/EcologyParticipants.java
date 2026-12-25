@@ -6,7 +6,6 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashSet;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -21,7 +20,7 @@ class EcologyParticipants {
     private final Catalog catalog;
 
     EcologyParticipants(Catalog catalog) {
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.catalog = catalog;
     }
 
     /**

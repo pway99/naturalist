@@ -5,7 +5,6 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -17,7 +16,7 @@ class GlossaryTermQueryImpl implements GlossaryTermQuery {
     private final GlossaryTermRepository repository;
 
     GlossaryTermQueryImpl(GlossaryTermRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "repository");
+        this.repository = repository;
     }
 
     @Override
@@ -34,7 +33,7 @@ class GlossaryTermQueryImpl implements GlossaryTermQuery {
 
     @Override
     public Page<GlossaryTerm> findPage(PageRequest pageRequest) {
-        observer.arguments("findPage", i -> i.valueObject(pageRequest, "pageRequest")).throwWhenInvalid();
+        observer.arguments("findPage", i -> i.criteria(pageRequest, "pageRequest")).throwWhenInvalid();
         return repository.getPage(pageRequest);
     }
 }

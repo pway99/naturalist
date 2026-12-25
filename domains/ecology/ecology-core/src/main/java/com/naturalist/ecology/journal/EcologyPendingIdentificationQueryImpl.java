@@ -9,7 +9,6 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -23,14 +22,14 @@ class EcologyPendingIdentificationQueryImpl implements JournalQuery.PendingIdent
     private final JournalRepository.PendingIdentificationRepository requests;
 
     EcologyPendingIdentificationQueryImpl(JournalRepository.PendingIdentificationRepository requests) {
-        this.requests = Objects.requireNonNull(requests, "requests");
+        this.requests = requests;
     }
 
     @Override
     public PendingIdentificationCollection forNaturalist(NaturalistName naturalist, PageRequest request) {
         observer.arguments("forNaturalist", i -> i
                 .identifier(naturalist, "naturalist")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return PendingIdentificationCollection.of(requests.forNaturalist(naturalist, request).content());
     }

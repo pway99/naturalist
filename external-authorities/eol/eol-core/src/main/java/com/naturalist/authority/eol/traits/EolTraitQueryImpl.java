@@ -2,7 +2,6 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 @DomainService
 class EolTraitQueryImpl implements EolTraitQuery {
@@ -15,11 +14,6 @@ class EolTraitQueryImpl implements EolTraitQuery {
 
     EolTraitQueryImpl(PageTraitsQuery pageTraitsQuery, TraitQuery traitQuery, TermQuery termQuery,
                       ResourceQuery resourceQuery, ReleaseQuery releaseQuery) {
-        Objects.requireNonNull(pageTraitsQuery, "pageTraitsQuery");
-        Objects.requireNonNull(traitQuery, "traitQuery");
-        Objects.requireNonNull(termQuery, "termQuery");
-        Objects.requireNonNull(resourceQuery, "resourceQuery");
-        Objects.requireNonNull(releaseQuery, "releaseQuery");
         this.pageTraitsQuery = pageTraitsQuery;
         this.traitQuery = traitQuery;
         this.termQuery = termQuery;

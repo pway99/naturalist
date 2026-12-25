@@ -15,7 +15,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,8 +34,6 @@ class EcologyPendingIdentificationEntityRepositoryRdbms
 
     EcologyPendingIdentificationEntityRepositoryRdbms(EcologyPendingIdentificationMapper mapper,
                                                       ParticipantRefCodec codec) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(codec, "codec");
         this.mapper = mapper;
         this.codec = codec;
     }
@@ -94,7 +91,7 @@ class EcologyPendingIdentificationEntityRepositoryRdbms
     public Page<PendingIdentification> forNaturalist(NaturalistName naturalist, PageRequest request) {
         observer().arguments("forNaturalist", i -> i
                 .identifier(naturalist, "naturalist")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(naturalist);
         return EcologyPages.page(request,
@@ -165,7 +162,7 @@ class EcologyPendingIdentificationEntityRepositoryRdbms
     public Page<PendingIdentification> claimable(Instant staleBefore, PageRequest request) {
         observer().arguments("claimable", i -> i
                 .notNull(staleBefore, "staleBefore")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return EcologyPages.page(request,
                 (limit, offset) -> mapper.selectClaimablePage(staleBefore, limit, offset),
@@ -177,7 +174,7 @@ class EcologyPendingIdentificationEntityRepositoryRdbms
     public Page<PendingIdentification> settledBefore(Instant before, PageRequest request) {
         observer().arguments("settledBefore", i -> i
                 .notNull(before, "before")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         return EcologyPages.page(request,
                 (limit, offset) -> mapper.selectSettledBeforePage(before, limit, offset),

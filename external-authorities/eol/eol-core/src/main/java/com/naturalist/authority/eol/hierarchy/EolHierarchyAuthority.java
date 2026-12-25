@@ -15,9 +15,10 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.ResilienceExempt;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+
+import static com.naturalist.observability.Rules.except;
 
 /**
  * The EOL {@link ExternalAuthority}, answered from our own import of EOL's Dynamic Hierarchy through
@@ -40,8 +41,6 @@ class EolHierarchyAuthority implements ExternalAuthority {
     private final EolRankSource rankSource;
 
     EolHierarchyAuthority(EolHierarchyQuery query, EolRankSource rankSource) {
-        Objects.requireNonNull(query, "query");
-        Objects.requireNonNull(rankSource, "rankSource");
         this.query = query;
         this.rankSource = rankSource;
     }
@@ -76,8 +75,9 @@ class EolHierarchyAuthority implements ExternalAuthority {
         methodObserver.state(s -> s
                 .isPresent(facts, "pageFound"))
                 .throwWhenInvalid();
+        // a citation that breaks its rules is handed on: whoever cites it checks it, and the content stands without it
         methodObserver.state(s -> s
-                .valueObject(facts.get(), "facts"))
+                .valueObject(facts.get(), "facts", except(EolRankFacts::citations)))
                 .throwWhenInvalid();
         return new AuthorityContent(ref, facts.get().text(), facts.get().citations());
     }

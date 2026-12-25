@@ -110,7 +110,11 @@ public record Sensor(
                 .entityId(zone, "zone")
                 .entityNameOrNull(subZoneName, "subZoneName")
                 .namedValue(depthInches, "depthInches")
-                .notNull(installedDate, "installedDate");
+                .notNull(installedDate, "installedDate")
+                .atLeastOrNull(lastRelocatedDate, installedDate, "relocatedNotBeforeInstalled")
+                .atLeastOrNull(adValueAtZeroMoisture, 0, "adValueAtZeroMoisture")
+                .atLeastOrNull(adValueAtSaturation, 0, "adValueAtSaturation")
+                .greaterThanOrNull(adValueAtSaturation, adValueAtZeroMoisture, "saturationAboveZeroMoisture");
     }
 
     // ── Hardware model enum ────────────────────────────────────────────────────

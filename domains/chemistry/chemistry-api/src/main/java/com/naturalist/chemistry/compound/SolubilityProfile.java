@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 /**
  * Water solubility of a compound at standard conditions.
  * <p>
- * Owned inline by {@link CompoundInfo} as a value object. Solubility is an intrinsic
+ * Owned inline by {@link CompoundClassification} as a value object. Solubility is an intrinsic
  * physical property of the compound — it has no identity separate from the compound
  * it describes.
  */

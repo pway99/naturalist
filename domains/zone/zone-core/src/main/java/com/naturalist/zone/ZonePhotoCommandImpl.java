@@ -17,7 +17,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -37,9 +36,9 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
 
     ZonePhotoCommandImpl(ZoneRepository.InfoRepository infos, ZoneRepository.PhotoRepository photos,
                          PhotoCommand photoStore) {
-        this.infos = Objects.requireNonNull(infos, "infos");
-        this.photos = Objects.requireNonNull(photos, "photos");
-        this.photoStore = Objects.requireNonNull(photoStore, "photoStore");
+        this.infos = infos;
+        this.photos = photos;
+        this.photoStore = photoStore;
     }
 
     @Override

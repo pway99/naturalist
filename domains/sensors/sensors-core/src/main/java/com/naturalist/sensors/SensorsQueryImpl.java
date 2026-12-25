@@ -2,7 +2,6 @@ package com.naturalist.sensors;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 /**
  * The {@link SensorsQuery} namespace: hands out the nested queries and does nothing else.
@@ -14,8 +13,8 @@ class SensorsQueryImpl implements SensorsQuery {
     private final ReadingQuery readingQuery;
 
     SensorsQueryImpl(SensorQuery sensorQuery, ReadingQuery readingQuery) {
-        this.sensorQuery = Objects.requireNonNull(sensorQuery, "sensorQuery");
-        this.readingQuery = Objects.requireNonNull(readingQuery, "readingQuery");
+        this.sensorQuery = sensorQuery;
+        this.readingQuery = readingQuery;
     }
 
     @Override

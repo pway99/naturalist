@@ -1,5 +1,6 @@
 package com.naturalist.plants;
 
+import com.naturalist.taxonomy.RankCriteria;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -51,11 +52,11 @@ interface PlantImageMapper {
             <script>
             SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
             FROM plant_image WHERE (parent_rank, parent_name) IN
-            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.rankName})</foreach>
+            <foreach item='r' collection='ranks' open='(' separator=',' close=')'>(#{r.rank}, #{r.name})</foreach>
             ORDER BY id
             </script>
             """)
-    List<PlantImageDbo> selectByParentNames(@Param("keys") Collection<PlantRankKey> keys);
+    List<PlantImageDbo> selectByParentNames(@Param("ranks") Collection<RankCriteria> ranks);
 
     @Insert("""
             INSERT INTO plant_image (id, parent_rank, parent_name, date_added, photo_id, observation_id)

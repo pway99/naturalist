@@ -66,6 +66,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.naturalist.observability.Rules.except;
+
 /**
  * Keeps the identifications the shared pipeline routes to arachnids: the answers EOL places under Arachnida (or, when
  * EOL cannot place, the ones the model called Arachnida). The spider the model took for an insect lands here, so the
@@ -74,11 +76,11 @@ import java.util.stream.Collectors;
  * <p>{@link #prepare} names the ranks from EOL's lineage when the answer was placed (the EOL identification design's
  * section 3, step 2), else from the model's names, and cuts at the first missing rung (C4). One batched existence read
  * per rank query decides which ranks are new (C1: a rank already catalogued is joined, never re-parented) and which
- * catalogued ranks of the chain (the identified rank included) still hold the placeholder; those are published with
+ * catalogued ranks of the chain (the identified rank included) still hold the placeholder; those are requested with
  * the new ones, so a placeholder heals on the next identification to it or under it. A new
  * family's required hunting strategy comes from the model's {@code arachnid} block, else from one inline description
  * call (the family keeps that description); with no valid strategy the catalogue is cut to the order. Every other new
- * parent rank is saved with the placeholder and published to be described in the background
+ * parent rank is saved with the placeholder and asked to be described in the background
  * ({@link ArachnidRanksToDescribe}), the identified rank included: the reply comes from a photo and words anyone may
  * have written, so none of its text is saved. A new
  * order is placed at the deepest clade on its EOL lineage, else at the Arachnida floor. Each new rank whose lineage
@@ -153,13 +155,6 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
                                    DomainEvents events,
                                    ArachnidRankDescriber describer,
                                    RankDescriptionWriter rankDescriptionWriter) {
-        Objects.requireNonNull(arachnidQuery, "arachnidQuery");
-        Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        Objects.requireNonNull(transaction, "transaction");
-        Objects.requireNonNull(rankSource, "rankSource");
-        Objects.requireNonNull(events, "events");
-        Objects.requireNonNull(describer, "describer");
-        Objects.requireNonNull(rankDescriptionWriter, "rankDescriptionWriter");
         this.rankDescriptionWriter = rankDescriptionWriter;
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
@@ -275,7 +270,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
 
         // 4. RANKS TO DESCRIBE -- new ones saved with the placeholder, and catalogued ones still holding it;
-        // commit publishes them to be described in the background.
+        // commit asks for them to be described in the background.
         // A family the inline call described holds real text and is not queued.
         Set<ArachnidRankName> toDescribe = new LinkedHashSet<ArachnidRankName>();
         // catalogued ranks that still hold the placeholder heal here
@@ -300,24 +295,24 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             newOrder = new ArachnidOrder(names.orderName(), names.order(),
                     Description.PLACEHOLDER,
                     Set.of(),
-                    placementOf(lineage, rungs.get(ORDER), methodObserver), pageOf(rungs.get(ORDER)));
+                    placementOf(lineage, rungs.get(ORDER), methodObserver), rungs.get(ORDER).pageId());
         }
         if (catalogued < FAMILY && deepest >= FAMILY) {
             newFamily = new ArachnidFamily(names.familyName(), names.orderName(), names.family(),
                     descriptionOf(FAMILY, written),
                     Set.of(), strategy,
-                    null, pageOf(rungs.get(FAMILY)));
+                    null, rungs.get(FAMILY).pageId());
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             newGenus = new ArachnidGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
                     Description.PLACEHOLDER,
-                    Set.of(), pageOf(rungs.get(GENUS)));
+                    Set.of(), rungs.get(GENUS).pageId());
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             newSpecies = new ArachnidSpecies(names.speciesName(), names.genusName(), names.species(),
                     Description.PLACEHOLDER,
                     Set.of(), null,
-                    null, pageOf(rungs.get(SPECIES)));
+                    null, rungs.get(SPECIES).pageId());
         }
 
         // 6. CITATIONS -- EOL's page for each new rank whose lineage step has one, then the facts its description
@@ -416,7 +411,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         if (catalogued < deepest) {
             toWrite.put(identified, rungs.get(deepest).name());
         }
-        Map<ArachnidRankName, ArachnidRankDescriber.DescribedRank> described = Map.of();
+        Map<ArachnidRankName, ArachnidRankDescriber.CitedDescription> described = Map.of();
         if (!toWrite.isEmpty()) {
             beforeModelCall.run();
             described = describer.describe(toWrite, proposedLineageOf(rungs), placement, EXTRAS_FOR_DESCRIPTIONS);
@@ -424,7 +419,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         Map<Integer, RankDescription> written = new HashMap<Integer, RankDescription>();
         List<RankCitation> factRankCitations = new ArrayList<RankCitation>();
         for (int i = ORDER; i <= deepest; i++) {
-            ArachnidRankDescriber.DescribedRank rank = described.get(names.rankName(i));
+            ArachnidRankDescriber.CitedDescription rank = described.get(names.rankName(i));
             if (rank == null) {
                 continue;
             }
@@ -466,19 +461,19 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         @Nullable ArachnidSpecies species = null;
         if (catalogued < ORDER) {
             order = new ArachnidOrder(names.orderName(), names.order(), pageDescriptionOf(ORDER, written), Set.of(),
-                    placementOf(lineage, rungs.get(ORDER), methodObserver), pageOf(rungs.get(ORDER)));
+                    placementOf(lineage, rungs.get(ORDER), methodObserver), rungs.get(ORDER).pageId());
         }
         if (newFamily) {
             family = new ArachnidFamily(names.familyName(), names.orderName(), names.family(),
-                    pageDescriptionOf(FAMILY, written), Set.of(), strategy, null, pageOf(rungs.get(FAMILY)));
+                    pageDescriptionOf(FAMILY, written), Set.of(), strategy, null, rungs.get(FAMILY).pageId());
         }
         if (catalogued < GENUS && deepest >= GENUS) {
             genus = new ArachnidGenus(names.genusName(), names.familyName(), names.family(), names.genus(),
-                    pageDescriptionOf(GENUS, written), Set.of(), pageOf(rungs.get(GENUS)));
+                    pageDescriptionOf(GENUS, written), Set.of(), rungs.get(GENUS).pageId());
         }
         if (catalogued < SPECIES && deepest >= SPECIES) {
             species = new ArachnidSpecies(names.speciesName(), names.genusName(), names.species(),
-                    pageDescriptionOf(SPECIES, written), Set.of(), null, null, pageOf(rungs.get(SPECIES)));
+                    pageDescriptionOf(SPECIES, written), Set.of(), null, null, rungs.get(SPECIES).pageId());
         }
 
         // 6. CITATIONS -- of the facts the descriptions state, returned by commit; an invalid one is counted and left
@@ -490,7 +485,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     }
 
     /**
-     * Writes the prepared catalogue in one arachnids transaction, then publishes the ranks to describe. Returns the
+     * Writes the prepared catalogue in one arachnids transaction, then asks for the ranks to be described. Returns the
      * identified rank and the prepared citations, which the caller writes now that the ranks are saved.
      */
     @Override
@@ -501,7 +496,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         transaction.execute(prepared);
         // after the commit: a worker that reads the ranks finds them
         if (!prepared.toDescribe().isEmpty()) {
-            events.publish(ArachnidRanksToDescribe.of(prepared.toDescribe()));
+            events.request(ArachnidRanksToDescribe.of(prepared.toDescribe()));
         }
         return new Catalogued(new EntityRef(ARACHNIDS_DOMAIN, (EntityName) prepared.identified()),
                 prepared.citations());
@@ -537,13 +532,14 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
 
     // ----- the names -----
 
-    /** The EOL page of the rung's lineage step: null for a name the model gave, or a step with no page. */
-    private static @Nullable EolPageId pageOf(Rung rung) {
-        return rung.step() == null ? null : rung.step().pageId();
-    }
-
     /** One name of the chain: its rank, the name as its source spells it, and its lineage step (EOL names only). */
     private record Rung(LinealRank rank, String name, EolLineage.@Nullable Step step, int stepIndex) {
+
+        /** The EOL page of the lineage step: null for a name the model gave, or a step with no page. */
+        @Nullable
+        EolPageId pageId() {
+            return step == null ? null : step.pageId();
+        }
     }
 
     /** The placement's lineage when EOL placed the answer; null when it was not checked or placed nothing. */
@@ -763,17 +759,18 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
      * A description that fell back to the placeholder states none of the facts, so it cites none.
      */
     private Described describe(Rung rung, @Nullable EolLineage lineage, RankFactsCollection facts) {
-        @Nullable EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
-        @Nullable EolRankFacts read = pageId == null ? null : facts.forPage(pageId).orElse(null);
-        // facts that fail their own rules are not stated: the rung is described from its lineage and cites nothing
-        @Nullable EolRankFacts found = read != null && observer.state("describe", s -> s.valueObjectOrNull(read, "facts"))
-                .observe(Level.WARN)
-                .isNotValid() ? null : read;
-        String source = found == null ? lineageSummary(lineage, rung) : found.text();
+        MethodObserver methodObserver = observer.forMethod("describe");
+        // facts that fail their own rules are not stated; each citation is checked by whoever cites it
+        Optional<EolRankFacts> valid = Optional.ofNullable(rung.pageId())
+                .flatMap(facts::forPage)
+                .filter(methodObserver.validState(Level.WARN, (s, read) -> s
+                        .valueObject(read, "facts", except(EolRankFacts::citations))));
+        String source = valid.map(EolRankFacts::text).orElseGet(() -> lineageSummary(lineage, rung));
         RankDescription written = rankDescriptionWriter.describe(rung.name(), EXPERT_WORD, source,
                 EXTRAS_FOR_DESCRIPTIONS);
-        return new Described(written,
-                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations());
+        List<OnlineSource> cited = Boolean.TRUE.equals(written.fallback())
+                ? List.of() : valid.map(EolRankFacts::citations).orElse(List.of());
+        return new Described(written, cited);
     }
 
     /**
@@ -784,8 +781,8 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
     private RankFactsCollection factsOf(List<Rung> rungs) {
         Set<EolPageId> pageIds = new LinkedHashSet<EolPageId>();
         for (Rung rung : rungs) {
-            if (rung.step() != null && rung.step().pageId() != null) {
-                pageIds.add(rung.step().pageId());
+            if (rung.pageId() != null) {
+                pageIds.add(rung.pageId());
             }
         }
         if (pageIds.isEmpty()) {
@@ -930,7 +927,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
         }
         List<RankCitation> citations = new ArrayList<RankCitation>();
         for (Rung rung : newRungs) {
-            EolPageId pageId = rung.step() == null ? null : rung.step().pageId();
+            EolPageId pageId = rung.pageId();
             if (pageId == null) {
                 methodObserver.refused("noPageId").observe(Level.INFO);
                 continue;

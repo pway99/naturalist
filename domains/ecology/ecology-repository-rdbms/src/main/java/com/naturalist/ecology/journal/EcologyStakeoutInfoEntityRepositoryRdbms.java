@@ -1,6 +1,7 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.OrganismRefCriteria;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -17,7 +18,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,8 +38,6 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
     private final ParticipantRefCodec codec;
 
     EcologyStakeoutInfoEntityRepositoryRdbms(EcologyStakeoutInfoMapper mapper, ParticipantRefCodec codec) {
-        Objects.requireNonNull(mapper, "mapper");
-        Objects.requireNonNull(codec, "codec");
         this.mapper = mapper;
         this.codec = codec;
     }
@@ -98,7 +96,7 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
                                                        Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -110,7 +108,7 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
     public Page<StakeoutInfo> getByNaturalist(NaturalistName observedBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         String owner = NamedValues.value(observedBy);
         return EcologyPages.page(request,
@@ -126,11 +124,10 @@ class EcologyStakeoutInfoEntityRepositoryRdbms
                 .valueObjectCollection(subjects, "subjects"))
                 .throwWhenInvalid();
         if (subjects.isEmpty()) return List.of();
-        List<EcologyRefKey> keys = subjects.stream()
-                .map(subject -> new EcologyRefKey(subject.domain().value(), codec.rankOf(subject),
-                        NamedValues.value(subject.name())))
+        List<OrganismRefCriteria> refs = subjects.stream()
+                .map(subject -> OrganismRefCriteria.of(subject, codec.rankOf(subject)))
                 .toList();
-        return entities(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), keys));
+        return entities(mapper.selectByNaturalistAndParticipants(NamedValues.value(observedBy), refs));
     }
 
     @Override

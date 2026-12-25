@@ -11,9 +11,9 @@ import com.naturalist.observability.Handling;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.persistence.RdbmsExceptions;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
+import com.naturalist.taxonomy.RankCriteria;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,7 +35,6 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
     private final PlantFeatureAssignmentMapper mapper;
 
     PlantFeatureAssignmentEntityRepositoryRdbms(PlantFeatureAssignmentMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 
@@ -123,10 +122,10 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
         observer().arguments("getByRankNames", i -> i.observableCollection(rankNames, "rankNames"))
                 .throwWhenInvalid();
         if (rankNames.isEmpty()) return List.of();
-        List<PlantRankKey> keys = rankNames.stream()
-                .map(r -> new PlantRankKey(r.rank().name(), r.value()))
+        List<RankCriteria> ranks = rankNames.stream()
+                .map(RankCriteria::of)
                 .toList();
-        return mapper.selectByRankKeys(keys).stream()
+        return mapper.selectByRanks(ranks).stream()
                 .map(PlantFeatureAssignmentDbo::toEntity).toList();
     }
 

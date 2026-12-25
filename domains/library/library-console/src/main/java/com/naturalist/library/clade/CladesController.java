@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -37,9 +36,9 @@ public class CladesController {
     private final DescriptionRenderer descriptionRenderer = new DescriptionRenderer(List.of());
 
     CladesController(Catalog catalog, EntityRefLinker linker, TreeOfLifeQuery treeOfLifeQuery) {
-        this.treeOfLifeQuery = Objects.requireNonNull(treeOfLifeQuery, "treeOfLifeQuery");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.linker = Objects.requireNonNull(linker, "linker");
+        this.treeOfLifeQuery = treeOfLifeQuery;
+        this.catalog = catalog;
+        this.linker = linker;
     }
 
     @GetMapping("/clades")

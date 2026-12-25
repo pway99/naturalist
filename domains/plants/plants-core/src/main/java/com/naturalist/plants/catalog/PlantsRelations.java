@@ -93,12 +93,6 @@ public class PlantsRelations implements EntityRelations {
                            PhytochemicalConstituentQuery constituents,
                            PlantProgramQuery programs,
                            PlantQuery.ImageQuery images) {
-        Objects.requireNonNull(species, "species");
-        Objects.requireNonNull(genera, "genera");
-        Objects.requireNonNull(families, "families");
-        Objects.requireNonNull(constituents, "constituents");
-        Objects.requireNonNull(programs, "programs");
-        Objects.requireNonNull(images, "images");
         this.species = species;
         this.genera = genera;
         this.families = families;

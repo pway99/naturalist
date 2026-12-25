@@ -130,19 +130,19 @@ written, so none of its text reaches a public page. It builds citations for the 
 answer's placement gave (`eol-<rank slug>`), reading nothing more: an answer EOL did not place, or a rank EOL holds
 under another name, cites no EOL page, and the identified rank then falls back to the model's suggested page
 (`ref-<rank slug>`), only when it is an `https` page of a site the administrator lists at `/admin/reference-sites`
-(library's `ReferenceSiteQuery`); any other is counted (`referenceSiteAllowed`, WARN) and left out; `commit` runs `InsectCatalogIdentificationTransaction`, publishes
+(library's `ReferenceSiteQuery`); any other is counted (`referenceSiteAllowed`, WARN) and left out; `commit` runs `InsectCatalogIdentificationTransaction`, requests
 `InsectRanksToDescribe` after the transaction and returns the identified rank's `EntityRef` with those citations
 (a `Catalogued`). The receiver writes no citation: the identification pipeline writes them, each in its own library
-transaction, once the ranks are saved. The event names the new
+transaction, once the ranks are saved. The request names the new
 parent ranks and every catalogued rank of the lineage that still holds the placeholder, the identified rank included
-(one read per rank kind), so a placeholder heals on the next identification to it or under it. `InsectDescriptionWorker` subscribes to that event and
+(one read per rank kind), so a placeholder heals on the next identification to it or under it. `InsectDescriptionWorker` handles that request and
 calls `InsectCommand.descriptions().describe(ranks)` in the background; it writes each rank's description, features
 and assignments in one `InsectRankDescriptionTransaction`, and a rank whose write fails is noticed (`sqlUpdateRank`,
 `SWALLOWED`), keeps the placeholder, and the batch goes on.
-The event admits an order, a family, a genus or a species (never a subspecies); the only species the receiver names is
+The request admits an order, a family, a genus or a species (never a subspecies); the only species the receiver names is
 the one it identified. The admin's Redescribe button (`InsectRedescribeController`,
 `POST /admin/insects/{orders|families|genera|species}/{name}/redescribe`, shown on a rank page to an admin while its
-description is the placeholder) publishes one rank the same way. `/insects/identify` redirects to `/identify`.
+description is the placeholder) asks for one rank the same way. `/insects/identify` redirects to `/identify`.
 
 **Current naturalist in insects-console** — `InsectsController` resolves the signed-in
 naturalist by reading the `"naturalist.currentNaturalistName"` request attribute
@@ -164,7 +164,7 @@ into the `Insect` read model. `InsectFactory` populates it via
 `.withFeatures(featureQuery.findByRankName(name))`, symmetric with `.withCitations(...)`;
 each rank handler reads it straight off the `Insect` it already resolved — no separate
 per-page fetch. `OrganismFeatureView.groups()` are `RankGroup`s (rank + ordinal-ordered
-`InsectFeature`s); the template formats each group's rank label with `RankLabel.of(...)`.
+`InsectFeature`s); the template shows each group's rank with `LinealRank.label()`.
 
 **`observationGallery.jte`** — photo, `%` confidence, "Why this ID?" evidence
 disclosure, "Also considered" alternatives, and the field-notes form. Sourced from

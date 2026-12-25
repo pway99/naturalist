@@ -37,7 +37,7 @@ class EcologyStakeoutInfoRepositoryMock
     public List<StakeoutInfo> getByNaturalistOlderThan(NaturalistName observedBy, @Nullable JournalCursor cursor, Integer limit) {
         observer().arguments("getByNaturalistOlderThan", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObjectOrNull(cursor, "cursor")
+                .criteriaOrNull(cursor, "cursor")
                 .atLeast(limit, 1, "limit")
                 .atMost(limit, 100, "limit"))
                 .throwWhenInvalid();
@@ -54,7 +54,7 @@ class EcologyStakeoutInfoRepositoryMock
     public Page<StakeoutInfo> getByNaturalist(NaturalistName observedBy, PageRequest request) {
         observer().arguments("getByNaturalist", i -> i
                 .identifier(observedBy, "observedBy")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         List<StakeoutInfo> newestFirst = testEntitySource().entityStream()
                 .filter(stakeout -> observedBy.equals(stakeout.observedBy()))

@@ -12,7 +12,6 @@ import com.naturalist.observability.MethodObserver;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 @DomainService
@@ -27,8 +26,6 @@ class EolTraitRecordQueryImpl
                             EolInheritedRecords inherited,
                             EolTraitAttributions attributions) {
         super(repository);
-        Objects.requireNonNull(inherited, "inherited");
-        Objects.requireNonNull(attributions, "attributions");
         this.inherited = inherited;
         this.attributions = attributions;
     }
@@ -50,7 +47,7 @@ class EolTraitRecordQueryImpl
         methodObserver.arguments(i -> i
                 .namedValue(page, "page")
                 .namedValue(predicate, "predicate")
-                .valueObject(request, "request"))
+                .criteria(request, "request"))
                 .throwWhenInvalid();
         // no count means no own records; a stored count below 1 is counted and read as none
         Integer counted = repository().getPredicateCounts(page).get(predicate);

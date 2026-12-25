@@ -42,14 +42,14 @@ class AnthropicVisionServiceTest {
 
     @Test
     void constructs_withAResolvableCredential_andNoNetwork() {
-        AnthropicVisionService service = new AnthropicVisionService(AnthropicVisionConfig.defaults(), withCredential(), Resilience.noOp());
+        AnthropicVisionService service = new AnthropicVisionService(withCredential(), Resilience.noOp());
         assertThat(service).isNotNull();
     }
 
     @Test
     void missingCredential_failsConstruction_namingTheSecretAndTheSource() {
         assertThatThrownBy(() -> new AnthropicVisionService(
-                AnthropicVisionConfig.defaults(), new EnvironmentSecretProvider(Map.of()), Resilience.noOp()))
+                new EnvironmentSecretProvider(Map.of()), Resilience.noOp()))
                 .isInstanceOf(MissingSecretException.class)
                 .hasMessageContaining(AnthropicVisionService.CREDENTIAL.value())
                 .hasMessageContaining("environment");
@@ -75,7 +75,7 @@ class AnthropicVisionServiceTest {
     @Test
     void userMessage_sendsTheCallersWordsAlone() {
         MessageParam message = AnthropicVisionService.userMessage(
-                new ImageDownscaler.Sized(new byte[]{1}, "image/png"), "Read the soil report.");
+                new Image(new byte[]{1}, "image/png"), "Read the soil report.");
 
         assertThat(message.content().asContentBlockParams()).hasSize(2);
         assertThat(message.content().asContentBlockParams().getFirst().isImage()).isTrue();
@@ -88,7 +88,7 @@ class AnthropicVisionServiceTest {
 
     @Test
     void identify_refusesAMissingImageAndBlankPrompt_beforeAnyModelCall() {
-        AnthropicVisionService service = new AnthropicVisionService(AnthropicVisionConfig.defaults(), withCredential(), Resilience.noOp());
+        AnthropicVisionService service = new AnthropicVisionService(withCredential(), Resilience.noOp());
         assertThatThrownBy(() -> service.identify(null, TOOL, "Identify.", "Identify this."))
                 .isInstanceOf(InvariantViolationException.class);
         assertThatThrownBy(() -> service.identify(image(new byte[]{1}), TOOL, " ", "Identify this."))
@@ -113,7 +113,7 @@ class AnthropicVisionServiceTest {
      */
     @Test
     void identify_refusesAnUndecodableImage_countedAsAWrappedDecode() {
-        AnthropicVisionService service = new AnthropicVisionService(AnthropicVisionConfig.defaults(), withCredential(), Resilience.noOp());
+        AnthropicVisionService service = new AnthropicVisionService(withCredential(), Resilience.noOp());
         byte[] broken = new byte[64];
         broken[0] = (byte) 0xFF;
         broken[1] = (byte) 0xD8;
@@ -132,7 +132,7 @@ class AnthropicVisionServiceTest {
 
     @Test
     void respond_refusesABlankToolResultAndAMissingTool_beforeAnyModelCall() throws ReflectiveOperationException {
-        AnthropicVisionService service = new AnthropicVisionService(AnthropicVisionConfig.defaults(), withCredential(), Resilience.noOp());
+        AnthropicVisionService service = new AnthropicVisionService(withCredential(), Resilience.noOp());
         VisionExchange exchange = exchange(service);
         assertThatThrownBy(() -> exchange.respond(" ", TOOL))
                 .isInstanceOf(InvariantViolationException.class);

@@ -16,7 +16,6 @@ import com.naturalist.persistence.RdbmsExceptions;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,7 +37,6 @@ class ZoneInfoEntityRepositoryRdbms
     private final ZoneInfoMapper mapper;
 
     ZoneInfoEntityRepositoryRdbms(ZoneInfoMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper");
         this.mapper = mapper;
     }
 

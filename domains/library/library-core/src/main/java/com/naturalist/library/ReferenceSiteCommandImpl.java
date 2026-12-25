@@ -5,7 +5,6 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
-import java.util.Objects;
 
 @DomainService
 class ReferenceSiteCommandImpl implements LibraryCommand.ReferenceSiteCommand {
@@ -15,7 +14,7 @@ class ReferenceSiteCommandImpl implements LibraryCommand.ReferenceSiteCommand {
     private final ReferenceSiteRepository repository;
 
     ReferenceSiteCommandImpl(ReferenceSiteRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "repository");
+        this.repository = repository;
     }
 
     @Override

@@ -2,7 +2,6 @@ package com.naturalist.library;
 
 import com.naturalist.infrastructure.DomainService;
 
-import java.util.Objects;
 
 @DomainService
 class ReferenceSiteQueryImpl implements ReferenceSiteQuery {
@@ -10,7 +9,7 @@ class ReferenceSiteQueryImpl implements ReferenceSiteQuery {
     private final ReferenceSiteRepository repository;
 
     ReferenceSiteQueryImpl(ReferenceSiteRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "repository");
+        this.repository = repository;
     }
 
     @Override
