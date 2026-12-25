@@ -110,6 +110,8 @@ public record Pattern(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .valueObject(subject, "subject")
+                .isTrue((firstSeen == null) == (lastSeen == null), "firstAndLastSeenTogether")
+                .atLeastOrNull(lastSeen, firstSeen, "lastSeenNotBeforeFirstSeen")
                 .notNull(sightingsBySoil, "sightingsBySoil")
                 .noNullElements(sightingsBySoil, "sightingsBySoil")
                 .valueObjectCollection(sightingsBySoil, "sightingsBySoil")

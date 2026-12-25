@@ -86,6 +86,7 @@ public record ZonePrecipitationEvent(
                 .notNull(endDate, "endDate")
                 .namedValue(totalInches, "totalInches")
                 .notNull(totalDuration, "totalDuration")
-                .notNull(peakIntensityInchesPerHour, "peakIntensityInchesPerHour");
+                .notNull(peakIntensityInchesPerHour, "peakIntensityInchesPerHour")
+                .entityIdOrNull(weatherEventName, "weatherEventName");
     }
 }

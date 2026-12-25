@@ -138,6 +138,7 @@ public record PrecipitationEvent(
                 .whenNotNull(startDate, c -> c.atLeastOrNull(endDate, startDate, "endNotBeforeStart"))
                 .namedValue(totalInches, "totalInches")
                 .notNull(totalDuration, "totalDuration")
-                .atLeast(peakIntensityInchesPerHour, BigDecimal.ZERO, "peakIntensityInchesPerHour");
+                .atLeast(peakIntensityInchesPerHour, BigDecimal.ZERO, "peakIntensityInchesPerHour")
+                .entityIdOrNull(weatherEventName, "weatherEventName");
     }
 }
