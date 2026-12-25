@@ -8,8 +8,10 @@ import com.naturalist.naturalist.Naturalist;
 import com.naturalist.notification.EmailSender;
 import com.naturalist.notification.EmailSenderMock;
 import com.naturalist.naturalist.NaturalistQuery;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -46,6 +48,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 class RegistrationFlowWebMvcTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final Pattern TOKEN_IN_LINK = Pattern.compile("/verify\\?token=(\\S+)");
 
@@ -175,6 +180,9 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(unauthenticated());
 
         assertThat(emailSender.messages()).isEmpty();
+
+        assertThat(counts.violations("RegistrationController.submit.emailAvailable")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test
@@ -237,6 +245,9 @@ class RegistrationFlowWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("confirm", false))
                 .andExpect(model().attribute("success", false));
+
+        assertThat(counts.violations("RegistrationController.verify.tokenUsable")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

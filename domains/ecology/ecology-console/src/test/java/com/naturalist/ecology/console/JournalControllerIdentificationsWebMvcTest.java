@@ -279,6 +279,11 @@ class JournalControllerIdentificationsWebMvcTest {
         assertThat(JournalControllerTestConfig.ECOLOGY.journalQuery().identifications()
                 .forNaturalistAndId(NaturalistName.of("delia-durrell"),
                         TestEcologyIdentifiers.PendingIdentifications.DeliaWaiting.id)).isPresent();
+
+        assertThat(database.counts().violations("JournalController.retryIdentification.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(database.counts().violations("JournalController.discardIdentification.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -331,6 +336,9 @@ class JournalControllerIdentificationsWebMvcTest {
 
         assertThat(requestPage(notKept, "waiting")).contains(CAP);
         assertThat(mine(notKept).orElseThrow().waiting()).isFalse();
+
+        assertThat(database.counts().violations("JournalController.retryIdentification.pendingWithinLimit")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

@@ -197,6 +197,19 @@ class JournalControllerWebMvcTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/journal/stories/" + DELIAS_STORY).requestAttr(CURRENT_NATURALIST, DELIA))
                 .andExpect(content().string(containsString("The school visit")));
+
+        assertThat(counts.violations("JournalController.deleteSighting.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations("JournalController.deleteStakeout.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations("JournalController.deleteStory.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations("JournalController.correctSighting.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations("JournalController.correctStakeout.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations("JournalController.reviseStory.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -206,6 +219,9 @@ class JournalControllerWebMvcTest {
         mockMvc.perform(multipart("/journal/sightings/" + DELIAS_SIGHTING + "/photos").file(image)
                 .requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isNotFound());
+
+        assertThat(counts.violations("JournalController.addPhoto.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -439,6 +455,9 @@ class JournalControllerWebMvcTest {
 
         mockMvc.perform(post(hers + "/tags").requestAttr(CURRENT_NATURALIST, PATRICK).param("shows", HONEY_BEE))
                 .andExpect(status().isNotFound());
+
+        assertThat(counts.violations("JournalController.tagPhoto.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -476,6 +495,9 @@ class JournalControllerWebMvcTest {
                 .andExpect(content().string(containsString("not in the catalogue")))
                 .andExpect(content().string(containsString("trifolium repens")))
                 .andExpect(content().string(containsString("2026-01-02T10:00")));
+
+        assertThat(counts.violations("JournalController.recordSighting.participantsCatalogued")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -906,6 +928,8 @@ class JournalControllerWebMvcTest {
         assertThat(hidden.getContentAsString()).contains(JournalForms.UNKNOWN_ZONE_REFUSAL);
         assertThat(hidden.getContentAsString().replace(DELIAS_POND, "ID"))
                 .isEqualTo(unknown.getContentAsString().replace(missing, "ID"));
+
+        assertThat(counts.violations("JournalController.recordSighting.zoneKnown")).hasSize(2);
     }
 
     @Test

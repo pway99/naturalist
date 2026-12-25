@@ -228,6 +228,9 @@ class IdentificationControllerWebMvcTest {
                 .andExpect(redirectedUrl("/identify?limit=WAITING"));
 
         assertThat(requests()).as("the fourth is not kept").hasSize(3);
+
+        assertThat(database.counts().violations("IdentificationController.identify.pendingWithinLimit")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -339,6 +342,9 @@ class IdentificationControllerWebMvcTest {
     void identify_answers422_whenThePhotoIsUnstorable() throws Exception {
         assertImageRefused(new MockMultipartFile("image", "bomb.png", "image/png", pixelBomb()));
         assertThat(JOURNAL.calls()).as("nothing is spent").isEmpty();
+
+        assertThat(database.counts().violations("IdentificationController.identify.uploadStorable")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -347,6 +353,9 @@ class IdentificationControllerWebMvcTest {
 
         assertThat(JOURNAL.calls()).as("the edge passes its header; the journal's store refuses its body").hasSize(1);
         assertThat(requests()).isEmpty();
+
+        assertThat(database.counts().violations("IdentificationController.identify.photoStorable")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

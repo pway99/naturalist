@@ -5,9 +5,11 @@ import com.naturalist.account.AccountQuery;
 import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.notification.EmailSenderMock;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +60,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 class PasswordResetFlowWebMvcTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final Pattern TOKEN_IN_LINK = Pattern.compile("/reset\\?token=(\\S+)");
     private static final AtomicInteger COUNTER = new AtomicInteger();
@@ -285,6 +290,8 @@ class PasswordResetFlowWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(INVALID)))
                 .andExpect(content().string(containsString("href=\"/reset/request\"")));
+
+        assertThat(counts.violations("PasswordResetController.reset.tokenUsable")).hasSize(2);
     }
 
     /** Refused at the edge: three blank-token posts spend none of this client's permits. */
@@ -314,6 +321,9 @@ class PasswordResetFlowWebMvcTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "60"))
                 .andExpect(content().string(containsString("Too many requests right now — please try again in a minute.")));
+
+        assertThat(counts.violations("PasswordResetController.reset.withinRateLimit")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test

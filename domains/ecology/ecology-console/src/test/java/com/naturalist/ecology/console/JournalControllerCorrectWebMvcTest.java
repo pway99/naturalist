@@ -111,6 +111,9 @@ class JournalControllerCorrectWebMvcTest {
         mockMvc.perform(post(CORRECT).requestAttr(CURRENT_NATURALIST, DELIA)
                 .param("from", HONEY_BEE).param("to", APIS))
                 .andExpect(status().isNotFound());
+
+        assertThat(counts.violations("JournalController.correctIdentification.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -123,6 +126,9 @@ class JournalControllerCorrectWebMvcTest {
         assertThat(mockMvc.perform(get(SIGHTING_PAGE + "?error=correct").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andReturn().getResponse().getContentAsString())
                 .contains("That correction could not be saved");
+
+        assertThat(counts.violations("JournalController.correctIdentification.correctionAccepted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -223,6 +229,9 @@ class JournalControllerCorrectWebMvcTest {
                 .andExpect(status().isNotFound());
 
         assertThat(identification.catalogueCalls()).isEqualTo(before);
+
+        assertThat(counts.violations("JournalController.correctIdentification.entryFound")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -302,6 +311,9 @@ class JournalControllerCorrectWebMvcTest {
 
         assertThat(HtmlUtils.htmlUnescape(page(redirect)))
                 .contains("That EOL page is an infraorder, not an order, family, genus or species");
+
+        assertThat(counts.violations("JournalController.correctIdentification.pageAccepted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -323,6 +335,9 @@ class JournalControllerCorrectWebMvcTest {
 
         assertThat(HtmlUtils.htmlUnescape(page(SIGHTING_PAGE + "?error=correctPage")))
                 .contains("The catalogue could not take that EOL page");
+
+        assertThat(counts.violations("JournalController.correctIdentification.correctionAccepted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -350,6 +365,11 @@ class JournalControllerCorrectWebMvcTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(HtmlUtils.htmlUnescape(retagPage))
                 .contains("This photo is submitted for apis mellifera; it keeps that tag. " + CORRECT_SENTENCE);
+
+        assertThat(counts.violations("JournalController.correctSighting.shareSubjectKept")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations("JournalController.tagPhoto.shareSubjectKept")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     private String sightingPage() throws Exception {

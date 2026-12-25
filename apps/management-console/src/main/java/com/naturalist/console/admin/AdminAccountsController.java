@@ -154,7 +154,8 @@ public class AdminAccountsController {
         try {
             notice = apply.apply(found.get());
         } catch (AccountNotFoundException goneSinceListed) {
-            // Already counted by the command's accountKnown decision; answer without a second count.
+            // the account went between the lookup above and the change
+            methodObserver.refused("accountStillKnown").observe(Level.INFO);
             redirect.addFlashAttribute("notice", "No account is named " + NamedValues.value(account) + ".");
             return back;
         }

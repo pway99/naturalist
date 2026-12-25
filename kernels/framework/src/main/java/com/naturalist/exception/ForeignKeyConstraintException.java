@@ -4,6 +4,7 @@ import com.naturalist.ddd.Named;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 public class ForeignKeyConstraintException extends RuntimeException {
 
@@ -14,7 +15,12 @@ public class ForeignKeyConstraintException extends RuntimeException {
     final Object foreignValue;
 
     public ForeignKeyConstraintException(Named<?> entity, String name, Object foreignValue) {
-        super("%s:: %s references unknown %s".formatted(typeOf(entity), name, foreignValue));
+        this(entity, name, foreignValue, null);
+    }
+
+    /** For a violation the database found: {@code cause} is its own exception, which carries the error code. */
+    public ForeignKeyConstraintException(Named<?> entity, String name, Object foreignValue, @Nullable Throwable cause) {
+        super("%s:: %s references unknown %s".formatted(typeOf(entity), name, foreignValue), cause);
         this.entity = entity;
         this.name = name;
         this.foreignValue = foreignValue;

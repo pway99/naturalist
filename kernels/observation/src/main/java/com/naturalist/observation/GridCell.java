@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
@@ -97,11 +98,7 @@ public record GridCell(int latIndex, int lonIndex) implements ValueObject {
     }
 
     private static int parseIndex(@Nullable String index, int lastIndex) {
-        try {
-            return Integer.parseInt(StringUtils.trim(index));
-        } catch (NumberFormatException notAnIndex) {
-            return lastIndex + 1;
-        }
+        return NumberUtils.toInt(StringUtils.trim(index), lastIndex + 1);
     }
 
     /**

@@ -80,5 +80,9 @@ class RegistrationRateLimitWebMvcTest {
                 .andExpect(model().attributeExists("error"));
 
         assertThat(counts.violations("RegistrationTransaction.register.withinRate")).hasSize(1);
+        assertThat(counts.violations("RegistrationTransaction.acquirePermit.permitGranted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
+        assertThat(counts.violations("RegistrationController.submit.withinRateLimit")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 }
