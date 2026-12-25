@@ -40,11 +40,10 @@ public record CladeView(
                 .valueObject(subject, "subject")
                 .valueObjectCollection(ancestry, "ancestry")
                 .valueObjectCollection(children, "children")
-                .notNull(narrower, "narrower")
+                .entries(narrower, "narrower",
+                        (c, clade) -> c.entityName(clade, "clade"),
+                        (c, steps) -> c.valueObjectCollection(steps, "steps"))
                 .whenNotNull(narrower, n -> n
-                        .entityNameCollection(narrower.keySet(), "narrowerNames")
-                        .isTrue(narrower.values().stream().allMatch(Objects::nonNull), "narrowerListsPresent")
-                        .valueObjectCollection(narrowerSteps(), "narrowerSteps")
                         .isTrue(subjectNarrowerIsChildren(), "subjectNarrowerIsChildren")
                         .isTrue(narrowerKeysOnTrail(), "narrowerKeysOnTrail"));
     }
@@ -89,14 +88,6 @@ public record CladeView(
                     .forEach(trail::add);
         }
         return trail.containsAll(narrower.keySet());
-    }
-
-    /** Every step in {@link #narrower}, its absent lists left out (counted by {@code narrowerListsPresent}). */
-    private List<CladeStep> narrowerSteps() {
-        return narrower.values().stream()
-                .filter(Objects::nonNull)
-                .flatMap(List::stream)
-                .toList();
     }
 
     /**

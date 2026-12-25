@@ -187,6 +187,8 @@ def uncovered(engine):
             if not kinds:
                 continue
             used = sorted({c for c, arguments in asked if reads.search(arguments) and c != 'invariants'})
+            used += sorted({c for name, arguments in asked if name == 'entries' and reads.search(listed(arguments)[0])
+                            for c, _ in calls(arguments)} - set(used))
             asks = {c.removesuffix('OrNull') for c in used}
             held = len(inside) > 1
             if not asks & ((ASKS | CHECKS_ELEMENTS) if held else ASKS) and not {c for c in asks if re.search('(Collection|Set|Map|List)$', c) and c != 'notEmptyCollection'}:

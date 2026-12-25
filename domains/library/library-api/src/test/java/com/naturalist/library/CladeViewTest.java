@@ -7,6 +7,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.LinealRank;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -87,7 +88,7 @@ class CladeViewTest {
         InvariantObservation result = methodObserver.observable(view, "view");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .anySatisfy(name -> assertThat(name).startsWith(".view.narrowerSteps"));
+                .anySatisfy(name -> assertThat(name).startsWith(".view.narrower.steps"));
     }
 
     @Test
@@ -100,7 +101,20 @@ class CladeViewTest {
         InvariantObservation result = methodObserver.observable(view, "view");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .anySatisfy(name -> assertThat(name).startsWith(".view.narrowerNames"));
+                .contains(".view.narrower.clade");
+    }
+
+    @Test
+    void anAbsentNarrowerListIsAViolation() {
+        MethodObserver methodObserver = observer.forMethod("anAbsentNarrowerListIsAViolation");
+        CladeStep subject = step("lepidoptera", "Lepidoptera", Optional.of(LinealRank.ORDER));
+        CladeView view = new CladeView(subject, List.of(), null,
+                Collections.singletonMap(CladeName.of("lepidoptera"), null));
+
+        InvariantObservation result = methodObserver.observable(view, "view");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactlyInAnyOrder(".view.children", ".view.narrower.steps");
     }
 
     @Test

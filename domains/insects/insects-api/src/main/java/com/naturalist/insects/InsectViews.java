@@ -59,9 +59,9 @@ public interface InsectViews {
                     .notNull(answered, "answered")
                     .notNull(collected, "collected")
                     .behavioralCollection(ownImages, "ownImages")
-                    .notNull(ownObservationByImage, "ownObservationByImage")
-                    .whenNotNull(ownObservationByImage, b -> b
-                            .observableCollection(ownObservationByImage.values(), "ownObservationByImage"))
+                    .entries(ownObservationByImage, "ownObservationByImage",
+                            (c, image) -> c.entityId(image, "image"),
+                            (c, observation) -> c.namedEntity(observation, "observation"))
                     .whenNotNull(ownImages, a -> a
                             .whenNotNull(ownObservationByImage, b -> b
                                     .isTrue(keysAreOwnImages(), "observationKeysAreOwnImages")

@@ -47,7 +47,7 @@ from concurrent.futures import ThreadPoolExecutor
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
-from picked_rules import Parts, undeclared_rules, unpicked_parts
+from picked_rules import checks_in_entries, Parts, undeclared_rules, unpicked_parts
 
 ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
@@ -475,7 +475,9 @@ def constraints_and_names(engine):
                     unpaired.append(f'{row["file"]}:{row["line"]} {argument}')
                 continue
             paired += 1
-            engine.reading[(method, argument)] = {c[1].removesuffix('OrNull') for c in reading}
+            by = engine.reading[(method, argument)] = {c[1].removesuffix('OrNull') for c in reading}
+            if 'entries' in by:
+                by |= checks_in_entries(engine.parts.tree(method), argument)
             found = {**row, 'argument': argument, 'checkedBy': sorted(f'{c[1]}:{c[2]}' for c in reading)}
             declared = types[p['index']]
             type_name = declared[1:-1].replace('/', '.').replace('$', '.')

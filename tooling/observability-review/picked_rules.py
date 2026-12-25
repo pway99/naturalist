@@ -1,7 +1,7 @@
 """Checks of part of an object: what only(...) and except(...) pick, and the parts of an object a method reads or checks
 itself. argument_observations.py asks; the rule is 5 in docs/observability-standards.md.
 """
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from kaname import CHECKED_BY, CONDITIONS, CONSTRAINTS, LEFT_OUT, METHOD_OBSERVER, OBSERVER, parameter_types, Refused, ROOT_PACKAGE, syntax
 
@@ -44,6 +44,18 @@ def constraint_calls(tree):
         if c and c[0] == CONSTRAINTS:
             picks = [a for a in c[3] if (call(a) or ('',))[0] == RULES]
             yield c[1].removesuffix('OrNull'), [a for a in c[3] if a not in picks], picks[0] if picks else None
+
+
+def checks_in_entries(tree, name):
+    """The constraints that entries(...) puts on the keys and the values of the map of that name."""
+    return {constraint for method, arguments, _ in constraint_calls(tree) if method == 'entries' and is_value(arguments[0], name)
+            for check in arguments[2:] for constraint, _, _ in constraint_calls(check)}
+
+
+def named_in_entries(tree):
+    """How often each (constraint, name) stands inside entries(...): a name below the map's, and no rule of the type."""
+    return Counter((constraint, names[-1]['text'].strip('"')) for method, arguments, _ in constraint_calls(tree) if method == 'entries'
+                   for check in arguments[2:] for constraint, names, _ in constraint_calls(check))
 
 
 def picked(pick):
@@ -106,7 +118,9 @@ class Parts:
         seen.add((owner, name))
         names = set()
         for member, tree in self.bodies(owner, name):
-            names |= {n for line, _, n in self.engine.constraints[self.source[owner]] if member['startLine'] <= line <= member['endLine']}
+            here = Counter((c.removesuffix('OrNull'), n) for line, c, n in self.engine.constraints[self.source[owner]]
+                           if member['startLine'] <= line <= member['endLine'])
+            names |= {n for _, n in here - named_in_entries(tree)}
             for n in within(tree):
                 if n.get('methodOwnerFqn') in self.source and n['methodOwnerFqn'] in {owner, *self.above[owner]} and n.get('methodName') != name or \
                         n.get('methodName') == 'invariants' and n.get('methodOwnerFqn') in self.above[owner]:

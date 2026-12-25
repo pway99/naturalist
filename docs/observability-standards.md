@@ -221,6 +221,8 @@ elements, is not enough. Each element is checked with its own kind's constraint 
 - a constraint on the whole collection: `identifierSet`, `entityNameCollection`, `entityIdCollection`,
   `namedValueCollection`, `valueObjectCollection`, `observableCollection`. Each refuses a null collection and a null
   element, so it needs no `notNull` or `noNullElements` beside it;
+- `entries(map, name, keyCheck, valueCheck)` for a map, with a check for its keys and one for its values. It refuses a
+  null map, and counts a bad key or value below the map's name (`parentPages.rank`);
 - a filter, when the rest is still useful without the bad element: `validArguments(...)`;
 - a loop over it that checks each element with `arguments(...)`.
 

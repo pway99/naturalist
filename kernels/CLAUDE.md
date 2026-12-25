@@ -310,6 +310,8 @@ field (when `this` is the enclosing record):
 - `inRange(value, min, max, name)`, `atLeast`, `atMost`, `greaterThan` (exclusive) — a present `Comparable`
   within the bound; null fails. `inRangeOrNull` / `atLeastOrNull` / `atMostOrNull` / `greaterThanOrNull` pass null.
   Never spell a range or sign check as an `isTrue` expression
+- `entries(map, name, (c, key) -> ..., (c, value) -> ...)` — a map: null fails, and every key and every value passes its
+  own check, counted as `name.key` and `name.value`
 
 **By-function form** — pass the parent object and a method reference. Use this only when evaluating a child property
 from outside the parent (e.g. `namedEntity(this, FooAggregate::fooInfo, "fooInfo")` to descend into a child Observable):

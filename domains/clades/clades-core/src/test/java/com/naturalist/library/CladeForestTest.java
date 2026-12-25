@@ -1,6 +1,7 @@
 package com.naturalist.library;
 
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.clades.CladeInfo;
 import com.naturalist.clades.CladeName;
 import com.naturalist.exception.InvariantViolationException;
@@ -8,6 +9,7 @@ import com.naturalist.fieldnotes.Description;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -48,6 +50,24 @@ class CladeForestTest {
 
         assertThatThrownBy(() -> CladeForest.of(clades, Map.of()))
                 .isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void of_aLineageUnderNoPageId_isRefused() {
+        Map<EolPageId, EolLineage> lineages = Map.of(EolPageId.of(""), EolLineage.of(List.of()));
+
+        assertThatThrownBy(() -> CladeForest.of(List.of(), lineages))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("lineages.node");
+    }
+
+    @Test
+    void of_aNullLineage_isRefused() {
+        Map<EolPageId, EolLineage> lineages = Collections.singletonMap(NODE, null);
+
+        assertThatThrownBy(() -> CladeForest.of(List.of(), lineages))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("lineages.lineage");
     }
 
     @Test

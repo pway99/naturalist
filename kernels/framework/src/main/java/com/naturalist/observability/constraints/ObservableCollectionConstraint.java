@@ -6,9 +6,6 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observable;
 
 import java.util.Collection;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -50,33 +47,15 @@ public record ObservableCollectionConstraint<O extends Observable>(
         if (value == null) {
             return Set.of();
         }
-        // Only the INVALID descended constraints, keyed by name so each distinct
-        // constraint path appears once — a field failed by many elements collapses to a
-        // single violation (e.g. rankNames.rankName), and the element index never enters
-        // the name. Valid elements contribute nothing.
-        Map<String, Constraint<?>> invalidByName = new LinkedHashMap<>();
+        InvalidByName invalid = new InvalidByName();
         for (O element : value) {
-            if (element == null) {
-                continue;
-            }
-            Constraints accumulator = new Constraints();
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            Consumer<Constraints> consumer = (Consumer) element.invariants();
-            consumer.accept(accumulator);
-            for (Constraint<?> child : accumulator.collected()) {
-                if (!child.isValid()) {
-                    invalidByName.putIfAbsent(child.name(), child);
-                }
-                if (child instanceof ConstraintCollection nested) {
-                    for (Constraint<?> descendant : nested.collectConstraints()) {
-                        if (!descendant.isValid()) {
-                            invalidByName.putIfAbsent(descendant.name(), descendant);
-                        }
-                    }
-                }
+            if (element != null) {
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                Consumer<Constraints> invariants = (Consumer) element.invariants();
+                invalid.check(invariants);
             }
         }
-        return new LinkedHashSet<>(invalidByName.values());
+        return invalid.constraints();
     }
 
     @Override

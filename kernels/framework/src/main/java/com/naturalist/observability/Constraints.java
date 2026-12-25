@@ -19,6 +19,7 @@ import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.constraints.AggregateOrNullConstraint;
 import com.naturalist.observability.constraints.EmailFormatConstraint;
 import com.naturalist.observability.constraints.EntityIdConstraints;
+import com.naturalist.observability.constraints.EntriesConstraint;
 import com.naturalist.observability.constraints.EnumValueConstraint;
 import com.naturalist.observability.constraints.EntityNameConstraints;
 import com.naturalist.observability.constraints.IdentifierConstraints;
@@ -49,8 +50,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -316,6 +319,23 @@ public class Constraints {
      */
     public <O extends Observable> Constraints observableCollection(Collection<? extends O> value, String name) {
         return add(new ObservableCollectionConstraint<>(value, name));
+    }
+
+    /**
+     * Every key and every value of a map passes its check, each written as for a single value:
+     *
+     * <pre>{@code
+     * .entries(parentPages, "parentPages",
+     *         (c, rank) -> c.identifier(rank, "rank"),
+     *         (c, page) -> c.namedValue(page, "page"))
+     * }</pre>
+     *
+     * <p>A null map is invalid under {@code name}, so no {@link #notNull} is needed beside it; an empty map is valid. A
+     * bad key or value is counted below {@code name} ({@code parentPages.rank}), once however many there are.
+     */
+    public <K, V> Constraints entries(Map<K, V> map, String name, BiConsumer<Constraints, K> keyCheck,
+                                      BiConsumer<Constraints, V> valueCheck) {
+        return add(new EntriesConstraint<>(map, name, keyCheck, valueCheck));
     }
 
     /**

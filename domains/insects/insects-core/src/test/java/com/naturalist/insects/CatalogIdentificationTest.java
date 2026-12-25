@@ -143,7 +143,7 @@ class CatalogIdentificationTest {
                 withParentPages(Map.of(InsectFamilyName.of("Not A Slug"), EolPageId.of("4276"))), "catalogIdentification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".catalogIdentification.parentPages");
+                .containsExactly(".catalogIdentification.parentPages.rank");
     }
 
     @Test
@@ -154,7 +154,7 @@ class CatalogIdentificationTest {
                 withParentPages(Map.of(GENUS_NAME, EolPageId.of(""))), "catalogIdentification");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".catalogIdentification.parentPages");
+                .containsExactly(".catalogIdentification.parentPages.page");
     }
 
     private static CatalogIdentification withParentPages(Map<InsectRankName, EolPageId> parentPages) {
