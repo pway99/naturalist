@@ -3,6 +3,7 @@ package com.naturalist.catalog;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.test.observability.ObserverCounts;
 import org.jspecify.annotations.Nullable;
@@ -55,6 +56,8 @@ class GraphQueryTest {
     private static final Description EATS = new Description("It munches the vine.", "The caterpillar eats pipevine.",
             "The larva feeds on Aristolochia.", "Larvae sequester aristolochic acids.");
 
+    private static final PhotoId PHOTO = PhotoId.create();
+
     private static final EntityRefLinker LINKER = ref -> "/" + ref.domain().value() + "/" + ref.displayLabel();
 
     private static EntityRef ref(DomainId domain, String slug) {
@@ -96,10 +99,11 @@ class GraphQueryTest {
                         new Relation(SWALLOWTAIL, "adult drinks nectar", BUCKEYE, null, null),
                         new Relation(SWALLOWTAIL, "lives beside", MYCORRHIZA, null, null),
                         new Relation(SWALLOWTAIL, "is warned off by", BUCKEYE, null, TROIDINI)),
-                List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", EATS, true)));
+                List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", EATS, true,
+                        PHOTO)));
         EntityRelations plants = new Provider(PLANTS, List.of(),
                 List.of(new NodeSummary(PIPEVINE, "plant", "California pipevine", "Aristolochia californica", null,
-                        true)));
+                        true, null)));
         EntityRelations fungi = new Provider(FUNGI, List.of(), List.of());
         return new GraphQuery(new RelationshipGraph(List.of(insects, plants, fungi), Resilience.noOp()), LINKER);
     }
@@ -115,7 +119,7 @@ class GraphQueryTest {
         assertThat(view.focus()).isEqualTo("insects/battus-philenor");
         RelationshipNode focus = view.nodes().getFirst();
         assertThat(focus).isEqualTo(new RelationshipNode("insects/battus-philenor", "insect", "Insect",
-                "Pipevine swallowtail", "Battus philenor", EATS, true, true, "/insects/battus-philenor"));
+                "Pipevine swallowtail", "Battus philenor", EATS, true, true, "/insects/battus-philenor", PHOTO));
         assertThat(view.links()).contains(new RelationshipLink("insects/battus-philenor",
                 "plants/aristolochia-californica", "larva eats", EATS, null));
     }
@@ -125,9 +129,11 @@ class GraphQueryTest {
         RelationshipView view = query().around("insects/battus-philenor").orElseThrow();
 
         assertThat(node(view, "plants/aesculus-californica")).isEqualTo(new RelationshipNode(
-                "plants/aesculus-californica", "plant", "Plant", "Aesculus californica", null, null, false, true, null));
+                "plants/aesculus-californica", "plant", "Plant", "Aesculus californica", null, null, false, true, null,
+                null));
         assertThat(node(view, "fungi/glomus-mosseae")).isEqualTo(new RelationshipNode(
-                "fungi/glomus-mosseae", null, "Entry", "Glomus mosseae", null, null, false, false, null));
+                "fungi/glomus-mosseae", null, "Entry", "Glomus mosseae", null, null, false, false, null,
+                null));
     }
 
     @Test

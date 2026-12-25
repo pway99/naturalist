@@ -123,8 +123,8 @@ class PlantFeatureAssignmentEntityRepositoryRdbms
         observer().arguments("getByRankNames", i -> i.observableCollection(rankNames, "rankNames"))
                 .throwWhenInvalid();
         if (rankNames.isEmpty()) return List.of();
-        List<PlantFeatureAssignmentRankKey> keys = rankNames.stream()
-                .map(r -> new PlantFeatureAssignmentRankKey(r.rank().name(), r.value()))
+        List<PlantRankKey> keys = rankNames.stream()
+                .map(r -> new PlantRankKey(r.rank().name(), r.value()))
                 .toList();
         return mapper.selectByRankKeys(keys).stream()
                 .map(PlantFeatureAssignmentDbo::toEntity).toList();

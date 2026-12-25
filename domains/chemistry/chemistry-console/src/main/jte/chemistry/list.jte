@@ -56,5 +56,5 @@
     <%-- Hovering a card's drawing (tapping it on a phone) turns it into its 3D model: one viewer, moved
          from card to card, with 3Dmol.js loaded on the first hover. Without JavaScript or WebGL the
          drawings stay as they are. --%>
-    <script src="/js/molecule-viewer.js?v=4" data-viewer-src="/js/vendor/3dmol/3Dmol-min.js" defer></script>
+    <script src="/js/molecule-viewer.js?v=5" data-viewer-src="/js/vendor/3dmol/3Dmol-min.js" defer></script>
 `)

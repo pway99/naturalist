@@ -47,6 +47,16 @@ interface PlantImageMapper {
             """)
     List<PlantImageDbo> selectByParentName(@Param("rank") String rank, @Param("name") String name);
 
+    @Select("""
+            <script>
+            SELECT id, parent_rank, parent_name, date_added, photo_id, observation_id
+            FROM plant_image WHERE (parent_rank, parent_name) IN
+            <foreach item='k' collection='keys' open='(' separator=',' close=')'>(#{k.rank}, #{k.rankName})</foreach>
+            ORDER BY id
+            </script>
+            """)
+    List<PlantImageDbo> selectByParentNames(@Param("keys") Collection<PlantRankKey> keys);
+
     @Insert("""
             INSERT INTO plant_image (id, parent_rank, parent_name, date_added, photo_id, observation_id)
             VALUES (#{id}::uuid, #{parentRank}, #{parentName}, #{dateAdded}, #{photoId}::uuid, #{observationId}::uuid)

@@ -58,7 +58,7 @@ interface PlantFeatureAssignmentMapper {
             ORDER BY ordinal
             </script>
             """)
-    List<PlantFeatureAssignmentDbo> selectByRankKeys(@Param("keys") Collection<PlantFeatureAssignmentRankKey> keys);
+    List<PlantFeatureAssignmentDbo> selectByRankKeys(@Param("keys") Collection<PlantRankKey> keys);
 
     @Select("""
             SELECT id, feature_id, rank, rank_name, ordinal FROM plant_feature_assignment

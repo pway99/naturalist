@@ -483,6 +483,10 @@
           "label" : {
             "type" : "string"
           },
+          "photo" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "scientificName" : {
             "type" : [ "string", "null" ]
           },
@@ -490,7 +494,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "description", "focusable", "id", "kind", "kindLabel", "known", "label", "scientificName", "url" ],
+        "required" : [ "description", "focusable", "id", "kind", "kindLabel", "known", "label", "photo", "scientificName", "url" ],
         "type" : "object"
       },
       "RelationshipView" : {

@@ -1,16 +1,17 @@
 <script lang="ts">
 	import type { GraphNode, RelationshipView } from '#lib/api/index.ts';
 	import type { Depth } from '#lib/depth.ts';
-	import { insectCardSlug, labelOf, linksBetween } from '#lib/web.ts';
+	import { insectCardSlug, labelOf, linksBetween, structureUrl } from '#lib/web.ts';
 	import { resolve } from '$app/paths';
 	import { kindClass } from './kinds';
+	import MoleculeModel from './MoleculeModel.svelte';
 
 	let { view, node, depth }: { view: RelationshipView; node: GraphNode; depth: Depth } = $props();
 
 	const isFocus = $derived(node.id === view.focus);
 	const links = $derived(isFocus ? [] : linksBetween(view, view.focus, node.id));
 	const cardSlug = $derived(insectCardSlug(node.url));
-
+	const model = $derived(structureUrl(node));
 </script>
 
 <article class="card" aria-live="polite">
@@ -18,6 +19,13 @@
 	<h2>{node.label}</h2>
 	{#if node.scientificName}
 		<p class="scientific"><i>{node.scientificName}</i></p>
+	{/if}
+
+	{#if node.photo}
+		<img class="photo" src={`/photos/${node.photo}/tile`} alt={node.label} />
+	{/if}
+	{#if model}
+		<MoleculeModel url={model} label={node.label} />
 	{/if}
 
 	{#if !node.known}
@@ -75,6 +83,14 @@
 	.scientific {
 		margin: 0.25rem 0 0;
 		color: #4a5547;
+	}
+	.photo {
+		display: block;
+		width: 100%;
+		max-height: 16rem;
+		margin-top: 0.75rem;
+		object-fit: cover;
+		border-radius: 8px;
 	}
 	.description,
 	.relation p {

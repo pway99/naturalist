@@ -62,6 +62,9 @@ class PlantRepository {
         void deleteAll(Set<PlantImageId> ids);
 
         List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> getByParentName(PlantRankName parentName);
+
+        /** Batched sibling of {@link #getByParentName}: the images attached at any of {@code parentNames}, in one read. */
+        List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> getByParentNames(Set<PlantRankName> parentNames);
     }
 
     protected interface ObservationRepository

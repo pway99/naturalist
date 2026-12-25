@@ -33,4 +33,11 @@ class PlantImageQueryImpl
                 .throwWhenInvalid();
         return ImageCollection.of(repository().getByParentName(parentName));
     }
+
+    @Override
+    public ImageCollection forParentNames(Set<PlantRankName> parentNames) {
+        observer().arguments("forParentNames", i -> i.observableCollection(parentNames, "parentNames"))
+                .throwWhenInvalid();
+        return ImageCollection.of(repository().getByParentNames(parentNames));
+    }
 }

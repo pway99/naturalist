@@ -44,7 +44,7 @@
             @endif
         </figure>
         @if(hasStructure)
-            <script src="/js/molecule-viewer.js?v=4" defer></script>
+            <script src="/js/molecule-viewer.js?v=5" defer></script>
         @endif
         @if(depictionNote != null)
             <section>

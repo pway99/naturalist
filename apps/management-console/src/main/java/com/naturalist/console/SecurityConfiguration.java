@@ -101,6 +101,9 @@ class SecurityConfiguration {
                                         "/insects/**", "/plants/**", "/arachnids/**",
                                         "/citations/**", "/concepts/**", "/glossary/**", "/clades", "/clades/**",
                                         "/eol", "/eol/**").permitAll()
+                                // A catalogued compound's 3D model, drawn on the public relationship graph (Pat,
+                                // 2026-12-25). Only the model: the compound pages stay behind sign-in.
+                                .requestMatchers(HttpMethod.GET, "/chemistry/*/structure.sdf").permitAll()
                                 // Every stored photo: open here, because the photo decides. A public one is served to
                                 // anyone; a private one only to its owner, and anyone else gets the 404 a missing photo
                                 // gets (PhotosController), so the route never reveals that a private photo exists.

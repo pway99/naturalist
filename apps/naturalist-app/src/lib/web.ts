@@ -62,6 +62,13 @@ export function kindsIn(view: RelationshipView): { kind: string | null; kindLabe
 	return [...seen.values()];
 }
 
+/** Where a catalogued compound's 3D model is served (`/chemistry/<slug>/structure.sdf`), else null. */
+export function structureUrl(node: GraphNode): string | null {
+	if (node.kind !== 'compound' || !node.known) return null;
+	const match = /^chemistry\/([a-z0-9-]+)$/.exec(node.id);
+	return match ? `/chemistry/${match[1]}/structure.sdf` : null;
+}
+
 /**
  * The slug of an insect species card when the API linked `url` to one (`/app/insects/<slug>`), else null. The API
  * decides which entries the client has a page for; this only reads the client's own paths back.

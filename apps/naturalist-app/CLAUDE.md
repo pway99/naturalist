@@ -39,6 +39,8 @@ subpath imports); the `$lib` alias is deprecated.
 - **Nothing from a third-party host.** Fonts, scripts and images are bundled. The fonts are
   Fraunces (display) and Source Sans 3 (text), from `@fontsource-variable` packages under the OFL,
   imported in the root layout.
+- **3Dmol.js comes from the Spring app.** A compound's 3D model (`MoleculeModel.svelte`) is drawn by the copy the
+  console already ships, `/js/vendor/3dmol/3Dmol-min.js`: same origin, one version, loaded with the first model.
 - **Imports name their file.** `#lib/...` is a package subpath import, so it carries the extension:
   `#lib/api/index.ts`, `#lib/web.ts`, `#lib/components/home/Home.svelte`.
 - **Links the API hands over.** A `url` under `/app/` is a page of this client and opens in place
@@ -58,5 +60,5 @@ npm ci --ignore-scripts
 npm run check && npm run lint && npm test && npm run build
 ```
 
-`npm run dev` serves the client on Vite's port and proxies `/api`, `/photos`, `/login` and `/logout`
+`npm run dev` serves the client on Vite's port and proxies `/api`, `/photos`, `/chemistry`, `/js`, `/login` and `/logout`
 to the Spring app on 8080, so start that first (`spring-boot:run` in `apps/management-console`).

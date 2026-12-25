@@ -27,6 +27,15 @@ class PlantImageRepositoryMock
     }
 
     @Override
+    public List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> getByParentNames(Set<PlantRankName> parentNames) {
+        observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(image -> image.parentName() != null && parentNames.contains(image.parentName()))
+                .toList();
+    }
+
+    @Override
     public void deleteAll(Set<PlantImageId> ids) {
         observer().arguments("deleteAll", i -> i
                 .identifierSet(ids, "ids"))

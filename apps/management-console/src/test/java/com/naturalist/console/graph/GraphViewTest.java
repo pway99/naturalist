@@ -6,10 +6,12 @@ import com.naturalist.catalog.GraphNode;
 import com.naturalist.catalog.Neighbourhood;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import org.junit.jupiter.api.Test;
@@ -30,7 +32,7 @@ class GraphViewTest {
     private final EntityRef buckeye = new EntityRef(new PlantsDomain(), PlantSpeciesName.of("aesculus-californica"));
 
     private final GraphNode focusNode = new GraphNode(swallowtail,
-            new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true));
+            new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, null));
 
     @Test
     void of_anUncataloguedNode_readsItsSlugAsWords() {
@@ -46,7 +48,7 @@ class GraphViewTest {
 
     @Test
     void nodeOf_aBrokenSummary_throws() {
-        NodeSummary unlabelled = new NodeSummary(pipevine, "plant", null, null, null, true);
+        NodeSummary unlabelled = new NodeSummary(pipevine, "plant", null, null, null, true, null);
 
         assertThatThrownBy(() -> GraphView.nodeOf(pipevine, unlabelled, LINKER))
                 .isInstanceOf(InvariantViolationException.class);
@@ -92,13 +94,26 @@ class GraphViewTest {
     }
 
     @Test
+    void entryWithAPhoto_writesItsId() {
+        PhotoId photo = PhotoId.create();
+        GraphNode pictured = new GraphNode(swallowtail,
+                new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, photo));
+        GraphView view = GraphView.of(new Neighbourhood(swallowtail, List.of(pictured), List.of()), LINKER);
+
+        assertThat(view.nodes().getFirst().photo()).isEqualTo(photo);
+        assertThat(view.nodes().getFirst().withSeenHere(2).photo()).isEqualTo(photo);
+        assertThat(JsonMapper.builder().build().writeValueAsString(view))
+                .contains("\"photo\":\"" + NamedValues.value(photo) + "\"");
+    }
+
+    @Test
     void graphView_withoutOverlay_jsonUnchanged() {
         Relation eats = new Relation(swallowtail, "larva eats", pipevine,
                 new Description("p", "e", "s", "u"), null);
         Relation nectar = new Relation(swallowtail, "adult drinks nectar", buckeye, null, pipevine);
         GraphView view = GraphView.of(new Neighbourhood(swallowtail, List.of(focusNode,
                 new GraphNode(pipevine, new NodeSummary(pipevine, "plant", "Pipevine", "Aristolochia californica",
-                        null, true)),
+                        null, true, null)),
                 new GraphNode(buckeye, null)), List.of(eats, nectar)), LINKER);
 
         // the JSON as it was before a zone could scope the graph: an unscoped view writes not one byte more

@@ -112,6 +112,18 @@ class PlantImageEntityRepositoryRdbms
     }
 
     @Override
+    public List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> getByParentNames(
+            Set<PlantRankName> parentNames) {
+        observer().arguments("getByParentNames", i -> i.observableCollection(parentNames, "parentNames"))
+                .throwWhenInvalid();
+        if (parentNames.isEmpty()) return List.of();
+        List<PlantRankKey> keys = parentNames.stream()
+                .map(p -> new PlantRankKey(p.rank().name(), p.value()))
+                .toList();
+        return mapper.selectByParentNames(keys).stream().map(PlantImageDbo::toEntity).toList();
+    }
+
+    @Override
     public void deleteAll(Set<PlantImageId> ids) {
         observer().arguments("deleteAll", i -> i
                 .identifierSet(ids, "ids"))

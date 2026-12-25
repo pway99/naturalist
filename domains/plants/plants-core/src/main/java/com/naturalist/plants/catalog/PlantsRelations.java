@@ -16,10 +16,14 @@ import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observation.OrganismImage;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantFamily;
 import com.naturalist.plants.PlantFamilyName;
 import com.naturalist.plants.PlantGenus;
 import com.naturalist.plants.PlantGenusName;
+import com.naturalist.plants.PlantImageId;
+import com.naturalist.plants.PlantObservationId;
 import com.naturalist.plants.PlantQuery;
 import com.naturalist.plants.PlantRankName;
 import com.naturalist.plants.PlantSpecies;
@@ -44,6 +48,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -59,7 +64,7 @@ import java.util.stream.Stream;
  *
  * <h2>Batched</h2>
  * Each call reads each query once, over sets: the species, then the genera, then the constituents and the
- * programs (by plant and by compound or program name).
+ * programs (by plant and by compound or program name). Describing reads the photos of the asked ranks once.
  */
 @DomainService
 @ResilienceExempt(reason = "RelationshipGraph wraps each call to this provider in the catalog.fanout timeout and breaker, so the provider injects nothing (the caller-side shape of EntityReferences).")
@@ -80,22 +85,26 @@ public class PlantsRelations implements EntityRelations {
     private final PlantQuery.FamilyQuery families;
     private final PhytochemicalConstituentQuery constituents;
     private final PlantProgramQuery programs;
+    private final PlantQuery.ImageQuery images;
 
     public PlantsRelations(PlantQuery.SpeciesQuery species,
                            PlantQuery.GenusQuery genera,
                            PlantQuery.FamilyQuery families,
                            PhytochemicalConstituentQuery constituents,
-                           PlantProgramQuery programs) {
+                           PlantProgramQuery programs,
+                           PlantQuery.ImageQuery images) {
         Objects.requireNonNull(species, "species");
         Objects.requireNonNull(genera, "genera");
         Objects.requireNonNull(families, "families");
         Objects.requireNonNull(constituents, "constituents");
         Objects.requireNonNull(programs, "programs");
+        Objects.requireNonNull(images, "images");
         this.species = species;
         this.genera = genera;
         this.families = families;
         this.constituents = constituents;
         this.programs = programs;
+        this.images = images;
     }
 
     @Override
@@ -258,6 +267,11 @@ public class PlantsRelations implements EntityRelations {
         Map<PlantGenusName, PlantGenus> genusByName = genusInfos.stream()
                 .collect(Collectors.toMap(PlantGenus::name, Function.identity(), (first, second) -> first));
 
+        Set<PlantRankName> described = new LinkedHashSet<>(genusNames);
+        described.addAll(speciesNames);
+        described.addAll(familyNames);
+        Map<PlantRankName, PhotoId> photos = newestPhotos(described);
+
         List<NodeSummary> summaries = new ArrayList<>();
         for (PlantSpecies info : speciesInfos) {
             PlantGenus genus = genusByName.get(info.genusName());
@@ -265,21 +279,21 @@ public class PlantsRelations implements EntityRelations {
                     : NamedValues.value(genus.genus()) + " " + NamedValues.value(info.epithet());
             String label = englishCommonName(info.commonNames()).orElse(latin);
             summaries.add(new NodeSummary(new EntityRef(PLANTS, info.name()), PLANT_KIND, label,
-                    genus == null ? null : latin, info.description(), true));
+                    genus == null ? null : latin, info.description(), true, photos.get(info.name())));
         }
         for (PlantGenus info : genusInfos) {
             if (genusNames.contains(info.name())) {
                 summaries.add(higherRank(info.name(), "genus", NamedValues.value(info.genus()),
-                        info.commonNames(), info.description()));
+                        info.commonNames(), info.description(), photos.get(info.name())));
             }
         }
         for (PlantFamily info : familyInfos) {
             summaries.add(higherRank(info.name(), "family", NamedValues.value(info.family()),
-                    info.commonNames(), info.description()));
+                    info.commonNames(), info.description(), photos.get(info.name())));
         }
         for (PlantProgram program : programInfos) {
             summaries.add(new NodeSummary(new EntityRef(PLANTS, program.name()), PROGRAM_KIND,
-                    sentenceCase(NamedValues.value(program.name())), null, program.description(), true));
+                    sentenceCase(NamedValues.value(program.name())), null, program.description(), true, null));
         }
         return summaries.stream();
     }
@@ -312,6 +326,19 @@ public class PlantsRelations implements EntityRelations {
                 .forEach(constituent -> into.putIfAbsent(constituent.name(), constituent));
     }
 
+    /** The newest photo attached at each rank itself; a rank with none is absent. One read for the whole set. */
+    private Map<PlantRankName, PhotoId> newestPhotos(Set<PlantRankName> ranks) {
+        if (ranks.isEmpty()) {
+            return Map.of();
+        }
+        Map<PlantRankName, OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> newest =
+                valid("image", images.forParentNames(ranks).stream()).stream()
+                        .collect(Collectors.toMap(OrganismImage::parentName, Function.identity(),
+                                BinaryOperator.maxBy(Comparator.comparing(OrganismImage::dateAdded))));
+        return newest.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().photo()));
+    }
+
     private <T extends Named<?>> List<T> valid(String what, Stream<T> entities) {
         return entities
                 .filter(observer.validState("valid", Level.WARN, (s, entity) -> s.namedEntity(entity, what)))
@@ -319,11 +346,12 @@ public class PlantsRelations implements EntityRelations {
     }
 
     private static NodeSummary higherRank(EntityName name, String rank, String latin,
-                                          Set<CommonName> commonNames, Description description) {
+                                          Set<CommonName> commonNames, Description description,
+                                          @Nullable PhotoId photo) {
         String label = englishCommonName(commonNames)
                 .map(common -> common + " (" + rank + " " + latin + ")")
                 .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin);
-        return new NodeSummary(new EntityRef(PLANTS, name), PLANT_KIND, label, latin, description, false);
+        return new NodeSummary(new EntityRef(PLANTS, name), PLANT_KIND, label, latin, description, false, photo);
     }
 
     /** {@code pipevine-pesticide-exclusion} read as {@code Pipevine pesticide exclusion}. */

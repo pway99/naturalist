@@ -189,11 +189,11 @@ public class ChemistryRelations implements EntityRelations {
 
     private static NodeSummary summary(Compound compound) {
         return new NodeSummary(new EntityRef(CHEMISTRY, compound.name()), COMPOUND_KIND, compound.commonName(),
-                compound.compoundInfo().formula(), null, true);
+                compound.compoundInfo().formula(), null, true, null);
     }
 
     private static NodeSummary summary(Product product) {
         return new NodeSummary(new EntityRef(CHEMISTRY, product.name()), PRODUCT_KIND, product.displayName(),
-                null, null, true);
+                null, null, true, null);
     }
 }

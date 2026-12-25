@@ -16,6 +16,7 @@ import com.naturalist.insects.InsectsDomain;
 import com.naturalist.insects.LifeStageKind;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.taxonomy.TaxonomicSpecies;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -132,6 +134,16 @@ class InsectsRelationsTest {
         assertThat(species.kind()).isEqualTo("insect");
         assertThat(species.scientificName()).isEqualTo("Battus philenor");
         assertThat(species.description()).isNotNull();
+    }
+
+    @Test
+    void describe_carriesThePhotoOfEachEntry_noneWhenItHasNone() {
+        List<NodeSummary> summaries = relations.describe(Set.of(SYRPHIDAE, SWALLOWTAIL)).toList();
+
+        assertThat(summaries).filteredOn(s -> s.ref().equals(SWALLOWTAIL)).extracting(NodeSummary::photo)
+                .containsExactly(PhotoId.of(UUID.fromString("019b2a00-0003-7000-8000-000000000003")));
+        assertThat(summaries).filteredOn(s -> s.ref().equals(SYRPHIDAE)).extracting(NodeSummary::photo)
+                .containsOnlyNulls();
     }
 
     @Test

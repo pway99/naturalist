@@ -132,8 +132,35 @@
         return '<p>' + esc(words) + '</p>';
     }
 
+    function photo(node) {
+        if (!node.photo) return '';
+        return '<img class="graph-photo" src="/photos/' + encodeURIComponent(node.photo) + '/tile" alt="' + esc(node.label) + '">';
+    }
+
+    // A photo taken back since the graph was read answers 404: the panel then reads as if there were none.
+    function dropMissingPhoto() {
+        var img = panel.querySelector('.graph-photo');
+        if (img) img.addEventListener('error', function () { img.remove(); });
+    }
+
+    // A compound's 3D model, drawn by molecule-viewer.js; the panel reads without it when that script is absent.
+    var model = typeof window.moleculePanel === 'function'
+        ? window.moleculePanel('/js/vendor/3dmol/3Dmol-min.js') : null;
+
+    function isCompound(node) {
+        return node.kind === 'compound' && node.known;
+    }
+
+    function drawModel(node) {
+        var slot = panel.querySelector('.graph-model');
+        if (!slot) return;
+        // the id is <domain>/<slug>, and a compound's model sits beside its page
+        model.show(slot, '/' + node.id.split('/').map(encodeURIComponent).join('/') + '/structure.sdf', node.label);
+    }
+
     function renderPanel() {
         var s = state.selected;
+        if (model) model.clear();
         if (!s) {
             panel.innerHTML = '<p class="graph-hint">Click a circle to move there, or a line to read why.</p>';
             return;
@@ -143,7 +170,10 @@
             var kind = kindOf(n);
             var html = '<div class="graph-kind" style="color:' + kind.color + '">' + esc(kind.name) + '</div>' +
                 '<h2>' + esc(n.label) + '</h2>' +
-                (n.scientificName ? '<div class="graph-latin">' + esc(n.scientificName) + '</div>' : '');
+                (n.scientificName ? '<div class="graph-latin">' + esc(n.scientificName) + '</div>' : '') +
+                photo(n) +
+                (model && isCompound(n)
+                    ? '<div class="graph-model"><p class="structure-hint">Drag to turn it</p></div>' : '');
             if (!n.known) {
                 // not catalogued yet: an invitation to go and find it, and to catalogue it from a photo
                 html += '<p class="graph-gap">Not catalogued yet. Can you find it?</p>' +
@@ -157,6 +187,8 @@
             html += seenNote(n.seenHere);
             if (n.url) html += '<a href="' + esc(n.url) + '">Open the full page →</a>';
             panel.innerHTML = html;
+            dropMissingPhoto();
+            drawModel(n);
         } else {
             var e = s.item;
             var a = nodeById(e.from), b = nodeById(e.to);
