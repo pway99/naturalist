@@ -110,13 +110,13 @@ public final class FilesystemImageStore implements ImageStore {
         // the worker may still be encoding: it checks this before each write and cleans up after itself, and
         // whichever of caller and worker finishes last removes the files.
         AtomicBoolean abandoned = new AtomicBoolean();
-        // A photo that does not decode comes back as its refusal, uncounted, and is refused below, past the failure
-        // handler and the timeout adapter, so it is counted once, at ERROR, and never as a fault (J2). A refusal the
+        // A photo that does not decode comes back as its refusal and is refused below, past the failure handler and
+        // the timeout adapter, so it is counted here as a refusal, at ERROR, and never as a fault (J2). A refusal the
         // worker reaches after the timeout has fired is not counted: the caller was answered with the timeout, which is.
         InvariantObservation refusal;
         try {
             refusal = resilience.bulkhead(WRITE_STRATEGY).execute(() -> resilience.timeout(WRITE_STRATEGY).execute(() -> {
-                // a body that does not decode comes back as the refusal of the user's photo, uncounted, and is counted
+                // a body that does not decode comes back as the refusal of the user's photo, and is counted
                 // below where it is thrown; an encode fault (ReencodeFailedException) is a fault, counted by fitJpeg
                 // (jpegEncode), and propagates
                 PhotoScaler.Fitted fittedPhoto = photo(stripped.bytes(), declared, keepsBytes, orientation);
@@ -421,6 +421,7 @@ public final class FilesystemImageStore implements ImageStore {
             return true;
         } catch (InvalidPathException unresolvable) {
             // a string the file system cannot name (a NUL, say) is refused as a bad space or name, never thrown
+            observer.refused("resolvable", "pathNameable").observe(Level.INFO);
             return false;
         }
     }

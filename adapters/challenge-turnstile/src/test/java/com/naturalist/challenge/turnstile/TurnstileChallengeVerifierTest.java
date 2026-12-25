@@ -252,6 +252,9 @@ class TurnstileChallengeVerifierTest {
         ChallengeVerdict verdict = verifier(Resilience.noOp()).verify(submission("a-token"));
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.UNAVAILABLE);
+
+        assertThat(counts.violations("TurnstileChallengeVerifier.parse.jsonRead")).singleElement()
+                .satisfies(count -> assertThat(count.handling()).isEqualTo("wrapped"));
     }
 
     @Test
@@ -262,6 +265,9 @@ class TurnstileChallengeVerifierTest {
         ChallengeVerdict verdict = verifier(Resilience.noOp()).verify(submission("a-token"));
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.UNAVAILABLE);
+
+        assertThat(counts.violations("TurnstileChallengeVerifier.send.httpSend")).singleElement()
+                .satisfies(count -> assertThat(count.handling()).isEqualTo("wrapped"));
     }
 
     @Test

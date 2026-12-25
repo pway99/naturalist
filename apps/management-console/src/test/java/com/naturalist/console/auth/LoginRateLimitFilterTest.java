@@ -47,6 +47,8 @@ class LoginRateLimitFilterTest {
         assertThat(refused.getContentAsString()).contains("try again");
         assertThat(counts.violations(WITHIN_RATE)).hasSize(1);
         assertThat(counts.violations(WITHIN_CLIENT_RATE)).isEmpty();
+        assertThat(counts.violations("LoginRateLimitFilter.acquire.permitGranted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test

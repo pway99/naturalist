@@ -211,6 +211,9 @@ class JournalControllerIdentifyTest {
         assertThat(html).contains("You have 3 identifications in progress — check back when one finishes.")
                 .contains("on the borage, mid-morning");
         assertThat(waiting()).hasSize(3);
+
+        assertThat(database.counts().violations("JournalController.recordSighting.pendingWithinLimit")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

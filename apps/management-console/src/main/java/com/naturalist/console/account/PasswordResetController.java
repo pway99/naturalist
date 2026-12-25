@@ -128,6 +128,7 @@ class PasswordResetController {
         try {
             rawToken = passwordReset.request(ClientKey.of(request), email);
         } catch (RateLimitExceededException tooMany) {
+            methodObserver.refused("withinRateLimit").observe(Level.WARN);
             response.setStatus(429);
             response.setHeader("Retry-After", "60");
             return requestPage(model, request, false, TOO_MANY_MESSAGE, email);
@@ -135,6 +136,7 @@ class PasswordResetController {
             // The edge already refused a malformed address, so this is a fault below the edge for
             // a known email, counted by the command. Answer as for any address: a different page
             // would tell which addresses have an account.
+            methodObserver.noticeError("resetRequest", invalid, Handling.SWALLOWED);
             return requestPage(model, request, true, "", null);
         }
 
@@ -194,14 +196,17 @@ class PasswordResetController {
         try {
             email = passwordReset.reset(ClientKey.of(request), token, password, confirmation);
         } catch (RateLimitExceededException tooMany) {
+            observer.refused("reset", "withinRateLimit").observe(Level.WARN);
             response.setStatus(429);
             response.setHeader("Retry-After", "60");
             return resetPage(model, request, token, TOO_MANY_MESSAGE);
         } catch (InvariantViolationException invalid) {
             // The edge already checked the form, so this is a stored-state fault the command
             // counted; the link cannot be used, so answer as for one that is invalid.
+            observer.noticeError("reset", "passwordReset", invalid, Handling.SWALLOWED);
             return invalidLink(model);
         } catch (InvalidTokenException invalidOrExpired) {
+            observer.refused("reset", "tokenUsable").observe(Level.INFO);
             return invalidLink(model);
         }
         accountSessions.endAll(email);

@@ -145,6 +145,7 @@ final class IdentifyRateLimitFilter extends OncePerRequestFilter {
             });
             return true;
         } catch (RateLimitExceededException rejected) {
+            observer.refused("acquire", "permitGranted").observe(Level.WARN);
             return false;
         }
     }

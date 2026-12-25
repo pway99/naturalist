@@ -82,12 +82,11 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
         // the owner's own photo, as visible as the zone; the photos domain strips it and refuses one that is no image
         PhotoId stored = photoStore.store(owner, upload, visibility);
         ZonePhoto photo = new ZonePhoto(ZonePhotoId.create(), zone, takenOn, Instant.now(), stored);
-        try {
-            methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
-        } catch (InvariantViolationException refused) {
-            // Already counted by the state check: only undo the store, do not notice it again.
-            throw releaseStored(methodObserver, stored, refused);
-        }
+        // a refused photo is not left in the store: it is undone before the refusal is thrown
+        methodObserver.state(s -> s
+                .namedEntity(photo, "photo"))
+                .throwWhenInvalid((scope, violations) -> releaseStored(methodObserver, stored,
+                        new InvariantViolationException(scope, violations)));
         try {
             photos.insert(photo);
         } catch (RuntimeException e) {

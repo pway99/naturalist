@@ -156,14 +156,17 @@ class RegistrationController {
             result = registration.register(
                     client, EmailAddress.of(email), password, publicHandle, givenName, blankToNull(familyName));
         } catch (DuplicateEmailException alreadyRegistered) {
+            observer.refused("submit", "emailAvailable").observe(Level.WARN);
             return reRender(model, request,
                     "That email is already registered — try logging in instead.",
                     email, publicHandle, givenName, familyName);
         } catch (InvariantViolationException invalid) {
             // The form's fields passed above, so a rule below this edge refused them; name what it named.
+            observer.refused("submit", "registrationAccepted").observe(Level.INFO);
             return reRender(model, request, invalidDetailsMessage(invalid.violations()),
                     email, publicHandle, givenName, familyName);
         } catch (RateLimitExceededException tooMany) {
+            observer.refused("submit", "withinRateLimit").observe(Level.WARN);
             response.setStatus(429);
             response.setHeader("Retry-After", "60");
             return reRender(model, request,
@@ -219,9 +222,9 @@ class RegistrationController {
             accountCommand.verifyEmail(token);
             reDeriveAuthorities(request, response);
         } catch (InvariantViolationException | InvalidTokenException invalidOrExpired) {
-            // A blank token fails the command's argument invariant; a wrong one its decision —
-            // one message for both, as the metrics already tell them apart, so the edge answers
-            // without counting it again (B1).
+            // A blank token fails the command's argument invariant; a wrong one its decision;
+            // the command's counts tell them apart, so here both are one refusal with one message.
+            observer.refused("verify", "tokenUsable").observe(Level.INFO);
             return verifyResult(model, false, "This verification link is invalid or has expired. "
                     + "Request a fresh one from your profile.");
         }

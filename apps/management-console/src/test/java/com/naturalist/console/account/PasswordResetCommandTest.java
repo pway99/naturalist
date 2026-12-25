@@ -11,7 +11,9 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Constraint;
 import com.naturalist.resilience.RateLimitExceededException;
 import com.naturalist.resilience.Resilience;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +32,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @SpringBootTest
 class PasswordResetCommandTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final AtomicInteger COUNTER = new AtomicInteger();
 
@@ -101,6 +106,9 @@ class PasswordResetCommandTest {
         assertThatThrownBy(() -> command.request(client, email))
                 .isInstanceOfSatisfying(RateLimitExceededException.class, e ->
                         assertThat(e.strategyName()).isEqualTo(PasswordResetCommand.CLIENT_RATE_STRATEGY));
+
+        assertThat(counts.violations("PasswordResetCommand.acquirePermit.permitGranted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test

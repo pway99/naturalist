@@ -124,7 +124,13 @@ class EcologyStoryTransaction {
             try {
                 mapper.insertSighting(link);
             } catch (RuntimeException e) {
-                throw refusedLink(methodObserver, "sqlInsertSighting", e, entity, "sightings", sighting);
+                if (isForeignKeyViolation(e)) {
+                    // the linked entry went between the check and the write: answered as the check would have
+                    methodObserver.noticeError("sqlInsertSighting", e, Handling.WRAPPED);
+                    throw new ForeignKeyConstraintException(entity, "sightings", sighting, e);
+                }
+                methodObserver.noticeError("sqlInsertSighting", e, Handling.RETHROWN);
+                throw e;
             }
         }
         List<StakeoutId> stakeouts = entity.stakeouts();
@@ -134,24 +140,15 @@ class EcologyStoryTransaction {
             try {
                 mapper.insertStakeout(link);
             } catch (RuntimeException e) {
-                throw refusedLink(methodObserver, "sqlInsertStakeout", e, entity, "stakeouts", stakeout);
+                if (isForeignKeyViolation(e)) {
+                    // the linked entry went between the check and the write: answered as the check would have
+                    methodObserver.noticeError("sqlInsertStakeout", e, Handling.WRAPPED);
+                    throw new ForeignKeyConstraintException(entity, "stakeouts", stakeout, e);
+                }
+                methodObserver.noticeError("sqlInsertStakeout", e, Handling.RETHROWN);
+                throw e;
             }
         }
-    }
-
-    /**
-     * A link insert that failed: a key violation (the linked entry went between the check and the write) is
-     * wrapped as the {@link ForeignKeyConstraintException} the check would have raised; anything else is rethrown.
-     * Either way it is noticed first.
-     */
-    private RuntimeException refusedLink(MethodObserver methodObserver, String operation, RuntimeException e,
-                                         Story entity, String name, Object linked) {
-        if (isForeignKeyViolation(e)) {
-            methodObserver.noticeError(operation, e, Handling.WRAPPED);
-            return new ForeignKeyConstraintException(entity, name, linked);
-        }
-        methodObserver.noticeError(operation, e, Handling.RETHROWN);
-        return e;
     }
 
     /** True if {@code t}'s cause chain carries SQLState {@code 23503} (foreign key violation). */

@@ -180,6 +180,9 @@ class ZonesControllerWebMvcTest {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(content().string(containsString(ZoneForms.NAME_TAKEN_REFUSAL)))
                 .andExpect(content().string(containsString("value=\"backyard\"")));
+
+        assertThat(database.counts().violations("ZonesController.add.nameFreeForOwner")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -267,6 +270,9 @@ class ZonesControllerWebMvcTest {
 
         assertThat(response.getContentAsString()).contains("value=\"BOX 1\"");
         assertThat(NamedValues.value(stored(TestZoneIdentifiers.Zone.Backyard.id).name())).isEqualTo("Backyard");
+
+        assertThat(database.counts().violations("ZonesController.rename.nameFreeForOwner")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test
@@ -618,6 +624,9 @@ class ZonesControllerWebMvcTest {
                 .andExpect(status().isNotFound());
 
         assertThat(galleryOf(TestZoneIdentifiers.Zone.Backyard.id)).extracting(ZonePhoto::id).contains(seeded.id());
+
+        assertThat(database.counts().violations("ZonesController.removePhoto.ownedByCaller")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

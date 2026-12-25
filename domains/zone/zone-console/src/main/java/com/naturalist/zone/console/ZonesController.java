@@ -183,10 +183,12 @@ public class ZonesController {
             added = zoneCommand.add(me.get(), parsedName.value(), parsedType.value());
         } catch (ZoneNameTakenException taken) {
             // counted where it was thrown
+            methodObserver.refused("nameFreeForOwner").observe(Level.INFO);
             return newFormAgain(name, parsedType.value(), next, takenOn, today,
                     withPhotoHint(List.of(ZoneForms.NAME_TAKEN_REFUSAL), chosen), request, response, model);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
+            methodObserver.refused("zoneAccepted").observe(Level.WARN);
             return newFormAgain(name, parsedType.value(), next, takenOn, today,
                     withPhotoHint(List.of(ZoneForms.GENERIC_REFUSAL), chosen), request, response, model);
         }
@@ -266,13 +268,16 @@ public class ZonesController {
             zoneCommand.rename(me.get(), zone, parsed.value());
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
+            methodObserver.refused("ownedByCaller").observe(Level.INFO);
             return notFound(response);
         } catch (ZoneNameTakenException taken) {
             // counted where it was thrown
+            methodObserver.refused("nameFreeForOwner").observe(Level.INFO);
             return pageAgain(methodObserver, owned.get(), me.get(), name, List.of(ZoneForms.NAME_TAKEN_REFUSAL),
                     request, response, model);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
+            methodObserver.refused("nameAccepted").observe(Level.WARN);
             return pageAgain(methodObserver, owned.get(), me.get(), name, List.of(ZoneForms.GENERIC_REFUSAL), request,
                     response, model);
         }
@@ -300,9 +305,11 @@ public class ZonesController {
             zoneCommand.changeType(me.get(), zone, parsed.value());
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
+            methodObserver.refused("ownedByCaller").observe(Level.INFO);
             return notFound(response);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
+            methodObserver.refused("typeAccepted").observe(Level.WARN);
             return pageAgain(methodObserver, owned.get(), me.get(), null, List.of(ZoneForms.GENERIC_REFUSAL), request,
                     response, model);
         }
@@ -330,9 +337,11 @@ public class ZonesController {
             zoneCommand.share(me.get(), zone, parsed.value());
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
+            methodObserver.refused("ownedByCaller").observe(Level.INFO);
             return notFound(response);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
+            methodObserver.refused("sharingAccepted").observe(Level.WARN);
             return pageAgain(methodObserver, owned.get(), me.get(), null, List.of(ZoneForms.GENERIC_REFUSAL), request,
                     response, model);
         }
@@ -372,6 +381,7 @@ public class ZonesController {
             skipped = chosen.size() - storePhotos(methodObserver, me.get(), zone, parsedTakenOn.value(), chosen);
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
+            methodObserver.refused("ownedByCaller").observe(Level.INFO);
             return notFound(response);
         }
         return skipped == 0 ? back(zone) : skippedRedirect(zone, skipped, chosen.size());
@@ -396,6 +406,7 @@ public class ZonesController {
             zoneCommand.photos().remove(me.get(), zone, photo);
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown: a photo of another zone is no photo of this one
+            methodObserver.refused("ownedByCaller").observe(Level.INFO);
             return notFound(response);
         }
         return back(zone);
@@ -464,6 +475,7 @@ public class ZonesController {
             imageStore.requireStorable(upload);
         } catch (InvariantViolationException unstorable) {
             // a valid format the store cannot use (undecodable, or a declared pixel bomb): counted by the store
+            methodObserver.refused("uploadStorable").observe(Level.INFO);
             return Optional.empty();
         }
         return Optional.of(upload);

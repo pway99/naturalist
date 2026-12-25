@@ -147,8 +147,10 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofString());
         } catch (IOException e) {
+            observer.noticeError("send", "httpSend", e, Handling.WRAPPED);
             throw new TransientFailure("transport", e);
         } catch (InterruptedException e) {
+            observer.noticeError("send", "httpSend", e, Handling.WRAPPED);
             Thread.currentThread().interrupt();
             throw new TransientFailure("interrupted", e);
         }
@@ -162,7 +164,8 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
             }
             return node;
         } catch (JsonProcessingException e) {
-            throw new TransientFailure("unreadable response", null);
+            observer.noticeError("parse", "jsonRead", e, Handling.WRAPPED);
+            throw new TransientFailure("unreadable response", e);
         }
     }
 

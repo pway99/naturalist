@@ -28,9 +28,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -393,6 +395,20 @@ class EcologyPhotoCommandImplTest {
     }
 
     @Test
+    void add_whenTheRowWouldNotBeValid_releasesTheStoredPhoto_andCountsTheRefusalOnce() {
+        StoringUnderAnInvalidId invalidId = new StoringUnderAnInvalidId(new ArrayList<>());
+        JournalCommand.PhotoCommand refusing = new EcologyPhotoCommandImpl(sightings, photoRepository, invalidId);
+
+        assertThatThrownBy(() -> refusing.add(PATRICK, BEE_ON_BORAGE, ImageUpload.of(JPEG)))
+                .isExactlyInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("photo");
+
+        assertThat(invalidId.released()).containsExactly(StoringUnderAnInvalidId.NOT_V7);
+        assertThat(query.photos().forSightings(Set.of(BEE_ON_BORAGE)).size()).isZero();
+        assertThat(nte.counts().violationsUnder("EcologyPhotoCommandImpl.storeShowing")).hasSize(1);
+    }
+
+    @Test
     void storeShowing_aSightingWithoutItsOwner_isRefusedBeforeAnythingIsStored() {
         EcologyPhotoCommandImpl photos = new EcologyPhotoCommandImpl(sightings, photoRepository, photoStore);
         Sighting stored = sightings.getByName(BEE_ON_BORAGE).orElseThrow();
@@ -518,6 +534,37 @@ class EcologyPhotoCommandImplTest {
         @Override
         public SightingPhoto save(SightingPhoto entity) {
             return inner.save(entity);
+        }
+    }
+
+    /** A photo store that answers an id no row may hold, and keeps what it is asked to release. */
+    private record StoringUnderAnInvalidId(List<PhotoId> released) implements PhotoCommand {
+
+        static final PhotoId NOT_V7 = PhotoId.of(UUID.fromString("3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e"));
+
+        @Override
+        public PhotoId store(@Nullable NaturalistName owner, ImageUpload upload, Visibility visibility) {
+            return NOT_V7;
+        }
+
+        @Override
+        public void publish(PhotoId id) {
+            throw new UnsupportedOperationException("publish");
+        }
+
+        @Override
+        public void setVisibility(Set<PhotoId> ids, Visibility visibility) {
+            throw new UnsupportedOperationException("setVisibility");
+        }
+
+        @Override
+        public void release(PhotoId id) {
+            released.add(id);
+        }
+
+        @Override
+        public void releaseAll(Set<PhotoId> ids) {
+            released.addAll(ids);
         }
     }
 

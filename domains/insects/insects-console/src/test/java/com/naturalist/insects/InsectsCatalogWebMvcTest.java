@@ -104,6 +104,9 @@ class InsectsCatalogWebMvcTest {
 
         assertThat(InsectsControllerTestConfig.INSECTS.insectQuery().observations().getByName(id)
                 .orElseThrow().notes()).isEqualTo("original");
+
+        assertThat(database.counts().violations("InsectsController.updateNotes.notesSaved")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

@@ -126,6 +126,7 @@ public class PhotoReviewController {
         } catch (InvariantViolationException refused) {
             // counted where it was thrown: decided or deleted since the page was drawn, or refused by the organism's
             // domain; nothing was shared
+            methodObserver.refused("approvalAccepted").observe(Level.INFO);
             redirect.addFlashAttribute(NOTICE, "That photo could not be shared: it is no longer waiting for review,"
                     + " or its organism's page refused it.");
             return REDIRECT_TO_QUEUE;
@@ -163,6 +164,7 @@ public class PhotoReviewController {
             returned = reviewCommand.returnWithNote(id, note);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown: decided or deleted since the page was drawn
+            methodObserver.refused("returnAccepted").observe(Level.INFO);
             redirect.addFlashAttribute(NOTICE, "That photo could not be returned: it is no longer waiting for review.");
             return REDIRECT_TO_QUEUE;
         }
