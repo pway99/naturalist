@@ -41,6 +41,7 @@
                     <span class="graph-legend-insect">Insect</span>
                     <span class="graph-legend-plant">Plant</span>
                     <span class="graph-legend-compound">Compound</span>
+                    <span class="graph-legend-product">Product</span>
                     <span class="graph-legend-program">Garden program</span>
                     <span class="graph-legend-unknown">Not catalogued yet</span>
                     <span class="graph-legend-rank">Genus or family</span>
@@ -62,6 +63,9 @@
                     @if(_focusNode.scientificName() != null)
                         <div class="graph-latin">${_focusNode.scientificName()}</div>
                     @endif
+                    @if(_focusNode.photo() != null)
+                        <img class="graph-photo" src="/photos/${_focusNode.photo().value().toString()}/tile" alt="${_focusNode.label()}">
+                    @endif
                     @if(!_focusNode.known())
                         <%-- not catalogued yet: an invitation to go and find it, and to catalogue it from a photo --%>
                         <p class="graph-gap">Not catalogued yet. Can you find it?</p>
@@ -79,7 +83,9 @@
         </div>
         <script type="application/json" id="graph-data">$unsafe{graphJson}</script>
         <script src="/js/vendor/cytoscape/cytoscape.min.js" defer></script>
-        <script src="/js/relationship-graph.js" defer></script>
+        <%-- Draws a selected compound's 3D model; 3Dmol.js itself loads with the first one. --%>
+        <script src="/js/molecule-viewer.js?v=5" defer></script>
+        <script src="/js/relationship-graph.js?v=2" defer></script>
     @endif
 
     @if(_homeAnonymous)

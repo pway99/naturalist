@@ -96,6 +96,17 @@ class ProductEntityRepositoryRdbms
         return assemble(mapper.selectByNameSet(productNames), Set.copyOf(productNames));
     }
 
+    @Override
+    public List<Product> getByCompoundNames(Set<CompoundName> compoundNames) {
+        observer().arguments("getByCompoundNames", i -> i.identifierSet(compoundNames, "compoundNames"))
+                .throwWhenInvalid();
+        if (compoundNames.isEmpty()) return List.of();
+        List<String> productNames = mapper.selectProductNamesByCompoundNames(
+                compoundNames.stream().map(CompoundName::value).toList());
+        if (productNames.isEmpty()) return List.of();
+        return assemble(mapper.selectByNameSet(productNames), Set.copyOf(productNames));
+    }
+
     private List<Product> assemble(List<ProductDbo> parents, Set<String> names) {
         if (parents.isEmpty()) return List.of();
         Map<String, Set<CompoundName>> compounds = mapper.selectProductCompounds(names).stream()

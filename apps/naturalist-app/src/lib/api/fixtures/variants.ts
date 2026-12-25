@@ -18,7 +18,8 @@ export const pipevineWithUnknown = {
 			description: null,
 			known: false,
 			focusable: true,
-			url: null
+			url: null,
+			photo: null
 		}
 	],
 	links: [

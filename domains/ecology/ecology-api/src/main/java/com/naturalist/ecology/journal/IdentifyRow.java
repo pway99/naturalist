@@ -22,6 +22,9 @@ public record IdentifyRow(ImageUpload photo, String target, @Nullable Integer co
     /** The longest "what should we identify?" text, after trimming. */
     public static final int MAX_TARGET_LENGTH = 200;
 
+    /** The longest typed location, after trimming. */
+    public static final int MAX_LOCATION_LENGTH = 200;
+
     /** A row the sighting form posts: no location or area beyond the sighting's own. */
     public static IdentifyRow of(ImageUpload photo, String target, @Nullable Integer count, @Nullable String stage) {
         return new IdentifyRow(photo, target, count, stage, null, null);
@@ -37,6 +40,7 @@ public record IdentifyRow(ImageUpload photo, String target, @Nullable Integer co
                 .whenNotNull(stage, c -> c
                         .notBlank(stage, "stage")
                         .maxLength(stage, Participant.MAX_STAGE_LENGTH, "stage"))
+                .maxLength(location == null ? null : location.strip(), MAX_LOCATION_LENGTH, "location")
                 .valueObjectOrNull(area, "area");
     }
 }

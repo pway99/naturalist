@@ -115,6 +115,37 @@ interface PlantImageRepositoryTest
         assertThat(results).isEmpty();
     }
 
+    @Test
+    default void getByParentNames_rejectsNull() {
+        assertThatThrownBy(() -> repository().getByParentNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("parentNames");
+    }
+
+    @Test
+    default void getByParentNames_noneOrUnknownParents_returnsEmpty() {
+        assertThat(repository().getByParentNames(Set.of())).isEmpty();
+        assertThat(repository().getByParentNames(Set.of(TestPlantsIdentifiers.PlantGenera.NotFound.name))).isEmpty();
+    }
+
+    @Test
+    default void getByParentNames_returnsImagesAcrossTheGivenParents() {
+        OrganismImage<PlantImageId, PlantObservationId, PlantRankName> genusImage = newEntity();
+        repository().insert(genusImage);
+
+        List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> results = repository().getByParentNames(
+                Set.of(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name, genusImage.parentName(),
+                        TestPlantsIdentifiers.Plants.Borage.name));
+
+        assertThat(results.stream().map(OrganismImage::id))
+                .contains(
+                        TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.Wide5905,
+                        TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.WideC072,
+                        genusImage.id());
+        assertThat(results).allSatisfy(image -> assertThat(image.parentName())
+                .isIn(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name, genusImage.parentName()));
+    }
+
     // =========================================================================
     // deleteAll
     // =========================================================================

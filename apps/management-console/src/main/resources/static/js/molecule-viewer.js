@@ -4,7 +4,8 @@
    interesting view, turning it slowly until the reader touches it; the 2D drawing is a tab away. The
    page as served shows the 2D drawing, so without JavaScript or WebGL the tabs stay hidden and the 2D
    drawing shows alone; if the 3D model then fails to load, the figure falls back to 2D and drops its 3D
-   tab. On the catalog, a card's drawing turns into its 3D model while it is hovered or tapped. */
+   tab. On the catalog, a card's drawing turns into its 3D model while it is hovered or tapped. The
+   relationship graph's side panel draws the selected compound's model through window.moleculePanel. */
 (function () {
     // read now: document.currentScript is set only while this script runs
     var thisScript = document.currentScript;
@@ -48,21 +49,32 @@
         });
     }
 
+    /* The molfile at url. A redirect is a refusal too: a sign-in page is not a molecule. */
+    function fetchMolfile(url) {
+        return fetch(url).then(function (response) {
+            if (!response.ok || response.redirected) throw new Error('structure answered ' + response.status);
+            return response.text();
+        });
+    }
+
+    /* Puts one molecule in the viewer, in place of any other. */
+    function drawIn(viewer, molfile) {
+        viewer.resize();
+        viewer.removeAllModels();
+        viewer.addModel(molfile, 'sdf');
+        viewer.setStyle({}, { stick: { radius: 0.14 }, sphere: { scale: 0.25 } });
+        viewer.zoomTo();
+        viewer.render();
+    }
+
     function drawModel(element) {
-        return fetch(element.getAttribute('data-structure-url'))
-            .then(function (response) {
-                if (!response.ok) throw new Error('structure answered ' + response.status);
-                return response.text();
-            })
+        return fetchMolfile(element.getAttribute('data-structure-url'))
             .then(function (molfile) {
                 element.textContent = '';
                 element.classList.remove('is-loading');
                 var viewer = $3Dmol.createViewer(element, { backgroundColor: 'white' });
                 if (!viewer) throw new Error('3Dmol could not create a viewer');
-                viewer.addModel(molfile, 'sdf');
-                viewer.setStyle({}, { stick: { radius: 0.14 }, sphere: { scale: 0.25 } });
-                viewer.zoomTo();
-                viewer.render();
+                drawIn(viewer, molfile);
                 spinUntilTouched(viewer, element);
             });
     }
@@ -138,10 +150,7 @@
             current = card;
             card.appendChild(holder);
             var url = card.getAttribute('data-structure-url');
-            var molfile = molfiles[url] || fetch(url).then(function (response) {
-                if (!response.ok) throw new Error('structure answered ' + response.status);
-                return response.text();
-            });
+            var molfile = molfiles[url] || fetchMolfile(url);
             molfiles[url] = molfile;
             Promise.all([loadScript(librarySrc), molfile])
                 .then(function (loaded) {
@@ -151,12 +160,7 @@
                         viewer = $3Dmol.createViewer(holder, { backgroundColor: 'white' });
                         if (!viewer) throw new Error('3Dmol could not create a viewer');
                     }
-                    viewer.resize();
-                    viewer.removeAllModels();
-                    viewer.addModel(loaded[1], 'sdf');
-                    viewer.setStyle({}, { stick: { radius: 0.14 }, sphere: { scale: 0.25 } });
-                    viewer.zoomTo();
-                    viewer.render();
+                    drawIn(viewer, loaded[1]);
                     if (!reducedMotion()) viewer.spin('y', 0.5);
                 })
                 .catch(function (error) {
@@ -185,6 +189,55 @@
             });
         });
     }
+
+    /* The model of a panel that is redrawn over and over. Each show makes a viewer of its own: 3Dmol destroys a
+       viewer, and frees its WebGL context, once its element has left the page, so one cannot be kept and moved
+       back in. The slot is hidden when the model cannot be drawn. */
+    function panelModel(librarySrc) {
+        var viewer = null;
+        var current = null;
+
+        function clear() {
+            current = null;
+            if (viewer) viewer.spin(false);
+            viewer = null;
+        }
+
+        function show(slot, url, label) {
+            clear();
+            if (!webGlAvailable()) {
+                slot.hidden = true;
+                return;
+            }
+            current = slot;
+            var element = document.createElement('div');
+            element.className = 'compound-structure-viewer is-loading';
+            element.setAttribute('role', 'img');
+            element.setAttribute('aria-label', '3D model of ' + label);
+            element.textContent = 'Loading the 3D model…';
+            // the wheel scrolls the page past the panel; 3Dmol would zoom with it
+            element.addEventListener('wheel', function (event) { event.stopPropagation(); }, true);
+            slot.insertBefore(element, slot.firstChild);
+            Promise.all([loadScript(librarySrc), fetchMolfile(url)])
+                .then(function (loaded) {
+                    // the reader has moved on: the slot that asked is gone
+                    if (current !== slot) return;
+                    element.textContent = '';
+                    element.classList.remove('is-loading');
+                    viewer = $3Dmol.createViewer(element, { backgroundColor: 'white' });
+                    if (!viewer) throw new Error('3Dmol could not create a viewer');
+                    drawIn(viewer, loaded[1]);
+                    spinUntilTouched(viewer, element);
+                })
+                .catch(function (error) {
+                    console.warn('3D structure not shown:', error);
+                    slot.hidden = true;
+                });
+        }
+
+        return { show: show, clear: clear };
+    }
+    window.moleculePanel = panelModel;
 
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('figure[data-viewer-src]').forEach(setUp);

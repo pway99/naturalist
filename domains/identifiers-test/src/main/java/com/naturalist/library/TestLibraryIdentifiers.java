@@ -68,6 +68,23 @@ public class TestLibraryIdentifiers {
         }
     }
 
+    public static class ReferenceSites {
+
+        public static final ReferenceSiteId Eol =
+                ReferenceSiteId.of(UUID.fromString("019f0001-b001-7001-8001-b00000000001"));
+
+        public static final ReferenceSiteId INaturalist =
+                ReferenceSiteId.of(UUID.fromString("019f0001-b002-7002-8002-b00000000002"));
+
+        public static final ReferenceSiteId Wikipedia =
+                ReferenceSiteId.of(UUID.fromString("019f0001-b003-7003-8003-b00000000003"));
+
+        public static class NotFound {
+            public static final ReferenceSiteId id =
+                    ReferenceSiteId.of(UUID.fromString("019f0001-bfff-7fff-bfff-bfffffffffff"));
+        }
+    }
+
     public static class Concepts {
 
         public static final ConceptName Clade = ConceptName.of("clade");

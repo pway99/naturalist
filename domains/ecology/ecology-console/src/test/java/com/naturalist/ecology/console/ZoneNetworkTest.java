@@ -79,7 +79,7 @@ class ZoneNetworkTest {
     }
 
     private static NodeSummary summary(EntityRef ref, String label) {
-        return new NodeSummary(ref, kindOf(ref), label, null, null, true);
+        return new NodeSummary(ref, kindOf(ref), label, null, null, true, null);
     }
 
     /** The node kind each test domain's provider gives an organism. */
@@ -334,7 +334,7 @@ class ZoneNetworkTest {
                 relation(swallowtail, BORAGE, null));
         List<GraphNode> nodes = List.of(new GraphNode(BORAGE, summary(BORAGE, "Borage")),
                 new GraphNode(program, new NodeSummary(program, "garden-program", "Borage volunteer thinning", null,
-                        WHY, false)),
+                        WHY, false, null)),
                 new GraphNode(undescribed, null),
                 new GraphNode(swallowtail, summary(swallowtail, "Pipevine swallowtail")));
         ZoneSightings seen = seen(List.of(new ParticipantSeen(BORAGE, 1)), List.of());

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pipevine } from '#lib/api/fixtures/pipevine.ts';
 import { nodeOf, pipevineWithUnknown } from '#lib/api/fixtures/variants.ts';
 import { DEPTHS, type Depth } from '#lib/depth.ts';
@@ -17,6 +17,8 @@ function text(node: { description: Record<Depth, string> | null }, depth: Depth)
 }
 
 describe('SideCard', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
 	for (const { key, label } of DEPTHS) {
 		it(`shows the ${label} level's text`, () => {
 			render(SideCard, { view: pipevine, node: focus, depth: key });
@@ -33,6 +35,31 @@ describe('SideCard', () => {
 		);
 		const eats = pipevine.links.find((link) => link.label === 'larva eats');
 		expect(screen.getByText(text({ description: eats?.why ?? null }, 'preschool'), { exact: false })).toBeTruthy();
+	});
+
+	it('shows the photo of an entry that has one', () => {
+		render(SideCard, { view: pipevine, node: swallowtail, depth: 'elementary' });
+
+		expect(screen.getByRole('img', { name: 'Pipevine Swallowtail' }).getAttribute('src')).toBe(
+			`/photos/${swallowtail.photo}/tile`
+		);
+	});
+
+	it('shows no photo for an entry without one', () => {
+		render(SideCard, { view: pipevineWithUnknown, node: unknown, depth: 'elementary' });
+
+		expect(screen.queryByRole('img')).toBeNull();
+	});
+
+	it('shows a compound its 3D model', () => {
+		const acid = nodeOf(pipevine, 'chemistry/aristolochic-acid-ii');
+		const answer = vi.fn(async () => new Response('', { status: 404 }));
+		vi.stubGlobal('fetch', answer);
+
+		render(SideCard, { view: pipevine, node: acid, depth: 'elementary' });
+
+		expect(screen.getByRole('img', { name: '3D model of Aristolochic Acid II' })).toBeTruthy();
+		expect(answer).toHaveBeenCalledWith('/chemistry/aristolochic-acid-ii/structure.sdf');
 	});
 
 	it('an uncatalogued node says so instead of a description', () => {

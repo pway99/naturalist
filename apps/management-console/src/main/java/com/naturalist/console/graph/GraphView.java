@@ -10,6 +10,7 @@ import com.naturalist.catalog.RelationshipView;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
+import com.naturalist.photos.PhotoId;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -34,15 +35,19 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
      * @param url          the detail page, or null when no domain describes or links the entry
      * @param scientificName null when the entry has none
      * @param description  null when the entry is unknown or carries none
+     * @param photo        a photo of the entry, its tile served at {@code /photos/{photo}/tile}; null, and left out of the
+     *                     JSON, when it has none
      * @param seenHere     the viewer's sightings in the zone it took part in, 0 when none; null when not scoped
      */
     public record Node(String id, @Nullable String kind, String label, @Nullable String scientificName,
                        @Nullable Description description, boolean known, boolean focusable,
-                       @Nullable String url, @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer seenHere) {
+                       @Nullable String url, @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable PhotoId photo,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer seenHere) {
 
         /** This node with the viewer's sightings of it in the zone. */
         public Node withSeenHere(Integer seenHere) {
-            return new Node(id, kind, label, scientificName, description, known, focusable, url, seenHere);
+            return new Node(id, kind, label, scientificName, description, known, focusable, url, photo,
+                    seenHere);
         }
     }
 
@@ -117,6 +122,6 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
 
     private static Node nodeOf(RelationshipNode node) {
         return new Node(node.id(), node.kind(), node.label(), node.scientificName(), node.description(), node.known(),
-                node.focusable(), node.url(), null);
+                node.focusable(), node.url(), node.photo(), null);
     }
 }

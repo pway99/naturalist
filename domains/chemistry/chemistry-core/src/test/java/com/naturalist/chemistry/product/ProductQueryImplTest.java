@@ -54,4 +54,16 @@ class ProductQueryImplTest {
         assertThat(pc.stream().toList()).allSatisfy(product ->
                 assertThat(product.compounds()).contains(thymol));
     }
+
+    @Test
+    void findByCompoundNames_happyPath() {
+        ProductCollection pc = productQuery.findByCompoundNames(Set.of(
+                TestChemistryIdentifiers.Compounds.Thymol.name,
+                TestChemistryIdentifiers.Compounds.CalciumChloride.name));
+
+        assertThat(pc.stream().toList())
+                .extracting(Product::name)
+                .contains(TestChemistryIdentifiers.Products.Apiguard.name,
+                        TestChemistryIdentifiers.Products.BonideRotStopRtu.name);
+    }
 }

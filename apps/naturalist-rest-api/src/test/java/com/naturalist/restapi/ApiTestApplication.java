@@ -14,6 +14,7 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.infrastructure.RestApi;
 import com.naturalist.insects.InsectViewQuery;
 import com.naturalist.insects.InsectsTestContext;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.resilience.Resilience;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.SpringBootConfiguration;
@@ -24,6 +25,7 @@ import org.springframework.context.annotation.ComponentScan;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
@@ -70,6 +72,8 @@ public class ApiTestApplication {
     static final EntityRef BUCKEYE = new EntityRef(PLANTS, new Slug("aesculus-californica"));
     static final EntityRef STARTHISTLE = new EntityRef(PLANTS, new Slug("centaurea-solstitialis"));
 
+    static final PhotoId SWALLOWTAIL_PHOTO = PhotoId.of(UUID.fromString("019b2a00-1002-7000-8000-000000001002"));
+
     @Bean
     RelationshipGraph relationshipGraph() {
         Description eats = new Description("It munches the vine.", "The caterpillar eats only pipevine.",
@@ -78,10 +82,11 @@ public class ApiTestApplication {
                 List.of(new Relation(SWALLOWTAIL, "larva eats", PIPEVINE, eats, null),
                         new Relation(SWALLOWTAIL, "adult drinks nectar", BUCKEYE, null, null),
                         new Relation(SWALLOWTAIL, "adult visits", STARTHISTLE, null, PAPILIONIDAE)),
-                List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", eats, true)));
+                List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", eats, true,
+                        SWALLOWTAIL_PHOTO)));
         EntityRelations plants = new Fixture(PLANTS, List.of(),
                 List.of(new NodeSummary(PIPEVINE, "plant", "California pipevine", "Aristolochia californica", null,
-                        true)));
+                        true, null)));
         return new RelationshipGraph(List.of(insects, plants), Resilience.noOp());
     }
 

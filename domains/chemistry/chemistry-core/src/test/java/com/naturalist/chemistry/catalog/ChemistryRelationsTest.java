@@ -2,13 +2,14 @@ package com.naturalist.chemistry.catalog;
 
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.NodeSummary;
+import com.naturalist.catalog.Relation;
 import com.naturalist.chemistry.ChemistryDomain;
 import com.naturalist.chemistry.compound.Compound;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.compound.CompoundQuery;
+import com.naturalist.chemistry.product.ProductName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.test.context.Wired;
-import com.naturalist.test.observability.ObserverCount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -31,6 +32,8 @@ class ChemistryRelationsTest {
     CompoundQuery compoundQuery;
 
     private static final EntityRef THYMOL = new EntityRef(new ChemistryDomain(), CompoundName.of("thymol"));
+    private static final EntityRef APIGUARD = new EntityRef(new ChemistryDomain(), ProductName.of("apiguard"));
+    private static final Relation APIGUARD_CONTAINS_THYMOL = new Relation(APIGUARD, "contains", THYMOL, null, null);
 
     @Test
     void compound_reachedFromChemistry_resolvesAndDescribes() {
@@ -50,11 +53,40 @@ class ChemistryRelationsTest {
     }
 
     @Test
-    void ownsNoLinks_andWarnsThatTheModelHasNone() {
-        assertThat(relations.relationsTouching(Set.of(THYMOL))).isEmpty();
+    void product_resolvesAndDescribes() {
+        assertThat(relations.resolve("apiguard")).contains(APIGUARD);
+
+        assertThat(relations.describe(Set.of(APIGUARD))).singleElement().satisfies(s -> {
+            assertThat(s.ref()).isEqualTo(APIGUARD);
+            assertThat(s.kind()).isEqualTo("product");
+            assertThat(s.label()).isEqualTo("Apiguard (Véto-pharma)");
+            assertThat(s.scientificName()).isNull();
+            assertThat(s.focusable()).isTrue();
+        });
+    }
+
+    @Test
+    void contains_isReachedFromEitherEndAndOnlyOnce() {
         assertThat(relations.domain()).isEqualTo(new ChemistryDomain());
-        assertThat(nte.counts().violations("ChemistryRelations.relationsTouching.relationsModelled")).singleElement()
-                .extracting(ObserverCount::level).isEqualTo("warn");
+        assertThat(relations.relationsTouching(Set.of(THYMOL))).containsExactly(APIGUARD_CONTAINS_THYMOL);
+        assertThat(relations.relationsTouching(Set.of(APIGUARD))).containsExactly(APIGUARD_CONTAINS_THYMOL);
+        assertThat(relations.relationsTouching(Set.of(THYMOL, APIGUARD))).containsExactly(APIGUARD_CONTAINS_THYMOL);
+    }
+
+    @Test
+    void relationsTouching_noProductOrNothingAsked_isEmpty() {
+        EntityRef aristolochicAcid = new EntityRef(new ChemistryDomain(), CompoundName.of("aristolochic-acid-i"));
+
+        assertThat(relations.relationsTouching(Set.of(aristolochicAcid))).isEmpty();
+        assertThat(relations.relationsTouching(Set.of())).isEmpty();
+        assertThat(relations.relationsTouching(null)).isEmpty();
+    }
+
+    @Test
+    void relationsTouching_aBrokenRefBesideAGoodOne_stillAnswersTheGoodOne() {
+        EntityRef broken = new EntityRef(null, CompoundName.of("thymol"));
+
+        assertThat(relations.relationsTouching(Set.of(THYMOL, broken))).containsExactly(APIGUARD_CONTAINS_THYMOL);
     }
 
     @Test

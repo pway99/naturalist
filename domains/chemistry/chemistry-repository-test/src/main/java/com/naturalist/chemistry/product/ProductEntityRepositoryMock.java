@@ -6,6 +6,7 @@ import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
 
 import java.util.List;
+import java.util.Set;
 
 @MockDomainService
 class ProductEntityRepositoryMock
@@ -23,6 +24,17 @@ class ProductEntityRepositoryMock
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(product -> product.compounds() != null && product.compounds().contains(compoundName))
+                .toList();
+    }
+
+    @Override
+    public List<Product> getByCompoundNames(Set<CompoundName> compoundNames) {
+        observer().arguments("getByCompoundNames", i -> i
+                .identifierSet(compoundNames, "compoundNames"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(product -> product.compounds() != null
+                        && product.compounds().stream().anyMatch(compoundNames::contains))
                 .toList();
     }
 }

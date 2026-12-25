@@ -10,6 +10,7 @@
 
     <h1>${product.displayName()}</h1>
     <p><code>${product.name().value()}</code></p>
+    @template.components.graphLink(domain = "chemistry", slug = product.name().value())
 
     <section>
         <h2>Identity</h2>

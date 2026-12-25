@@ -5,6 +5,7 @@ import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
+import com.naturalist.photos.PhotoId;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
@@ -15,7 +16,7 @@ import java.util.function.Consumer;
  * a domain describes it, and whether the graph can centre on it.
  *
  * @param id             {@code domain/slug}, the id {@code ?focus=} takes
- * @param kind           the node kind ({@code insect}, {@code plant}, {@code compound}, {@code garden-program}), or
+ * @param kind           the node kind ({@code insect}, {@code plant}, {@code compound}, {@code product}, {@code garden-program}), or
  *                       null when neither a domain nor the entry's own domain gives one
  * @param kindLabel      the kind in words, as a legend and a card name it
  * @param label          the entry's name; for an entry no domain describes, its slug read as words
@@ -24,10 +25,12 @@ import java.util.function.Consumer;
  * @param known          whether a domain describes the entry
  * @param focusable      whether the graph may centre on the entry
  * @param url            the entry's detail page, or null when no linker has one
+ * @param photo          a photo of the entry, served at {@code /photos/{photo}} and its tile at
+ *                       {@code /photos/{photo}/tile}, or null when it has none
  */
 public record RelationshipNode(String id, @Nullable String kind, String kindLabel, String label,
                                @Nullable String scientificName, @Nullable Description description, boolean known,
-                               boolean focusable, @Nullable String url) implements ReadModel {
+                               boolean focusable, @Nullable String url, @Nullable PhotoId photo) implements ReadModel {
 
     private static final Observer observer = Observer.forClass(RelationshipNode.class);
 
@@ -43,11 +46,11 @@ public record RelationshipNode(String id, @Nullable String kind, String kindLabe
             // or compounds can be the focus, drawn from the links that reach it
             String kind = ref.domain().naturalKind();
             return new RelationshipNode(idOf(ref), kind, kindLabel(kind), readable(ref.displayLabel()), null, null,
-                    false, kind != null, null);
+                    false, kind != null, null, null);
         }
         return new RelationshipNode(idOf(ref), summary.kind(), kindLabel(summary.kind()), summary.label(),
                 summary.scientificName(), summary.description(), true, Boolean.TRUE.equals(summary.focusable()),
-                linker.linkFor(ref));
+                linker.linkFor(ref), summary.photo());
     }
 
     /** {@code domain/slug}, the id a node carries and {@code ?focus=} takes. */
@@ -63,6 +66,7 @@ public record RelationshipNode(String id, @Nullable String kind, String kindLabe
             case "insect" -> "Insect";
             case "plant" -> "Plant";
             case "compound" -> "Compound";
+            case "product" -> "Product";
             case "garden-program" -> "Garden program";
             default -> "Entry";
         };
@@ -80,6 +84,7 @@ public record RelationshipNode(String id, @Nullable String kind, String kindLabe
                 .notBlank(id, "id")
                 .notBlank(kindLabel, "kindLabel")
                 .notNull(label, "label")
-                .valueObjectOrNull(description, "description");
+                .valueObjectOrNull(description, "description")
+                .entityIdOrNull(photo, "photo");
     }
 }

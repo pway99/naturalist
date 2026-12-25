@@ -38,10 +38,6 @@
             <groupId>com.naturalist</groupId>
             <artifactId>eol-api</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.naturalist</groupId>
-            <artifactId>feature-search</artifactId>
-        </dependency>
         <!-- The receiver port the shared identification pipeline hands insects' answers to (rule 2). -->
         <dependency>
             <groupId>com.naturalist</groupId>

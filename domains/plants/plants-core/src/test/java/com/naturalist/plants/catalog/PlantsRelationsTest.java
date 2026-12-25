@@ -9,6 +9,7 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.plants.GrowthHabit;
 import com.naturalist.plants.LifeCycle;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantSpecies;
 import com.naturalist.plants.PlantSpeciesName;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -131,6 +133,22 @@ class PlantsRelationsTest {
         assertThat(prog.label()).isEqualTo("Pipevine pesticide exclusion");
         assertThat(prog.focusable()).isTrue();
         assertThat(prog.description()).isNotNull();
+    }
+
+    @Test
+    void describe_carriesTheNewestPhotoOfEachEntry_noneWhenItHasNone() {
+        EntityRef program = new EntityRef(PLANTS, PlantProgramName.of("pipevine-pesticide-exclusion"));
+        EntityRef helianthus = new EntityRef(PLANTS, PlantGenusName.of("helianthus"));
+
+        List<NodeSummary> summaries = relations.describe(Set.of(PIPEVINE, helianthus, THYMUS, program)).toList();
+
+        // the pipevine has two photos, taken seconds apart
+        assertThat(summaries).filteredOn(s -> s.ref().equals(PIPEVINE)).extracting(NodeSummary::photo)
+                .containsExactly(PhotoId.of(UUID.fromString("019b2a00-2002-7000-8000-000000002002")));
+        assertThat(summaries).filteredOn(s -> s.ref().equals(helianthus)).extracting(NodeSummary::photo)
+                .containsExactly(PhotoId.of(UUID.fromString("019b2a00-2003-7000-8000-000000002003")));
+        assertThat(summaries).filteredOn(s -> s.ref().equals(THYMUS) || s.ref().equals(program))
+                .hasSize(2).extracting(NodeSummary::photo).containsOnlyNulls();
     }
 
     @Test

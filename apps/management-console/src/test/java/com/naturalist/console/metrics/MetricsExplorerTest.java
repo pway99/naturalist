@@ -157,7 +157,8 @@ class MetricsExplorerTest {
                 "AdminAccountsController", "AdminCatalogController", "AdminDomainServicesController",
                 "AdminEolHierarchyController", "AdminEolPageBackfillController", "AdminResilienceController",
                 "ArachnidRedescribeController",
-                "InsectRedescribeController", "PhotoReviewController", "PlantRedescribeController", "UsageController");
+                "InsectRedescribeController", "PhotoReviewController", "PlantRedescribeController",
+                "ReferenceSitesController", "UsageController");
     }
 
     @Test

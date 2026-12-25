@@ -3,7 +3,6 @@ package com.naturalist.identification;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.ddd.WebAddress;
-import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observation.Identification;
 import org.apache.commons.lang3.StringUtils;
@@ -16,7 +15,9 @@ import java.util.function.Consumer;
 
 /**
  * What the vision model proposed for a photo, before EOL placed it: its lineage from kingdom down, the
- * rank it identified to, and its description of the subject.
+ * rank it identified to, and why. Its words come from a photo and a target anyone may have written, so none of them is
+ * for a public page: {@code commonName}, {@code evidence} and the runners-up are for the naturalist's own pages, and an
+ * organism page's text is written by {@link RankDescriptionWriter} from EOL.
  *
  * <p>{@code extrasJson} is keyed by {@link ReceiverExtras#key()} and holds each block the model filled as
  * raw JSON object text. {@code confidence} is a wrapper so a reply parsed without one arrives as
@@ -26,12 +27,9 @@ public record ProposedAnswer(
         EolProposedLineage lineage,
         String identifiedRank,
         String commonName,
-        Description description,
-        List<String> features,
         Double confidence,
         String evidence,
         List<Identification.Candidate> alternatives,
-        @Nullable String sightingNotes,
         @Nullable WebAddress referenceUrl,
         @Nullable String routingNote,
         Map<String, String> extrasJson
@@ -70,9 +68,6 @@ public record ProposedAnswer(
                 .isTrue(identifiable(), "identifiedRank")
                 .isTrue(lineageNamesIdentifiedRank(), "lineageNamesIdentifiedRank")
                 .notNull(commonName, "commonName")
-                .valueObject(description, "description")
-                .notNull(features, "features")
-                .whenNotNull(features, c -> c.noNullElements(features, "features"))
                 .inRange(confidence, 0.0, 1.0, "confidence")
                 .notBlank(evidence, "evidence")
                 .valueObjectCollection(alternatives, "alternatives")

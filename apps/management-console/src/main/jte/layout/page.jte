@@ -118,6 +118,7 @@
                     <li><a href="/insects">Insects</a></li>
                     <li><a href="/arachnids">Arachnids</a></li>
                     <li><a href="/chemistry">Chemistry</a></li>
+                    <li><a href="/chemistry/products">Products</a></li>
                     <li>
                         <%-- Everything the library domain serves, grouped so the
                              bar carries eight items instead of eleven. --%>

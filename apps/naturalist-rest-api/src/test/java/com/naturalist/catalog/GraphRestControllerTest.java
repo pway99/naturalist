@@ -38,6 +38,7 @@ class GraphRestControllerTest {
                 .andExpect(jsonPath("$.focus").value("insects/battus-philenor"))
                 .andExpect(jsonPath("$.nodes[0].id").value("insects/battus-philenor"))
                 .andExpect(jsonPath("$.nodes[0].kindLabel").value("Insect"))
+                .andExpect(jsonPath("$.nodes[0].photo").value("019b2a00-1002-7000-8000-000000001002"))
                 .andExpect(jsonPath("$.nodes[0].url").value("/app/insects/battus-philenor"))
                 .andExpect(jsonPath("$.nodes[?(@.id == 'plants/aristolochia-californica')].url")
                         .value("/plants/aristolochia-californica"))

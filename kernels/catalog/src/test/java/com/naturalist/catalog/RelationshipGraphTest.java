@@ -48,7 +48,7 @@ class RelationshipGraphTest {
     }
 
     private static NodeSummary summary(EntityRef ref, String kind) {
-        return new NodeSummary(ref, kind, ref.displayLabel(), null, null, true);
+        return new NodeSummary(ref, kind, ref.displayLabel(), null, null, true, null);
     }
 
     private static final class Fake implements EntityRelations {
@@ -231,7 +231,7 @@ class RelationshipGraphTest {
     void around_aBrokenRelationOrSummaryIsCountedAndLeftOut() {
         Relation larvaEats = link(a, "larva eats", p);
         Relation unlabelled = link(a, null, c);
-        NodeSummary unlabelledSummary = new NodeSummary(p, "plant", null, null, null, true);
+        NodeSummary unlabelledSummary = new NodeSummary(p, "plant", null, null, null, true, null);
         RelationshipGraph graph = graph(
                 new Fake(INSECTS, List.of(larvaEats, unlabelled), List.of(summary(a, "insect")), false),
                 new Fake(PLANTS, List.of(), List.of(unlabelledSummary), false));

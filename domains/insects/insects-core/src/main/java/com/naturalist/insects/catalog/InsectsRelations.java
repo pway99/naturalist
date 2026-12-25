@@ -17,6 +17,8 @@ import com.naturalist.insects.InsectFamilyInfo;
 import com.naturalist.insects.InsectFamilyName;
 import com.naturalist.insects.InsectGenusInfo;
 import com.naturalist.insects.InsectGenusName;
+import com.naturalist.insects.InsectImageId;
+import com.naturalist.insects.InsectObservationId;
 import com.naturalist.insects.InsectQuery;
 import com.naturalist.insects.InsectRankName;
 import com.naturalist.insects.InsectSpeciesInfo;
@@ -31,6 +33,8 @@ import com.naturalist.insects.lifestage.StageChemistryRole;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observation.OrganismImage;
+import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.resilience.ResilienceExempt;
@@ -46,6 +50,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BinaryOperator;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -62,7 +67,7 @@ import java.util.stream.Stream;
  *
  * <h2>Batched</h2>
  * Each call reads each query once, over sets: the species, then the genera, then every stage touching the
- * refs (by parent, by plant and by compound).
+ * refs (by parent, by plant and by compound). Describing reads the photos of the asked ranks once.
  */
 @DomainService
 @ResilienceExempt(reason = "RelationshipGraph wraps each call to this provider in the catalog.fanout timeout and breaker, so the provider injects nothing (the caller-side shape of EntityReferences).")
@@ -83,15 +88,18 @@ public class InsectsRelations implements EntityRelations {
     private final InsectQuery.GenusQuery genera;
     private final InsectQuery.FamilyQuery families;
     private final InsectLifeStageQuery lifeStages;
+    private final InsectQuery.ImageQuery images;
 
     public InsectsRelations(InsectQuery.SpeciesQuery species,
                             InsectQuery.GenusQuery genera,
                             InsectQuery.FamilyQuery families,
-                            InsectLifeStageQuery lifeStages) {
+                            InsectLifeStageQuery lifeStages,
+                            InsectQuery.ImageQuery images) {
         this.species = species;
         this.genera = genera;
         this.families = families;
         this.lifeStages = lifeStages;
+        this.images = images;
     }
 
     @Override
@@ -224,6 +232,11 @@ public class InsectsRelations implements EntityRelations {
         Map<InsectGenusName, InsectGenusInfo> genusByName = genusInfos.stream()
                 .collect(Collectors.toMap(InsectGenusInfo::name, Function.identity(), (first, second) -> first));
 
+        Set<InsectRankName> described = new LinkedHashSet<>(genusNames);
+        described.addAll(speciesNames);
+        described.addAll(familyNames);
+        Map<InsectRankName, PhotoId> photos = newestPhotos(described);
+
         List<NodeSummary> summaries = new ArrayList<>();
         for (InsectSpeciesInfo info : speciesInfos) {
             InsectGenusInfo genus = genusByName.get(info.genusName());
@@ -231,17 +244,17 @@ public class InsectsRelations implements EntityRelations {
                     : NamedValues.value(genus.genus()) + " " + NamedValues.value(info.epithet());
             String label = englishCommonName(info.commonNames()).orElse(latin);
             summaries.add(new NodeSummary(new EntityRef(INSECTS, info.name()), KIND, label,
-                    genus == null ? null : latin, info.description(), true));
+                    genus == null ? null : latin, info.description(), true, photos.get(info.name())));
         }
         for (InsectGenusInfo info : genusInfos) {
             if (genusNames.contains(info.name())) {
                 summaries.add(higherRank(info.name(), "genus", NamedValues.value(info.genus()),
-                        info.commonNames(), info.description()));
+                        info.commonNames(), info.description(), photos.get(info.name())));
             }
         }
         for (InsectFamilyInfo info : familyInfos) {
             summaries.add(higherRank(info.name(), "family", NamedValues.value(info.family()),
-                    info.commonNames(), info.description()));
+                    info.commonNames(), info.description(), photos.get(info.name())));
         }
         return summaries.stream();
     }
@@ -271,6 +284,19 @@ public class InsectsRelations implements EntityRelations {
     private void collect(Map<LifeStageName, LifeStage> into, Stream<LifeStage> stages) {
         stages.filter(observer.validState("collect", Level.WARN, (s, stage) -> s.namedEntity(stage, "stage")))
                 .forEach(stage -> into.putIfAbsent(stage.name(), stage));
+    }
+
+    /** The newest photo attached at each rank itself; a rank with none is absent. One read for the whole set. */
+    private Map<InsectRankName, PhotoId> newestPhotos(Set<InsectRankName> ranks) {
+        if (ranks.isEmpty()) {
+            return Map.of();
+        }
+        Map<InsectRankName, OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> newest =
+                valid("image", images.forParentNames(ranks).stream()).stream()
+                        .collect(Collectors.toMap(OrganismImage::parentName, Function.identity(),
+                                BinaryOperator.maxBy(Comparator.comparing(OrganismImage::dateAdded))));
+        return newest.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().photo()));
     }
 
     private <T extends Named<?>> List<T> valid(String what, Stream<T> entities) {
@@ -325,11 +351,12 @@ public class InsectsRelations implements EntityRelations {
     }
 
     private static NodeSummary higherRank(EntityName name, String rank, String latin,
-                                          Set<CommonName> commonNames, Description description) {
+                                          Set<CommonName> commonNames, Description description,
+                                          @Nullable PhotoId photo) {
         String label = englishCommonName(commonNames)
                 .map(common -> common + " (" + rank + " " + latin + ")")
                 .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin);
-        return new NodeSummary(new EntityRef(INSECTS, name), KIND, label, latin, description, false);
+        return new NodeSummary(new EntityRef(INSECTS, name), KIND, label, latin, description, false, photo);
     }
 
     /** The first English common name, in the order of the labels so the answer does not depend on set order. */

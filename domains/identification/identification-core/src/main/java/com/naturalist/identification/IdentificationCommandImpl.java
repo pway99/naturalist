@@ -526,14 +526,14 @@ class IdentificationCommandImpl implements IdentificationCommand {
     private Decision decide(Request request) {
         MethodObserver methodObserver = observer.forMethod("decide");
         Image image = new Image(request.upload().bytes(), request.upload().mediaType());
-        String location = locationContext(request.metadata().location(), request.area());
         List<ReceiverExtras> extras = receivers.stream().flatMap(r -> r.extras().stream()).toList();
         List<String> expertWords = receivers.stream().map(IdentificationReceiver::expertWord).toList();
         ToolSchema tool = IdentificationPrompt.toolSchema(extras);
-        String prompt = IdentificationPrompt.systemPrompt(request.target(), location, expertWords);
+        String prompt = IdentificationPrompt.systemPrompt(expertWords);
+        String asked = IdentificationPrompt.userPrompt(request.target(), request.metadata().location(), request.area());
 
         // VISION -- the one call per photo
-        VisionExchange exchange = ask(methodObserver, image, tool, prompt, IdentificationPrompt.userPrompt(location));
+        VisionExchange exchange = ask(methodObserver, image, tool, prompt, asked);
         IdentificationReply reply = IdentificationPrompt.parse(exchange.result());
         methodObserver.state(s -> s.valueObject(reply, "reply")).throwWhenInvalid();
 
@@ -699,20 +699,5 @@ class IdentificationCommandImpl implements IdentificationCommand {
             }
         }
         return failure;
-    }
-
-    /**
-     * The location vision is told: the naturalist's typed words and, when the observation has an area, a sentence
-     * naming the cell and asking for species out of range to be ruled out. Null when there is neither.
-     */
-    static @Nullable String locationContext(@Nullable String typed, @Nullable GridCell area) {
-        observer.arguments("locationContext", i -> i.valueObjectOrNull(area, "area")).throwWhenInvalid();
-        boolean hasTyped = StringUtils.isNotBlank(typed);
-        if (area == null) {
-            return hasTyped ? typed : null;
-        }
-        String sentence = "Photographed within " + area.describe()
-                + ". Treat this as the observation's location: rule out species whose known range does not include it.";
-        return hasTyped ? typed + " " + sentence : sentence;
     }
 }

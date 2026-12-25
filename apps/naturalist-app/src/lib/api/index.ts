@@ -20,4 +20,5 @@ export type InsectOrderCard = components['schemas']['InsectOrderCard'];
 export type InsectOrderGrowth = components['schemas']['InsectOrderGrowth'];
 
 export { loadGraph, type GraphAnswer } from './graph';
+export { loadStructure } from './structures';
 export { loadInsectOrders, loadInsectSpecies, type OrdersAnswer, type SpeciesAnswer } from './insects';

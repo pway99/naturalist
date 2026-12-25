@@ -69,7 +69,7 @@ public class IdentificationController {
     static final String SUBMITTED_ATTRIBUTE = "submitted";
 
     /** The {@code error} values {@link #identify} redirects with. */
-    private static final Set<String> KNOWN_ERRORS = Set.of("target", "notes", "area", "image");
+    private static final Set<String> KNOWN_ERRORS = Set.of("target", "location", "notes", "area", "image");
 
     private final JournalCommand journalCommand;
     private final ImageStore imageStore;
@@ -131,6 +131,13 @@ public class IdentificationController {
                 .observe(Level.INFO)
                 .isNotValid()) {
             return "redirect:/identify?error=target";
+        }
+        if (methodObserver.arguments(i -> i
+                .whenNotNull(location, c -> c
+                        .maxLength(location.strip(), IdentifyRow.MAX_LOCATION_LENGTH, "location")))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return "redirect:/identify?error=location";
         }
         if (methodObserver.arguments(i -> i
                 .maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes"))

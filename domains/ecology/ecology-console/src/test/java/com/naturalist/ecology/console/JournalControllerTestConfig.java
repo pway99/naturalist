@@ -95,7 +95,7 @@ class JournalControllerTestConfig {
     static final EntityRefLinker LINKER = ref -> "/" + ref.domain().value() + "/species/" + ref.displayLabel();
 
     private static NodeSummary summary(EntityRef ref, String kind, String label, String scientificName) {
-        return new NodeSummary(ref, kind, label, scientificName, null, true);
+        return new NodeSummary(ref, kind, label, scientificName, null, true, null);
     }
 
     private static EntityRelations relations(DomainId domain, List<NodeSummary> summaries, List<Relation> relations) {

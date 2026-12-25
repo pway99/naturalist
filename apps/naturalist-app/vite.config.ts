@@ -15,12 +15,14 @@ export default defineConfig({
 		}),
 		svelteTesting()
 	],
-	// `npm run dev` beside the Spring app on 8080 (start it first): the API, photos and the login pages are its,
+	// `npm run dev` beside the Spring app on 8080 (start it first): the API, photos, molecules and the login pages are its,
 	// on one origin, so the session cookie and the CSRF check see the page's own (ADR-030 D8). No changeOrigin.
 	server: {
 		proxy: {
 			'/api': 'http://localhost:8080',
 			'/photos': 'http://localhost:8080',
+			'/chemistry': 'http://localhost:8080',
+			'/js': 'http://localhost:8080',
 			'/login': 'http://localhost:8080',
 			'/logout': 'http://localhost:8080'
 		}

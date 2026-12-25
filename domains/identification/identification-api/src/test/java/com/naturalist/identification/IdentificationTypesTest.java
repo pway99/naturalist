@@ -8,7 +8,6 @@ import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
-import com.naturalist.fieldnotes.Description;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observable;
@@ -37,12 +36,9 @@ class IdentificationTypesTest {
                         "Phidippus audax"),
                 "SPECIES",
                 "bold jumping spider",
-                new Description("p", "e", "s", "u"),
-                List.of("white abdominal spot"),
                 0.82,
                 "Iridescent green chelicerae and a white spot on the abdomen.",
                 List.of(RUNNER_UP),
-                null,
                 null,
                 null,
                 Map.of());

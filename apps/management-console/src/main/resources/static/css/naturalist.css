@@ -3182,6 +3182,7 @@ dialog.photo-view button {
 .graph-legend-insect { --legend-colour: #c9822b; }
 .graph-legend-plant { --legend-colour: #4f8a3c; }
 .graph-legend-compound { --legend-colour: #7b5ea7; }
+.graph-legend-product { --legend-colour: #a8475a; }
 .graph-legend-program { --legend-colour: #5b6b7a; }
 .graph-legend .graph-legend-unknown::before {
     background: #fff;
@@ -3207,6 +3208,17 @@ dialog.photo-view button {
 }
 .graph-panel p {
     margin: 0.5rem 0;
+}
+.graph-photo {
+    display: block;
+    width: 100%;
+    max-height: 16rem;
+    margin: 0.6rem 0;
+    object-fit: cover;
+    border-radius: 8px;
+}
+.graph-model {
+    margin: 0.6rem 0;
 }
 .graph-kind {
     font-size: 0.75rem;

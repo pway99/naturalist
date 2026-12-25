@@ -29,6 +29,10 @@ a {
 	--kind-colour: #7b5ea7;
 	--kind-colour-dark: #634a8c;
 }
+.kind-product {
+	--kind-colour: #a8475a;
+	--kind-colour-dark: #86303f;
+}
 .kind-garden-program {
 	--kind-colour: #5b6b7a;
 	--kind-colour-dark: #4a5866;

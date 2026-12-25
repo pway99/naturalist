@@ -45,6 +45,10 @@ public class LibraryTestContext {
         return graph.get(CitationAssociationQuery.class);
     }
 
+    public ReferenceSiteQuery referenceSiteQuery() {
+        return graph.get(ReferenceSiteQuery.class);
+    }
+
     public LibraryCommand libraryCommand() {
         return graph.get(LibraryCommand.class);
     }

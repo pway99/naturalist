@@ -79,6 +79,16 @@ class HomeGraphWebMvcTest {
     }
 
     @Test
+    void home_panelShowsThePhotoOfTheFocus_andNoneWhenItHasNone() throws Exception {
+        String page = home("/?focus=plants/aristolochia-californica");
+        assertThat(page.replace(dataBlock(page), ""))
+                .contains("src=\"/photos/019b2a00-2002-7000-8000-000000002002/tile\"");
+        assertThat(dataBlock(page)).contains("\"photo\":\"019b2a00-2002-7000-8000-000000002002\"");
+
+        assertThat(home("/?focus=chemistry/aristolochic-acid-i")).doesNotContain("class=\"graph-photo\"");
+    }
+
+    @Test
     void home_focusOnAnUncataloguedPlant_invitesASighting() throws Exception {
         String page = home("/?focus=plants/aesculus-californica");
         assertThat(dataBlock(page)).contains("\"focus\":\"plants/aesculus-californica\"");

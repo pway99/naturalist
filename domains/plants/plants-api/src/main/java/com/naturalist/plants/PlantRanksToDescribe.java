@@ -35,8 +35,8 @@ public record PlantRanksToDescribe(Set<PlantRankName> ranks) implements Request 
 
     /**
      * Every rank named is an order, a family, a genus or a species: the ranks the background description writes.
-     * The identification receivers queue only orders, families and genera (they describe the identified species
-     * inline); a species is asked for only by the admin's Redescribe button.
+     * The receiver asks for the ranks an identification leaves holding the placeholder, the identified species
+     * included; the admin's Redescribe button asks for one rank of any kind.
      */
     private boolean rankDescribable() {
         return ranks == null || ranks.stream().allMatch(rank -> rank instanceof PlantOrderName

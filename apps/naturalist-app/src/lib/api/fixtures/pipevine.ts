@@ -21,7 +21,8 @@ export const pipevine = {
 			},
 			"known": true,
 			"focusable": true,
-			"url": "/plants/aristolochia-californica"
+			"url": "/plants/aristolochia-californica",
+			"photo": "019b2a00-2002-7000-8000-000000002002"
 		},
 		{
 			"id": "insects/battus-philenor",
@@ -37,7 +38,8 @@ export const pipevine = {
 			},
 			"known": true,
 			"focusable": true,
-			"url": "/app/insects/battus-philenor"
+			"url": "/app/insects/battus-philenor",
+			"photo": "019b2a00-0003-7000-8000-000000000003"
 		},
 		{
 			"id": "chemistry/aristolochic-acid-i",
@@ -48,7 +50,8 @@ export const pipevine = {
 			"description": null,
 			"known": true,
 			"focusable": true,
-			"url": "/chemistry/aristolochic-acid-i"
+			"url": "/chemistry/aristolochic-acid-i",
+			"photo": null
 		},
 		{
 			"id": "chemistry/aristolochic-acid-ii",
@@ -59,7 +62,8 @@ export const pipevine = {
 			"description": null,
 			"known": true,
 			"focusable": true,
-			"url": "/chemistry/aristolochic-acid-ii"
+			"url": "/chemistry/aristolochic-acid-ii",
+			"photo": null
 		},
 		{
 			"id": "plants/pipevine-larval-monitoring",
@@ -75,7 +79,8 @@ export const pipevine = {
 			},
 			"known": true,
 			"focusable": true,
-			"url": "/plants/programs/pipevine-larval-monitoring"
+			"url": "/plants/programs/pipevine-larval-monitoring",
+			"photo": null
 		},
 		{
 			"id": "plants/pipevine-pesticide-exclusion",
@@ -91,7 +96,8 @@ export const pipevine = {
 			},
 			"known": true,
 			"focusable": true,
-			"url": "/plants/programs/pipevine-pesticide-exclusion"
+			"url": "/plants/programs/pipevine-pesticide-exclusion",
+			"photo": null
 		}
 	],
 	"links": [

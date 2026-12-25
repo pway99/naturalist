@@ -131,6 +131,9 @@ public interface PlantQuery {
          * genus's own photos, not its species'.
          */
         ImageCollection forParentName(PlantRankName parentName);
+
+        /** Batched sibling of {@link #forParentName(PlantRankName)} across a set of ranks. */
+        ImageCollection forParentNames(Set<PlantRankName> parentNames);
     }
 
     interface GenusQuery

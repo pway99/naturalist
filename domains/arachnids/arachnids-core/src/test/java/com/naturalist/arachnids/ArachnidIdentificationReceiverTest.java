@@ -22,7 +22,6 @@ import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.exception.InvariantViolationException;
-import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.Catalogued;
 import com.naturalist.identification.IdentificationRefused;
@@ -67,12 +66,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ArachnidIdentificationReceiverTest {
 
     private static final EolProvenance PROVENANCE = new EolProvenance("dh-3-2", "EOL", null);
-
-    private static final Description MODEL_DESCRIPTION = new Description(
-            "A white spider that hides on flowers.",
-            "It waits on a flower and grabs the insects that visit.",
-            "A crab spider that ambushes pollinators and can change colour.",
-            "A thomisid ambush predator of flower visitors, able to shift between white and yellow.");
 
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
@@ -134,12 +127,14 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newGenus().familyName()).isEqualTo(ArachnidFamilyName.of("testomisidae"));
         assertThat(prepared.newSpecies().name()).isEqualTo(species);
         assertThat(prepared.newSpecies().genusName()).isEqualTo(ArachnidGenusName.of("misumena"));
-        assertThat(prepared.newSpecies().description()).as("the identified rank is the model's")
-                .isEqualTo(MODEL_DESCRIPTION);
-        assertThat(prepared.newSpecies().commonNames()).containsExactly(CommonName.of("Goldenrod Crab Spider"));
+        assertThat(prepared.newSpecies().description()).as("no text of the reply is saved")
+                .isEqualTo(Description.PLACEHOLDER);
+        assertThat(prepared.newSpecies().commonNames()).isEmpty();
+        assertThat(prepared.newSpecies().sightingNotes()).isNull();
         assertThat(prepared.identified()).isEqualTo(species);
-        assertThat(prepared.toDescribe()).as("the new parents, never the identified species")
-                .containsExactlyInAnyOrder(ArachnidFamilyName.of("testomisidae"), ArachnidGenusName.of("misumena"));
+        assertThat(prepared.toDescribe()).as("every new rank, the identified species included")
+                .containsExactlyInAnyOrder(ArachnidFamilyName.of("testomisidae"), ArachnidGenusName.of("misumena"),
+                        species);
         assertThat(model().userPrompts()).as("no text call runs in prepare when the model named the hunting strategy").isEmpty();
     }
 
@@ -158,8 +153,8 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.identified()).isEqualTo(ArachnidSpeciesName.of("misumena-vatia"));
         assertThat(prepared.newFamily().description().preschool()).as("the call's own description is kept")
                 .isEqualTo(TextGenerationServiceMock.written("Testomisidae", "descriptionPreschool"));
-        assertThat(prepared.toDescribe()).as("the family holds real text: only the genus is queued")
-                .containsExactly(ArachnidGenusName.of("misumena"));
+        assertThat(prepared.toDescribe()).as("the family holds real text: only the ranks below it are queued")
+                .containsExactlyInAnyOrder(ArachnidGenusName.of("misumena"), ArachnidSpeciesName.of("misumena-vatia"));
     }
 
     @Test
@@ -213,8 +208,8 @@ class ArachnidIdentificationReceiverTest {
         assertThat(prepared.newGenus().name()).isEqualTo(ArachnidGenusName.of("misumena"));
         assertThat(prepared.newGenus().familyName()).isEqualTo(ArachnidFamilyName.of("thomisidae"));
         assertThat(prepared.newSpecies().name()).isEqualTo(ArachnidSpeciesName.of("misumena-vatia"));
-        assertThat(prepared.toDescribe()).as("only the genus is a new parent")
-                .containsExactly(ArachnidGenusName.of("misumena"));
+        assertThat(prepared.toDescribe()).as("the new genus and species")
+                .containsExactlyInAnyOrder(ArachnidGenusName.of("misumena"), ArachnidSpeciesName.of("misumena-vatia"));
         assertThat(model().userPrompts()).isEmpty();
         assertThat(prepared.newGenus().eolPage()).as("the model's own names carry no page").isNull();
         assertThat(prepared.newSpecies().eolPage()).isNull();
@@ -231,7 +226,7 @@ class ArachnidIdentificationReceiverTest {
 
         assertThat(prepared.newOrder().name()).isEqualTo(ArachnidOrderName.of("solifugae"));
         assertThat(prepared.newOrder().placedIn()).isEqualTo(CladeName.of("arachnida"));
-        assertThat(prepared.newOrder().description()).isEqualTo(MODEL_DESCRIPTION);
+        assertThat(prepared.newOrder().description()).isEqualTo(Description.PLACEHOLDER);
         assertThat(violations("prepare.arachnidaOnLineage", Level.WARN)).as("the tree answered it").isZero();
         assertThat(violations("prepare.lineagePlaced", Level.INFO)).isZero();
     }
@@ -499,7 +494,7 @@ class ArachnidIdentificationReceiverTest {
     // ----- the background description -----
 
     @Test
-    void newParents_areSavedAsPlaceholders_andPublishedOnce() {
+    void newRanks_areSavedAsPlaceholders_andRequestedOnce() {
         List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ArachnidIdentificationReceiver receiver = receiver(null);
@@ -509,17 +504,18 @@ class ArachnidIdentificationReceiverTest {
                 misumenaPlacement("1153", "900000002", "900000003")), null));
 
         assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
-                .containsExactlyInAnyOrder(ArachnidFamilyName.of("testomisidae"), ArachnidGenusName.of("misumena")));
+                .containsExactlyInAnyOrder(ArachnidFamilyName.of("testomisidae"), ArachnidGenusName.of("misumena"),
+                        ArachnidSpeciesName.of("misumena-vatia")));
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae")).orElseThrow().description())
                 .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.genera().getByName(ArachnidGenusName.of("misumena")).orElseThrow().description())
                 .isEqualTo(Description.PLACEHOLDER);
         assertThat(query.species().getByName(ArachnidSpeciesName.of("misumena-vatia")).orElseThrow().description())
-                .as("the identified rank keeps the model's own").isEqualTo(MODEL_DESCRIPTION);
+                .as("the identified rank too").isEqualTo(Description.PLACEHOLDER);
     }
 
     @Test
-    void cataloguedParents_publishNothing() {
+    void newSpecies_underDescribedParents_isTheOnlyRankRequested() {
         List<ArachnidRanksToDescribe> requested = new ArrayList<ArachnidRanksToDescribe>();
         nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ArachnidIdentificationReceiver receiver = receiver(null);
@@ -528,7 +524,8 @@ class ArachnidIdentificationReceiverTest {
 
         receiver.commit(receiver.prepare(placed(proposing(known, Map.of()), null), null));
 
-        assertThat(requested).isEmpty();
+        assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
+                .containsExactly(ArachnidSpeciesName.of("misumessus-testensis")));
     }
 
     @Test
@@ -545,7 +542,8 @@ class ArachnidIdentificationReceiverTest {
         receiver.commit(receiver.prepare(placed(proposing(known, Map.of()), null), null));
 
         assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
-                .containsExactly(ArachnidFamilyName.of("thomisidae")));
+                .containsExactlyInAnyOrder(ArachnidFamilyName.of("thomisidae"),
+                        ArachnidSpeciesName.of("misumessus-testensis")));
     }
 
     @Test
@@ -559,9 +557,31 @@ class ArachnidIdentificationReceiverTest {
 
         assertThat(model().userPrompts()).singleElement().satisfies(prompt -> assertThat(prompt).startsWith("Taxon: Testomisidae"));
         assertThat(requested).singleElement().satisfies(event -> assertThat(event.ranks())
-                .containsExactly(ArachnidGenusName.of("misumena")));
+                .containsExactlyInAnyOrder(ArachnidGenusName.of("misumena"),
+                        ArachnidSpeciesName.of("misumena-vatia")));
         assertThat(query.families().getByName(ArachnidFamilyName.of("testomisidae")).orElseThrow().description()
                 .preschool()).isEqualTo(TextGenerationServiceMock.written("Testomisidae", "descriptionPreschool"));
+    }
+
+    @Test
+    void anIdentifiedFamilyWithoutStrategy_keepsTheTextItsCallWrote_andCitesItsFacts() {
+        OnlineSource fact = factCitation("eol-fact-testomisidae-test", "900000001", "Testomisidae -- a TraitBank fact");
+        writing("AMBUSH");
+        ArachnidIdentificationReceiver receiver = receiverReading(pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(EolPageId.of("900000001"), "Waits on flowers.", List.of(fact)))));
+        ProposedAnswer proposed = proposing(modelLineage(), Map.of());
+        ProposedAnswer family = new ProposedAnswer(proposed.lineage(), "FAMILY", proposed.commonName(),
+                proposed.confidence(), proposed.evidence(), proposed.alternatives(), null, null, Map.of());
+
+        ArachnidCatalogIdentification prepared = receiver.prepare(placed(family,
+                misumenaPlacement("1153", "900000002", "900000003")), null);
+
+        assertThat(prepared.identified()).isEqualTo(ArachnidFamilyName.of("testomisidae"));
+        assertThat(prepared.newFamily().description().preschool())
+                .isEqualTo(TextGenerationServiceMock.written("Testomisidae", "descriptionPreschool"));
+        assertThat(prepared.newFamily().commonNames()).isEmpty();
+        assertThat(prepared.toDescribe()).as("it holds real text").isEmpty();
+        assertThat(prepared.citations()).extracting(RankCitation::source).contains(fact);
     }
 
     @Test
@@ -612,8 +632,7 @@ class ArachnidIdentificationReceiverTest {
         nte.get(DomainEvents.class).onRequest(ArachnidRanksToDescribe.class, requested::add);
         ProposedAnswer proposed = proposing(new EolProposedLineage("Animalia", "Arachnida", "Araneae", "Thomisidae", null, null), Map.of());
         ProposedAnswer family = new ProposedAnswer(proposed.lineage(), "FAMILY", proposed.commonName(),
-                proposed.description(), proposed.features(), proposed.confidence(), proposed.evidence(),
-                proposed.alternatives(), proposed.sightingNotes(), proposed.referenceUrl(), null, proposed.extrasJson());
+                proposed.confidence(), proposed.evidence(), proposed.alternatives(), proposed.referenceUrl(), null, proposed.extrasJson());
 
         receiver.commit(receiver.prepare(placed(family, null), null));
 
@@ -958,8 +977,7 @@ class ArachnidIdentificationReceiverTest {
     /** A camel spider identified to its order, which the catalogue does not hold. */
     private static ProposedAnswer camelSpider() {
         return new ProposedAnswer(new EolProposedLineage("Animalia", "Arachnida", "Solifugae", null, null, null),
-                "ORDER", "Camel Spider", MODEL_DESCRIPTION, List.of(), 0.8, "Huge chelicerae", List.of(), null, null,
-                null, Map.of());
+                "ORDER", "Camel Spider", 0.8, "Huge chelicerae", List.of(), null, null, Map.of());
     }
 
     /** A mite the model names to family with no order, as EOL keeps mites under Acari, above any order. */
@@ -973,8 +991,8 @@ class ArachnidIdentificationReceiverTest {
     }
 
     private static ProposedAnswer proposing(EolProposedLineage lineage, Map<String, String> extras) {
-        return new ProposedAnswer(lineage, "SPECIES", "Goldenrod Crab Spider", MODEL_DESCRIPTION, List.of(), 0.9,
-                "White body, red side stripes, crab-like front legs", List.of(), "On a white daisy", null, null,
+        return new ProposedAnswer(lineage, "SPECIES", "Goldenrod Crab Spider", 0.9,
+                "White body, red side stripes, crab-like front legs", List.of(), null, null,
                 extras);
     }
 
