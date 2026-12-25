@@ -74,6 +74,10 @@
 
         <!-- Cross-cutting libraries -->
         <micrometer-version>1.18.0</micrometer-version>        <!-- Boot-managed -->
+        <!-- Logging: one slf4j line for the reactor (HikariCP, MyBatis, Resilience4j and the model SDK each bring
+             their own). A Spring Boot module logs through Boot's logback; every other module that reaches
+             slf4j-api uses slf4j-simple, and its tests log at WARN (the surefire and failsafe property below). -->
+        <slf4j.version>2.0.20</slf4j.version>                  <!-- Boot-managed -->
         <resilience4j-version>2.4.0</resilience4j-version>
         <jspecify-version>1.0.1</jspecify-version>             <!-- Boot-managed -->
         <commons-lang3-version>3.21.0</commons-lang3-version>  <!-- Boot-managed -->
@@ -145,6 +149,12 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <systemPropertyVariables>
+                            <!-- slf4j-simple's threshold in a module without logback; logback ignores it. -->
+                            <org.slf4j.simpleLogger.defaultLogLevel>warn</org.slf4j.simpleLogger.defaultLogLevel>
+                        </systemPropertyVariables>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -161,6 +171,9 @@
                              install step (before the database is seeded) and the completeness
                              gate rely on it. -->
                         <skipITs>${skipTests}</skipITs>
+                        <systemPropertyVariables>
+                            <org.slf4j.simpleLogger.defaultLogLevel>warn</org.slf4j.simpleLogger.defaultLogLevel>
+                        </systemPropertyVariables>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -212,6 +225,22 @@
                 <groupId>net.bytebuddy</groupId>
                 <artifactId>byte-buddy</artifactId>
                 <version>${byte-buddy.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-simple</artifactId>
+                <version>${slf4j.version}</version>
+            </dependency>
+            <dependency>
+                <!-- OpenRewrite brings it to naturalist-rewrite's tests: a 1.x binding would not serve slf4j-api 2. -->
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-nop</artifactId>
+                <version>${slf4j.version}</version>
             </dependency>
 
             <!-- KERNELS -->

@@ -29,5 +29,11 @@
             <artifactId>HikariCP</artifactId>
             <version>${hikaricp-version}</version>
         </dependency>
+        <dependency>
+            <!-- An slf4j provider for the tests: the root pom sets them to WARN. -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

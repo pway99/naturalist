@@ -49,6 +49,12 @@
             <artifactId>eol-repository-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <!-- The importer's slf4j provider (HikariCP logs through slf4j); simplelogger.properties sets WARN. -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
     <build>
         <plugins>
