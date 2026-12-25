@@ -41,6 +41,7 @@
                     <span class="graph-legend-insect">Insect</span>
                     <span class="graph-legend-plant">Plant</span>
                     <span class="graph-legend-compound">Compound</span>
+                    <span class="graph-legend-product">Product</span>
                     <span class="graph-legend-program">Garden program</span>
                     <span class="graph-legend-unknown">Not catalogued yet</span>
                     <span class="graph-legend-rank">Genus or family</span>

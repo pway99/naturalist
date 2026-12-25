@@ -4,6 +4,7 @@ export function kindClass(kind: string | null | undefined): string {
 		case 'insect':
 		case 'plant':
 		case 'compound':
+		case 'product':
 		case 'garden-program':
 			return `kind-${kind}`;
 		default:

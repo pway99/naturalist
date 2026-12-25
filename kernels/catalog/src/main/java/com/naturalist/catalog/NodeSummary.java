@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 /**
  * What a domain says about one of its entries when the graph draws it.
  *
- * @param kind      the node kind (insect, plant, compound, garden-program)
+ * @param kind      the node kind (insect, plant, compound, product, garden-program)
  * @param focusable whether the graph may re-centre on this entry
  */
 public record NodeSummary(EntityRef ref, String kind, String label, @Nullable String scientificName,

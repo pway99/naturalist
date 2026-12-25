@@ -8,6 +8,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -101,5 +102,45 @@ interface ProductEntityRepositoryTest
                 .contains(TestChemistryIdentifiers.Products.Apiguard.name);
         assertThat(result).allSatisfy(product ->
                 assertThat(product.compounds()).contains(thymol));
+    }
+
+    // =========================================================================
+    // getByCompoundNames — the same reverse lookup over a set of compounds
+    // =========================================================================
+
+    @Test
+    default void getByCompoundNames_rejectsNullSetAndNullElement() {
+        assertThatThrownBy(() -> repository().getByCompoundNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("compoundNames");
+        Set<CompoundName> withNull = new HashSet<>();
+        withNull.add(null);
+        assertThatThrownBy(() -> repository().getByCompoundNames(withNull))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("compoundNames");
+    }
+
+    @Test
+    default void getByCompoundNames_emptySetOrUnknownCompound_returnsEmpty() {
+        assertThat(repository().getByCompoundNames(Set.of())).isEmpty();
+        assertThat(repository().getByCompoundNames(Set.of(TestChemistryIdentifiers.Compounds.NotFound.name)))
+                .isEmpty();
+    }
+
+    @Test
+    default void getByCompoundNames_knownCompounds_returnsTheProductsOfEach() {
+        Set<CompoundName> asked = Set.of(
+                TestChemistryIdentifiers.Compounds.Thymol.name,
+                TestChemistryIdentifiers.Compounds.CalciumChloride.name);
+
+        List<Product> result = repository().getByCompoundNames(asked);
+
+        assertThat(result)
+                .extracting(Product::name)
+                .contains(TestChemistryIdentifiers.Products.Apiguard.name,
+                        TestChemistryIdentifiers.Products.BonideRotStopRtu.name)
+                .doesNotHaveDuplicates();
+        assertThat(result).allSatisfy(product ->
+                assertThat(product.compounds()).containsAnyElementsOf(asked));
     }
 }

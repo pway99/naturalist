@@ -15,7 +15,7 @@ import java.util.function.Consumer;
  * a domain describes it, and whether the graph can centre on it.
  *
  * @param id             {@code domain/slug}, the id {@code ?focus=} takes
- * @param kind           the node kind ({@code insect}, {@code plant}, {@code compound}, {@code garden-program}), or
+ * @param kind           the node kind ({@code insect}, {@code plant}, {@code compound}, {@code product}, {@code garden-program}), or
  *                       null when neither a domain nor the entry's own domain gives one
  * @param kindLabel      the kind in words, as a legend and a card name it
  * @param label          the entry's name; for an entry no domain describes, its slug read as words
@@ -63,6 +63,7 @@ public record RelationshipNode(String id, @Nullable String kind, String kindLabe
             case "insect" -> "Insect";
             case "plant" -> "Plant";
             case "compound" -> "Compound";
+            case "product" -> "Product";
             case "garden-program" -> "Garden program";
             default -> "Entry";
         };

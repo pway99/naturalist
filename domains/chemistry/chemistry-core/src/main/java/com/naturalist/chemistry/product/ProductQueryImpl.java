@@ -32,4 +32,13 @@ class ProductQueryImpl
 
         return new ProductCollection(repository().getByCompoundName(compoundName));
     }
+
+    @Override
+    public ProductCollection findByCompoundNames(Set<CompoundName> compoundNames) {
+        observer().arguments("findByCompoundNames", i -> i
+                .identifierSet(compoundNames, "compoundNames"))
+                .throwWhenInvalid();
+
+        return new ProductCollection(repository().getByCompoundNames(compoundNames));
+    }
 }

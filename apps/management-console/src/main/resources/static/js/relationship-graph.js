@@ -16,13 +16,14 @@
         'insect': {color: '#c9822b', name: 'Insect'},
         'plant': {color: '#4f8a3c', name: 'Plant'},
         'compound': {color: '#7b5ea7', name: 'Compound'},
+        'product': {color: '#a8475a', name: 'Product'},
         'garden-program': {color: '#5b6b7a', name: 'Garden program'}
     };
     var OTHER = {color: '#8b7d6b', name: 'Entry'};
     // The zone overlay: the viewer's own sightings in one zone, drawn in the teal of the zone network page.
     var SEEN = '#1f8a83';
     // Like sits with like around the ring, in this order.
-    var RING_ORDER = ['plant', 'compound', 'garden-program', 'insect'];
+    var RING_ORDER = ['plant', 'compound', 'product', 'garden-program', 'insect'];
 
     var dataEl = document.getElementById('graph-data');
     var container = document.getElementById('graph');

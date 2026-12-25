@@ -73,6 +73,19 @@ interface ProductMapper {
             """)
     List<String> selectProductNamesByCompoundName(String compoundName);
 
+    /** Product names whose formulation includes any of the compounds, each once — backs getByCompoundNames. */
+    @Select("""
+            <script>
+            SELECT DISTINCT p.name FROM product p
+            JOIN product_compound pc ON pc.product_id = p.id
+            JOIN compound c ON c.id = pc.compound_id
+            WHERE c.name IN
+            <foreach item='c' collection='compoundNames' open='(' separator=',' close=')'>#{c}</foreach>
+            ORDER BY p.name
+            </script>
+            """)
+    List<String> selectProductNamesByCompoundNames(@Param("compoundNames") Collection<String> compoundNames);
+
     // ── writes ───────────────────────────────────────────────────────────────
     @Insert("INSERT INTO product (name, display_name) VALUES (#{name}, #{displayName})")
     void insertProduct(ProductDbo dbo);
