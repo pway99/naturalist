@@ -21,7 +21,7 @@ public record OrganismFeatureView<RANK extends RankName, FEATURE>(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .identifier(subject, "subject")
-                .notNull(groups, "groups");
+                .valueObjectCollection(groups, "groups");
     }
 
     /** The feature marks contributed at one rank in the lineage, ordinal-ordered. */

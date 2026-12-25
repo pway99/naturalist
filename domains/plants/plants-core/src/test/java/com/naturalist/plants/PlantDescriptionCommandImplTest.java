@@ -1,14 +1,21 @@
 package com.naturalist.plants;
 
+import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
+import com.naturalist.authority.eol.Eol;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
+import com.naturalist.authority.eol.EolRankFacts;
 import com.naturalist.authority.eol.EolRankSource;
+import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CitationAssociation;
 import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.library.LibraryCommand;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
@@ -200,5 +207,28 @@ class PlantDescriptionCommandImplTest {
         assertThatThrownBy(() -> command.describe(null)).isInstanceOf(InvariantViolationException.class);
 
         assertThat(model().userPrompts()).isEmpty();
+    }
+
+    @Test
+    void describe_aFactCitationThatBreaksItsRules_isLeftOut_andTheFactsAreStillStated() {
+        EolPageId page = EolPageId.of("4300");
+        OnlineSource untitled = Eol.citation(CitationName.of("eol-fact-untitled"), page, "", null, null, null);
+        OnlineSource valid = Eol.citation(CitationName.of("eol-fact-valid"), page, "A valid fact", null, null, null);
+        EolRankSource withFacts = pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(page, "Lives on flowers.", List.of(untitled, valid))));
+        command(true);
+        PlantCommand.DescriptionCommand command = new PlantDescriptionCommandImpl(
+                new PlantRankDescriber(nte.get(EolHierarchyQuery.class), withFacts,
+                        nte.get(LibraryCommand.class), nte.get(RankDescriptionWriter.class)),
+                nte.get(PlantQuery.class), nte.get(PlantEntityCommands.class));
+        storeOrderDescription(Description.PLACEHOLDER);
+
+        command.describe(Set.of(LAMIALES));
+
+        assertThat(model().userPrompts()).singleElement().satisfies(call -> assertThat(call).contains("Lives on flowers."));
+        assertThat(nte.get(CitationAssociationQuery.class)
+                .findBySubject(new EntityRef(new PlantsDomain(), LAMIALES))
+                .stream().map(CitationAssociation::citationName).toList())
+                .contains(valid.name()).doesNotContain(untitled.name());
     }
 }

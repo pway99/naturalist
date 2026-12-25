@@ -33,9 +33,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+
+import static com.naturalist.observability.Rules.except;
 
 /**
  * Describes arachnid orders, families, genera and species from what EOL knows of their pages, and cites the facts each
@@ -187,16 +190,16 @@ class ArachnidRankDescriber {
     private CitedDescription describe(MethodObserver methodObserver, String displayName, List<EolLineage.Step> steps,
                                       int index, RankFactsCollection facts, @Nullable ReceiverExtrasSchema extras) {
         @Nullable EolPageId page = steps.get(index).pageId();
-        @Nullable EolRankFacts read = page == null ? null : facts.forPage(page).orElse(null);
-        // facts that fail their own rules are not stated: the rank is described from its lineage and cites nothing
-        @Nullable EolRankFacts found = read != null && methodObserver.state(s -> s
-                .valueObject(read, "facts"))
-                .observe(Level.WARN)
-                .isNotValid() ? null : read;
-        String source = found == null ? lineageSummary(steps, index) : found.text();
+        // facts that fail their own rules are not stated; each citation is checked by whoever cites it
+        Optional<EolRankFacts> valid = Optional.ofNullable(page)
+                .flatMap(facts::forPage)
+                .filter(methodObserver.validState(Level.WARN, (s, read) -> s
+                        .valueObject(read, "facts", except(EolRankFacts::citations))));
+        String source = valid.map(EolRankFacts::text).orElseGet(() -> lineageSummary(steps, index));
         RankDescription written = rankDescriptionWriter.describe(displayName, EXPERT_WORD, source, extras);
-        return new CitedDescription(written,
-                found == null || Boolean.TRUE.equals(written.fallback()) ? List.of() : found.citations(), page);
+        List<OnlineSource> cited = Boolean.TRUE.equals(written.fallback())
+                ? List.of() : valid.map(EolRankFacts::citations).orElse(List.of());
+        return new CitedDescription(written, cited, page);
     }
 
     /**

@@ -207,4 +207,27 @@ class ArachnidDescriptionCommandImplTest {
 
         assertThat(model().userPrompts()).isEmpty();
     }
+
+    @Test
+    void describe_aFactCitationThatBreaksItsRules_isLeftOut_andTheFactsAreStillStated() {
+        EolPageId page = EolPageId.of("166");
+        OnlineSource untitled = Eol.citation(CitationName.of("eol-fact-untitled"), page, "", null, null, null);
+        OnlineSource valid = Eol.citation(CitationName.of("eol-fact-valid"), page, "A valid fact", null, null, null);
+        EolRankSource withFacts = pages -> RankFactsCollection.of(List.of(
+                new EolRankFacts(page, "Lives on flowers.", List.of(untitled, valid))));
+        command(true);
+        ArachnidCommand.DescriptionCommand command = new ArachnidDescriptionCommandImpl(
+                new ArachnidRankDescriber(nte.get(EolHierarchyQuery.class), withFacts,
+                        nte.get(LibraryCommand.class), nte.get(RankDescriptionWriter.class)),
+                nte.get(ArachnidQuery.class), nte.get(ArachnidEntityCommands.class));
+        storeOrderDescription(Description.PLACEHOLDER);
+
+        command.describe(Set.of(ARANEAE));
+
+        assertThat(model().userPrompts()).singleElement().satisfies(call -> assertThat(call).contains("Lives on flowers."));
+        assertThat(nte.get(CitationAssociationQuery.class)
+                .findBySubject(new EntityRef(new ArachnidsDomain(), ARANEAE))
+                .stream().map(CitationAssociation::citationName).toList())
+                .contains(valid.name()).doesNotContain(untitled.name());
+    }
 }

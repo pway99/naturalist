@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.RandomValue;
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
@@ -16,6 +17,7 @@ import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -131,5 +133,32 @@ class CatalogIdentificationTest {
         return new Description(
                 RandomValue.string(), RandomValue.string(),
                 RandomValue.string(), RandomValue.string());
+    }
+
+    @Test
+    void aParentPageUnderAMalformedName_reportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("aParentPageUnderAMalformedName_reportsViolation");
+
+        InvariantObservation result = methodObserver.observable(
+                withParentPages(Map.of(InsectFamilyName.of("Not A Slug"), EolPageId.of("4276"))), "catalogIdentification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".catalogIdentification.parentPages");
+    }
+
+    @Test
+    void anInvalidParentPage_reportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("anInvalidParentPage_reportsViolation");
+
+        InvariantObservation result = methodObserver.observable(
+                withParentPages(Map.of(GENUS_NAME, EolPageId.of(""))), "catalogIdentification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".catalogIdentification.parentPages");
+    }
+
+    private static CatalogIdentification withParentPages(Map<InsectRankName, EolPageId> parentPages) {
+        return new CatalogIdentification(new IdentifiedRank.Species(species()), taxonomy(), List.of(), List.of(),
+                Set.of(), List.of(), parentPages);
     }
 }

@@ -24,6 +24,6 @@ public record EolRankFacts(EolPageId page, String text, List<OnlineSource> citat
         return i -> i
                 .namedValue(page, "page")
                 .notBlank(text, "text")
-                .noNullElements(citations, "citations");
+                .observableCollection(citations, "citations");
     }
 }

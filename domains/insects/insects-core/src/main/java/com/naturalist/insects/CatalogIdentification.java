@@ -77,13 +77,9 @@ public record CatalogIdentification(
                 .isTrue(rankDescribable(), "rankDescribable")
                 .observableCollection(citations, "citations")
                 .notNull(parentPages, "parentPages")
-                .isTrue(parentPagesValid(), "parentPagesValid");
-    }
-
-    /** Every parent page is a valid EOL page id under a rank name. */
-    private boolean parentPagesValid() {
-        return parentPages == null || parentPages.entrySet().stream()
-                .allMatch(page -> page.getKey() != null && page.getValue() != null && page.getValue().isValid());
+                .whenNotNull(parentPages, p -> p
+                        .identifierSet(parentPages.keySet(), "parentPages")
+                        .namedValueCollection(parentPages.values(), "parentPages"));
     }
 
     /**

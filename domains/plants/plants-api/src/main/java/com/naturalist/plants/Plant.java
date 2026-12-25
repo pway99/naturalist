@@ -186,7 +186,7 @@ public record Plant(
                         .notNull(genus, "species:genus")
                         .isTrue(species.belongsToGenus(genus), "speciesBelongsToGenus"))
                 .readModelOrNull(features, "features")
-                .notNull(children, "children")
+                .observableCollection(children, "children")
                 .namedEntityOrNull(role, "role")
                 .behavioralCollection(images, "images")
                 .behavioralCollection(cultivars, "cultivars")

@@ -135,7 +135,7 @@ class CorrectionLinksTest {
     void directRecord_invalidWebAddress_failsInvariants() {
         CorrectionLinks links = new CorrectionLinks(EolPageId.of("985049"), List.of(WebAddress.of("not-a-link")));
 
-        assertThat(violationsOf(links)).anyMatch(violation -> violation.endsWith("linksAreWebAddresses"));
+        assertThat(violationsOf(links)).containsExactly(".links.citations");
     }
 
     @Test

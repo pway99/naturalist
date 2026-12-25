@@ -7,10 +7,12 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static com.naturalist.ecology.journal.JournalFixtures.BEE;
 import static com.naturalist.ecology.journal.JournalFixtures.CLOVER;
@@ -67,6 +69,27 @@ class PatternTest {
         assertThat(JournalFixtures.violations(observer, "aStoryEntry_isRefused",
                 pattern(List.of(), List.of(), List.of(new JournalEntry.OfStory(story)))))
                 .containsExactly(".subject.entriesMatchCounts");
+    }
+
+    /** A version 4 UUID, which no id of ours has. */
+    private static final UUID NOT_VERSION_7 = UUID.fromString("f47ac10b-58cc-4372-a567-0e02b2c3d479");
+
+    @Test
+    void anInvalidCountedId_isAViolation() {
+        assertThat(JournalFixtures.violations(observer, "anInvalidCountedId_isAViolation",
+                pattern(List.of(SightingId.of(NOT_VERSION_7)), List.of(StakeoutId.of(NOT_VERSION_7)), List.of())))
+                .contains(".subject.sightings", ".subject.stakeouts");
+    }
+
+    @Test
+    void anInvalidIdInAGroup_isAViolation() {
+        assertThat(JournalFixtures.violations(observer, "anInvalidIdInAGroup_isAViolation",
+                new Pattern.Group("loam", 1, List.of(SightingId.of(NOT_VERSION_7)))))
+                .containsExactly(".subject.entries");
+        assertThat(JournalFixtures.violations(observer, "anInvalidIdInAGroup_isAViolation",
+                new Pattern.RateGroup("loam", BigDecimal.ONE, Duration.ofMinutes(10),
+                        List.of(StakeoutId.of(NOT_VERSION_7)))))
+                .containsExactly(".subject.entries");
     }
 
     @Test

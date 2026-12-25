@@ -121,10 +121,8 @@ public record Pattern(
                 .notNull(stakeoutRatesBySoil, "stakeoutRatesBySoil")
                 .noNullElements(stakeoutRatesBySoil, "stakeoutRatesBySoil")
                 .valueObjectCollection(stakeoutRatesBySoil, "stakeoutRatesBySoil")
-                .notNull(sightings, "sightings")
-                .noNullElements(sightings, "sightings")
-                .notNull(stakeouts, "stakeouts")
-                .noNullElements(stakeouts, "stakeouts")
+                .entityIdCollection(sightings, "sightings")
+                .entityIdCollection(stakeouts, "stakeouts")
                 .noNullElements(entries, "entries")
                 .observableCollection(entries, "entries")
                 .whenNotNull(sightings, s -> s
@@ -171,8 +169,7 @@ public record Pattern(
             return i -> i
                     .notBlank(label, "label")
                     .atLeast(count, 1, "countPositive")
-                    .notNull(entries, "entries")
-                    .noNullElements(entries, "entries");
+                    .entityIdCollection(entries, "entries");
         }
     }
 
@@ -193,8 +190,7 @@ public record Pattern(
                     .notBlank(label, "label")
                     .notNull(perTenMinutes, "perTenMinutes")
                     .notNull(watched, "watched")
-                    .notNull(entries, "entries")
-                    .noNullElements(entries, "entries");
+                    .entityIdCollection(entries, "entries");
         }
     }
 }
