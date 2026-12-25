@@ -25,5 +25,11 @@
             <version>${junit-version}</version>
             <scope>compile</scope>
         </dependency>
+        <dependency>
+            <!-- The rdbms test kit's slf4j provider (HikariCP and MyBatis log through slf4j): it reaches every
+                 rdbms module's tests, and the test-db-seeder. No Spring Boot module may depend on this kit. -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+        </dependency>
     </dependencies>
 </project>

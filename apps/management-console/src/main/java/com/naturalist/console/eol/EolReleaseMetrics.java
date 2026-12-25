@@ -29,6 +29,7 @@ import java.util.Set;
  * The live release is the one known at the last check: after {@code eol-importer promote} it changes at the next check.
  * A status that fails its own invariants answers {@code NaN} on every gauge, registers no series, and is observed.
  * Each gauge reads the status once, so one gauge never mixes two snapshots; two gauges of one scrape may.
+ * The newest instance owns the gauges (a test JVM builds one per Spring context), and holds them only while it lives.
  */
 @Component
 class EolReleaseMetrics {
@@ -41,9 +42,9 @@ class EolReleaseMetrics {
 
     EolReleaseMetrics(ReleaseStatusQuery query) {
         this.query = query;
-        Metric.gauge("eol.hierarchy.release.newer").registerGauge(this::newer);
-        Metric.gauge("eol.hierarchy.release.upload").registerGauge(this::upload);
-        Metric.gauge("eol.hierarchy.release.last_success").registerGauge(this::lastSuccess);
+        Metric.gauge("eol.hierarchy.release.newer").replaceGauge(this, EolReleaseMetrics::newer);
+        Metric.gauge("eol.hierarchy.release.upload").replaceGauge(this, EolReleaseMetrics::upload);
+        Metric.gauge("eol.hierarchy.release.last_success").replaceGauge(this, EolReleaseMetrics::lastSuccess);
         syncLive(read(observer.forMethod("constructor")));
     }
 
@@ -117,7 +118,7 @@ class EolReleaseMetrics {
         if (liveSeries.add(version + "/" + zenodoRecord)) {
             Metric.gauge("eol.hierarchy.release.live")
                     .tag("version", version).tag("zenodo_record", zenodoRecord)
-                    .registerGauge(() -> live(version, zenodoRecord));
+                    .replaceGauge(this, metrics -> metrics.live(version, zenodoRecord));
         }
     }
 }
