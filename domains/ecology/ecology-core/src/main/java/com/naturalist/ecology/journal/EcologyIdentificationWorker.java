@@ -269,14 +269,14 @@ class EcologyIdentificationWorker implements AutoCloseable {
     private boolean settle(MethodObserver methodObserver, PendingIdentification settled) {
         PendingIdentification written = settled;
         if (methodObserver.state(s -> s.namedEntity(settled, "settled")).observe(Level.WARN).isNotValid()) {
-            PendingIdentification failed =
+            PendingIdentification settledAsFailed =
                     settled.asFailed(failure(PendingIdentification.Failure.Reason.VENDOR_ERROR));
-            if (methodObserver.state(s -> s.namedEntity(failed, "settledAsFailed")).observe(Level.WARN)
+            if (methodObserver.state(s -> s.namedEntity(settledAsFailed, "settledAsFailed")).observe(Level.WARN)
                     .isNotValid()) {
                 requests.releaseClaim(settled.id());
                 return false;
             }
-            written = failed;
+            written = settledAsFailed;
         }
         boolean stored = requests.settle(written);
         if (!stored) {
