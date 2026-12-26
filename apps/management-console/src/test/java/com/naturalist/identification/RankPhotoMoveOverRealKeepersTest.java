@@ -37,8 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Moving one of the two seeded pipevine photos over the real command and the real plant and insect receivers and
  * keepers: the one place they run together on the domains' own repositories, so the one place the N+1 gate sees every
- * read of a move. Both photos sit under one observation. A page of an insect the catalogue does not hold is not moved to
- * here: insects reads each rank again when it saves the new one, whoever asks for it, and the gate reports that.
+ * read of a move. Both photos sit under one observation.
  */
 class RankPhotoMoveOverRealKeepersTest {
 
@@ -51,6 +50,7 @@ class RankPhotoMoveOverRealKeepersTest {
     private static final PlantSpeciesName OAK_NAME = PlantSpeciesName.of("quercus-agrifolia");
     private static final PlantOrderName SOLANALES_NAME = PlantOrderName.of("solanales");
     private static final InsectSpeciesName BEE_NAME = InsectSpeciesName.of("apis-mellifera");
+    private static final InsectSpeciesName WASP_NAME = InsectSpeciesName.of("polistes-aurifer");
     private static final EntityRef PIPEVINE = new EntityRef(new PlantsDomain(), PIPEVINE_NAME);
     private static final EntityRef TOMATO = new EntityRef(new PlantsDomain(), TOMATO_NAME);
     private static final EntityRef SWALLOWTAIL = new EntityRef(new InsectsDomain(), SWALLOWTAIL_NAME);
@@ -151,6 +151,14 @@ class RankPhotoMoveOverRealKeepersTest {
         assertThat(oak.name()).isEqualTo(OAK_NAME);
         assertThat(plants().species().getByName(OAK_NAME)).isPresent();
         assertThat(plantImages(OAK_NAME, MOVED)).hasSize(1);
+        assertOldRankKeepsTheOtherPhoto();
+    }
+
+    @Test
+    void move_toThePageOfAnInsectNotCatalogued_createsIt() {
+        assertThat(moveToPage("985049").name()).isEqualTo(WASP_NAME);
+
+        assertThat(insectImages(WASP_NAME)).hasSize(1);
         assertOldRankKeepsTheOtherPhoto();
     }
 

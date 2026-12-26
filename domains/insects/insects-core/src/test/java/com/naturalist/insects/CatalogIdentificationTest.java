@@ -3,6 +3,7 @@ package com.naturalist.insects;
 import com.naturalist.RandomValue;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.clades.CladeName;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.identification.RankCitation;
@@ -182,8 +183,39 @@ class CatalogIdentificationTest {
                 .containsExactly(".catalogIdentification.parentPages.page");
     }
 
+    @Test
+    void aHeldRankTheTaxonomyDoesNotName_reportsViolation() {
+        MethodObserver methodObserver = observer.forMethod("aHeldRankTheTaxonomyDoesNotName_reportsViolation");
+        InsectOrderInfo diptera = new InsectOrderInfo(InsectOrderName.of("diptera"), TaxonomicOrder.of("Diptera"),
+                description(), Set.of(), null, null);
+
+        InvariantObservation result = methodObserver.observable(
+                holding(new HeldRanks(diptera, null, null, null)), "catalogIdentification");
+
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
+                .containsExactly(".catalogIdentification.heldRanksAreOfThisTaxonomy");
+    }
+
+    /** A new rank is judged whole, the placement it takes included, so a stored rank's other rules refuse nothing. */
+    @Test
+    void aHeldRankThatBreaksAnotherRule_isStillTheParent() {
+        MethodObserver methodObserver = observer.forMethod("aHeldRankThatBreaksAnotherRule_isStillTheParent");
+        InsectOrderInfo broken = new InsectOrderInfo(InsectOrderName.of("lepidoptera"),
+                TaxonomicOrder.of("Lepidoptera"), null, Set.of(), CladeName.of("Not A Slug"), null);
+
+        InvariantObservation result = methodObserver.observable(
+                holding(new HeldRanks(broken, null, null, null)), "catalogIdentification");
+
+        assertThat(result.violations()).isEmpty();
+    }
+
+    private static CatalogIdentification holding(HeldRanks held) {
+        return new CatalogIdentification(new IdentifiedRank.Species(species()), taxonomy(), List.of(), List.of(),
+                Set.of(), List.of(), Map.of(), held);
+    }
+
     private static CatalogIdentification withParentPages(Map<InsectRankName, EolPageId> parentPages) {
         return new CatalogIdentification(new IdentifiedRank.Species(species()), taxonomy(), List.of(), List.of(),
-                Set.of(), List.of(), parentPages);
+                Set.of(), List.of(), parentPages, HeldRanks.NONE);
     }
 }
