@@ -194,16 +194,20 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
             suggestedReference(proposed.referenceUrl()).ifPresent(reference -> authorityRefs.put(rankName, Set.of(reference)));
         }
 
-        // 3. RANKS TO DESCRIBE -- new ranks saved with the placeholder and catalogued ranks still holding it, the
-        // identified rank included; commit asks for them to be described in the background
-        Set<InsectRankName> ranksToDescribe = ranksToDescribe(taxonomy, rankName);
+        // 3. WHICH RANKS ARE NEW -- one read per rank kind; the write reads none of them again
+        HeldRanks held = heldRanks(taxonomy, rankName);
 
-        // 4. CITATIONS -- built here, best-effort, and returned by commit; an invalid one is counted and left out
+        // 4. RANKS TO DESCRIBE -- new ranks saved with the placeholder and catalogued ranks still holding it, the
+        // identified rank included; commit asks for them to be described in the background
+        Set<InsectRankName> ranksToDescribe = ranksToDescribe(taxonomy, rankName, held);
+
+        // 5. CITATIONS -- built here, best-effort, and returned by commit; an invalid one is counted and left out
         List<RankCitation> citations = validCitations(visionCitations(authorityRefs));
 
-        // 5. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
+        // 6. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
         return new CatalogIdentification(
-                identifiedRank, taxonomy, List.of(), List.of(), ranksToDescribe, citations, parentPages(pages, rankName));
+                identifiedRank, taxonomy, List.of(), List.of(), ranksToDescribe, citations, parentPages(pages, rankName),
+                held);
     }
 
     /**
@@ -277,6 +281,9 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
      * ranks and catalogued placeholders above it are queued as for a vision identification. The citations of the
      * EOL facts the description states travel with the prepared write and are returned by {@link #commit}; one that
      * breaks its own rules is counted and left out. The naturalist's own links are the caller's to cite.
+     *
+     * <p>The page's own rank is not read: the caller asks {@link #catalogued} first and comes here only when the
+     * catalogue holds none. It is written as new, so one catalogued since is refused by its key.
      */
     @Override
     public CatalogIdentification prepare(PagePlacement page, Runnable beforeModelCall) {
@@ -392,7 +399,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
 
         // 7. THE CATALOG WRITE, PREPARED -- names and ranks only: no features, no photo and no observation
         return new CatalogIdentification(identifiedRank, taxonomy, List.of(), List.of(), ranksToDescribe,
-                citations, parentPages(pages, rankName));
+                citations, parentPages(pages, rankName), new HeldRanks(order, family, genus, null));
     }
 
     /**
@@ -544,19 +551,46 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         return space < 0 ? trimmed : trimmed.substring(space + 1);
     }
 
+    // ----- the ranks the catalogue holds -----
+
+    /**
+     * The ranks of {@code taxonomy}, and the identified species, the catalogue holds: one read per rank kind. A name the
+     * model spelled that slugs to no catalogue name is refused before it is read.
+     */
+    private HeldRanks heldRanks(TaxonomicClassification taxonomy, InsectRankName identified) {
+        @Nullable InsectSpeciesName speciesName = identified instanceof InsectSpeciesName species ? species : null;
+        @Nullable InsectGenusName genusName = taxonomy.genus() == null ? null
+                : InsectGenusName.of(NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
+        @Nullable InsectFamilyName familyName = taxonomy.family() == null ? null
+                : InsectFamilyName.of(NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
+        InsectOrderName orderName = InsectOrderName.of(NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
+        observer.state("heldRanks", s -> s
+                .entityNameOrNull(speciesName, "speciesName")
+                .entityNameOrNull(genusName, "genusName")
+                .entityNameOrNull(familyName, "familyName")
+                .entityName(orderName, "orderName"))
+                .throwWhenInvalid();
+        return new HeldRanks(
+                insectQuery.orders().getByName(orderName).orElse(null),
+                familyName == null ? null : insectQuery.families().getByName(familyName).orElse(null),
+                genusName == null ? null : insectQuery.genera().getByName(genusName).orElse(null),
+                speciesName == null ? null : insectQuery.species().getByName(speciesName).orElse(null));
+    }
+
     // ----- rank descriptions -----
 
     /**
      * The ranks to describe in the background: the identified rank and its parents, when the catalogue does not hold
      * them yet and saves them as placeholders, or holds them with the placeholder still, which heal here. A rank it has
-     * described is never queued. One read per rank kind.
+     * described is never queued.
      * A stored rank that breaks its own rules is counted at WARN and queued: the worker skips it.
      */
-    private Set<InsectRankName> ranksToDescribe(TaxonomicClassification taxonomy, InsectRankName identified) {
+    private static Set<InsectRankName> ranksToDescribe(TaxonomicClassification taxonomy, InsectRankName identified,
+                                                       HeldRanks held) {
         MethodObserver methodObserver = observer.forMethod("ranksToDescribe");
         Set<InsectRankName> toDescribe = new LinkedHashSet<InsectRankName>();
         if (identified instanceof InsectSpeciesName speciesName) {
-            Optional<Boolean> placeholder = insectQuery.species().getByName(speciesName)
+            Optional<Boolean> placeholder = Optional.ofNullable(held.species())
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "speciesInfo")))
                     .map(info -> info.description().isPlaceholderText());
             if (toDescribe(placeholder)) {
@@ -566,7 +600,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         if (taxonomy.genus() != null) {
             InsectGenusName genusName = InsectGenusName.of(
                     NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT));
-            Optional<Boolean> placeholder = insectQuery.genera().getByName(genusName)
+            Optional<Boolean> placeholder = Optional.ofNullable(held.genus())
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "genusInfo")))
                     .map(info -> info.description().isPlaceholderText());
             if (toDescribe(placeholder)) {
@@ -576,7 +610,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         if (taxonomy.family() != null) {
             InsectFamilyName familyName = InsectFamilyName.of(
                     NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT));
-            Optional<Boolean> placeholder = insectQuery.families().getByName(familyName)
+            Optional<Boolean> placeholder = Optional.ofNullable(held.family())
                     .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "familyInfo")))
                     .map(info -> info.description().isPlaceholderText());
             if (toDescribe(placeholder)) {
@@ -585,7 +619,7 @@ class InsectIdentificationReceiver implements IdentificationReceiver<CatalogIden
         }
         InsectOrderName orderName = InsectOrderName.of(
                 NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT));
-        Optional<Boolean> placeholder = insectQuery.orders().getByName(orderName)
+        Optional<Boolean> placeholder = Optional.ofNullable(held.order())
                 .filter(methodObserver.validState(Level.WARN, (c, info) -> c.namedEntity(info, "orderInfo")))
                 .map(info -> info.description().isPlaceholderText());
         if (toDescribe(placeholder)) {

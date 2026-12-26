@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.exception.PrimaryKeyConstraintException;
 import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
@@ -12,14 +13,17 @@ import com.naturalist.taxonomy.TaxonomicGenus;
 import com.naturalist.taxonomy.TaxonomicOrder;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.test.context.Wired;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InsectCatalogIdentificationTransactionTest {
 
@@ -54,20 +58,30 @@ class InsectCatalogIdentificationTransactionTest {
     }
 
     @Test
-    void executeIsIdempotentForExistingSpecies() {
-        CatalogIdentification first = catalogIdentification();
-        transaction.execute(first);
+    void executeLeavesAHeldSpeciesAsItIs() {
+        transaction.execute(catalogIdentification());
+        InsectSpeciesInfo stored = query.species().getByName(SPECIES_NAME).orElseThrow();
 
-        // Second identification of the same species
-        CatalogIdentification second = new CatalogIdentification(
-                new IdentifiedRank.Species(species()),
-                taxonomy(),
-                List.of(), List.of(), Set.of());
+        // Second identification of the same species, prepared when the catalogue held it
+        transaction.execute(holding(new IdentifiedRank.Species(species().withDescription(Description.PLACEHOLDER)),
+                taxonomy(), heldRanks(stored)));
 
-        transaction.execute(second);
+        assertThat(query.species().getByName(SPECIES_NAME)).contains(stored);
+    }
 
-        // Species still exists (not duplicated)
-        assertThat(query.species().getByName(SPECIES_NAME)).isPresent();
+    /** Someone else catalogued the species after this identification was prepared: its key refuses the second one. */
+    @Test
+    void executeRefusesARankCataloguedSinceItWasPrepared() {
+        transaction.execute(catalogIdentification());
+        InsectSpeciesInfo stored = query.species().getByName(SPECIES_NAME).orElseThrow();
+        CatalogIdentification preparedBefore = holding(
+                new IdentifiedRank.Species(species().withDescription(Description.PLACEHOLDER)), taxonomy(),
+                heldRanks(null));
+
+        assertThatThrownBy(() -> transaction.execute(preparedBefore))
+                .isInstanceOf(PrimaryKeyConstraintException.class);
+
+        assertThat(query.species().getByName(SPECIES_NAME)).as("never overwritten").contains(stored);
     }
 
     @Test
@@ -83,10 +97,8 @@ class InsectCatalogIdentificationTransactionTest {
                 description(),
                 Set.of(CommonName.of("Second Test Fly")),
                 null, null, null, null, null, null, null, null, null, null);
-        CatalogIdentification second = new CatalogIdentification(
-                new IdentifiedRank.Species(secondSpecies),
-                taxonomy(),
-                List.of(), List.of(), Set.of());
+        CatalogIdentification second = holding(new IdentifiedRank.Species(secondSpecies), taxonomy(),
+                heldRanks(null));
 
         transaction.execute(second);
 
@@ -111,9 +123,7 @@ class InsectCatalogIdentificationTransactionTest {
         TaxonomicClassification taxonomy = new TaxonomicClassification(
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Bogusidae"),
                 null, null);
-        CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRank.Family(family), taxonomy,
-                List.of(), List.of(), Set.of());
+        CatalogIdentification id = holding(new IdentifiedRank.Family(family), taxonomy, heldOrder(orderName));
 
         transaction.execute(id);
 
@@ -141,9 +151,7 @@ class InsectCatalogIdentificationTransactionTest {
         TaxonomicClassification taxonomy = new TaxonomicClassification(
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Nonexistentidae"),
                 TaxonomicGenus.of("Fictus"), null);
-        CatalogIdentification id = new CatalogIdentification(
-                new IdentifiedRank.Genus(genus), taxonomy,
-                List.of(), List.of(), Set.of());
+        CatalogIdentification id = holding(new IdentifiedRank.Genus(genus), taxonomy, heldOrder(orderName));
 
         transaction.execute(id);
 
@@ -168,8 +176,8 @@ class InsectCatalogIdentificationTransactionTest {
         TaxonomicClassification taxonomy = new TaxonomicClassification(
                 TaxonomicOrder.of("Neuroptera"), TaxonomicFamily.of("Placedidae"), null, null);
 
-        transaction.execute(new CatalogIdentification(
-                new IdentifiedRank.Family(family), taxonomy, List.of(), List.of(), Set.of()));
+        transaction.execute(holding(new IdentifiedRank.Family(family), taxonomy,
+                heldOrder(InsectOrderName.of("neuroptera"))));
 
         // the order (neuroptera) is placed in holometabola, but the family arrived placed, and that stands
         assertThat(query.families().getByName(familyName).get().placedIn()).isEqualTo(INSECTA);
@@ -219,6 +227,24 @@ class InsectCatalogIdentificationTransactionTest {
     private static final CladeName INSECTA = CladeName.of("insecta");
     private static final CladeName HOLOMETABOLA = CladeName.of("holometabola");
 
+    /** An identification prepared when the catalogue held {@code held}. */
+    private static CatalogIdentification holding(IdentifiedRank identified, TaxonomicClassification taxonomy,
+                                                 HeldRanks held) {
+        return new CatalogIdentification(identified, taxonomy, List.of(), List.of(), Set.of(), List.of(), Map.of(),
+                held);
+    }
+
+    /** The fixture taxa's stored order, family and genus, with {@code species}. */
+    private HeldRanks heldRanks(@Nullable InsectSpeciesInfo species) {
+        return new HeldRanks(query.orders().getByName(ORDER_NAME).orElseThrow(),
+                query.families().getByName(FAMILY_NAME).orElseThrow(),
+                query.genera().getByName(GENUS_NAME).orElseThrow(), species);
+    }
+
+    private HeldRanks heldOrder(InsectOrderName order) {
+        return new HeldRanks(query.orders().getByName(order).orElseThrow(), null, null, null);
+    }
+
     private static CatalogIdentification catalogIdentification() {
         return new CatalogIdentification(
                 new IdentifiedRank.Species(species()),
@@ -249,31 +275,5 @@ class InsectCatalogIdentificationTransactionTest {
                 "Hover flies in the genus Eupeodes are important pollinators and aphid predators.",
                 "Eupeodes fumipennis is a Syrphid fly whose larvae are voracious aphid predators.",
                 "E. fumipennis is a Palearctic-Nearctic hover fly with larval aphidophagy.");
-    }
-
-    /**
-     * A transaction the graph hands out is traced: each call the test makes is its own count, so a
-     * loop over two identifications reads each parent rank once per call, never twice in one.
-     */
-    @Test
-    void twoCallsFromTheTestAreTwoCounts() {
-        InsectCatalogIdentificationTransaction fromGraph = nte.get(InsectCatalogIdentificationTransaction.class);
-        InsectSpeciesName secondSpeciesName = InsectSpeciesName.of("fabricatus-tertius");
-        InsectSpeciesInfo secondSpecies = new InsectSpeciesInfo(
-                secondSpeciesName, GENUS_NAME,
-                TaxonomicSpecies.of("tertius"),
-                description(),
-                Set.of(CommonName.of("Third Test Fly")),
-                null, null, null, null, null, null, null, null, null, null);
-        CatalogIdentification second = new CatalogIdentification(
-                new IdentifiedRank.Species(secondSpecies),
-                taxonomy(),
-                List.of(), List.of(), Set.of());
-
-        for (CatalogIdentification identification : List.of(catalogIdentification(), second)) {
-            fromGraph.execute(identification);
-        }
-
-        assertThat(query.species().getByName(secondSpeciesName)).isPresent();
     }
 }
