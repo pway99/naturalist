@@ -9,8 +9,11 @@ import com.naturalist.authority.eol.traits.EolInheritedTrait;
 import com.naturalist.authority.eol.traits.EolInheritedTraitName;
 import com.naturalist.authority.eol.traits.EolInheritedTraitTestEntitySource;
 import com.naturalist.authority.eol.traits.EolPageTraits;
+import com.naturalist.authority.eol.traits.EolTrait;
 import com.naturalist.authority.eol.traits.EolTraitName;
 import com.naturalist.authority.eol.traits.EolTraitQuery;
+import com.naturalist.authority.eol.traits.EolTraitTestEntitySource;
+import com.naturalist.authority.eol.traits.EolTraitValue;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Traits;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.NaturalistTestExtension;
@@ -124,6 +127,72 @@ class EolRankSourceImplTest {
                 .insert(new EolInheritedTrait(EolInheritedTraitName.of(PageIds.Insecta, trait), PageIds.Insecta, trait));
 
         assertThat(source.factsFor(PageIds.Insecta).orElseThrow().text()).contains("(inherited from ");
+    }
+
+    @Test
+    void factsFor_valuesOfOneDataset_nameItOnce_afterTheLastOfThem() {
+        assertThat(source.factsFor(PageIds.ApisMellifera).orElseThrow().text().lines())
+                .contains("- body length: 12 mm; 15.5 mm [AmericanInsects]");
+    }
+
+    @Test
+    void factsFor_valuesOfSeveralDatasets_eachNameTheirOwn() {
+        assertThat(source.factsFor(PageIds.StagmomantisCalifornica).orElseThrow().text().lines())
+                .contains("- geographic distribution: North Pacific [North Pacific Species List]; "
+                        + "Mexico [Mexico Species List]; United States [United States Species List]");
+    }
+
+    @Test
+    void factsFor_datasetsThatAlternate_areGathered_andTheirCitationsFollowTheText() {
+        EolTrait northPacific = distributionOfStagmomantis("r101-pk131293564");
+        insertLike(northPacific, "r900-pk1", "Baja California");
+
+        EolRankFacts facts = source.factsFor(PageIds.StagmomantisCalifornica).orElseThrow();
+
+        assertThat(facts.text().lines())
+                .contains("- geographic distribution: North Pacific; Baja California [North Pacific Species List]; "
+                        + "Mexico [Mexico Species List]; United States [United States Species List]");
+        assertThat(facts.citations().stream()
+                .map(OnlineSource::title)
+                .filter(title -> title.contains(" Species List ")))
+                .containsExactly(
+                        "North Pacific Species List (EOL TraitBank record R101-PK131293564)",
+                        "North Pacific Species List (EOL TraitBank record R900-PK1)",
+                        "Mexico Species List (EOL TraitBank record R253-PK125367207)",
+                        "United States Species List (EOL TraitBank record R344-PK220729191)");
+    }
+
+    @Test
+    void factsFor_aListCutShort_saysHowManyOfThePredicatesRecordsItShows_ownAndInherited() {
+        EolTrait northPacific = distributionOfStagmomantis("r101-pk131293564");
+        insertLike(northPacific, "r900-pk1", "Baja California");
+        insertLike(northPacific, "r900-pk2", "Sonora");
+        insertLike(northPacific, "r900-pk3", "Sinaloa");
+        // Araneae's distribution in Aruba, inherited: the seventh record of the predicate, and not shown
+        EolTraitName aruba = EolTraitName.of("r159-pk218021175");
+        nte.get(NaturalistDatabase.class).getNamed(EolInheritedTraitTestEntitySource.class)
+                .insert(new EolInheritedTrait(EolInheritedTraitName.of(PageIds.StagmomantisCalifornica, aruba),
+                        PageIds.StagmomantisCalifornica, aruba));
+
+        assertThat(source.factsFor(PageIds.StagmomantisCalifornica).orElseThrow().text().lines())
+                .contains("- geographic distribution (5 of 7 records): "
+                        + "North Pacific; Baja California; Sonora [North Pacific Species List]; "
+                        + "Mexico [Mexico Species List]; United States [United States Species List]");
+    }
+
+    private EolTrait distributionOfStagmomantis(String name) {
+        return nte.get(NaturalistDatabase.class).getNamed(EolTraitTestEntitySource.class)
+                .getByName(EolTraitName.of(name)).orElseThrow();
+    }
+
+    /** Stores a record like {@code trait}, from the same dataset about the same page, stating {@code place}. */
+    private void insertLike(EolTrait trait, String name, String place) {
+        nte.get(NaturalistDatabase.class).getNamed(EolTraitTestEntitySource.class)
+                .insert(new EolTrait(EolTraitName.of(name), trait.page(), trait.resource(), trait.predicate(),
+                        new EolTraitValue.Literal(place), trait.scientificName(), trait.source(), trait.citation(),
+                        trait.method(), trait.remarks(), trait.sampleSize(), trait.sex(), trait.lifeStage(),
+                        trait.statisticalMethod(), trait.compilers(), trait.contributors(), trait.determinedBy(),
+                        trait.metadata()));
     }
 
     @Test

@@ -177,6 +177,11 @@ class RankDescriptionWriterImpl implements RankDescriptionWriter {
                 Given authoritative reference content about a taxon, produce four Durrell-level
                 descriptions grounded in the provided content. Do not invent facts -- only reshape
                 what the source says.
+                Square brackets after values name the dataset that recorded them. A dataset may
+                cover only one region or a few records, and "5 of 26 records" means the rest are
+                not shown. Never present a partial record as the whole truth. A list of places
+                says where that dataset recorded the taxon, not its whole range: name the dataset
+                when you state such places, or leave the range out.
                 """
                 : """
                 No reference content is available for this taxon. Produce four Durrell-level
