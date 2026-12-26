@@ -189,6 +189,7 @@ public class IdentificationController {
             imageStore.requireStorable(upload);
         } catch (InvariantViolationException unstorable) {
             // A valid JPEG/PNG/WebP the store cannot use (undecodable, or a declared pixel bomb) -- nothing is stored.
+            methodObserver.refused("uploadStorable").observe(Level.INFO);
             return imageRefused(response, model);
         }
 
@@ -198,9 +199,11 @@ public class IdentificationController {
                     new IdentifyRow(upload, target, null, null, StringUtils.defaultIfBlank(location, null), area));
         } catch (TooManyPendingIdentificationsException tooMany) {
             // counted where it was thrown; nothing was stored
+            methodObserver.refused("pendingWithinLimit").observe(Level.INFO);
             return "redirect:/identify?limit=" + WAITING_LIMIT;
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there) -- nothing is stored
+            methodObserver.refused("photoStorable").observe(Level.INFO);
             return imageRefused(response, model);
         } catch (BulkheadFullException busy) {
             // the store's write cap is full: nothing is stored, the naturalist tries again

@@ -84,6 +84,7 @@ class ImageUploadGpsTest {
         byte[] truncated = Arrays.copyOf(whole, 40);
         assertThat(ImageUpload.of(truncated).gps()).isEmpty();
         assertThat(counts.violations("ImageMetadataSegments.exifTiff.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.next.withinBytes")).hasSize(1);
     }
 
     @Test
@@ -93,7 +94,27 @@ class ImageUploadGpsTest {
         byte[] payload = concat("Exif\0\0".getBytes(StandardCharsets.US_ASCII), garbage);
         byte[] app1 = concat(new byte[]{(byte) 0xFF, (byte) 0xE1, 0, (byte) (payload.length + 2)}, payload);
         assertThat(ImageUpload.of(jpeg(app1)).gps()).isEmpty();
-        assertThat(counts.violations("ImageMetadataSegments.gps.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.gps.tiffHeader")).hasSize(1);
+    }
+
+    @Test
+    void hemisphereLetterThatIsNeither_isEmpty_andObserved() {
+        byte[] tiff = tiff(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68);
+        // GPS tag 1 (latitude ref), ASCII, two bytes, then the letter N.
+        int letter = indexOf(tiff, new byte[]{0, 1, 0, 2, 0, 0, 0, 2, 'N'}) + 8;
+        tiff[letter] = 'X';
+        assertThat(ImageUpload.of(png(ihdr(), exif(tiff), idat(), iend())).gps()).isEmpty();
+        assertThat(counts.violations("ImageMetadataSegments.gps.gpsTag")).hasSize(1);
+    }
+
+    @Test
+    void tiffCutShort_isEmpty_andObserved() {
+        byte[] tiff = Arrays.copyOf(tiff(ByteOrder.BIG_ENDIAN, 6, 45.52, -122.68), 8);
+        ImageUpload image = ImageUpload.of(png(ihdr(), exif(tiff), idat(), iend()));
+        assertThat(image.gps()).isEmpty();
+        assertThat(image.orientation()).isEmpty();
+        assertThat(counts.violations("ImageMetadataSegments.gps.withinBytes")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.orientation.withinBytes")).hasSize(1);
     }
 
     @Test

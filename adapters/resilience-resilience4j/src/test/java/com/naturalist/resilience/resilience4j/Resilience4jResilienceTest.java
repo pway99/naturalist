@@ -12,6 +12,7 @@ import com.naturalist.resilience.ResilienceConfig.CircuitBreakerConfig;
 import com.naturalist.resilience.ResilienceConfig.RateLimiterConfig;
 import com.naturalist.resilience.ResilienceConfig.RetryConfig;
 import com.naturalist.resilience.ResilienceConfig.TimeoutConfig;
+import com.naturalist.test.observability.ObserverCounts;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import org.junit.jupiter.api.Test;
 
@@ -23,11 +24,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class Resilience4jResilienceTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void retry_executesNAttemptsOnTransientFailure() {
@@ -160,6 +165,9 @@ class Resilience4jResilienceTest {
 
         assertThatThrownBy(() -> rateLimiter.execute(() -> "third"))
                 .isInstanceOf(RateLimitExceededException.class);
+
+        assertThat(counts.violations("Resilience4jRateLimiter.execute.withinRate[throttled]")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test
@@ -186,7 +194,11 @@ class Resilience4jResilienceTest {
 
             insideStarted.await();
 
-            Future<String> second = pool.submit(() -> bulkhead.execute(() -> "second"));
+            Future<String> second = pool.submit(() -> {
+                try (ObserverCounts.Binding ignored = counts.bind()) {
+                    return bulkhead.execute(() -> "second");
+                }
+            });
 
             assertThatThrownBy(second::get)
                     .hasCauseInstanceOf(com.naturalist.resilience.BulkheadFullException.class)
@@ -197,6 +209,9 @@ class Resilience4jResilienceTest {
         } finally {
             pool.shutdownNow();
         }
+
+        assertThat(counts.violations("Resilience4jBulkhead.execute.withinCapacity[narrow]")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test

@@ -54,14 +54,11 @@ class PhotoCommandImpl implements PhotoCommand {
 
         FileName stored = imageStore.store(PhotoSettings.IMAGE_SPACE, stripped);
         Photo photo = new Photo(PhotoId.create(), owner, Instant.now(), stored, visibility);
-        try {
-            methodObserver.state(s -> s
-                    .namedEntity(photo, "photo"))
-                    .throwWhenInvalid();
-        } catch (InvariantViolationException refused) {
-            // Already counted by the state check: only undo the store, do not notice it again.
-            throw discardStored(methodObserver, stored, refused);
-        }
+        // a refused photo is not left in the store: it is undone before the refusal is thrown
+        methodObserver.state(s -> s
+                .namedEntity(photo, "photo"))
+                .throwWhenInvalid((scope, violations) -> discardStored(methodObserver, stored,
+                        new InvariantViolationException(scope, violations)));
         try {
             photos.insert(photo);
         } catch (RuntimeException e) {

@@ -217,8 +217,7 @@ class PlantRankPhotoKeeper
 
     @Override
     public void remove(FoundRankPhoto<RemovedPhoto<PlantImageId, PlantObservationId, PlantRankName>> found) {
-        MethodObserver methodObserver = observer.forMethod("remove");
-        methodObserver.arguments(i -> i
+        observer.arguments("remove", i -> i
                 .readModel(found, "found")
                 .whenNotNull(found, c -> c
                         .isTrue(isPlantRank(found.subject()), "plantDomain")

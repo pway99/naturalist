@@ -218,8 +218,7 @@ class ArachnidRankPhotoKeeper
 
     @Override
     public void remove(FoundRankPhoto<RemovedPhoto<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> found) {
-        MethodObserver methodObserver = observer.forMethod("remove");
-        methodObserver.arguments(i -> i
+        observer.arguments("remove", i -> i
                 .readModel(found, "found")
                 .whenNotNull(found, c -> c
                         .isTrue(isArachnidRank(found.subject()), "arachnidDomain")

@@ -120,6 +120,8 @@ class JournalControllerShareWebMvcTest {
 
         assertThat(sightingPage()).doesNotContain("Submitted for review");
         assertThat(counts.violations("EcologyPhotoCommandImpl.submit.subjectShown")).hasSize(1);
+        assertThat(counts.violations("JournalController.sharePhoto.shareAccepted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

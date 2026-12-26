@@ -87,7 +87,7 @@ public class UsageController {
     /**
      * Acknowledges the alert the path names. A path that is not an alert id, or an alert the command refuses (unknown,
      * or invalid in the store), is answered on the dashboard with "not acknowledged". The command counts its own
-     * refusal; the edge counts only the id it could not read.
+     * refusal, and the edge counts the one it answers.
      */
     @PostMapping("/admin/usage/alerts/{id}/ack")
     String acknowledge(@PathVariable(required = false) UsageAlertId id) {
@@ -101,6 +101,7 @@ public class UsageController {
         try {
             usageCommand.acknowledge(id);
         } catch (InvariantViolationException notAcknowledgeable) {
+            observer.refused("acknowledge", "alertAcknowledgeable").observe(Level.INFO);
             return "redirect:/admin/usage?error=" + NOT_ACKNOWLEDGED;
         }
         return "redirect:/admin/usage";

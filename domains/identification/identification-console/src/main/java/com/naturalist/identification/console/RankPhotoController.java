@@ -199,7 +199,7 @@ public class RankPhotoController {
         // TARGET -- an organism or an EOL page
         boolean byOrganism = !typed.to().isBlank();
         boolean byPage = !typed.links().isBlank();
-        if (methodObserver.arguments(i -> i
+        if (methodObserver.state(s -> s
                 .isTrue(byOrganism != byPage, "toOrLinks"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -218,7 +218,7 @@ public class RankPhotoController {
         } else {
             // a typo in the links is expected traffic: answered here, before parse would refuse it
             Set<String> broken = CorrectionLinks.brokenRules(typed.links());
-            if (methodObserver.arguments(i -> CorrectionLinks.RULES.forEach(rule -> i
+            if (methodObserver.state(s -> CorrectionLinks.RULES.forEach(rule -> s
                     .isTrue(!broken.contains(rule), rule)))
                     .observe(Level.INFO)
                     .isNotValid()) {
@@ -242,14 +242,14 @@ public class RankPhotoController {
             }
         }
         String location = StringUtils.trimToNull(typed.where());
-        if (methodObserver.arguments(i -> i
+        if (methodObserver.state(s -> s
                 .maxLength(location, IdentificationCommand.MAX_LOCATION_LENGTH, "where"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return refuse.apply(LONG_PLACE);
         }
         String newNotes = StringUtils.trimToNull(typed.notes());
-        if (methodObserver.arguments(i -> i
+        if (methodObserver.state(s -> s
                 .maxLength(newNotes, OrganismObservation.MAX_NOTES_LENGTH, "notes"))
                 .observe(Level.INFO)
                 .isNotValid()) {

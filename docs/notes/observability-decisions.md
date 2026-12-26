@@ -245,3 +245,9 @@ of these are Pat's:
 - A record that asks for something to be done is a `Request`, and one that says something happened is a `DomainEvent`.
   `DomainEvents` sends each by its own method, so nothing else can be sent. First requests: the three `...RanksToDescribe`;
   first events: `CladesChanged`, `EolHierarchyChanged`, `IdentificationSubmitted`. Pat, 2026-12-24.
+- Every catch records what it caught, even when another method counts the same failure (13): counting twice matters less
+  than losing what the failure says, or the path the code took. An undecodable photo is counted by `PhotoScaler.fitJpeg`
+  and by `store`. Pat, 2026-12-26.
+- A private exception used as control flow is no longer passed (13). `ImageMetadataSegments` counts each `Malformed` where
+  it is caught, with `refused(...)` at INFO, under the rule the photo's bytes broke. Pat, 2026-12-26.
+- `emailAvailable` on the registration page is INFO: it is what the visitor sent (21). Pat, 2026-12-26.

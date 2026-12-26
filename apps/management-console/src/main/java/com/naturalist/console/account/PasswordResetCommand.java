@@ -5,6 +5,7 @@ import com.naturalist.ddd.EmailAddress;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
@@ -131,6 +132,7 @@ class PasswordResetCommand {
             });
             return true;
         } catch (RateLimitExceededException rejected) {
+            observer.refused("acquirePermit", "permitGranted").observe(Level.WARN);
             return false;
         }
     }

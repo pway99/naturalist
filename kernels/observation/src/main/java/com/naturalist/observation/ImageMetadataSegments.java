@@ -22,8 +22,10 @@ import java.util.Set;
  * <p>Every read is bounds-checked against the bytes actually present, so a truncated, corrupt or
  * hostile file never throws. A read that loses its footing comes back empty; a strip keeps what
  * it walked and decides about the rest by what the walk broke on (see {@link #withoutMetadata}).
- * Either is observed as a violation of {@code wellFormed} under the method here that read it, the
- * place a fix to the reading would go; the bad bytes are the file's own. An image that simply
+ * A walk that broke is observed as a violation of {@code wellFormed} under the method here that
+ * asked for it. Why it broke, or why a tag could not be read, is observed where {@link Malformed}
+ * is caught, under the rule the bytes broke ({@code markerPresent}, {@code segmentLength},
+ * {@code withinBytes}, {@code tiffHeader}, {@code gpsTag}); the bad bytes are the file's own. An image that simply
  * carries no Exif, or Exif without the tag asked for, is empty and not observed.
  */
 final class ImageMetadataSegments {
@@ -100,7 +102,8 @@ final class ImageMetadataSegments {
         }
         junk(methodObserver, blocks);
         if (tiff.isPresent()) return tiff;
-        return blocks.stop() != null && blocks.stop().broke() ? malformed(methodObserver) : Optional.empty();
+        if (blocks.stop() != null && blocks.stop().broke()) violation(methodObserver, "wellFormed");
+        return Optional.empty();
     }
 
     /** The orientation tag ({@code 0x0112}) of IFD0, the value a viewer rotates the picture by. */
@@ -115,7 +118,8 @@ final class ImageMetadataSegments {
             if (entry < 0 || t.u16(entry + 2) != TYPE_SHORT) return Optional.empty();
             return Optional.of(t.u16(entry + 8));
         } catch (Malformed e) {
-            return malformed(methodObserver);
+            methodObserver.refused(e.rule()).observe(Level.INFO);
+            return Optional.empty();
         }
     }
 
@@ -148,7 +152,8 @@ final class ImageMetadataSegments {
             }
             fix = new Coordinates(lat.get(), lon.get());
         } catch (Malformed e) {
-            return malformed(methodObserver);
+            methodObserver.refused(e.rule()).observe(Level.INFO);
+            return Optional.empty();
         }
         if (!methodObserver.observable(fix, "fix").observe(Level.INFO).violations().isEmpty()) return Optional.empty();
         return Optional.of(fix);
@@ -410,6 +415,7 @@ final class ImageMetadataSegments {
                     case WEBP -> nextWebp();
                 };
             } catch (Malformed e) {
+                observer.refused("next", e.rule()).observe(Level.INFO);
                 stop = new Stop(pos, true, pending);
                 return null;
             }
@@ -445,7 +451,7 @@ final class ImageMetadataSegments {
             while (at + 1 < b.data().length && b.u8(at) == 0xFF && b.u8(at + 1) == 0xFF) at++;
             if (b.u8(at) != 0xFF || b.u8(at + 1) == 0x00) {
                 long marker = nextMarker(at);
-                if (marker < 0) throw new Malformed();
+                if (marker < 0) throw new Malformed("markerPresent");
                 skippedJunk = true;
                 pos = marker;
                 at = marker;
@@ -459,7 +465,7 @@ final class ImageMetadataSegments {
             }
             if ((code >= 0xD0 && code <= 0xD7) || code == 0x01) return bare(pending, at + 2);
             int length = b.u16(at + 2);
-            if (length < 2) throw new Malformed();
+            if (length < 2) throw new Malformed("segmentLength");
             b.require(at + 4, length - 2);
             Block segment = new Block(pending, pos, at + 4, at + 2 + length, at + 2 + length);
             pos = segment.end();
@@ -539,9 +545,9 @@ final class ImageMetadataSegments {
         ByteOrder order;
         if (b.startsWith(0, new byte[]{'M', 'M'})) order = ByteOrder.BIG_ENDIAN;
         else if (b.startsWith(0, new byte[]{'I', 'I'})) order = ByteOrder.LITTLE_ENDIAN;
-        else throw new Malformed();
+        else throw new Malformed("tiffHeader");
         Bytes t = b.withOrder(order);
-        if (t.u16(2) != 42) throw new Malformed();
+        if (t.u16(2) != 42) throw new Malformed("tiffHeader");
         return t;
     }
 
@@ -565,10 +571,10 @@ final class ImageMetadataSegments {
         long value = find(t, gpsIfd, refTag + 1);
         if (ref < 0 || value < 0) return Optional.empty();
         if (t.u16(ref + 2) != TYPE_ASCII || t.u16(value + 2) != TYPE_RATIONAL || t.u32(value + 4) < 3) {
-            throw new Malformed();
+            throw new Malformed("gpsTag");
         }
         int letter = t.u8(ref + 8);
-        if (letter != positive && letter != negative) throw new Malformed();
+        if (letter != positive && letter != negative) throw new Malformed("gpsTag");
         long at = t.u32(value + 8);
         double degrees = rational(t, at) + rational(t, at + 8) / 60.0 + rational(t, at + 16) / 3600.0;
         return Optional.of(letter == negative ? -degrees : degrees);
@@ -583,21 +589,27 @@ final class ImageMetadataSegments {
         if (blocks.skippedJunk()) violation(methodObserver, "junk");
     }
 
-    private static <T> Optional<T> malformed(MethodObserver methodObserver) {
-        violation(methodObserver, "wellFormed");
-        return Optional.empty();
-    }
-
     private static void violation(MethodObserver methodObserver, String name) {
         methodObserver.refused(name).observe(Level.INFO);
     }
 
     // ---- reading ------------------------------------------------------------------------------
 
-    /** Raised by a read past the bytes present or a structure that cannot be what it claims. */
+    /**
+     * Raised by a read past the bytes present or a structure that cannot be what it claims, naming
+     * the {@code rule} the bytes broke. The catch counts it under that name.
+     */
     private static final class Malformed extends RuntimeException {
-        Malformed() {
+
+        private final String rule;
+
+        Malformed(String rule) {
             super(null, null, false, false);
+            this.rule = rule;
+        }
+
+        String rule() {
+            return rule;
         }
     }
 
@@ -613,7 +625,7 @@ final class ImageMetadataSegments {
         }
 
         void require(long at, long count) {
-            if (at < 0 || count < 0 || at + count > data.length) throw new Malformed();
+            if (at < 0 || count < 0 || at + count > data.length) throw new Malformed("withinBytes");
         }
 
         int u8(long at) {
