@@ -78,6 +78,9 @@ class IdentifyRateLimitFilterTest {
         assertThat(refused.getHeader("Location")).isEqualTo("/identify?limit=RATE");
         assertThat(chain.getRequest()).as("the refused request never reaches the chain").isNull();
         assertThat(nte.counts().violations(WITHIN_CLIENT_RATE)).hasSize(1);
+
+        assertThat(nte.counts().violations("IdentifyRateLimitFilter.acquire.permitGranted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 
     @Test

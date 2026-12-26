@@ -168,6 +168,15 @@ class FilesystemImageStoreTest {
     }
 
     @Test
+    void read_refusesASpaceTheFileSystemCannotName_andCountsWhy() {
+        assertThatThrownBy(() -> store.read("in\0sects", FileName.of("b.jpg")))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("FilesystemImageStore.resolvable.pathNameable")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+    }
+
+    @Test
     void read_rejectsPathTraversal() throws IOException {
         Files.writeString(root.resolve("secret.jpg"), "secret");
         Files.createDirectories(root.resolve("insects/sub"));
@@ -726,12 +735,12 @@ class FilesystemImageStoreTest {
     }
 
     /**
-     * A user's photo whose body does not decode is a refusal, not a fault: it is counted once, as {@code decodable} at
-     * {@code ERROR} where {@code store} throws {@code ImageRefusedException} (J2), and nothing else counts it, neither
-     * {@code fitJpeg} nor the failure handler ({@code bulkheadExecute}).
+     * A user's photo whose body does not decode is a refusal, not a fault: it is counted as {@code decodable}, at
+     * {@code INFO} where {@code fitJpeg} caught it and at {@code ERROR} where {@code store} throws
+     * {@code ImageRefusedException}. The failure handler ({@code bulkheadExecute}) does not count it.
      */
     @Test
-    void store_countsAnUndecodableBodyOnceAsARefusal() {
+    void store_countsAnUndecodableBodyAsARefusal_neverAFault() {
         ImageUpload corrupt = ImageUpload.of(ImageFixtures.corruptBodyPng());
         assertThatThrownBy(() -> store.store("insects", corrupt)).isInstanceOf(ImageRefusedException.class);
 
@@ -740,7 +749,9 @@ class FilesystemImageStoreTest {
                 .filteredOn(r -> Level.ERROR.tagValue().equals(r.level()))
                 .as("refusal count")
                 .hasSize(1);
-        assertThat(counts.violations()).as("everything counted").hasSize(1);
+        assertThat(counts.violations("PhotoScaler.fitJpeg.decodable")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations()).as("everything counted").hasSize(2);
     }
 
     /**

@@ -31,7 +31,8 @@ final class Resilience4jBulkhead implements Bulkhead {
         try {
             return delegate.executeSupplier(supplier);
         } catch (io.github.resilience4j.bulkhead.BulkheadFullException full) {
-            throw refused(methodObserver);
+            methodObserver.refused("withinCapacity[" + delegate.getName() + "]").observe(Level.WARN);
+            throw bulkheadFull();
         }
     }
 
@@ -42,14 +43,14 @@ final class Resilience4jBulkhead implements Bulkhead {
         try {
             delegate.executeRunnable(runnable);
         } catch (io.github.resilience4j.bulkhead.BulkheadFullException full) {
-            throw refused(methodObserver);
+            methodObserver.refused("withinCapacity[" + delegate.getName() + "]").observe(Level.WARN);
+            throw bulkheadFull();
         }
     }
 
-    /** Counts the refusal under the caller's scope and builds the kernel exception it throws. */
-    private BulkheadFullException refused(MethodObserver methodObserver) {
+    /** The kernel exception a refusal throws. */
+    private BulkheadFullException bulkheadFull() {
         String name = delegate.getName();
-        methodObserver.refused("withinCapacity[" + name + "]").observe(Level.WARN);
         return new BulkheadFullException("Bulkhead full for strategy '" + name + "'", name);
     }
 }

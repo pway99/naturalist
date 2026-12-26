@@ -298,18 +298,20 @@ class PhotoScalerTest {
     }
 
     /**
-     * A body that does not decode is a refusal of the input, never a fault: {@code fitJpeg} answers that it did not
-     * decode, uncounted, for the caller to decide and count once (J2), and throws nothing.
+     * A body that does not decode is a refusal of the input, never a fault: {@code fitJpeg} counts what it caught at
+     * {@code INFO}, answers that it did not decode, for the caller to decide, and throws nothing.
      */
     @Test
-    void fitJpeg_answersABodyThatDoesNotDecode_uncounted() {
+    void fitJpeg_answersABodyThatDoesNotDecode_andCountsItAtInfo() {
         byte[] corrupt = ImageFixtures.corruptBodyPng();
         Dimensions declared = PhotoScaler.declared(corrupt).orElseThrow();
         PhotoScaler.Fitted fitted = PhotoScaler.fitJpeg(corrupt, declared, PhotoScaler.TILE_EDGE, 1);
 
         assertThat(fitted.undecodable()).as("refused").isTrue();
         assertThat(fitted.bytes()).as("no JPEG").isNull();
-        assertThat(counts.all()).as("nothing counted").isEmpty();
+        assertThat(counts.violations("PhotoScaler.fitJpeg.decodable")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations()).as("everything counted").hasSize(1);
     }
 
     /**

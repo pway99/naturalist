@@ -3,6 +3,7 @@ package com.naturalist.observation.filesystem;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
@@ -171,7 +172,8 @@ final class PhotoScaler {
         try {
             source = decode(bytes, declared, edge);
         } catch (IOException | RuntimeException undecodable) {
-            // a refusal of the input, not a fault: the caller's decision, answered uncounted (J2)
+            // a refusal of the input, not a fault: the caller decides, and counts it under its own name too
+            methodObserver.refused("decodable").observe(Level.INFO);
             return Fitted.notDecoded();
         }
         if (source == null) {

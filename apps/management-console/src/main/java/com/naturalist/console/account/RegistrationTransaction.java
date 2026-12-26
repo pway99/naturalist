@@ -8,6 +8,7 @@ import com.naturalist.naturalist.EcologicalStage;
 import com.naturalist.naturalist.NaturalistCommand;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.naturalist.NaturalistRole;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
@@ -154,6 +155,7 @@ class RegistrationTransaction {
             });
             return true;
         } catch (RateLimitExceededException rejected) {
+            observer.refused("acquirePermit", "permitGranted").observe(Level.WARN);
             return false;
         }
     }

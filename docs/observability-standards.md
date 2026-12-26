@@ -26,7 +26,8 @@ needs to know reaches them as a count on `naturalist.invariant.check`. What is n
 We ask whether a metric exists in a time frame, not how high its count is. So:
 
 - a metric's name must say which method the failure happened in;
-- two methods that each record the same failure are not a problem.
+- two methods that each record the same failure are not a problem. Losing what a failure can tell us is: the counts
+  together should let us reconstruct, or at least estimate, the path the code took.
 
 Each method stands on its own, so it can be moved, reused or given a new caller without losing its
 checks or changing what its metrics mean.
@@ -372,7 +373,7 @@ Script: `CATCH_NOT_OBSERVED`, and `CATCH_OBSERVED_ELSEWHERE` with the helper in 
 
 // right
 } catch (DuplicateEmailException alreadyRegistered) {
-    methodObserver.refused("emailAvailable").observe(Level.WARN);
+    methodObserver.refused("emailAvailable").observe(Level.INFO);
     return reRender(model, request, "That email is already registered", email);
 }
 ```
@@ -604,7 +605,9 @@ Pat ruled on these; a script still lists them.
 
 - `Enums.named`, and the readers that take a null on purpose: `NamedValues.value`, `NamedValues.read`,
   `InsectRankName.read`, `PlantRankName.read`.
-- A private exception a class throws and catches itself as control flow (`ImageMetadataSegments`).
+- For now (Pat, 2026-12-26), the three catches of an `InvocationTargetException` that record and pass on its cause (14):
+  `NamedValues.read`, `EcologyRecordingJournalCommand.recording`, `EcologyRecordingJournalQuery.recording`. This covers
+  no other catch: whether these should use reflection at all is still open.
 
 ## Meters that are not checks
 

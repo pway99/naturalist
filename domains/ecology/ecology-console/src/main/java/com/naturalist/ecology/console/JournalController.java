@@ -391,13 +391,16 @@ public class JournalController {
             journalCommand.identifications().retry(me.get(), id, target, upload);
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (TooManyPendingIdentificationsException tooMany) {
             // counted where it was thrown; nothing was queued
+            methodObserver.refused("pendingWithinLimit").observe(Level.INFO);
             return retryRefused(id, "waiting");
         } catch (ImageRefusedException unstorable) {
             // the store refused the stripped copy of a photo it took above (counted there): nothing was queued, and the
             // page is shown by a redirect, since the command already read the request
+            methodObserver.refused("photoStorable").observe(Level.INFO);
             return retryRefused(id, "unusable");
         } catch (BulkheadFullException busy) {
             // the store's write cap is full: nothing was queued, the naturalist tries again
@@ -407,6 +410,7 @@ public class JournalController {
         } catch (InvariantViolationException refused) {
             // counted where it was thrown: still waiting, or no photo to identify and none given; violation names are
             // scoped (<command>.retry.photoGiven), so the tail is matched
+            methodObserver.refused("retryAccepted").observe(Level.INFO);
             boolean photoMissing = refused.violations().stream()
                     .anyMatch(violation -> violation.name().endsWith(".photoGiven"));
             return retryRefused(id, photoMissing ? "photo" : "refused");
@@ -439,6 +443,7 @@ public class JournalController {
             journalCommand.identifications().discard(me.get(), id);
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         }
         return "redirect:/journal";
@@ -679,9 +684,11 @@ public class JournalController {
             }
         } catch (TooManyPendingIdentificationsException tooMany) {
             // counted where it was thrown; nothing was saved
+            methodObserver.refused("pendingWithinLimit").observe(Level.INFO);
             return again.show(List.of(JournalIdentifyWords.TOO_MANY_WAITING), false);
         } catch (ImageRefusedException unusable) {
             // the store could not keep the photo to identify (counted there): nothing was saved
+            methodObserver.refused("photoStorable").observe(Level.INFO);
             return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
         } catch (BulkheadFullException busy) {
             // the store's write cap is full: nothing was saved, the naturalist tries again
@@ -690,11 +697,14 @@ public class JournalController {
             return again.show(List.of(STORE_BUSY), false);
         } catch (UnknownParticipantException unknown) {
             // counted where it was thrown; the naturalist is told in words, never by constraint name
+            methodObserver.refused("participantsCatalogued").observe(Level.INFO);
             return again.show(List.of("An organism in the sighting is not in the catalogue."), false);
         } catch (UnknownZoneException unknown) {
+            methodObserver.refused("zoneKnown").observe(Level.INFO);
             return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown
+            methodObserver.refused("sightingAccepted").observe(Level.WARN);
             return again.show(List.of(GENERIC_REFUSAL), false);
         } catch (RuntimeException failure) {
             if (!storeTimedOut(failure)) {
@@ -721,6 +731,7 @@ public class JournalController {
                 stored = journalCommand.photos().addAll(me.get(), id, usable).size();
             } catch (EntryNotFoundException none) {
                 // counted where it was thrown; impossible straight after recording: every photo is reported skipped
+                methodObserver.noticeError("photosAddAll", none, Handling.SWALLOWED);
                 return back + "?skipped=" + chosen.size() + "&sent=" + chosen.size();
             }
         }
@@ -896,15 +907,19 @@ public class JournalController {
             return submitted(redirectAttributes);
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (AlreadyIdentifiedException identified) {
             // counted where it was thrown: the form offered no toggle, so the post was not the form's; nothing changed
+            methodObserver.refused("notYetIdentified").observe(Level.INFO);
             return again.show(List.of(ALREADY_IDENTIFIED), true);
         } catch (TooManyPendingIdentificationsException tooMany) {
             // counted where it was thrown; nothing was changed
+            methodObserver.refused("pendingWithinLimit").observe(Level.INFO);
             return again.show(List.of(JournalIdentifyWords.TOO_MANY_WAITING), false);
         } catch (ImageRefusedException unusable) {
             // the store could not keep the photo to identify (counted there): nothing was changed
+            methodObserver.refused("photoStorable").observe(Level.INFO);
             return again.show(List.of(IDENTIFY_PHOTO_UNUSABLE), false);
         } catch (BulkheadFullException busy) {
             // the store's write cap is full: nothing was changed, the naturalist tries again
@@ -912,13 +927,17 @@ public class JournalController {
                     .observe(Level.WARN);
             return again.show(List.of(STORE_BUSY), false);
         } catch (UnknownParticipantException unknown) {
+            methodObserver.refused("participantsCatalogued").observe(Level.INFO);
             return again.show(List.of("An organism in the sighting is not in the catalogue."), false);
         } catch (UnknownZoneException unknown) {
+            methodObserver.refused("zoneKnown").observe(Level.INFO);
             return again.show(List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), false);
         } catch (ShareSubjectRemovedException kept) {
             // counted where it was thrown: the correction drops an organism a photo is submitted or shared for
+            methodObserver.refused("shareSubjectKept").observe(Level.INFO);
             return again.show(List.of(shareKeptByCorrection(stored, input.participants())), false);
         } catch (InvariantViolationException refused) {
+            methodObserver.refused("correctionAccepted").observe(Level.WARN);
             return again.show(List.of(GENERIC_REFUSAL), false);
         } catch (RuntimeException failure) {
             if (!storeTimedOut(failure)) {
@@ -1142,6 +1161,7 @@ public class JournalController {
             parsed = CorrectionLinks.parse(links);
         } catch (InvariantViolationException refused) {
             // the backstop, counted where it was thrown: text the check above passed that parse still refuses
+            methodObserver.refused("linksAccepted").observe(Level.WARN);
             return back + "?error=" + CORRECT_LINKS_ERROR;
         }
         Landing landing = new Landing(viewer, parsed, visionEntitled);
@@ -1151,14 +1171,17 @@ public class JournalController {
         } catch (IdentificationRefused refused) {
             // counted where it was thrown: an unknown page, a rank not identified to, outside the app's organisms,
             // VISION or the budget
+            methodObserver.refused("pageAccepted").observe(Level.INFO);
             return back + "?error=" + CORRECT_REFUSED_ERROR + "&reason=" + refused.reason().name()
                     + (refusalWord(refused.detail()) ? "&detail=" + refused.detail() : "");
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown: the organism domain could not take the page, or the journal refused the
             // correction (not a participant, the same organism); nothing was written
+            methodObserver.refused("correctionAccepted").observe(Level.INFO);
             return back + "?error=" + (landing.failedInside() ? CORRECT_PAGE_ERROR : "correct");
         } catch (RuntimeException failed) {
             // the catalogue or the journal failed part way (counted there): the same page again picks up the rank the
@@ -1208,9 +1231,11 @@ public class JournalController {
             return back;
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown: not a participant, the same organism, or one the catalogue does not hold
+            methodObserver.refused("correctionAccepted").observe(Level.INFO);
             return back + "?error=correct";
         } catch (RuntimeException failed) {
             // an organism domain or the journal failed part way (counted there): the same correction finishes the move
@@ -1266,6 +1291,7 @@ public class JournalController {
             return "redirect:/journal";
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         }
     }
@@ -1293,6 +1319,7 @@ public class JournalController {
             };
         } catch (EntryNotFoundException none) {
             // counted where it was thrown
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         }
     }
@@ -1322,6 +1349,7 @@ public class JournalController {
             journalCommand.photos().add(me, id, readied.upload());
         } catch (ImageRefusedException unstorable) {
             // the store refused the photo's body (counted there): nothing is stored
+            methodObserver.refused("photoStorable").observe(Level.INFO);
             return PhotoOutcome.REFUSED;
         } catch (BulkheadFullException busy) {
             // the store's write cap is full: nothing is stored, the naturalist tries again
@@ -1358,6 +1386,7 @@ public class JournalController {
             imageStore.requireStorable(upload);
         } catch (InvariantViolationException unstorable) {
             // a valid format the store cannot use (undecodable, or a declared pixel bomb): nothing is stored
+            methodObserver.refused("uploadStorable").observe(Level.INFO);
             return new Readied(null, PhotoOutcome.REFUSED);
         }
         return new Readied(upload, PhotoOutcome.ADDED);
@@ -1381,6 +1410,7 @@ public class JournalController {
             journalCommand.photos().remove(me.get(), photoId);
             return "redirect:/journal/sightings/" + NamedValues.value(id);
         } catch (EntryNotFoundException none) {
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         }
     }
@@ -1412,12 +1442,15 @@ public class JournalController {
             journalCommand.photos().tag(me.get(), id, photoId, refs);
             return back;
         } catch (EntryNotFoundException none) {
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (ShareSubjectRemovedException kept) {
             // counted where it was thrown: the tags would drop the organism the photo is submitted or shared for
+            methodObserver.refused("shareSubjectKept").observe(Level.INFO);
             return back + "?error=" + SHARE_KEPT_ERROR + "&photo=" + NamedValues.value(photoId);
         } catch (InvariantViolationException notParticipants) {
             // counted where it was thrown: a tag that is not a participant of the sighting
+            methodObserver.refused("tagsAreParticipants").observe(Level.INFO);
             return back + "?error=tags";
         }
     }
@@ -1460,9 +1493,11 @@ public class JournalController {
             return "redirect:" + home;
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (InvariantViolationException refused) {
             // counted where it was thrown: the photo does not show the organism, or is under review or shared already
+            methodObserver.refused("shareAccepted").observe(Level.INFO);
             return "redirect:" + withShareError(home);
         }
     }
@@ -1515,12 +1550,15 @@ public class JournalController {
             StakeoutId id = journalCommand.stakeouts().record(me.get(), Stakeout.of(info, input.findsOf(info.id())));
             return "redirect:/journal/stakeouts/" + NamedValues.value(id);
         } catch (UnknownParticipantException unknown) {
+            methodObserver.refused("participantsCatalogued").observe(Level.INFO);
             return stakeoutFormAgain(form, List.of("An organism in the stakeout is not in the catalogue."),
                     NEW_STAKEOUT, "Record a stakeout", "/journal", request, response, model, null, me.get());
         } catch (UnknownZoneException unknown) {
+            methodObserver.refused("zoneKnown").observe(Level.INFO);
             return stakeoutFormAgain(form, List.of(JournalForms.UNKNOWN_ZONE_REFUSAL),
                     NEW_STAKEOUT, "Record a stakeout", "/journal", request, response, model, null, me.get());
         } catch (InvariantViolationException refused) {
+            methodObserver.refused("stakeoutAccepted").observe(Level.WARN);
             return stakeoutFormAgain(form, List.of(GENERIC_REFUSAL), NEW_STAKEOUT, "Record a stakeout", "/journal", request,
                     response, model, null, me.get());
         }
@@ -1624,14 +1662,18 @@ public class JournalController {
                     .withFinds(input.findsOf(stored.id())));
             return "redirect:" + cancel;
         } catch (EntryNotFoundException none) {
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (UnknownParticipantException unknown) {
+            methodObserver.refused("participantsCatalogued").observe(Level.INFO);
             return stakeoutFormAgain(form, List.of("An organism in the stakeout is not in the catalogue."), action,
                     "Edit this stakeout", cancel, request, response, model, storedStakeoutZone(me.get(), id), me.get());
         } catch (UnknownZoneException unknown) {
+            methodObserver.refused("zoneKnown").observe(Level.INFO);
             return stakeoutFormAgain(form, List.of(JournalForms.UNKNOWN_ZONE_REFUSAL), action,
                     "Edit this stakeout", cancel, request, response, model, storedStakeoutZone(me.get(), id), me.get());
         } catch (InvariantViolationException refused) {
+            methodObserver.refused("correctionAccepted").observe(Level.WARN);
             return stakeoutFormAgain(form, List.of(GENERIC_REFUSAL), action, "Edit this stakeout", cancel, request,
                     response, model, storedStakeoutZone(me.get(), id), me.get());
         }
@@ -1651,6 +1693,7 @@ public class JournalController {
             journalCommand.stakeouts().delete(me.get(), id);
             return "redirect:/journal";
         } catch (EntryNotFoundException none) {
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         }
     }
@@ -1689,9 +1732,11 @@ public class JournalController {
             return "redirect:/journal/stories/" + NamedValues.value(id);
         } catch (EntryNotFoundException unlinked) {
             // a linked entry is missing or not theirs (counted where it was thrown): one answer, in words
+            methodObserver.refused("linkedEntriesFound").observe(Level.INFO);
             return storyFormAgain(me.get(), form, List.of("A linked sighting or stakeout is not in your journal."),
                     "/journal/stories/new", "Write a story", "/journal", request, response, model);
         } catch (InvariantViolationException refused) {
+            methodObserver.refused("storyAccepted").observe(Level.WARN);
             return storyFormAgain(me.get(), form, List.of(GENERIC_REFUSAL), "/journal/stories/new", "Write a story",
                     "/journal", request, response, model);
         }
@@ -1793,8 +1838,10 @@ public class JournalController {
         } catch (EntryNotFoundException none) {
             // the story is not theirs, or a link was tampered with to an entry that is not theirs: one answer,
             // counted where it was thrown
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         } catch (InvariantViolationException refused) {
+            methodObserver.refused("revisionAccepted").observe(Level.WARN);
             return storyFormAgain(me.get(), form, List.of(GENERIC_REFUSAL), action, "Edit this story", cancel,
                     request, response, model);
         }
@@ -1814,6 +1861,7 @@ public class JournalController {
             journalCommand.stories().delete(me.get(), id);
             return "redirect:/journal";
         } catch (EntryNotFoundException none) {
+            methodObserver.refused("entryFound").observe(Level.INFO);
             return notFound(response);
         }
     }

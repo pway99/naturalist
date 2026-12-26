@@ -7,6 +7,8 @@ import com.naturalist.persistence.test.RdbmsTestExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.sql.SQLException;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -35,7 +37,10 @@ class NaturalistEntityRepositoryRdbmsIT implements NaturalistEntityRepositoryTes
         Naturalist second = repository().getByAccount(AccountName.of("acct-018f3a2ec4d2")).orElseThrow();
 
         assertThatThrownBy(() -> repository().update(first.withPublicHandle(second.publicHandle())))
-                .isInstanceOf(PrimaryKeyConstraintException.class);
+                .isInstanceOf(PrimaryKeyConstraintException.class)
+                .rootCause()
+                .isInstanceOfSatisfying(SQLException.class,
+                        refused -> assertThat(refused.getSQLState()).isEqualTo("23505"));
     }
 
     /**

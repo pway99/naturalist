@@ -72,11 +72,11 @@ class ReferenceSiteEntityRepositoryRdbms
             MethodObserver methodObserver = observer().forMethod("doInsert");
             if (RdbmsExceptions.isUniqueViolation(e, HOST)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "host", entity.host());
+                throw new UniqueConstraintException(entity, "host", entity.host(), e);
             }
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new PrimaryKeyConstraintException(entity);
+                throw new PrimaryKeyConstraintException(entity, e);
             }
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;

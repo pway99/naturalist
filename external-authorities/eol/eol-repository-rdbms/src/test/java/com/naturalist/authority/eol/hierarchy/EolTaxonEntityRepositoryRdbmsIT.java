@@ -13,6 +13,7 @@ import java.sql.Statement;
 import java.util.HashSet;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
@@ -71,7 +72,10 @@ class EolTaxonEntityRepositoryRdbmsIT implements EolTaxonRepositoryTest {
                 null, EolRank.of("species"), EolPageId.of(NamedValues.value(taken.pageId())), null, newEntity().provenance());
 
         assertThatThrownBy(() -> repository().insert(duplicate))
-                .isInstanceOf(UniqueConstraintException.class);
+                .isInstanceOf(UniqueConstraintException.class)
+                .rootCause()
+                .isInstanceOfSatisfying(SQLException.class,
+                        refused -> assertThat(refused.getSQLState()).isEqualTo("23505"));
     }
 
     @Test
