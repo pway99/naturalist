@@ -23,10 +23,10 @@ import java.util.Set;
  * hostile file never throws. A read that loses its footing comes back empty; a strip keeps what
  * it walked and decides about the rest by what the walk broke on (see {@link #withoutMetadata}).
  * A walk that broke is observed as a violation of {@code wellFormed} under the method here that
- * asked for it. Why it broke, or why a tag could not be read, is observed where {@link Malformed}
- * is caught, under the rule the bytes broke ({@code markerPresent}, {@code segmentLength},
- * {@code withinBytes}, {@code tiffHeader}, {@code gpsTag}); the bad bytes are the file's own. An image that simply
- * carries no Exif, or Exif without the tag asked for, is empty and not observed.
+ * asked for it. Why it broke, or why a tag could not be read, is observed by the check that found it, under the
+ * rule the bytes broke ({@code markerPresent}, {@code segmentLength}, {@code withinBytes}, {@code tiffHeader},
+ * {@code gpsTag}); the bad bytes are the file's own, so it is a signal ({@code INFO}) and an empty answer, never an
+ * exception. An image that simply carries no Exif, or Exif without the tag asked for, is empty and not observed.
  */
 final class ImageMetadataSegments {
 
@@ -70,6 +70,11 @@ final class ImageMetadataSegments {
     /** The {@code VP8X} flag bits that announce an {@code EXIF} (bit 3) and an {@code XMP } (bit 2) chunk. */
     private static final int VP8X_EXIF_AND_XMP = 0b1100;
 
+    /** A TIFF header's byte order mark and the number 42 in that order. */
+    private static final byte[] TIFF_BIG_ENDIAN = {'M', 'M', 0, 42};
+
+    private static final byte[] TIFF_LITTLE_ENDIAN = {'I', 'I', 42, 0};
+
     private static final int TAG_ORIENTATION = 0x0112;
 
     private static final int TAG_GPS_IFD = 0x8825;
@@ -112,15 +117,15 @@ final class ImageMetadataSegments {
         if (methodObserver.arguments(i -> i.notNull(tiff, "tiff")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
-        try {
-            Bytes t = tiffBytes(tiff);
-            long entry = find(t, t.u32(4), TAG_ORIENTATION);
-            if (entry < 0 || t.u16(entry + 2) != TYPE_SHORT) return Optional.empty();
-            return Optional.of(t.u16(entry + 8));
-        } catch (Malformed e) {
-            methodObserver.refused(e.rule()).observe(Level.INFO);
-            return Optional.empty();
-        }
+        Optional<Bytes> header = tiffBytes(methodObserver, tiff);
+        if (header.isEmpty()) return Optional.empty();
+        Bytes t = header.get();
+        Optional<Long> found = find(methodObserver, t, t.u32(4), TAG_ORIENTATION);
+        if (found.isEmpty()) return Optional.empty();
+        long entry = found.get();
+        if (!t.holds(methodObserver, entry, 4) || t.u16(entry + 2) != TYPE_SHORT) return Optional.empty();
+        if (!t.holds(methodObserver, entry, 10)) return Optional.empty();
+        return Optional.of(t.u16(entry + 8));
     }
 
     /**
@@ -137,24 +142,20 @@ final class ImageMetadataSegments {
         if (methodObserver.arguments(i -> i.notNull(tiff, "tiff")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
-        Coordinates fix;
-        try {
-            Bytes t = tiffBytes(tiff);
-            long pointer = find(t, t.u32(4), TAG_GPS_IFD);
-            if (pointer < 0) return Optional.empty();
-            long gpsIfd = t.u32(pointer + 8);
-            Optional<Double> lat = coordinate(t, gpsIfd, 1, 'N', 'S');
-            Optional<Double> lon = coordinate(t, gpsIfd, 3, 'E', 'W');
-            if (lat.isEmpty() || lon.isEmpty()) return Optional.empty();
-            if (lat.get() == 0.0 && lon.get() == 0.0) {
-                violation(methodObserver, "noFix");
-                return Optional.empty();
-            }
-            fix = new Coordinates(lat.get(), lon.get());
-        } catch (Malformed e) {
-            methodObserver.refused(e.rule()).observe(Level.INFO);
+        Optional<Bytes> header = tiffBytes(methodObserver, tiff);
+        if (header.isEmpty()) return Optional.empty();
+        Bytes t = header.get();
+        Optional<Long> pointer = find(methodObserver, t, t.u32(4), TAG_GPS_IFD);
+        if (pointer.isEmpty() || !t.holds(methodObserver, pointer.get() + 8, 4)) return Optional.empty();
+        long gpsIfd = t.u32(pointer.get() + 8);
+        Optional<Double> lat = coordinate(methodObserver, t, gpsIfd, 1, 'N', 'S');
+        Optional<Double> lon = coordinate(methodObserver, t, gpsIfd, 3, 'E', 'W');
+        if (lat.isEmpty() || lon.isEmpty()) return Optional.empty();
+        if (lat.get() == 0.0 && lon.get() == 0.0) {
+            violation(methodObserver, "noFix");
             return Optional.empty();
         }
+        Coordinates fix = new Coordinates(lat.get(), lon.get());
         if (!methodObserver.observable(fix, "fix").observe(Level.INFO).violations().isEmpty()) return Optional.empty();
         return Optional.of(fix);
     }
@@ -408,17 +409,18 @@ final class ImageMetadataSegments {
 
         Block next() {
             if (stop != null) return null;
-            try {
-                return switch (format) {
-                    case JPEG -> nextJpeg();
-                    case PNG -> nextPng();
-                    case WEBP -> nextWebp();
-                };
-            } catch (Malformed e) {
-                observer.refused("next", e.rule()).observe(Level.INFO);
-                stop = new Stop(pos, true, pending);
-                return null;
-            }
+            MethodObserver methodObserver = observer.forMethod("next");
+            return switch (format) {
+                case JPEG -> nextJpeg(methodObserver);
+                case PNG -> nextPng(methodObserver);
+                case WEBP -> nextWebp(methodObserver);
+            };
+        }
+
+        /** Ends the walk at the block it could not read; the check that found it has counted the rule it broke. */
+        private Block broken() {
+            stop = new Stop(pos, true, pending);
+            return null;
         }
 
         /**
@@ -439,7 +441,7 @@ final class ImageMetadataSegments {
             return exif ? Optional.of(b.slice(from, block.payloadEnd())) : Optional.empty();
         }
 
-        private Block nextJpeg() {
+        private Block nextJpeg(MethodObserver methodObserver) {
             if (inScan) {
                 inScan = false;
                 Block scan = bare(SCAN, scanEnd(pos));
@@ -449,9 +451,10 @@ final class ImageMetadataSegments {
             pending = null;
             long at = pos;
             while (at + 1 < b.data().length && b.u8(at) == 0xFF && b.u8(at + 1) == 0xFF) at++;
+            if (!b.holds(methodObserver, at, 2)) return broken();
             if (b.u8(at) != 0xFF || b.u8(at + 1) == 0x00) {
                 long marker = nextMarker(at);
-                if (marker < 0) throw new Malformed("markerPresent");
+                if (broke(methodObserver, marker >= 0, "markerPresent")) return broken();
                 skippedJunk = true;
                 pos = marker;
                 at = marker;
@@ -464,9 +467,10 @@ final class ImageMetadataSegments {
                 return eoi;
             }
             if ((code >= 0xD0 && code <= 0xD7) || code == 0x01) return bare(pending, at + 2);
+            if (!b.holds(methodObserver, at + 2, 2)) return broken();
             int length = b.u16(at + 2);
-            if (length < 2) throw new Malformed("segmentLength");
-            b.require(at + 4, length - 2);
+            if (broke(methodObserver, length >= 2, "segmentLength")) return broken();
+            if (!b.holds(methodObserver, at + 4, length - 2)) return broken();
             Block segment = new Block(pending, pos, at + 4, at + 2 + length, at + 2 + length);
             pos = segment.end();
             inScan = pending.equals(SOS);
@@ -503,26 +507,29 @@ final class ImageMetadataSegments {
             return d.length;
         }
 
-        private Block nextPng() {
+        private Block nextPng(MethodObserver methodObserver) {
             pending = null;
+            if (!b.holds(methodObserver, pos, 8)) return broken();
             long length = b.u32(pos);
             pending = b.ascii(pos + 4, 4);
-            b.require(pos + 8, length + 4);
+            if (!b.holds(methodObserver, pos + 8, length + 4)) return broken();
             Block chunk = new Block(pending, pos, pos + 8, pos + 8 + length, pos + 8 + length + 4);
             pos = chunk.end();
             if (pending.equals("IEND")) stop = new Stop(chunk.end(), false, null);
             return chunk;
         }
 
-        private Block nextWebp() {
+        private Block nextWebp(MethodObserver methodObserver) {
             if (pos >= b.data().length) {
                 stop = new Stop(pos, false, null);
                 return null;
             }
             pending = null;  // until the type is read, a break is on no known type
+            if (!b.holds(methodObserver, pos, 4)) return broken();
             pending = b.ascii(pos, 4);
+            if (!b.holds(methodObserver, pos + 4, 4)) return broken();
             long size = b.u32(pos + 4);
-            b.require(pos + 8, size);
+            if (!b.holds(methodObserver, pos + 8, size)) return broken();
             long end = Math.min(pos + 8 + size + (size & 1), b.data().length);
             Block chunk = new Block(pending, pos, pos + 8, pos + 8 + size, end);
             pos = end;
@@ -539,43 +546,51 @@ final class ImageMetadataSegments {
 
     // ---- TIFF ---------------------------------------------------------------------------------
 
-    /** The block with its byte order read from the {@code II}/{@code MM} header and checked. */
-    private static Bytes tiffBytes(byte[] tiff) {
-        Bytes b = new Bytes(tiff == null ? new byte[0] : tiff, ByteOrder.BIG_ENDIAN);
-        ByteOrder order;
-        if (b.startsWith(0, new byte[]{'M', 'M'})) order = ByteOrder.BIG_ENDIAN;
-        else if (b.startsWith(0, new byte[]{'I', 'I'})) order = ByteOrder.LITTLE_ENDIAN;
-        else throw new Malformed("tiffHeader");
-        Bytes t = b.withOrder(order);
-        if (t.u16(2) != 42) throw new Malformed("tiffHeader");
-        return t;
+    /**
+     * The block in the byte order its header names, or empty when it does not open with a TIFF header. What it answers
+     * holds the whole header, the offset of IFD0 at 4 included.
+     */
+    private static Optional<Bytes> tiffBytes(MethodObserver methodObserver, byte[] tiff) {
+        Bytes b = new Bytes(tiff, ByteOrder.BIG_ENDIAN);
+        boolean bigEndian = b.startsWith(0, TIFF_BIG_ENDIAN);
+        if (broke(methodObserver, bigEndian || b.startsWith(0, TIFF_LITTLE_ENDIAN), "tiffHeader")
+                || !b.holds(methodObserver, 0, 8)) {
+            return Optional.empty();
+        }
+        return Optional.of(bigEndian ? b : b.withOrder(ByteOrder.LITTLE_ENDIAN));
     }
 
-    /** The offset of the entry with {@code tag} in the IFD at {@code ifd}, or -1 when absent. */
-    private static long find(Bytes t, long ifd, int tag) {
+    /** The offset of the entry with {@code tag} in the IFD at {@code ifd}; empty when absent or past the bytes. */
+    private static Optional<Long> find(MethodObserver methodObserver, Bytes t, long ifd, int tag) {
+        if (!t.holds(methodObserver, ifd, 2)) return Optional.empty();
         int count = t.u16(ifd);
         for (int i = 0; i < count; i++) {
             long entry = ifd + 2 + 12L * i;
-            if (t.u16(entry) == tag) return entry;
+            if (!t.holds(methodObserver, entry, 2)) return Optional.empty();
+            if (t.u16(entry) == tag) return Optional.of(entry);
         }
-        return -1;
+        return Optional.empty();
     }
 
     /**
      * One coordinate from the GPS IFD: the hemisphere letter at {@code refTag} and the three
      * rationals at {@code refTag + 1}, negated for {@code negative}. Empty when either tag is
-     * absent; a letter that is neither hemisphere, or a tag of the wrong type, is malformed.
+     * absent, and when it is broken: a letter that is neither hemisphere, a tag of the wrong type.
      */
-    private static Optional<Double> coordinate(Bytes t, long gpsIfd, int refTag, char positive, char negative) {
-        long ref = find(t, gpsIfd, refTag);
-        long value = find(t, gpsIfd, refTag + 1);
-        if (ref < 0 || value < 0) return Optional.empty();
-        if (t.u16(ref + 2) != TYPE_ASCII || t.u16(value + 2) != TYPE_RATIONAL || t.u32(value + 4) < 3) {
-            throw new Malformed("gpsTag");
-        }
+    private static Optional<Double> coordinate(MethodObserver methodObserver, Bytes t, long gpsIfd, int refTag,
+                                               char positive, char negative) {
+        Optional<Long> foundRef = find(methodObserver, t, gpsIfd, refTag);
+        if (foundRef.isEmpty()) return Optional.empty();
+        Optional<Long> foundValue = find(methodObserver, t, gpsIfd, refTag + 1);
+        if (foundValue.isEmpty()) return Optional.empty();
+        long ref = foundRef.get();
+        long value = foundValue.get();
+        if (!t.holds(methodObserver, ref, 9) || !t.holds(methodObserver, value, 12)) return Optional.empty();
         int letter = t.u8(ref + 8);
-        if (letter != positive && letter != negative) throw new Malformed("gpsTag");
+        boolean aCoordinate = t.u16(ref + 2) == TYPE_ASCII && (letter == positive || letter == negative)
+                && t.u16(value + 2) == TYPE_RATIONAL && t.u32(value + 4) >= 3;
         long at = t.u32(value + 8);
+        if (broke(methodObserver, aCoordinate, "gpsTag") || !t.holds(methodObserver, at, 24)) return Optional.empty();
         double degrees = rational(t, at) + rational(t, at + 8) / 60.0 + rational(t, at + 16) / 3600.0;
         return Optional.of(letter == negative ? -degrees : degrees);
     }
@@ -593,30 +608,19 @@ final class ImageMetadataSegments {
         methodObserver.refused(name).observe(Level.INFO);
     }
 
+    /** True when the file's bytes broke {@code rule}, which counts it. A rule that held costs a good photo nothing. */
+    private static boolean broke(MethodObserver methodObserver, boolean held, String rule) {
+        if (held) return false;
+        violation(methodObserver, rule);
+        return true;
+    }
+
     // ---- reading ------------------------------------------------------------------------------
 
     /**
-     * Raised by a read past the bytes present or a structure that cannot be what it claims, naming
-     * the {@code rule} the bytes broke. The catch counts it under that name.
-     */
-    private static final class Malformed extends RuntimeException {
-
-        private final String rule;
-
-        Malformed(String rule) {
-            super(null, null, false, false);
-            this.rule = rule;
-        }
-
-        String rule() {
-            return rule;
-        }
-    }
-
-    /**
      * Unsigned reads in one byte order over an array; offsets are
-     * {@code long} so a 32-bit offset from the file can never overflow, and every read outside the
-     * window is {@link Malformed}.
+     * {@code long} so a 32-bit offset from the file can never overflow. A read does not check that it
+     * stays within the array: whoever reads asks {@link #holds} first.
      */
     private record Bytes(byte[] data, ByteOrder order) {
 
@@ -624,24 +628,22 @@ final class ImageMetadataSegments {
             return new Bytes(data, other);
         }
 
-        void require(long at, long count) {
-            if (at < 0 || count < 0 || at + count > data.length) throw new Malformed("withinBytes");
+        /** Whether the bytes hold {@code count} of them at {@code at}; when they do not, it is counted. */
+        private boolean holds(MethodObserver methodObserver, long at, long count) {
+            return !broke(methodObserver, at >= 0 && count >= 0 && at + count <= data.length, "withinBytes");
         }
 
         int u8(long at) {
-            require(at, 1);
             return data[(int) at] & 0xFF;
         }
 
         int u16(long at) {
-            require(at, 2);
             int a = u8(at);
             int b = u8(at + 1);
             return order == ByteOrder.BIG_ENDIAN ? (a << 8) | b : (b << 8) | a;
         }
 
         long u32(long at) {
-            require(at, 4);
             long hi = u16(at);
             long lo = u16(at + 2);
             return order == ByteOrder.BIG_ENDIAN ? (hi << 16) | lo : (lo << 16) | hi;
@@ -656,12 +658,10 @@ final class ImageMetadataSegments {
         }
 
         String ascii(long at, int count) {
-            require(at, count);
             return new String(data, (int) at, count, StandardCharsets.US_ASCII);
         }
 
         byte[] slice(long from, long to) {
-            require(from, to - from);
             byte[] out = new byte[(int) (to - from)];
             System.arraycopy(data, (int) from, out, 0, out.length);
             return out;
