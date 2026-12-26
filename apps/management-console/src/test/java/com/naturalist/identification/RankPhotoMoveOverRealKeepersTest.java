@@ -13,6 +13,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.plants.PlantCommand;
 import com.naturalist.plants.PlantImageId;
 import com.naturalist.plants.PlantObservationId;
 import com.naturalist.plants.PlantOrderName;
@@ -35,15 +36,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Moving one of the two seeded pipevine photos over the real command and the real plant and insect receivers and
+ * Moving the seeded pipevine photo over the real command and the real plant and insect receivers and
  * keepers: the one place they run together on the domains' own repositories, so the one place the N+1 gate sees every
- * read of a move. Both photos sit under one observation.
+ * read of a move. A second photo sits under the same observation, and stays.
  */
 class RankPhotoMoveOverRealKeepersTest {
 
     private static final RankPhotoMover ADMIN = new RankPhotoMover(true, null);
-    private static final PhotoId MOVED = photoId("019b2a00-2001-7000-8000-000000002001");
-    private static final PhotoId OTHER = photoId("019b2a00-2002-7000-8000-000000002002");
+    private static final PhotoId MOVED = photoId("019b2a00-2002-7000-8000-000000002002");
+    private static final PhotoId OTHER = photoId("019b2a00-20ff-7000-8000-0000000020ff");
     private static final PlantSpeciesName PIPEVINE_NAME = PlantSpeciesName.of("aristolochia-californica");
     private static final PlantSpeciesName TOMATO_NAME = PlantSpeciesName.of("solanum-lycopersicum");
     private static final InsectSpeciesName SWALLOWTAIL_NAME = InsectSpeciesName.of("battus-philenor");
@@ -75,9 +76,9 @@ class RankPhotoMoveOverRealKeepersTest {
         context.keepers(List.of(plantKeeper, insectsContext.rankPhotoKeeper()));
         context.receivers(List.of(plantsContext.identificationReceiver(), insectsContext.identificationReceiver()));
         before = plantImages(PIPEVINE_NAME, MOVED).getFirst();
-        other = plantImages(PIPEVINE_NAME, OTHER).getFirst();
         shared = plants().observations().getByName(before.observationId()).orElseThrow();
-        assertThat(other.observationId()).as("both photos sit under one observation").isEqualTo(shared.id());
+        other = new OrganismImage<>(PlantImageId.create(), PIPEVINE_NAME, before.dateAdded(), OTHER, shared.id());
+        nte.get(PlantCommand.class).images().insert(other);
     }
 
     @Test

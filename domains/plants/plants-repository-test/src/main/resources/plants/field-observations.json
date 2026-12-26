@@ -42,11 +42,22 @@
     "id": "026aa000-0000-7000-8000-000000000005",
     "observedBy": "patrick-way",
     "observedOn": "2026-05-09T23:38:00Z",
-    "notes": "pipevine in flower on the east trellis — two photos",
+    "notes": "pipevine in flower on the east trellis",
     "location": "east trellis wall",
     "subject": {
       "rank": "SPECIES",
       "value": "aristolochia-californica"
+    }
+  },
+  {
+    "id": "01a2b376-e311-79e5-b104-018c5b674e38",
+    "observedBy": "patrick-way",
+    "observedOn": "2026-05-09T23:38:00Z",
+    "notes": "This is a Rose Marie Magnolia Parentage. It is a cross between two other hybrid cultivars: Magnolia 'Pink Surprise' and Magnolia 'Daybreak'.",
+    "location": null,
+    "subject": {
+      "rank": "GENUS",
+      "value": "magnolia"
     }
   }
 ]

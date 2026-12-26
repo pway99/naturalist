@@ -217,5 +217,18 @@
         "locale": "en"
       }
     ]
+  },
+  {
+    "name": "magnoliales",
+    "eolPage": "1545",
+    "order": "Magnoliales",
+    "placedIn": "magnoliids",
+    "description": {
+      "preschool": "Magnoliales are flowering plants that make their own food using sunlight. They are living things that are made up of many cells.",
+      "elementary": "Magnoliales are an order of flowering plants that are photoautotrophs, meaning they produce their own food through photosynthesis and release oxygen. They are multicellular organisms that belong to the angiosperms. This order contains 6 families of plants.",
+      "secondary": "Magnoliales is an order of flowering plants (angiosperms) within the magnoliid clade. As multicellular photoautotrophs, members of this order produce oxygen and manufacture their own nutrients through photosynthesis. The order encompasses 6 families of vascular plants with seeds. The Mozambique Species List records members of the order in Mozambique.",
+      "university": "Magnoliales is an order of angiosperms belonging to the magnoliid lineage, positioned within the phylogenetic hierarchy as follows: Angiosperms > Magnoliids > Magnoliales. As tracheophytes with seeds (spermatophytes), members are vascularized plants. All exhibit the characteristics of multicellular photoautotrophs, utilizing photosynthesis to fix carbon and release oxygen as part of their primary metabolism. The order comprises 6 families. The Mozambique Species List records members in Mozambique; that is one country's record, not the order's whole range."
+    },
+    "commonNames": []
   }
 ]

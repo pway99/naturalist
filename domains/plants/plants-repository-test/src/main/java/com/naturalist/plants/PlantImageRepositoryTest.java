@@ -39,7 +39,7 @@ interface PlantImageRepositoryTest
     @Override
     default List<PlantImageId> knownEntityNames() {
         return List.of(
-                TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.Wide5905,
+                TestPlantsIdentifiers.PlantGenera.Magnolia.Images.Wide5905,
                 TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.WideC072);
     }
 
@@ -86,6 +86,14 @@ interface PlantImageRepositoryTest
 
     @Test
     default void getByParentName_returnsAllImagesForThatParent() {
+        OrganismImage<PlantImageId, PlantObservationId, PlantRankName> second = new OrganismImage<>(
+                PlantImageId.create(),
+                TestPlantsIdentifiers.Plants.CaliforniaPipevine.name,
+                Instant.parse("2026-07-10T09:00:00Z"),
+                PhotoId.create(),
+                null);
+        repository().insert(second);
+
         List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> results = repository().getByParentName(
                 TestPlantsIdentifiers.Plants.CaliforniaPipevine.name);
 
@@ -95,8 +103,8 @@ interface PlantImageRepositoryTest
                         .equals(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name));
         assertThat(results.stream().map(OrganismImage::id))
                 .contains(
-                        TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.Wide5905,
-                        TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.WideC072);
+                        TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.WideC072,
+                        second.id());
     }
 
     @Test
@@ -134,16 +142,18 @@ interface PlantImageRepositoryTest
         repository().insert(genusImage);
 
         List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> results = repository().getByParentNames(
-                Set.of(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name, genusImage.parentName(),
+                Set.of(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name, TestPlantsIdentifiers.PlantGenera.Magnolia.name,
+                        genusImage.parentName(),
                         TestPlantsIdentifiers.Plants.Borage.name));
 
         assertThat(results.stream().map(OrganismImage::id))
                 .contains(
-                        TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.Wide5905,
+                        TestPlantsIdentifiers.PlantGenera.Magnolia.Images.Wide5905,
                         TestPlantsIdentifiers.Plants.CaliforniaPipevine.Images.WideC072,
                         genusImage.id());
         assertThat(results).allSatisfy(image -> assertThat(image.parentName())
-                .isIn(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name, genusImage.parentName()));
+                .isIn(TestPlantsIdentifiers.Plants.CaliforniaPipevine.name, TestPlantsIdentifiers.PlantGenera.Magnolia.name,
+                        genusImage.parentName()));
     }
 
     // =========================================================================

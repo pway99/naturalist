@@ -40,7 +40,6 @@ class PlantRankPhotoKeeperTest {
     private static final EntityRef PIPEVINE = ref(PIPEVINE_NAME);
     private static final EntityRef HELIANTHUS =
             new EntityRef(new PlantsDomain(), PlantGenusName.of("helianthus"));
-    private static final PhotoId WIDE_5905_PHOTO = photoId("019b2a00-2001-7000-8000-000000002001");
     private static final PhotoId WIDE_C072_PHOTO = photoId("019b2a00-2002-7000-8000-000000002002");
     private static final PhotoId HELIANTHUS_PHOTO = photoId("019b2a00-2003-7000-8000-000000002003");
 
@@ -66,12 +65,16 @@ class PlantRankPhotoKeeperTest {
 
     @Test
     void remove_keepsAnObservationAnotherPhotoIsUnder() {
-        remove(PIPEVINE, WIDE_5905_PHOTO);
+        PhotoId second = PhotoId.create();
+        command.images().insert(new OrganismImage<>(PlantImageId.create(), PIPEVINE_NAME, ADDED_ON, second,
+                imagesOf(PIPEVINE_NAME, WIDE_C072_PHOTO).getFirst().observationId()));
 
-        assertThat(photoOn(PIPEVINE, WIDE_5905_PHOTO)).isEmpty();
-        assertThat(photoOn(PIPEVINE, WIDE_C072_PHOTO)).get()
+        remove(PIPEVINE, WIDE_C072_PHOTO);
+
+        assertThat(photoOn(PIPEVINE, WIDE_C072_PHOTO)).isEmpty();
+        assertThat(photoOn(PIPEVINE, second)).get()
                 .extracting(photo -> photo.sighted().notes())
-                .isEqualTo("pipevine in flower on the east trellis — two photos");
+                .isEqualTo("pipevine in flower on the east trellis");
     }
 
     @Test

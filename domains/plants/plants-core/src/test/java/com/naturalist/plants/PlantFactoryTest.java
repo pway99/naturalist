@@ -72,9 +72,9 @@ class PlantFactoryTest {
 
     @Test
     void buildByName_composesImages_forSpeciesWithSeededPhotos() {
-        // aristolochia-californica has 2 seeded images (plant-images.json).
+        // aristolochia-californica has 1 seeded image (plant-images.json).
         Plant plant = factory.buildByName(PlantSpeciesName.of("aristolochia-californica")).orElseThrow();
-        assertThat(plant.images().stream().toList()).hasSize(2);
+        assertThat(plant.images().stream().toList()).hasSize(1);
     }
 
     @Test

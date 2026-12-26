@@ -264,6 +264,20 @@ public class TestPlantsIdentifiers {
         public static class Solanum {
             public static final PlantGenusName name = PlantGenusName.of("solanum");
         }
+
+        /** The 'Rose Marie' magnolia, a cross of two hybrids, so it is catalogued at genus rank. */
+        public static class Magnolia {
+            public static final PlantGenusName name = PlantGenusName.of("magnolia");
+
+            /** Its one photograph, under a sighting of its own. */
+            public static class Images {
+                private Images() {
+                }
+
+                public static final PlantImageId Wide5905 =
+                        PlantImageId.of(UUID.fromString("026bb000-0000-7000-8000-000000000001"));
+            }
+        }
     }
 
     public static class Plants {
@@ -291,18 +305,11 @@ public class TestPlantsIdentifiers {
         public static class CaliforniaPipevine {
             public static final PlantSpeciesName name = PlantSpeciesName.of("aristolochia-californica");
 
-            /**
-             * Two photographs attached at the species rank — the known pair the image
-             * repository/query contract tests read. Both were captured under patrick's
-             * pipevine field observation (a single trellis-wall sighting, two frames), so
-             * they exercise the {@code observationId} link.
-             */
+            /** The photograph under patrick's trellis-wall sighting. */
             public static class Images {
                 private Images() {
                 }
 
-                public static final PlantImageId Wide5905 =
-                        PlantImageId.of(UUID.fromString("026bb000-0000-7000-8000-000000000001"));
                 public static final PlantImageId WideC072 =
                         PlantImageId.of(UUID.fromString("026bb000-0000-7000-8000-000000000002"));
             }

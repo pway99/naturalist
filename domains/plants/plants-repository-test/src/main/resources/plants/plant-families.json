@@ -338,5 +338,18 @@
         "locale": "en"
       }
     ]
+  },
+  {
+    "name": "magnoliaceae",
+    "eolPage": "4194",
+    "orderName": "magnoliales",
+    "family": "Magnoliaceae",
+    "description": {
+      "preschool": "Magnoliaceae are a big plant family that lives in many different places around the world. These plants make their own food using sunlight, and they help make the air we breathe clean.",
+      "elementary": "Magnoliaceae is a family of flowering plants that live in many habitats, from tropical rainforests to temperate regions and even mountains. All members of this family are multicellular plants that use sunlight to make their own food through photosynthesis, and they produce oxygen as part of this process.",
+      "secondary": "Magnoliaceae is a diverse family of flowering plants classified within the order Magnoliales and the broader group Magnoliids. Members of this family are photoautotrophic, multicellular plants found across a wide range of habitats including tropical, subtropical, and temperate regions, as well as mountainous areas. Like all plants in this clade, they produce oxygen through photosynthesis and represent an important component of their respective ecosystems.",
+      "university": "Magnoliaceae is a family of angiosperms positioned within the order Magnoliales, part of the basal angiosperm clade Magnoliids. As vascular plants with well-developed tracheary elements and seeds, members of this family are photoautotrophic, multicellular organisms capable of oxygen production through photosynthesis. The family exhibits considerable ecological plasticity, occurring across diverse habitats spanning tropical, subtropical, and temperate climatic zones, as well as montane environments, reflecting their adaptability to varying environmental conditions."
+    },
+    "commonNames": []
   }
 ]

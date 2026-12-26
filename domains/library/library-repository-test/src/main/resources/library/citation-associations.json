@@ -78,5 +78,269 @@
     "subjectRank": "SPECIES",
     "subjectName": "bagrada-hilaris",
     "note": "UC IPM's extension page on Bagrada hilaris: identification, life cycle, host range, damage and spread in California and Arizona. Text updated September 2013; its pesticide list is dated (chlorpyrifos is banned in California since 2020)."
+  },
+  {
+    "id": "01a2b376-e2f6-7bcb-a4c3-2cd9e9aecf65",
+    "citationName": "eol-record-r133-pk288466768",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e2f9-7e2a-ba29-b09f12321020",
+    "citationName": "eol-record-r133-pk288502281",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e2fa-7fc0-b4fb-817c411364b7",
+    "citationName": "eol-record-r133-pk288505092",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e2fc-7017-b6bd-03a2b4be9478",
+    "citationName": "eol-record-r133-pk288510693",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e2fe-70b6-8771-19829ee84cd0",
+    "citationName": "eol-record-r133-pk288522493",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e2ff-762b-b58a-1d0ae80df72a",
+    "citationName": "eol-record-r512-pk300662556",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e300-758f-b302-0db5a8fb9811",
+    "citationName": "eol-record-r512-pk300755525",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e301-7ca2-82dc-184802dfd2ea",
+    "citationName": "eol-record-r512-pk300798183",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e303-73c8-872a-7afcbc289a2e",
+    "citationName": "eol-record-r133-pk288508904",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e304-733b-b976-ec6a9e10a0bb",
+    "citationName": "eol-record-r133-pk288519259",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e305-7829-bb93-3c408c333915",
+    "citationName": "eol-record-r133-pk288555726",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e306-7657-8d08-4780a8a1410e",
+    "citationName": "eol-record-r133-pk288532221",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e308-757a-b3fe-d687841aaf4d",
+    "citationName": "eol-record-r133-pk288638942",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e309-7892-934c-356b23d16160",
+    "citationName": "eol-record-r133-pk288975546",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e30a-7a0a-a028-b0879cf0622f",
+    "citationName": "eol-record-r133-pk289008198",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e30b-7986-8074-fde9bfd1c623",
+    "citationName": "eol-record-r133-pk289028736",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e30c-7987-a1ab-ec7f869d6d48",
+    "citationName": "eol-record-r1194-pk287629791",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e30d-78cc-9fae-c9993165cbe5",
+    "citationName": "eol-record-r896-pk138164917",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e30e-753d-b16a-feb52d45a65f",
+    "citationName": "eol-record-r896-pk138164732",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b376-e30f-785e-b434-b9d63461af68",
+    "citationName": "eol-magnolia-39963034",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "Cited by a correction"
+  },
+  {
+    "id": "01a2b376-e310-77e6-96f5-3ea0010fedaf",
+    "citationName": "huntington-org-magnolia-ba467bdd",
+    "subjectDomain": "plants",
+    "subjectRank": "GENUS",
+    "subjectName": "magnolia",
+    "note": "Cited by a correction"
+  },
+  {
+    "id": "01a2b377-0753-73c5-a691-e43c87ab23fb",
+    "citationName": "eol-record-r1194-pk287629791",
+    "subjectDomain": "plants",
+    "subjectRank": "ORDER",
+    "subjectName": "magnoliales",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0756-705f-956b-ecb8d2ee3210",
+    "citationName": "eol-record-r266-pk219316665",
+    "subjectDomain": "plants",
+    "subjectRank": "ORDER",
+    "subjectName": "magnoliales",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0757-7651-90a0-140ba19d628b",
+    "citationName": "eol-record-r896-pk138164917",
+    "subjectDomain": "plants",
+    "subjectRank": "ORDER",
+    "subjectName": "magnoliales",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0758-7a19-983a-76e8a737a1bd",
+    "citationName": "eol-record-r896-pk138164732",
+    "subjectDomain": "plants",
+    "subjectRank": "ORDER",
+    "subjectName": "magnoliales",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-075c-7a07-8019-79da26d516c5",
+    "citationName": "eol-record-r512-pk300656048",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-075d-7ec9-aab4-3302ccd15295",
+    "citationName": "eol-record-r512-pk300667911",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-075f-7039-bb13-f1df60c1f9e4",
+    "citationName": "eol-record-r512-pk300683404",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0760-763c-8554-f25fbd90ebf5",
+    "citationName": "eol-record-r512-pk300684955",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0761-764c-a3dc-4fe683506bbb",
+    "citationName": "eol-record-r512-pk300823547",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0762-72f7-ab97-2618e66dd832",
+    "citationName": "eol-record-r1194-pk287629791",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0763-710c-993e-5007cf304599",
+    "citationName": "eol-record-r896-pk138164917",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "01a2b377-0763-7d42-993f-2529d1b400f0",
+    "citationName": "eol-record-r896-pk138164732",
+    "subjectDomain": "plants",
+    "subjectRank": "FAMILY",
+    "subjectName": "magnoliaceae",
+    "note": "A TraitBank fact its description uses"
   }
 ]
