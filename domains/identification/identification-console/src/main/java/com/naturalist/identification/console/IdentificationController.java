@@ -123,6 +123,11 @@ public class IdentificationController {
                 .isNotValid()) {
             return "redirect:/identify";
         }
+        // the signed-in name is our own code's value: one that breaks its rules is a fault, and nothing is recorded for it
+        NaturalistName naturalist = me.get();
+        methodObserver.state(i -> i
+                .entityName(naturalist, "naturalist"))
+                .throwWhenInvalid();
         // the words are checked here, before anything is read or spent, so a blank or over-long target costs nothing
         if (methodObserver.arguments(i -> i
                 .notBlank(target, "target")
@@ -194,7 +199,7 @@ public class IdentificationController {
         }
 
         try {
-            journalCommand.sightings().recordIdentified(me.get(), List.of(), List.of(), observedOn, null, null,
+            journalCommand.sightings().recordIdentified(naturalist, List.of(), List.of(), observedOn, null, null,
                     GridCell.resolve(area, upload), notes,
                     new IdentifyRow(upload, target, null, null, StringUtils.defaultIfBlank(location, null), area));
         } catch (TooManyPendingIdentificationsException tooMany) {

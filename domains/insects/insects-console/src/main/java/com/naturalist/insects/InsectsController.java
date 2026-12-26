@@ -1189,6 +1189,11 @@ public class InsectsController {
             // only a signed-in naturalist edits notes: nothing changes, the answer looks the same
             return "redirect:" + destination;
         }
+        // the signed-in name is our own code's value: one that breaks its rules is a fault, and no note is saved for it
+        NaturalistName naturalist = me.get();
+        methodObserver.state(i -> i
+                .entityName(naturalist, "naturalist"))
+                .throwWhenInvalid();
         if (nameRefused) {
             // a malformed slug names no rank (counted above): nothing is saved
             return notFound(response, model, name, "/insects/species");
@@ -1214,7 +1219,7 @@ public class InsectsController {
             landing = StringUtils.defaultIfBlank(safeReturnPath, asGiven.get());
         }
         try {
-            insectCommand.sightings().updateNotes(observationId, me.get(), notes);
+            insectCommand.sightings().updateNotes(observationId, naturalist, notes);
         } catch (NotesNotSavedException notSaved) {
             // a missing id or another naturalist's observation (each counted by the command): one answer for both
             methodObserver.refused("notesSaved").observe(Level.INFO);

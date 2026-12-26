@@ -226,6 +226,20 @@ class ZonePhotoCommandImplTest {
     }
 
     @Test
+    void remove_whenTheRowNamesNoPhoto_rowIsGoneAndNothingIsReleased() {
+        ZonePhotoId id = TestZoneIdentifiers.Photo.BackyardApril.id;
+        ZoneCommand.PhotoCommand command = new ZonePhotoCommandImpl(
+                nte.get(ZoneRepository.InfoRepository.class), new NamingNoPhoto(photoRepository), photoStore);
+
+        command.remove(PATRICK, BACKYARD, id);
+
+        assertThat(query.photos().getByName(id)).isEmpty();
+        assertThat(store.deleted()).isEmpty();
+        assertThat(nte.counts().violations("ZonePhotoCommandImpl.remove.photo.photo")).hasSize(1);
+        assertThat(nte.counts().violations("ZonePhotoCommandImpl.remove.photoRelease")).isEmpty();
+    }
+
+    @Test
     void remove_byOther_isRefused() {
         ZonePhotoId id = TestZoneIdentifiers.Photo.BackyardApril.id;
 
@@ -381,6 +395,51 @@ class ZonePhotoCommandImplTest {
         @Override
         public void releaseAll(Set<PhotoId> ids) {
             throw new IllegalStateException("boom");
+        }
+    }
+
+    /** The photo repository, with every row it reads by id naming no stored photo. */
+    private record NamingNoPhoto(ZoneRepository.PhotoRepository inner) implements ZoneRepository.PhotoRepository {
+
+        @Override
+        public List<ZonePhoto> getByZone(ZoneId zone) {
+            return inner.getByZone(zone);
+        }
+
+        @Override
+        public void delete(ZonePhotoId id) {
+            inner.delete(id);
+        }
+
+        @Override
+        public Optional<ZonePhoto> getByName(ZonePhotoId name) {
+            return inner.getByName(name).map(photo ->
+                    new ZonePhoto(photo.id(), photo.zone(), photo.takenOn(), photo.dateAdded(), null));
+        }
+
+        @Override
+        public List<ZonePhoto> getByEntityNameSet(Set<ZonePhotoId> nameSet) {
+            return inner.getByEntityNameSet(nameSet);
+        }
+
+        @Override
+        public Page<ZonePhoto> getPage(PageRequest pageRequest) {
+            return inner.getPage(pageRequest);
+        }
+
+        @Override
+        public void insert(ZonePhoto entity) {
+            inner.insert(entity);
+        }
+
+        @Override
+        public void update(ZonePhoto entity) {
+            inner.update(entity);
+        }
+
+        @Override
+        public ZonePhoto save(ZonePhoto entity) {
+            return inner.save(entity);
         }
     }
 }
