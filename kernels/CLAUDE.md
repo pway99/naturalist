@@ -366,7 +366,9 @@ series a hand-written `filter(x -> !m.state(...).observe(level).isNotValid())` e
 `validState` is for acquired or computed elements; `validArguments` for the elements of a parameter, tagged
 `kind=argument` (`INFO` for a caller-sent list). A null element fails through the kind constraint itself; the null
 *collection* stays the caller's own check before the stream, and the whole-collection kind check is skipped,
-since it would refuse every element for one bad one. `Pages.validRows` is this predicate over a `Page`. The
+since it would refuse every element for one bad one. When the method carries on without the collection too, one call does
+both: `m.validArguments(nodes, "nodes", Level.WARN, (i, node) -> i.valueObject(node, "node"))` (or `validState`) counts a
+null collection under its own label and answers a stream of the valid elements, empty for a null one. `Pages.validRows` is this predicate over a `Page`. The
 `ObserveAndFilter` recipe rewrites the hand-written one-constraint form and marks any other. `BehavioralCollection`
 does not use it: its constructor drops nulls and keeps invalid elements, so the consumer decides.
 
