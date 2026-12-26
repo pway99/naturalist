@@ -93,6 +93,23 @@ class ArachnidQueryImplTest {
     }
 
     @Test
+    void images_forParentNames_areTheRanksOwnPhotosOnly() {
+        assertThat(query.images().forParentNames(Set.of(
+                TestArachnidsIdentifiers.Species.MisumessusOblongus.name,
+                TestArachnidsIdentifiers.ArachnidFamilies.Salticidae.name)).stream())
+                .isNotEmpty()
+                .allSatisfy(image -> assertThat(image.parentName())
+                        .isEqualTo(TestArachnidsIdentifiers.Species.MisumessusOblongus.name));
+    }
+
+    @Test
+    void images_forParentNames_rejectsNull() {
+        assertThatThrownBy(() -> query.images().forParentNames(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContainingAll("parentNames");
+    }
+
+    @Test
     void images_forRankHierarchies_showsTheCrabSpiderOnTheChildCardAtEveryLevel() {
         ArachnidImageId crabSpider = TestArachnidsIdentifiers.Species.MisumessusOblongus.Images.GreenCrabSpider;
 

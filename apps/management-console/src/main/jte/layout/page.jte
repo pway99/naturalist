@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/css/pico.min.css">
     <%-- Bump ?v= when naturalist.css ships visible changes so browsers
          don't keep serving the previous cached version. --%>
-    <link rel="stylesheet" href="/css/naturalist.css?v=52">
+    <link rel="stylesheet" href="/css/naturalist.css?v=54">
     <%-- Shows, hides or collapses each context-bar row as the naturalist chose. Not deferred: it marks
          the hidden and collapsed rows before the body paints, so they never flash in. --%>
     <script src="/js/context-rows.js"></script>

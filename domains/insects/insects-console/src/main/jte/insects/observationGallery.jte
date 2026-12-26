@@ -3,8 +3,10 @@
 @import com.naturalist.insects.InsectObservationId
 @import com.naturalist.insects.InsectRankName
 @import com.naturalist.insects.InsectImageId
+@import com.naturalist.photos.PhotoId
 @import java.util.List
 @import java.util.Map
+@import java.util.Set
 
 @param List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> images = List.of()
 @param Map<InsectImageId, OrganismObservation<InsectObservationId, InsectRankName>> observations = Map.of()
@@ -16,7 +18,12 @@
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
+@param Set<PhotoId> movable = Set.of()
+@param String photoNotice = ""
 
+@if(!photoNotice.isEmpty())
+    <p class="photo-notice" role="status">${photoNotice}</p>
+@endif
 @if(!images.isEmpty())
     <section>
         <h2>Photo Gallery</h2>
@@ -32,13 +39,21 @@
         <div class="image-gallery">
             @for(var img : images)
                 <figure class="observation-card">
-                    <%-- The tile links to the photo; photo-view.js opens it over the page. --%>
-                    <a href="/photos/${img.photo().value().toString()}" data-photo-view>
-                        <img src="/photos/${img.photo().value().toString()}/tile"
-                             alt="${alt}"
-                             loading="lazy"
-                             onerror="this.onerror=null;this.src='/images/photo-not-found.svg'">
-                    </a>
+                    <div class="photo-item">
+                        <%-- The tile links to the photo; photo-view.js opens it over the page. --%>
+                        <a href="/photos/${img.photo().value().toString()}" data-photo-view>
+                            <img src="/photos/${img.photo().value().toString()}/tile"
+                                 alt="${alt}"
+                                 loading="lazy"
+                                 onerror="this.onerror=null;this.src='/images/photo-not-found.svg'">
+                        </a>
+                        @template.components.wrongOrganism(
+                            movable = movable.contains(img.photo()),
+                            photo = img.photo().value().toString(),
+                            domain = "insects",
+                            rank = img.parentName().rank().name(),
+                            name = img.parentName().value())
+                    </div>
                     @if(observations.containsKey(img.id()))
                         !{var obs = observations.get(img.id());}
                         <figcaption>

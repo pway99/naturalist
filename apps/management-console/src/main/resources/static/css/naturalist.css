@@ -3390,3 +3390,30 @@ div.error[role="alert"] > ul > li:last-child { margin-bottom: 0; }
     margin: 0 0 1rem 0;
     font-style: italic;
 }
+
+/* "Move this photo" (identification-console). Display and margins are declared on every element, so Pico's defaults
+   for forms, lists and links do not decide them. */
+.move-photo-now { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 0 0 1.5rem; }
+.move-photo-tile { display: block; margin: 0; }
+.move-photo-tile img { display: block; width: 12rem; height: 12rem; object-fit: cover; margin: 0; border-radius: 0.25rem; }
+.move-photo-from { display: block; margin: 0; }
+.move-photo-link { display: inline; margin: 0; }
+.move-photo { display: block; margin: 0 0 1.5rem; max-width: 40rem; }
+.move-photo-part { display: block; margin: 0 0 1.5rem; padding: 0; border: 0; }
+.move-photo-part > legend { display: block; margin: 0 0 0.5rem; font-weight: 600; }
+.move-photo-field { display: block; margin: 0 0 1rem; }
+.move-photo-field > label { display: block; margin: 0 0 0.25rem; }
+.move-photo-field > input, .move-photo-field > textarea { display: block; margin: 0 0 0.25rem; }
+.move-photo-field > input[type="hidden"] { display: none; }
+.move-photo-hint { display: block; margin: 0; font-size: 0.875rem; }
+.move-photo-choices { display: block; list-style: none; margin: 0 0 0.5rem; padding: 0; }
+.move-photo-choices[hidden] { display: none; }
+.move-photo-choices > li { display: block; list-style: none; margin: 0 0 0.25rem; padding: 0; }
+.move-photo-choice { display: inline-block; width: auto; margin: 0; }
+.move-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin: 0; }
+.move-photo-submit { display: inline-block; width: auto; margin: 0; }
+
+/* "Wrong organism?" under a rank page's photo, and the notice a moved photo leaves on its new page. */
+.photo-item { display: inline-block; flex: 0 0 auto; max-width: 100%; margin: 0; vertical-align: top; }
+.wrong-organism { display: table; margin: 0.25rem 0 1.25rem; font-size: 0.875rem; color: var(--pico-muted-color); }
+.photo-notice { display: block; margin: 0 0 1rem; font-style: italic; }

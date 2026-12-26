@@ -19,6 +19,8 @@
 @param boolean canRedescribe = false
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
+@param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
+@param String photoNotice = ""
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
@@ -115,7 +117,9 @@
         csrfParam = _csrfParam,
         csrfToken = _csrfToken,
         observationError = observationError,
-        notesNotSavedError = notesNotSavedError)
+        notesNotSavedError = notesNotSavedError,
+        movable = movable,
+        photoNotice = photoNotice)
 
     @if(lens && images.isEmpty())
         <p class="collection-empty">No photos of yours here yet@if(collected) — share one from your journal@else — record a sighting in your journal to start your collection@endif.</p>

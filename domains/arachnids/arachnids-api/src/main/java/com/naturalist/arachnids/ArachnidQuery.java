@@ -113,6 +113,9 @@ public interface ArachnidQuery {
          */
         ImageCollection forParentName(ArachnidRankName parentName);
 
+        /** Batched sibling of {@link #forParentName(ArachnidRankName)} across a set of ranks. */
+        ImageCollection forParentNames(Set<ArachnidRankName> parentNames);
+
         /**
          * The photographs of each rank's whole subtree, grouped under that rank: a photo of a species
          * is in its genus's, family's and order's group. Every requested rank is a key, empty when its

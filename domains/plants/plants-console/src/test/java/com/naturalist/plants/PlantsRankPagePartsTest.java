@@ -110,7 +110,8 @@ class PlantsRankPagePartsTest {
                 });
         return new PlantsController(spoiled, plants.cultivarQuery(), plants.seedLineageQuery(),
                 plants.plantProgramQuery(), plants.phytochemicalConstituentQuery(),
-                CladesTestContext.create(database).treeOfLifeQuery(), PlantsControllerTestConfig.RECORDED_JOURNAL);
+                CladesTestContext.create(database).treeOfLifeQuery(), PlantsControllerTestConfig.RECORDED_JOURNAL,
+                PlantsControllerTestConfig.IDENTIFICATION.rankPhotoQuery());
     }
 
     @Test

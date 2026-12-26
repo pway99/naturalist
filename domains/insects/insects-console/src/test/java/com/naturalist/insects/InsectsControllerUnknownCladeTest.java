@@ -8,6 +8,7 @@ import com.naturalist.ecology.journal.EcologyTestContext;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
+import com.naturalist.identification.IdentificationTestContext;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.library.TreeOfLifeQuery;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
@@ -50,7 +51,8 @@ class InsectsControllerUnknownCladeTest {
         InsectsTestContext context = InsectsTestContext.create(nte, imageStore);
         return new InsectsController(context.insectQuery(), context.insectViewQuery(), context.insectCommand(),
                 treeOfLifeQuery, libraryContext.glossaryTermQuery(),
-                EcologyTestContext.recordingJournalQuery(nte));
+                EcologyTestContext.recordingJournalQuery(nte),
+                IdentificationTestContext.create(nte, imageStore).rankPhotoQuery());
     }
 
     @Test
