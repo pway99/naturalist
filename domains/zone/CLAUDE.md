@@ -50,8 +50,8 @@ A zone shared with everyone serves its photos to anyone, signed in or not: `GET 
 **A gallery is as visible as its zone.** `ZoneCommand.share` sets every gallery photo's visibility in one batched
 `PhotoCommand.setVisibility` call (one read of the gallery, `getByZone`): `EVERYONE` publishes them, `PRIVATE` makes
 them private again. The order means a private zone never has public photos. Going private, the photos change first;
-a failure is rethrown (`photoVisibility`, RETHROWN) and the zone stays shared, so the owner can try again. Going
-public, the zone changes first; a failure after that is counted (`photoVisibility`, SWALLOWED), not thrown, and
+a failure is rethrown (`photosHide`, RETHROWN) and the zone stays shared, so the owner can try again. Going
+public, the zone changes first; a failure after that is counted (`photosShow`, SWALLOWED), not thrown, and
 visitors see the zone without its tiles until it is shared again. Both directions set the photos even when the zone
 already had that sharing, so sharing again repairs a change that failed. The fixture's shared zones (Backyard, Box 1)
 have public photos in `photos.json`.

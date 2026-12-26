@@ -110,7 +110,7 @@ class ZoneCommandImpl implements ZoneCommand {
             try {
                 photoStore.setVisibility(photos, Visibility.PRIVATE);
             } catch (RuntimeException e) {
-                methodObserver.noticeError("photoVisibility", e, Handling.RETHROWN);
+                methodObserver.noticeError("photosHide", e, Handling.RETHROWN);
                 throw e;
             }
             repository.update(stored.withSharing(sharing));
@@ -122,7 +122,7 @@ class ZoneCommandImpl implements ZoneCommand {
         } catch (RuntimeException e) {
             // the zone is shared, its photos are still private: visitors see the zone without its tiles, and sharing
             // it again publishes them
-            methodObserver.noticeError("photoVisibility", e, Handling.SWALLOWED);
+            methodObserver.noticeError("photosShow", e, Handling.SWALLOWED);
         }
     }
 

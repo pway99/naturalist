@@ -139,7 +139,7 @@ public final class SnapshotCache<T extends Observable> {
         try {
             return built.get() ? (System.nanoTime() - builtAtNanos) / 1_000_000_000.0 : Double.NaN;
         } catch (RuntimeException e) {
-            observer.noticeError("ageSeconds", "age", e, Handling.SWALLOWED);
+            observer.noticeError("ageSeconds", "clockRead", e, Handling.SWALLOWED);
             return Double.NaN;
         }
     }
