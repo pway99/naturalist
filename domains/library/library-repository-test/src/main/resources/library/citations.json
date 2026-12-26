@@ -376,4 +376,382 @@
   "author" : "Natwick, Palumbo & Dara",
   "year" : 2013,
   "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288466768",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288466768"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288466768)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288502281",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288502281"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288502281)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288505092",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288505092"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288505092)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288510693",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288510693"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288510693)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288522493",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288522493"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288522493)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300662556",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300662556"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300662556)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300755525",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300755525"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300755525)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300798183",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300798183"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300798183)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288508904",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288508904"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288508904)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288519259",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288519259"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288519259)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288555726",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288555726"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288555726)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288532221",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288532221"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288532221)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288638942",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288638942"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288638942)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk288975546",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK288975546"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK288975546)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk289008198",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK289008198"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK289008198)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r133-pk289028736",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R133-PK289028736"
+  },
+  "title" : "USDA Plants data (EOL TraitBank record R133-PK289028736)",
+  "author" : "USDA NRCS PLANTS Database",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r1194-pk287629791",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R1194-PK287629791"
+  },
+  "title" : "Cellularity and growth form (EOL TraitBank record R1194-PK287629791)",
+  "author" : "Cellularity Growth Form",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r896-pk138164917",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R896-PK138164917"
+  },
+  "title" : "Rockwell et al (EOL TraitBank record R896-PK138164917)",
+  "author" : "Rockwell et al 2014",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r896-pk138164732",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R896-PK138164732"
+  },
+  "title" : "Rockwell et al (EOL TraitBank record R896-PK138164732)",
+  "author" : "Rockwell et al 2014",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-magnolia-39963034",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/pages/39963034"
+  },
+  "title" : "Magnolia -- Encyclopedia of Life",
+  "author" : null,
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "huntington-org-magnolia-ba467bdd",
+  "authorityReference" : {
+    "source" : {
+      "id" : "huntington-org",
+      "displayName" : "huntington.org"
+    },
+    "url" : "https://www.huntington.org/collections/bot-143891"
+  },
+  "title" : "Magnolia -- huntington.org",
+  "author" : null,
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r266-pk219316665",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R266-PK219316665"
+  },
+  "title" : "Mozambique Species List (EOL TraitBank record R266-PK219316665)",
+  "author" : "National Checklists",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300656048",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300656048"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300656048)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300667911",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300667911"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300667911)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300683404",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300683404"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300683404)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300684955",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300684955"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300684955)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
+}, {
+  "kind" : "ONLINE_SOURCE",
+  "name" : "eol-record-r512-pk300823547",
+  "authorityReference" : {
+    "source" : {
+      "id" : "eol",
+      "displayName" : "Encyclopedia of Life"
+    },
+    "url" : "https://eol.org/records/R512-PK300823547"
+  },
+  "title" : "Wikipedia (inferred records) (EOL TraitBank record R512-PK300823547)",
+  "author" : "Environments EOL project",
+  "year" : null,
+  "lastModified" : null
 } ]

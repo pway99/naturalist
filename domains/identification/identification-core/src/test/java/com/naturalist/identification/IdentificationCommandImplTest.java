@@ -20,6 +20,7 @@ import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.library.CitationAssociation;
+import com.naturalist.library.CitationAssociationId;
 import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.CitationAssociationTestEntitySource;
 import com.naturalist.library.CitationTestEntitySource;
@@ -123,8 +124,14 @@ class IdentificationCommandImplTest {
     private final IdentificationReceiverMock plants = IdentificationReceiverMock.plants();
     private final List<IdentificationReceiver<?>> receivers = List.of(insects, arachnids, plants);
 
+    /** The citations the library is seeded with; {@link #cited()} answers only what a test adds. */
+    private Set<CitationAssociationId> seededCitations;
+
     @BeforeEach
     void handOverReceivers() {
+        seededCitations = nte.getNamed(CitationAssociationTestEntitySource.class).entityStream()
+                .map(CitationAssociation::id)
+                .collect(Collectors.toSet());
         nte.context(IdentificationTestContextInternal.class).receivers(receivers);
         vision.answer(SPIDER).answerFollowUp("{\"resolutions\": []}");
     }
@@ -1130,6 +1137,7 @@ class IdentificationCommandImplTest {
     private List<CitationAssociation> cited() {
         List<EntityRef> landings = List.of(insects.ref(), arachnids.ref(), plants.ref());
         return nte.getNamed(CitationAssociationTestEntitySource.class).entityStream()
+                .filter(association -> !seededCitations.contains(association.id()))
                 .filter(a -> landings.contains(a.subject()) || CORRECTION_NOTE.equals(a.note()))
                 .sorted(Comparator.comparing((CitationAssociation a) -> a.id().toString()))
                 .toList();

@@ -41,12 +41,12 @@ class PlantsImagesWebMvcTest {
     @RegisterExtension
     static final NaturalistTestExtension database = PlantsControllerTestConfig.DATABASE;
 
-    /** The first California pipevine catalogue photo in the photo store ({@code photos.json}, ownerless and public). */
-    private static final String PIPEVINE_PHOTO = "/photos/019b2a00-2001-7000-8000-000000002001";
+    /** The California pipevine catalogue photo in the photo store ({@code photos.json}, ownerless and public). */
+    private static final String PIPEVINE_PHOTO = "/photos/019b2a00-2002-7000-8000-000000002002";
 
     /** The address of the page that moves it, on the rank it is on now. */
     private static final String WRONG_ORGANISM =
-            "href=\"/rank-photos/019b2a00-2001-7000-8000-000000002001"
+            "href=\"/rank-photos/019b2a00-2002-7000-8000-000000002002"
                     + "/move?domain=plants&amp;rank=SPECIES&amp;name=aristolochia-californica\"";
     /** photos.json: a catalogue photo on none of the pages tested here. */
     private static final PhotoId UNSIGHTED = PhotoId.of(UUID.fromString("019b2a00-0003-7000-8000-000000000003"));

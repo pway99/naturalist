@@ -6,6 +6,7 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.library.CitationAssociation;
+import com.naturalist.library.CitationAssociationId;
 import com.naturalist.library.CitationAssociationTestEntitySource;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.photos.Photo;
@@ -26,7 +27,9 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,8 +88,14 @@ class RankPhotoCommandImplTest {
 
     private long usageEvents;
 
+    /** The citations the library is seeded with; {@link #cited()} answers only what a test adds. */
+    private Set<CitationAssociationId> seededCitations;
+
     @BeforeEach
     void handOver() {
+        seededCitations = nte.getNamed(CitationAssociationTestEntitySource.class).entityStream()
+                .map(CitationAssociation::id)
+                .collect(Collectors.toSet());
         IdentificationTestContextInternal context = nte.context(IdentificationTestContextInternal.class);
         context.receivers(List.of(insects, IdentificationReceiverMock.arachnids(),
                 IdentificationReceiverMock.plants()));
@@ -515,6 +524,7 @@ class RankPhotoCommandImplTest {
     /** What the library holds by a correction. */
     private List<CitationAssociation> cited() {
         return nte.getNamed(CitationAssociationTestEntitySource.class).entityStream()
+                .filter(association -> !seededCitations.contains(association.id()))
                 .filter(association -> PageCataloguer.CORRECTION_NOTE.equals(association.note()))
                 .toList();
     }

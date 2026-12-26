@@ -457,5 +457,19 @@
         "locale": "en"
       }
     ]
+  },
+  {
+    "name": "magnolia",
+    "eolPage": "39963034",
+    "familyName": "magnoliaceae",
+    "family": "Magnoliaceae",
+    "genus": "Magnolia",
+    "description": {
+      "preschool": "Magnolias are plants that grow as trees or bushes. They are big green living things that make their own food using sunlight.",
+      "elementary": "Magnolia is a genus of woody plants that includes both trees and shrubs. These plants are found in tropical, mountain, and temperate habitats. The USDA, which keeps plant records for the United States, lists them as growing wild there and in Canada. Magnolias are flowering plants that produce oxygen and make their own food through photosynthesis.",
+      "secondary": "Magnolia is a genus of flowering plants in the family Magnoliaceae, comprising approximately 381 species. Members of this genus grow as either trees or shrubs and inhabit tropical, mountain, and temperate environments. The USDA lists the genus as native to the contiguous United States, Canada, and Puerto Rico, and also as introduced in each of them. As photoautotrophic organisms, magnolias produce oxygen and obtain energy through photosynthesis.",
+      "university": "Magnolia is a diverse genus within Magnoliaceae (order Magnoliales, class Magnoliids) containing approximately 381 described species. Members display considerable morphological variety, expressed as either trees or shrubs, occupying ecological niches across tropical, montane, and temperate biomes. USDA Plants data records the genus as both native and introduced in the contiguous United States, Canada, and Puerto Rico; these records cover the USDA's own region, not the whole range of the genus. As multicellular photoautotrophs, magnolias are characterized by aerobic respiration and photosynthetic carbon fixation typical of Archaeplastida."
+    },
+    "commonNames": []
   }
 ]
