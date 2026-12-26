@@ -1335,6 +1335,7 @@ class IdentificationCommandImplTest {
         assertThat(refusal(() -> command.catalogue(PAT, links("2913056"), true)))
                 .as("Life has no rank")
                 .isEqualTo(IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE);
+        assertThat(cataloguerViolations("find.identifiableRank", Level.ERROR)).isNotEmpty();
         assertThat(insects.asked()).isEmpty();
         assertThat(charged()).isEmpty();
         assertThat(cited()).isEmpty();
@@ -1345,6 +1346,7 @@ class IdentificationCommandImplTest {
         assertThat(refusal(() -> command().catalogue(PAT, links("45509064"), true)))
                 .as("Morus the gannet is a bird")
                 .isEqualTo(IdentificationRefused.Reason.NO_RECEIVER);
+        assertThat(cataloguerViolations("find.pageRoutable", Level.ERROR)).hasSize(1);
         assertThat(insects.asked()).isEmpty();
         assertThat(arachnids.asked()).isEmpty();
         assertThat(charged()).isEmpty();
