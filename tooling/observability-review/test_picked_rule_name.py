@@ -19,7 +19,7 @@ def findings(descriptor):
     used = [{'kind': 'CAPTURED', 'line': 2}]
     engine = SimpleNamespace(
         checks=[{'id': method, 'file': FILE, 'line': 1, 'arguments': ['insect', 'second'], 'checkLine': 2, 'spans': [(2, 2)]}],
-        flow={method: {'parameters': [{'name': n, 'index': i, 'uses': used} for i, n in enumerate(('insect', 'second'))]}})
+        given={}, flow={method: {'parameters': [{'name': n, 'index': i, 'uses': used} for i, n in enumerate(('insect', 'second'))]}})
     with patch.object(argument_observations, 'kinds_and_constraints', lambda e: ({}, {'InsectsController.java': [(2, 'readModel', 'insect')]})), \
             patch.object(argument_observations, 'Parts', lambda e: None):
         return [(f['rule'], f['argument']) for f in constraints_and_names(engine)['found']]

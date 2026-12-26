@@ -220,14 +220,8 @@ final class PageCataloguer {
             + "only those of one identification's few ranks and their facts.")
     void attribute(List<RankCitation> citations) {
         MethodObserver methodObserver = observer.forMethod("attribute");
-        if (methodObserver.arguments(i -> i
-                .notNull(citations, "citations"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return;
-        }
-        List<RankCitation> valid = citations.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (i, citation) -> i.valueObject(citation, "citation")))
+        List<RankCitation> valid = methodObserver
+                .validArguments(citations, "citations", Level.WARN, (i, citation) -> i.valueObject(citation, "citation"))
                 .toList();
         for (RankCitation citation : valid) {
             try {

@@ -917,15 +917,8 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
      * citations, so one bad citation left in would refuse the whole write.
      */
     private static List<RankCitation> validCitations(List<RankCitation> citations) {
-        MethodObserver methodObserver = observer.forMethod("validCitations");
-        if (methodObserver.arguments(i -> i
-                .notNull(citations, "citations"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return List.of();
-        }
-        return citations.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (i, c) -> i.valueObject(c, "citation")))
+        return observer.validArguments("validCitations", citations, "citations", Level.WARN,
+                (i, citation) -> i.valueObject(citation, "citation"))
                 .toList();
     }
 
