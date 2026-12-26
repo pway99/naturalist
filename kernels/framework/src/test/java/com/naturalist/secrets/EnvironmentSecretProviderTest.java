@@ -2,6 +2,10 @@ package com.naturalist.secrets;
 
 import java.util.Map;
 
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.naturalist.exception.InvariantViolationException;
 
@@ -11,6 +15,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EnvironmentSecretProviderTest {
 
     private static final SecretName SECRET = SecretName.of("example-secret");
+
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+
+    @BeforeEach
+    void bindMeters() {
+        Metrics.addRegistry(meters);
+    }
+
+    @AfterEach
+    void unbindMeters() {
+        Metrics.removeRegistry(meters);
+    }
 
     @Test
     void present_isResolvedFromTheUpperSnakeVariable() {
@@ -38,6 +54,10 @@ class EnvironmentSecretProviderTest {
                     assertThat(((MissingSecretException) e).name()).isEqualTo(SECRET);
                     assertThat(((MissingSecretException) e).source()).isEqualTo("environment");
                 });
+        assertThat(meters.get("naturalist.invariant.check")
+                .tag("name", "EnvironmentSecretProvider.require.present")
+                .tag("level", "error")
+                .counter().count()).isEqualTo(1);
     }
 
     @Test

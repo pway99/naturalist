@@ -48,6 +48,31 @@ class RankDescriptionWriterImplTest {
     }
 
     @Test
+    void describe_withSourceText_tellsTheModelAPartialRecordIsNotTheWholeTruth() {
+        model().answer(DESCRIBED);
+
+        writer.describe("Magnolia", "botanist", "- native range includes: Canada [USDA Plants data]", null);
+
+        assertThat(model().receivedCalls()).singleElement()
+                .extracting(TextGenerationServiceMock.ReceivedCall::systemPrompt).asString()
+                .containsIgnoringWhitespaces("Square brackets after values name the dataset that recorded them.")
+                .containsIgnoringWhitespaces("Never present a partial record as the whole truth.")
+                .containsIgnoringWhitespaces("not its whole range")
+                .containsIgnoringWhitespaces("name the dataset when you state such places, or leave the range out.");
+    }
+
+    @Test
+    void describe_withoutSourceText_saysNothingOfDatasets() {
+        model().answer(DESCRIBED);
+
+        writer.describe("Magnolia", "botanist", null, null);
+
+        assertThat(model().receivedCalls()).singleElement()
+                .extracting(TextGenerationServiceMock.ReceivedCall::systemPrompt).asString()
+                .doesNotContain("dataset");
+    }
+
+    @Test
     void describe_withExtras_mergesExtrasIntoSchemaAndReturnsThem() {
         model().answer(DESCRIBED_WITH_EXTRAS);
         ReceiverExtrasSchema extras = new ReceiverExtrasSchema("""

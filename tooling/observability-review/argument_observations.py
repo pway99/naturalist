@@ -15,8 +15,10 @@ Step 3  among the same methods, list every argument that none of the method's ch
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
           PARTS_CHECKED_BY_HAND   the same, and the method checks parts of it itself instead of picking their rules with
-                                  only(...) or except(...); a list it filters is checked so (rule 7) and passes
-          REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's
+                                  only(...) or except(...); a list it filters, or a behavioral collection, is checked
+                                  so (rule 7) and passes
+          REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's; a Rule handed to
+                                  only(...) or except(...) is the question asked, not a value checked, and has none
 Step 5  among the same arguments, list the collections whose elements are not checked.
           ELEMENTS_NOT_CHECKED
 Step 6  among the arguments those checks read, list the ones the method uses before it checks them.
@@ -47,7 +49,7 @@ from concurrent.futures import ThreadPoolExecutor
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
-from picked_rules import checks_in_entries, Parts, undeclared_rules, unpicked_parts
+from picked_rules import checks_in_entries, filtered_collections, Parts, undeclared_rules, unpicked_parts
 
 ENDPOINT = ['org.springframework.web.bind.annotation.' + n for n in ('GetMapping', 'PostMapping', 'PutMapping',
             'PatchMapping', 'DeleteMapping', 'RequestMapping', 'ExceptionHandler')]
@@ -56,6 +58,7 @@ SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/
             'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
 COPIES = re.compile('with[A-Z]')
+PICKED_RULE = 'Lcom/naturalist/observability/Rule;'
 REPOSITORY_HOOKS = {'com.naturalist.data.AbstractEntityRepository#' + n for n in ('doGetByName', 'doGetByNameSet',
                     'doGetPage', 'doInsert', 'doUpdate', 'doSave')}
 NULL_SAFE = {('java.lang.String', 'formatted'), ('com.naturalist.ddd.NamedValues', 'value')}
@@ -389,6 +392,7 @@ def unobserved_arguments(engine):
 def ignored_results(engine):
     """Step 2. A check's result is used when the next call after it, observe(Level) aside, is one that uses a result."""
     calls, findings, unfound = observation_calls(engine), [], []
+    engine.filtering = set()
     for check in engine.checks:
         path = check['file'].split('/src/main/java/')[1][:-5].replace('/', '.')
         here = calls[(check['module'], path)]
@@ -396,6 +400,8 @@ def ignored_results(engine):
         if not on_line:
             unfound.append(f'{check["file"]}:{check["checkLine"]}')
             continue
+        if any(here[i]['name'] == 'validArguments' for i in on_line):
+            engine.filtering.add(check['id'])
         check['spans'], ignored = [], False
         for i in on_line:
             after = [c for c in here[i + 1:i + 2] if c['method'] == here[i]['method']]
@@ -411,16 +417,19 @@ def ignored_results(engine):
 
 
 def arguments_left_out(engine):
-    """Step 3. A check reads an argument inside its lambda, so the engine calls that use CAPTURED."""
+    """Step 3. A check reads an argument inside its lambda, so the engine calls that use CAPTURED. A collection handed to
+    validArguments(collection, label, level, check) is checked by that call: engine.given has each one."""
     methods = defaultdict(list)
     for check in engine.checks:
         methods[check['id']].append(check)
     flow = engine.flow
+    engine.given = {(method, name): how for method in engine.filtering
+                    for name, how in filtered_collections(syntax(engine, methods[method][0])).items()}
     findings, unnamed = [], []
     for method, checks in methods.items():
         spans = [s for c in checks for s in c.get('spans', [])]
         checked = {p['name'] for p in flow[method]['parameters'] for u in p['uses']
-                   if u['kind'] == 'CAPTURED' and any(first <= u['line'] <= last for first, last in spans)}
+                   if (u['kind'] == 'CAPTURED' or (method, p['name']) in engine.given) and any(first <= u['line'] <= last for first, last in spans)}
         row = {k: v for k, v in checks[0].items() if k not in ('checkLine', 'spans')}
         left_out = [a for a in row['arguments'] if a not in checked]
         if left_out and method not in engine.private:
@@ -470,6 +479,13 @@ def constraints_and_names(engine):
                 same = [c for c in nearest if c[2] and (c[2] == argument or c[2].startswith(argument + '.'))]
                 unclear |= not same and len(nearest) != 1
                 reading |= set(same or (nearest if len(nearest) == 1 else []))
+            if not reading and (method, argument) in engine.given:
+                paired += 1
+                engine.reading[(method, argument)] = {'notNull'}
+                label, _ = engine.given[(method, argument)]
+                if label and label.split('.')[0] != argument:
+                    findings.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **row, 'argument': argument, 'checkedBy': [f'validArguments:{label}']})
+                continue
             if not reading:
                 if unclear:
                     unpaired.append(f'{row["file"]}:{row["line"]} {argument}')
@@ -486,14 +502,13 @@ def constraints_and_names(engine):
                 engine.weighed[(method, argument)] = {'kind': kind, 'type': type_name, 'descriptor': declared, 'found': found}
             kept = kind and engine.reading[(method, argument)] == {'notNull'} and changes_a_collection(kind_of, method)
             if kind and not kept and not engine.reading[(method, argument)] & CHECKED_BY[kind]:
-                by_hand = engine.parts.checked_by_hand(method, argument)
-                lists = {part for part, by in by_hand.items() if by == {'notNull'} and engine.parts.filtered(method, argument, part)}
-                if not lists or {name for _, name in engine.parts.reads(method, argument, declared)} - lists:
-                    parts = sorted(by_hand.keys() - lists)
+                if not engine.parts.checked_one_by_one(method, argument, declared, kind == 'com.naturalist.ddd.BehavioralCollection'):
+                    parts = sorted(part for part, by in engine.parts.checked_by_hand(method, argument).items()
+                                   if by != {'notNull'} or not engine.parts.filtered(method, argument, part))
                     findings.append({'rule': 'PARTS_CHECKED_BY_HAND' if parts else 'CONSTRAINT_TOO_WEAK', **found, 'kind': kind.split('.')[-1],
                                      'expected': sorted(CHECKED_BY[kind]), **({'parts': parts} if parts else {})})
             named = [c[2] for c in reading if c[1] not in CONDITIONS]
-            if named and None not in named and argument not in {n.split('.')[0] for n in named}:
+            if declared != PICKED_RULE and named and None not in named and argument not in {n.split('.')[0] for n in named}:
                 findings.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **found})
     findings.sort(key=lambda r: (r['rule'], r['file'], r['line'], r['id'], r['argument']))
     return {'counts': {'argumentsPaired': paired, **Counter(f['rule'] for f in findings)}, 'cannotSee': sorted(unpaired), 'found': findings}
@@ -614,6 +629,11 @@ def unchecked_elements(engine):
                 continue
             found = {'rule': 'ELEMENTS_NOT_CHECKED', **row, 'argument': p['name'],
                      'holds': [t for t in holds[(method, p['index'])] if t in engine.kind_of], 'checkedBy': sorted(constraints)}
+            if (method, p['name']) in engine.given:
+                _, elementwise = engine.given[(method, p['name'])]
+                if not elementwise & fitting:
+                    findings.append({**found, 'elementsCheckedBy': sorted(elementwise)})
+                continue
             reads = {u['line'] for u in p['uses'] if u['kind'] == 'READ'}
             later = sorted({c['checkLine'] for c in checks if any(r <= c['checkLine'] for r in reads)})
             if later:
@@ -670,7 +690,8 @@ def used_before_check(engine):
         for p in engine.flow[method]['parameters']:
             if p['name'] not in row['arguments']:
                 continue
-            first = min((a for a, b in spans for u in p['uses'] if u['kind'] == 'CAPTURED' and a <= u['line'] <= b), default=None)
+            first = min((a for a, b in spans for u in p['uses']
+                         if (u['kind'] == 'CAPTURED' or (method, p['name']) in engine.given) and a <= u['line'] <= b), default=None)
             early = sorted({u['line'] for u in p['uses'] if first and row['line'] <= u['line'] < first
                             and not any(a <= u['line'] <= b for a, b in spans)})
             if early and '<init>' in method:

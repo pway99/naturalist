@@ -85,7 +85,7 @@ final class PageCataloguer {
 
     /**
      * Reads the page of {@code links}, checks its rank, routes it and asks the receiver for the rank it holds. Writes
-     * nothing.
+     * nothing. A refusal of the page itself spends nothing, so no usage event is written: only the budget gate writes one.
      *
      * @throws IdentificationRefused {@code UNKNOWN_PAGE}, {@code RANK_NOT_IDENTIFIABLE} or {@code NO_RECEIVER}
      */
@@ -96,10 +96,12 @@ final class PageCataloguer {
                 .throwWhenInvalid();
 
         // READ -- the page, its lineage and the release they come from; no release or no such page is refused
-        EolPlacement placement = pagePlacement(links.page())
-                .orElseThrow(() -> refused(methodObserver, "pageKnown",
-                        new IdentificationRefused(IdentificationRefused.Reason.UNKNOWN_PAGE,
-                                NamedValues.value(links.page()), null)));
+        Optional<EolPlacement> known = pagePlacement(links.page());
+        methodObserver.state(s -> s
+                .isPresent(known, "pageKnown"))
+                .throwWhenInvalid(() -> new IdentificationRefused(IdentificationRefused.Reason.UNKNOWN_PAGE,
+                        NamedValues.value(links.page()), null));
+        EolPlacement placement = known.orElseThrow();
         EolTaxon taxon = placement.placed();
         methodObserver.state(s -> s
                 .readModel(placement, "placement")
@@ -107,16 +109,18 @@ final class PageCataloguer {
                 .throwWhenInvalid();
 
         // RANK -- one the receivers identify to; checked before any receiver is asked, which refuses any other rank
-        if (!isIdentifiableRank(taxon.rank())) {
-            throw refused(methodObserver, "identifiableRank",
-                    new IdentificationRefused(IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE,
-                            taxon.rank() == null ? null : NamedValues.value(taxon.rank()), null));
-        }
+        methodObserver.state(s -> s
+                .isTrue(isIdentifiableRank(taxon.rank()), "identifiableRank"))
+                .throwWhenInvalid(() -> new IdentificationRefused(IdentificationRefused.Reason.RANK_NOT_IDENTIFIABLE,
+                        taxon.rank() == null ? null : NamedValues.value(taxon.rank()), null));
 
         // ROUTE -- by the page's own lineage: it is EOL's page, so there is no homonym to guess between
-        IdentificationReceiver<?> receiver = ReceiverRouting.route(placement, receivers)
-                .orElseThrow(() -> refused(methodObserver, "pageRoutable",
-                        new IdentificationRefused(IdentificationRefused.Reason.NO_RECEIVER, null, null)));
+        Optional<IdentificationReceiver<?>> routed = ReceiverRouting.route(placement, receivers);
+        methodObserver.state(s -> s
+                .isPresent(routed, "pageRoutable"))
+                .throwWhenInvalid(() -> new IdentificationRefused(
+                        IdentificationRefused.Reason.NO_RECEIVER, null, null));
+        IdentificationReceiver<?> receiver = routed.orElseThrow();
 
         // ALREADY CATALOGUED -- nothing is written, charged or called for a rank the receiver holds
         Optional<EntityRef> catalogued = receiver.catalogued(placement);
@@ -178,16 +182,6 @@ final class PageCataloguer {
     }
 
     /**
-     * Counts a page's refusal as a decision of {@link #find} (ERROR, J2) and returns it to throw. A refusal of
-     * the page itself spends nothing, so no usage event is written: only the budget gate writes one.
-     */
-    private static IdentificationRefused refused(MethodObserver methodObserver, String check,
-                                                 IdentificationRefused refused) {
-        methodObserver.refused(check).throwWhenInvalid(() -> refused);
-        return refused;
-    }
-
-    /**
      * The receiver's page write: prepare outside any transaction (its one description call, before which it runs
      * {@code beforeModelCall}), then commit. Returns what it saved, with the citations left to write.
      */
@@ -226,14 +220,8 @@ final class PageCataloguer {
             + "only those of one identification's few ranks and their facts.")
     void attribute(List<RankCitation> citations) {
         MethodObserver methodObserver = observer.forMethod("attribute");
-        if (methodObserver.arguments(i -> i
-                .notNull(citations, "citations"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return;
-        }
-        List<RankCitation> valid = citations.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (i, citation) -> i.valueObject(citation, "citation")))
+        List<RankCitation> valid = methodObserver
+                .validArguments(citations, "citations", Level.WARN, (i, citation) -> i.valueObject(citation, "citation"))
                 .toList();
         for (RankCitation citation : valid) {
             try {

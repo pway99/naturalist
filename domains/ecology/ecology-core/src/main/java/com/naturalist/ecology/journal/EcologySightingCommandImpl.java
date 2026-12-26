@@ -337,13 +337,10 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
         Set<EntityRef> added = new LinkedHashSet<>(EcologyEntries.participantSubjects(corrected));
         // a stored participant that fails its own rules is left out of the comparison and counted: it does not stop
         // the correction, and at worst its subject is asked of the catalogue again
-        if (!methodObserver.state(s -> s.notNull(stored.participants(), "storedParticipants"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            stored.participants().stream()
-                    .filter(methodObserver.validState(Level.WARN, (s, p) -> s.valueObject(p, "storedParticipant")))
-                    .forEach(storedParticipant -> added.remove(storedParticipant.subject()));
-        }
+        methodObserver
+                .validState(stored.participants(), "storedParticipants", Level.WARN,
+                        (s, p) -> s.valueObject(p, "storedParticipant"))
+                .forEach(storedParticipant -> added.remove(storedParticipant.subject()));
         requireKnown(methodObserver, stored.observedBy(), corrected, added, stored.zone());
         // A stored photo that fails its own rules is left as it is and counted: it does not stop the correction.
         List<SightingPhoto> attached = photos.getBySightings(Set.of(corrected.id())).stream()

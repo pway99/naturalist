@@ -3,7 +3,6 @@ package com.naturalist.secrets;
 import java.util.Optional;
 import com.naturalist.observability.Observer;
 import com.naturalist.observability.MethodObserver;
-import com.naturalist.observability.Level;
 
 /**
  * Port for deployment secrets (ADR-028). The port lives in the kernel and each
@@ -31,7 +30,7 @@ public interface SecretProvider {
         Optional<Secret> found = lookup(name);
         methodObserver.state(s -> s
                 .isTrue(found.isPresent(), "present"))
-                .observe(Level.ERROR);
-        return found.orElseThrow(() -> new MissingSecretException(name, source()));
+                .throwWhenInvalid(() -> new MissingSecretException(name, source()));
+        return found.orElseThrow();
     }
 }

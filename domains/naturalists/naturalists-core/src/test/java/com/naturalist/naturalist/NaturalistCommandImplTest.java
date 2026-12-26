@@ -110,6 +110,7 @@ class NaturalistCommandImplTest {
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessageContaining("nobody-here");
 
-        assertThat(nte.counts().violations("NaturalistCommandImpl.rename.naturalistExists")).hasSize(1);
+        assertThat(nte.counts().violations("NaturalistCommandImpl.rename.naturalistExists")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("error"));
     }
 }

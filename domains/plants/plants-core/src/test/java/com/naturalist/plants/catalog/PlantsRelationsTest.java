@@ -176,4 +176,13 @@ class PlantsRelationsTest {
         assertThat(relations.describe(Set.of(PIPEVINE, broken)).toList())
                 .extracting(NodeSummary::ref).containsExactly(PIPEVINE);
     }
+
+    @Test
+    void noSetOfRefs_answersNothingAndIsCounted() {
+        assertThat(relations.relationsTouching(null)).isEmpty();
+        assertThat(relations.describe(null)).isEmpty();
+
+        assertThat(nte.counts().violations("PlantsRelations.relationsTouching.refs")).hasSize(1);
+        assertThat(nte.counts().violations("PlantsRelations.describe.refs")).hasSize(1);
+    }
 }

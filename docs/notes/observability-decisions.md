@@ -254,3 +254,12 @@ of these are Pat's:
 - The three catches of an `InvocationTargetException` that rule 14 still reports (`NamedValues.read` and the two ecology
   journal recorders) are ignored for now. Pat's concern is the reflection itself, which may mean that the model or the
   object graph is not right; that is a question of its own. Pat, 2026-12-26.
+- `ImageMetadataSegments` no longer throws or catches a private `Malformed` (16, 21). Broken bytes in a photo are what a
+  visitor sent, so they are an expected answer: the check that finds them counts the broken rule at INFO and the reader
+  answers empty. Accepting the throws would have added an exception to the standard, and an exception is never thrown at
+  INFO. It replaces the entry above on a private exception used as control flow. Pat, 2026-12-26.
+- A method that filters a behavioral collection it was given checks the collection with `notNull` and each element in the
+  filter (5, 7): the collection's own constraint would refuse all of it for one bad element. Pat, 2026-12-26.
+- `InsectTreeBuilder.forSpecies` is passed under rule 26 (5). It reads a few values of each rank to build the species
+  page's rank rows. Asking for whole ranks would refuse the page for a bad value the rows do not use, and `only(...)`
+  cannot reach inside a rank. Pat, 2026-12-26.

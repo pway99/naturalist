@@ -41,6 +41,15 @@ class GraphRestController {
     @GetMapping(value = "/api/v1/graph", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<RelationshipView> graph(@RequestParam(value = "focus", required = false) @Nullable String focus) {
         MethodObserver methodObserver = observer.forMethod("graph");
+        // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours. No focus is fine
+        if (methodObserver.arguments(i -> i
+                .whenNotNull(focus, c -> c
+                        .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
+                        .isTrue(focus, GraphFocus::wellFormed, "focusShape")))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return Problems.answer(HttpStatus.NOT_FOUND, NOT_FOUND);
+        }
         if (focus == null) {
             Optional<RelationshipView> featured = graphQuery.featured();
             // our own catalog lost its starting entry
@@ -48,14 +57,6 @@ class GraphRestController {
                 return Problems.answer(HttpStatus.NOT_FOUND, NOT_FOUND);
             }
             return ResponseEntity.ok(featured.get());
-        }
-        // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours
-        if (methodObserver.arguments(i -> i
-                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
-                .observe(Level.INFO)
-                .isNotValid()) {
-            return Problems.answer(HttpStatus.NOT_FOUND, NOT_FOUND);
         }
         // a focus that names nothing is counted by the query
         return graphQuery.around(focus)

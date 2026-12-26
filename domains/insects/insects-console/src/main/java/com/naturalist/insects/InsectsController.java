@@ -7,7 +7,6 @@ import com.naturalist.data.PageRequest;
 import com.naturalist.data.Pages;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.ddd.ReadModel;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.ecology.journal.Sighting;
@@ -28,6 +27,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observability.Rule;
 import com.naturalist.observation.OrganismImage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -54,10 +54,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import com.naturalist.observation.OrganismObservation;
+
+import static com.naturalist.observability.Rules.only;
 
 @Controller
 @RequestMapping("/insects")
@@ -580,7 +582,7 @@ public class InsectsController {
                               Integer journalPage, HttpServletRequest request, HttpServletResponse response,
                               Model model) {
         MethodObserver methodObserver = observer.forMethod("familyPage");
-        if (entryRankRefused(methodObserver, rankPage, Insect::family, "family")) {
+        if (entryRankRefused(methodObserver, rankPage.insect(), Insect::family, Insect::hasFamily, "hasFamily")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/families");
         }
@@ -660,7 +662,7 @@ public class InsectsController {
                              Integer journalPage, HttpServletRequest request, HttpServletResponse response,
                              Model model) {
         MethodObserver methodObserver = observer.forMethod("orderPage");
-        if (entryRankRefused(methodObserver, rankPage, Insect::order, "order")) {
+        if (entryRankRefused(methodObserver, rankPage.insect(), Insect::order, Insect::hasOrder, "hasOrder")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/orders");
         }
@@ -729,7 +731,7 @@ public class InsectsController {
                              Integer journalPage, HttpServletRequest request, HttpServletResponse response,
                              Model model) {
         MethodObserver methodObserver = observer.forMethod("genusPage");
-        if (entryRankRefused(methodObserver, rankPage, Insect::genus, "genus")) {
+        if (entryRankRefused(methodObserver, rankPage.insect(), Insect::genus, Insect::hasGenus, "hasGenus")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/genera");
         }
@@ -829,7 +831,7 @@ public class InsectsController {
                                @Nullable String error, Integer journalPage, HttpServletRequest request,
                                HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("speciesPage");
-        if (entryRankRefused(methodObserver, rankPage, Insect::species, "species")) {
+        if (entryRankRefused(methodObserver, rankPage.insect(), Insect::species, Insect::hasSpecies, "hasSpecies")) {
             // the catalog holds it, but its own rank is invalid: counted to fix, answered as not found
             return notFound(response, model, name, "/insects/species");
         }
@@ -941,18 +943,15 @@ public class InsectsController {
 
     /**
      * Whether a rank page cannot be shown at all: its entry rank, the record the URL names, is missing or fails its
-     * own rules. Counted at WARN, since the catalog found the name; the caller answers not found. Every other part of
+     * own rules. An insect is valid without a rank, so that the rank is there is asked on its own ({@code hasRank}).
+     * Counted at WARN, since the catalog found the name; the caller answers not found. Every other part of
      * the page is checked on its own by {@link #shownParts} and the page's lineage check (M14, part by part).
      */
-    private static <R extends ReadModel> boolean entryRankRefused(MethodObserver methodObserver,
-                                                                  InsectViews.RankPage rankPage,
-                                                                  Function<Insect, R> rank, String rankLabel) {
+    private static boolean entryRankRefused(MethodObserver methodObserver, Insect insect, Rule<Insect> rank,
+                                            Predicate<Insect> hasRank, String hasRankLabel) {
         return methodObserver.arguments(c -> c
-                .notNull(rankPage, "rankPage")
-                .whenNotNull(rankPage, p -> p
-                        .notNull(rankPage.insect(), "insect")
-                        .whenNotNull(rankPage.insect(), r -> r
-                                .readModel(rankPage.insect(), rank, rankLabel))))
+                .readModel(insect, "insect", only(rank))
+                .isTrue(insect, hasRank, hasRankLabel))
                 .observe(Level.WARN)
                 .isNotValid();
     }
@@ -1190,6 +1189,11 @@ public class InsectsController {
             // only a signed-in naturalist edits notes: nothing changes, the answer looks the same
             return "redirect:" + destination;
         }
+        // the signed-in name is our own code's value: one that breaks its rules is a fault, and no note is saved for it
+        NaturalistName naturalist = me.get();
+        methodObserver.state(i -> i
+                .entityName(naturalist, "naturalist"))
+                .throwWhenInvalid();
         if (nameRefused) {
             // a malformed slug names no rank (counted above): nothing is saved
             return notFound(response, model, name, "/insects/species");
@@ -1215,7 +1219,7 @@ public class InsectsController {
             landing = StringUtils.defaultIfBlank(safeReturnPath, asGiven.get());
         }
         try {
-            insectCommand.sightings().updateNotes(observationId, me.get(), notes);
+            insectCommand.sightings().updateNotes(observationId, naturalist, notes);
         } catch (NotesNotSavedException notSaved) {
             // a missing id or another naturalist's observation (each counted by the command): one answer for both
             methodObserver.refused("notesSaved").observe(Level.INFO);

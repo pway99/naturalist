@@ -1,9 +1,11 @@
 package com.naturalist.observability;
 
+import com.naturalist.ddd.BehavioralCollection;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -12,6 +14,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * The single entry point into the observability framework. An {@code Observer} performs
@@ -209,6 +212,30 @@ public class Observer {
      */
     public <T> Predicate<T> validArguments(String methodName, Level level, BiConsumer<Constraints, T> check) {
         return forMethod(methodName).validArguments(level, check);
+    }
+
+    /** {@link MethodObserver#validState(Collection, String, Level, BiConsumer)}, for a method that observes nothing else. */
+    public <T> Stream<T> validState(String methodName, @Nullable Collection<T> elements, String label,
+                                    Level level, BiConsumer<Constraints, T> check) {
+        return forMethod(methodName).validState(elements, label, level, check);
+    }
+
+    /** {@link MethodObserver#validState(BehavioralCollection, String, Level, BiConsumer)}, for a method that observes nothing else. */
+    public <T extends Observable> Stream<T> validState(String methodName, @Nullable BehavioralCollection<T> elements, String label,
+                                                       Level level, BiConsumer<Constraints, T> check) {
+        return forMethod(methodName).validState(elements, label, level, check);
+    }
+
+    /** {@link MethodObserver#validArguments(Collection, String, Level, BiConsumer)}, for a method that observes nothing else. */
+    public <T> Stream<T> validArguments(String methodName, @Nullable Collection<T> elements, String label,
+                                        Level level, BiConsumer<Constraints, T> check) {
+        return forMethod(methodName).validArguments(elements, label, level, check);
+    }
+
+    /** {@link MethodObserver#validArguments(BehavioralCollection, String, Level, BiConsumer)}, for a method that observes nothing else. */
+    public <T extends Observable> Stream<T> validArguments(String methodName, @Nullable BehavioralCollection<T> elements, String label,
+                                                           Level level, BiConsumer<Constraints, T> check) {
+        return forMethod(methodName).validArguments(elements, label, level, check);
     }
 
     private InvariantObservation constraintBatch(String methodName, Consumer<? extends Constraints> constraintConsumer,

@@ -15,6 +15,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * The JSON shape of a {@link Neighbourhood}: what {@code GET /graph} answers and what the home page
  * embeds, so the page and the endpoint draw from one shape. Jackson writes it; nothing is hand-built.
@@ -84,9 +86,15 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
         return of(RelationshipView.of(neighbourhood, linker));
     }
 
-    /** The kernel's view in the console's JSON shape, unscoped: the same nodes and links, without the kind words. */
+    /**
+     * The kernel's view in the console's JSON shape, unscoped: the same nodes and links, without the kind words. The
+     * kernel left out what was broken, so its nodes and links are valid. Whether the focus comes first is not asked: a
+     * broken focus node is left out too, and the rest still draws.
+     */
     public static GraphView of(RelationshipView view) {
-        observer.arguments("of", i -> i.notNull(view, "view")).throwWhenInvalid();
+        observer.arguments("of", i -> i
+                .readModel(view, "view", only(RelationshipView::focus, RelationshipView::nodes, RelationshipView::links)))
+                .throwWhenInvalid();
         List<Node> nodes = view.nodes().stream().map(GraphView::nodeOf).toList();
         List<Link> links = view.links().stream()
                 .map(link -> new Link(link.from(), link.to(), link.label(), link.why(), link.inherited(), null))

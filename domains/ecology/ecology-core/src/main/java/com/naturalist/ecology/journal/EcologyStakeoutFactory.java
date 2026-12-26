@@ -35,14 +35,8 @@ class EcologyStakeoutFactory {
     List<Stakeout> assemble(List<StakeoutInfo> infos) {
         MethodObserver methodObserver = observer.forMethod("assemble");
         // a read-side assembler carries on: no roots, or a null root, is counted and left out
-        if (methodObserver.arguments(i -> i
-                .notNull(infos, "infos"))
-                .observe(Level.WARN).isNotValid()) {
-            return List.of();
-        }
-        List<StakeoutInfo> roots = infos.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, info) -> s
-                        .notNull(info, "info")))
+        List<StakeoutInfo> roots = methodObserver
+                .validArguments(infos, "infos", Level.WARN, (i, info) -> i.notNull(info, "info"))
                 .toList();
         if (roots.isEmpty()) {
             return List.of();

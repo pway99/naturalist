@@ -58,6 +58,20 @@ def named_in_entries(tree):
                    for check in arguments[2:] for constraint, names, _ in constraint_calls(check))
 
 
+def filtered_collections(tree):
+    """{collection: (its label, the constraints on each element)} for every validArguments(collection, label, level, check),
+    which checks that the collection is there and filters its elements. The label is None when it is no plain string."""
+    found = {}
+    for n in within(tree):
+        c = call(n)
+        if c and c[0] in (OBSERVER, METHOD_OBSERVER) and c[1] == 'validArguments':
+            given = c[3][c[0] == OBSERVER:]  # an Observer is told the method's name first
+            if len(given) == 4 and is_value(given[0], given[0]['text']):
+                label = given[1]['text'].strip('"') if given[1]['kind'] == 'Literal' else None
+                found[given[0]['text']] = label, {constraint for constraint, _, _ in constraint_calls(given[3])}
+    return found
+
+
 def picked(pick):
     """(only or except, the names picked, the owner of each, how many picks have no name to read)."""
     _, way, _, rules = call(pick)
@@ -233,6 +247,17 @@ class Parts:
                     (first_call(x, argument) or ('', ''))[1] == part for c in n['children'][:-1] for x in within(c)):
                 return True
         return False
+
+    def checked_one_by_one(self, method, argument, descriptor, is_collection):
+        """Whether the method checks that the lists it reads in its argument are there, and then each element of them
+        (rule 7). A behavioral collection is such a list itself. Of an object, the method reads nothing else, and
+        asks whether a list is there with notNull or with isTrue(catalogue, Surroundings::hasItsParts, ...)."""
+        if is_collection:
+            return self.filtered(method, argument, 'stream')
+        there = {p for p, by in self.checked_by_hand(method, argument).items() if by == {'notNull'}} | self.found_there(method, argument)
+        lists = {p for p in there if self.filtered(method, argument, p)}
+        read = {name for _, name in self.reads(method, argument, descriptor)}
+        return bool(lists) and not read - lists - self.conditions(method, argument)
 
 
 def undeclared_rules(engine):

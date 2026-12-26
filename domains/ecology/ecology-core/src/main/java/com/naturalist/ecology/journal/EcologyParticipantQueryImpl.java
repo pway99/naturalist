@@ -91,12 +91,9 @@ class EcologyParticipantQueryImpl implements ParticipantQuery {
         }
         Map<EntityRef, List<EntityRef>> kept = new LinkedHashMap<>();
         listed.forEach((subject, ancestors) -> {
-            if (subjects.contains(subject) && !methodObserver.state(s -> s
-                    .notNull(ancestors, "ancestors"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                kept.put(subject, ancestors.stream()
-                        .filter(methodObserver.validState(Level.WARN, (s, a) -> s.valueObject(a, "ancestor")))
+            if (subjects.contains(subject)) {
+                kept.put(subject, methodObserver
+                        .validState(ancestors, "ancestors", Level.WARN, (s, a) -> s.valueObject(a, "ancestor"))
                         .toList());
             }
         });

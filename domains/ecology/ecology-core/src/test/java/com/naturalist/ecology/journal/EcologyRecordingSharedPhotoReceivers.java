@@ -7,6 +7,7 @@ import com.naturalist.insects.InsectsDomain;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantsDomain;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -68,9 +69,9 @@ public final class EcologyRecordingSharedPhotoReceivers {
         listed.add(new Listing(subject, photo));
     }
 
-    /** The catalogue's ancestors of {@code subject}, nearest first, as its domain's receiver answers them. */
-    public void listAncestors(EntityRef subject, List<EntityRef> nearestFirst) {
-        ancestors.put(subject, List.copyOf(nearestFirst));
+    /** The catalogue's ancestors of {@code subject}, nearest first, as its domain's receiver answers them; null for a broken answer. */
+    public void listAncestors(EntityRef subject, @Nullable List<EntityRef> nearestFirst) {
+        ancestors.put(subject, nearestFirst == null ? null : List.copyOf(nearestFirst));
     }
 
     /** How many times any receiver was asked for ancestors. */

@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismObservation;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -80,5 +82,22 @@ class ObservationNotesWebMvcTest {
 
         mockMvc.perform(get("/insects/families/papilionidae?error=notes").requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void updateNotes_signedInNameThatIsNoName_isAFault_andNothingIsSaved() {
+        InsectObservationId id = InsectsControllerTestConfig.observed(SPECIES, ME, "old");
+
+        assertThatThrownBy(() -> mockMvc.perform(post("/insects/battus-philenor/notes")
+                .param("observationId", NamedValues.value(id).toString())
+                .param("notes", "new")
+                .requestAttr(CURRENT_NATURALIST, "Not A Slug")))
+                .hasCauseInstanceOf(InvariantViolationException.class);
+
+        assertThat(database.counts().violations("InsectsController.updateNotes.naturalist")).hasSize(1);
+        assertThat(database.counts().violationsUnder("InsectSightingCommandImpl.updateNotes"))
+                .as("the command was never called").isEmpty();
+        assertThat(InsectsControllerTestConfig.INSECTS.insectQuery().observations().getByName(id)
+                .orElseThrow().notes()).isEqualTo("old");
     }
 }

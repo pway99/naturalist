@@ -56,6 +56,9 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
 
     private static final Duration ATTEMPT_TIMEOUT = Duration.ofMillis(900);
 
+    /** The highest status whose body is an answer; above it the server failed, which is worth a retry. */
+    private static final Integer LAST_ANSWERED_STATUS = 499;
+
     private static final String INTERNAL_ERROR = "internal-error";
 
     private static final Set<String> REJECTED_CREDENTIAL_CODES = Set.of("missing-input-secret", "invalid-input-secret");
@@ -114,15 +117,16 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
 
     private ChallengeVerdict exchange(ChallengeSubmission submission, String idempotencyKey) {
         HttpResponse<String> response = send(submission, idempotencyKey);
-        if (response.statusCode() >= 500) {
-            throw new TransientFailure("status " + response.statusCode(), null);
-        }
+        MethodObserver methodObserver = observer.forMethod("exchange");
+        methodObserver.state(s -> s
+                .atMost(response.statusCode(), LAST_ANSWERED_STATUS, "statusCode"))
+                .throwWhenInvalid(() -> new TransientFailure("status " + response.statusCode(), null));
         JsonNode body = parse(response.body());
         if (!body.path("success").asBoolean()) {
             List<String> codes = errorCodes(body);
-            if (codes.contains(INTERNAL_ERROR)) {
-                throw new TransientFailure(INTERNAL_ERROR, null);
-            }
+            methodObserver.state(s -> s
+                    .isFalse(codes.contains(INTERNAL_ERROR), "vendorInternalError"))
+                    .throwWhenInvalid(() -> new TransientFailure(INTERNAL_ERROR, null));
             return ChallengeVerdict.failed(codes.toArray(String[]::new));
         }
         if (!submission.action().equals(body.path("action").asText())) {
@@ -159,9 +163,9 @@ public final class TurnstileChallengeVerifier implements ChallengeVerifier {
     private static JsonNode parse(String body) {
         try {
             JsonNode node = MAPPER.readTree(body);
-            if (!node.path("success").isBoolean()) {
-                throw new TransientFailure("no verdict in the response", null);
-            }
+            observer.state("parse", s -> s
+                    .isTrue(node.path("success").isBoolean(), "verdictGiven"))
+                    .throwWhenInvalid(() -> new TransientFailure("no verdict in the response", null));
             return node;
         } catch (JsonProcessingException e) {
             observer.noticeError("parse", "jsonRead", e, Handling.WRAPPED);

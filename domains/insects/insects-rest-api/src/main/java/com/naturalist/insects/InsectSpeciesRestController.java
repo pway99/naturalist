@@ -46,16 +46,16 @@ class InsectSpeciesRestController {
      * the answer depends on who is signed in, so no cache keeps it.
      */
     @GetMapping(value = "/api/v1/insects/species/{slug}", produces = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<InsectSpeciesView> species(@PathVariable("slug") InsectSpeciesName name, HttpServletRequest request) {
+    ResponseEntity<InsectSpeciesView> species(@PathVariable("slug") InsectSpeciesName slug, HttpServletRequest request) {
         // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours
         if (observer.arguments("species", i -> i
-                .entityName(name, "slug"))
+                .entityName(slug, "slug"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound();
         }
         // a slug that names no species is an expected miss, answered without a count of its own
-        return viewQuery.speciesView(name, viewer(request))
+        return viewQuery.speciesView(slug, viewer(request))
                 .map(view -> ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(view))
                 .orElseGet(InsectSpeciesRestController::notFound);
     }
