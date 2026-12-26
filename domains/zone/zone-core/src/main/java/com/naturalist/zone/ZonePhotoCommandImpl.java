@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * Adds photos to a naturalist's own zone and removes them. The owner is checked before any photo is stored. An upload
  * is stored once, in the photos domain ({@link PhotoCommand}: metadata stripped, owned by the zone's owner, public
@@ -120,6 +122,13 @@ class ZonePhotoCommandImpl implements ZoneCommand.PhotoCommand {
                 .state(s -> s.isTrue(zone.equals(photo.zone()), "photoOfZone"))
                 .throwWhenInvalid(NotZoneOwnerException::new);
         photos.delete(photoId);
+        // a row that names no valid photo is removed all the same, so its owner is rid of it: counted, nothing to release
+        if (methodObserver
+                .state(s -> s.namedEntity(photo, "photo", only(ZonePhoto::photo)))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return;
+        }
         try {
             photoStore.release(photo.photo());
         } catch (RuntimeException releaseFailure) {

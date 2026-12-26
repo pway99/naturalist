@@ -407,6 +407,17 @@ class IdentificationControllerWebMvcTest {
         assertThat(requests()).as("nothing is kept").isEmpty();
     }
 
+    @Test
+    void identify_signedInNameThatIsNoName_isAFault_andNothingIsStored() {
+        assertThatThrownBy(() -> mockMvc.perform(multipart("/identify").file(photo(ImageFixtures.decodableJpeg()))
+                .param("target", TARGET)
+                .requestAttr(CURRENT_NATURALIST, "Not A Slug")))
+                .hasCauseInstanceOf(InvariantViolationException.class);
+
+        assertThat(database.counts().violations("IdentificationController.identify.naturalist")).hasSize(1);
+        assertThat(requests()).as("nothing is kept").isEmpty();
+    }
+
     private void assertImageRefused(MockMultipartFile image) throws Exception {
         List<Path> before = IMAGE_STORE.files();
 
