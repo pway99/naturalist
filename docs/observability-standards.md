@@ -231,6 +231,12 @@ A method that filters the elements of a list inside an object checks the object 
 list itself with `notNull`: picking the list's rule would refuse every element for one bad one. So does a method
 that filters a behavioral collection it was given: `notNull` for the collection, then the filter (Pat, 2026-12-26).
 
+When the method carries on with nothing if the collection is missing, one call does both:
+`validArguments(refs, "refs", Level.WARN, (i, ref) -> i.valueObject(ref, "ref"))`. It counts a missing collection under
+its own name and answers a stream of the valid elements, empty when there is no collection. `validState(...)` does the
+same for a collection the method obtained itself. A method that throws, or answers something else than nothing, when the
+collection is missing keeps its own check.
+
 The elements came from the caller, so they are checked as arguments. A loop that checks them with `state(...)` is
 an error: its metric blames the method's own data.
 

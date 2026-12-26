@@ -112,14 +112,8 @@ public class UsageController {
      * counted at WARN and read as no alerts.
      */
     private List<UsageAlert> validAlerts(MethodObserver methodObserver) {
-        List<UsageAlert> alerts = usageQuery.activeAlerts();
-        if (methodObserver.state(s -> s.notNull(alerts, "alerts"))
-                .observe(Level.WARN)
-                .isNotValid()) {
-            return List.of();
-        }
-        return alerts.stream()
-                .filter(methodObserver.validState(Level.WARN, (s, alert) -> s.observable(alert, "alert")))
+        return methodObserver
+                .validState(usageQuery.activeAlerts(), "alerts", Level.WARN, (s, alert) -> s.observable(alert, "alert"))
                 .toList();
     }
 

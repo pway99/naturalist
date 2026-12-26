@@ -146,12 +146,9 @@ public class PlantsRelations implements EntityRelations {
     @Override
     public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
         MethodObserver methodObserver = observer.forMethod("relationsTouching");
-        if (methodObserver.arguments(i -> i.notNull(refs, "refs")).observe(Level.WARN).isNotValid()) {
-            return Stream.empty();
-        }
-        // one broken ref is counted and left out; the rest of the set is still answered
-        List<EntityRef> asked = refs.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, ref) -> s.valueObject(ref, "ref")))
+        // a null set answers nothing; one broken ref is counted and left out, and the rest of the set is still answered
+        List<EntityRef> asked = methodObserver
+                .validArguments(refs, "refs", Level.WARN, (i, ref) -> i.valueObject(ref, "ref"))
                 .toList();
         Set<PlantRankName> ranks = new LinkedHashSet<>();
         Set<PlantSpeciesName> speciesNames = new LinkedHashSet<>();
@@ -220,12 +217,9 @@ public class PlantsRelations implements EntityRelations {
     @Override
     public Stream<NodeSummary> describe(Set<EntityRef> refs) {
         MethodObserver methodObserver = observer.forMethod("describe");
-        if (methodObserver.arguments(i -> i.notNull(refs, "refs")).observe(Level.WARN).isNotValid()) {
-            return Stream.empty();
-        }
-        // one broken ref is counted and left out; the rest of the set is still answered
-        List<EntityRef> asked = refs.stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, ref) -> s.valueObject(ref, "ref")))
+        // a null set answers nothing; one broken ref is counted and left out, and the rest of the set is still answered
+        List<EntityRef> asked = methodObserver
+                .validArguments(refs, "refs", Level.WARN, (i, ref) -> i.valueObject(ref, "ref"))
                 .toList();
         Set<PlantSpeciesName> speciesNames = new LinkedHashSet<>();
         Set<PlantGenusName> genusNames = new LinkedHashSet<>();

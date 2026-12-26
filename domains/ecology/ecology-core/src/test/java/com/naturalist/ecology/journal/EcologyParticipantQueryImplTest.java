@@ -139,6 +139,15 @@ class EcologyParticipantQueryImplTest {
     }
 
     @Test
+    void ancestors_receiverThatListsNoneForAParticipant_answersNoneAndCountsIt() {
+        receivers.listAncestors(HONEY_BEE, null);
+
+        assertThat(participants.ancestors(Set.of(HONEY_BEE))).containsExactly(Map.entry(HONEY_BEE, List.of()));
+
+        assertThat(nte.counts().violations("EcologyParticipantQueryImpl.ancestors.ancestors")).hasSize(1);
+    }
+
+    @Test
     void ancestors_noParticipants_readsNothing() {
         assertThat(participants.ancestors(Set.of())).isEmpty();
         assertThat(receivers.ancestorReads()).isZero();

@@ -184,4 +184,13 @@ class InsectsRelationsTest {
         assertThat(relations.describe(Set.of(SWALLOWTAIL, broken)).toList())
                 .extracting(NodeSummary::ref).containsExactly(SWALLOWTAIL);
     }
+
+    @Test
+    void noSetOfRefs_answersNothingAndIsCounted() {
+        assertThat(relations.relationsTouching(null)).isEmpty();
+        assertThat(relations.describe(null)).isEmpty();
+
+        assertThat(nte.counts().violations("InsectsRelations.relationsTouching.refs")).hasSize(1);
+        assertThat(nte.counts().violations("InsectsRelations.describe.refs")).hasSize(1);
+    }
 }

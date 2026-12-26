@@ -110,9 +110,8 @@ class EcologySightingRepositoryMock
         // a stored entry that fails its rules is counted at WARN and skipped (Pat, 2026-12-14)
         return testEntitySource().entityStream()
                 .filter(sighting -> observedBy.equals(sighting.observedBy()))
-                .filter(methodObserver.validState(Level.WARN, (c, sighting) -> c.notNull(sighting.participants(), "participants")))
-                .flatMap(sighting -> sighting.participants().stream())
-                .filter(methodObserver.validState(Level.WARN, (c, participant) -> c.valueObject(participant, "participant")))
+                .flatMap(sighting -> methodObserver.validState(sighting.participants(), "participants", Level.WARN,
+                        (c, participant) -> c.valueObject(participant, "participant")))
                 .map(Participant::subject)
                 .filter(subject -> domain.value().equals(subject.domain().value()))
                 .collect(Collectors.toSet());

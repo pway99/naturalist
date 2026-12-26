@@ -292,14 +292,9 @@ public class JournalController {
     private List<JournalViews.PendingRow> pendingRows(MethodObserver methodObserver, NaturalistName viewer) {
         PendingIdentificationCollection requests =
                 journalQuery.identifications().forNaturalist(viewer, PageRequest.console(0));
-        if (methodObserver.state(i -> i
-                .notNull(requests, "requests"))
-                .observe(Level.WARN).isNotValid()) {
-            return List.of();
-        }
         // a stored request that fails its rules is counted and left out; the journal still shows
-        return requests.stream()
-                .filter(methodObserver.validState(Level.WARN, (s, pending) -> s.namedEntity(pending, "request")))
+        return methodObserver
+                .validState(requests, "requests", Level.WARN, (s, pending) -> s.namedEntity(pending, "request"))
                 .map(pending -> new JournalViews.PendingRow(requestLine(pending), requestHref(pending.id())))
                 .toList();
     }

@@ -85,38 +85,33 @@ public record ZoneSightings(ZoneId zone, List<ParticipantSeen> participants, Lis
                 .notNull(interactions, "interactions"))
                 .throwWhenInvalid();
         Map<EntityRef, Integer> seen = new HashMap<>();
-        participants.values().stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, refs) -> s.notNull(refs, "sightingParticipants")))
-                .forEach(refs -> refs.stream()
-                        .filter(methodObserver.validArguments(Level.WARN, (s, ref) -> s.valueObject(ref, "participant")))
-                        .forEach(ref -> seen.merge(ref, 1, Integer::sum)));
+        participants.values().forEach(refs -> methodObserver
+                .validArguments(refs, "sightingParticipants", Level.WARN, (i, ref) -> i.valueObject(ref, "participant"))
+                .forEach(ref -> seen.merge(ref, 1, Integer::sum)));
         List<ParticipantSeen> participantsSeen = new ArrayList<>();
         seen.forEach((ref, count) -> participantsSeen.add(new ParticipantSeen(ref, count)));
         participantsSeen.sort(PARTICIPANT_ORDER);
 
         Map<List<EntityRef>, Integer> pairSightings = new HashMap<>();
         Map<List<EntityRef>, Map<InteractionKind, Integer>> pairKinds = new HashMap<>();
-        interactions.values().stream()
-                .filter(methodObserver.validArguments(Level.WARN, (s, recorded) -> s
-                        .notNull(recorded, "sightingInteractions")))
-                .forEach(recorded -> {
-                    Set<List<EntityRef>> pairsInSighting = new HashSet<>();
-                    Set<List<Object>> kindsInSighting = new HashSet<>();
-                    List<Interaction> usable = recorded.stream()
-                            .filter(methodObserver.validArguments(Level.WARN, (s, interaction) -> s
-                                    .valueObject(interaction, "interaction")))
-                            .toList();
-                    for (Interaction interaction : usable) {
-                        List<EntityRef> pair = unordered(interaction.subject(), interaction.object());
-                        if (pairsInSighting.add(pair)) {
-                            pairSightings.merge(pair, 1, Integer::sum);
-                        }
-                        if (kindsInSighting.add(List.of(pair, interaction.kind()))) {
-                            pairKinds.computeIfAbsent(pair, key -> new EnumMap<>(InteractionKind.class))
-                                    .merge(interaction.kind(), 1, Integer::sum);
-                        }
-                    }
-                });
+        interactions.values().forEach(recorded -> {
+            Set<List<EntityRef>> pairsInSighting = new HashSet<>();
+            Set<List<Object>> kindsInSighting = new HashSet<>();
+            List<Interaction> usable = methodObserver
+                    .validArguments(recorded, "sightingInteractions", Level.WARN,
+                            (i, interaction) -> i.valueObject(interaction, "interaction"))
+                    .toList();
+            for (Interaction interaction : usable) {
+                List<EntityRef> pair = unordered(interaction.subject(), interaction.object());
+                if (pairsInSighting.add(pair)) {
+                    pairSightings.merge(pair, 1, Integer::sum);
+                }
+                if (kindsInSighting.add(List.of(pair, interaction.kind()))) {
+                    pairKinds.computeIfAbsent(pair, key -> new EnumMap<>(InteractionKind.class))
+                            .merge(interaction.kind(), 1, Integer::sum);
+                }
+            }
+        });
         List<PairSeen> pairsSeen = new ArrayList<>();
         pairSightings.forEach((pair, count) ->
                 pairsSeen.add(new PairSeen(pair.get(0), pair.get(1), Map.copyOf(pairKinds.get(pair)), count)));

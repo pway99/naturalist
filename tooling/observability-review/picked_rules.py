@@ -58,6 +58,20 @@ def named_in_entries(tree):
                    for check in arguments[2:] for constraint, names, _ in constraint_calls(check))
 
 
+def filtered_collections(tree):
+    """{collection: (its label, the constraints on each element)} for every validArguments(collection, label, level, check),
+    which checks that the collection is there and filters its elements. The label is None when it is no plain string."""
+    found = {}
+    for n in within(tree):
+        c = call(n)
+        if c and c[0] in (OBSERVER, METHOD_OBSERVER) and c[1] == 'validArguments':
+            given = c[3][c[0] == OBSERVER:]  # an Observer is told the method's name first
+            if len(given) == 4 and is_value(given[0], given[0]['text']):
+                label = given[1]['text'].strip('"') if given[1]['kind'] == 'Literal' else None
+                found[given[0]['text']] = label, {constraint for constraint, _, _ in constraint_calls(given[3])}
+    return found
+
+
 def picked(pick):
     """(only or except, the names picked, the owner of each, how many picks have no name to read)."""
     _, way, _, rules = call(pick)
