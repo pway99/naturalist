@@ -48,11 +48,11 @@ class CladeInfoTransaction {
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e, BOOKMARK_INDEX)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "eolNode", entity.placement().nodes());
+                throw new UniqueConstraintException(entity, "eolNode", entity.placement().nodes(), e);
             }
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new PrimaryKeyConstraintException(entity);
+                throw new PrimaryKeyConstraintException(entity, e);
             }
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
@@ -72,7 +72,7 @@ class CladeInfoTransaction {
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e, BOOKMARK_INDEX)) {
                 methodObserver.noticeError("sqlUpdate", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "eolNode", entity.placement().nodes());
+                throw new UniqueConstraintException(entity, "eolNode", entity.placement().nodes(), e);
             }
             methodObserver.noticeError("sqlUpdate", e, Handling.RETHROWN);
             throw e;

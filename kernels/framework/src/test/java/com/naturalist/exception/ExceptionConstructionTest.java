@@ -4,6 +4,7 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraint;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Handling;
 import com.naturalist.observability.Observer;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -65,6 +67,17 @@ class ExceptionConstructionTest {
     }
 
     @Test
+    void primaryKeyConstraint_keepsTheDatabasesException() {
+        RuntimeException duplicate = new RuntimeException(new SQLException("duplicate key", "23505"));
+
+        PrimaryKeyConstraintException built =
+                new PrimaryKeyConstraintException(new Specimen(SpecimenName.of("red-mite")), duplicate);
+
+        assertThat(built).hasMessage("Duplicate Primary Key: red-mite").hasCause(duplicate);
+        assertThat(sqlStateCountedFor(built)).isEqualTo("23505");
+    }
+
+    @Test
     void foreignKeyConstraint_withoutAnEntity() {
         ForeignKeyConstraintException built = new ForeignKeyConstraintException(null, "zone", "pond");
 
@@ -90,6 +103,17 @@ class ExceptionConstructionTest {
     void uniqueConstraint_namesTheEntitysType() {
         assertThat(new UniqueConstraintException(new Specimen(SpecimenName.of("red-mite")), "label", "mite"))
                 .hasMessage("Specimen:: label is not unique: mite");
+    }
+
+    @Test
+    void uniqueConstraint_keepsTheDatabasesException() {
+        RuntimeException duplicate = new RuntimeException(new SQLException("duplicate key", "23505"));
+
+        UniqueConstraintException built =
+                new UniqueConstraintException(new Specimen(SpecimenName.of("red-mite")), "label", "mite", duplicate);
+
+        assertThat(built).hasMessage("Specimen:: label is not unique: mite").hasCause(duplicate);
+        assertThat(sqlStateCountedFor(built)).isEqualTo("23505");
     }
 
     @Test
@@ -119,6 +143,15 @@ class ExceptionConstructionTest {
         assertThat(built.violations()).hasSize(1);
         assertThat(built).hasMessageStartingWith("no scope given: 1 invariant violation(s)");
         assertThat(violations("InvariantViolationException.buildMessage.scope")).isEqualTo(1);
+    }
+
+    /** The {@code sqlstate} a catch further up counts when it records {@code failure}. */
+    private String sqlStateCountedFor(RuntimeException failure) {
+        Observer.forClass(ExceptionConstructionTest.class)
+                .noticeError("sqlStateCountedFor", "specimenAdd", failure, Handling.SWALLOWED);
+        return meters.get("naturalist.invariant.check")
+                .tag("name", "ExceptionConstructionTest.sqlStateCountedFor.specimenAdd")
+                .counter().getId().getTag("sqlstate");
     }
 
     /** The one violation of a check that a missing name fails. */

@@ -70,7 +70,7 @@ class UsageAlertEntityRepositoryRdbms
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 observer().noticeError("doInsert", "sqlInsert", e, Handling.WRAPPED);
-                throw new PrimaryKeyConstraintException(entity);
+                throw new PrimaryKeyConstraintException(entity, e);
             }
             observer().noticeError("doInsert", "sqlInsert", e, Handling.RETHROWN);
             throw e;

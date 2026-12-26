@@ -86,11 +86,11 @@ class CitationAssociationEntityRepositoryRdbms
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e, CITATION_SUBJECT)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "citationName+subject", entity.subject());
+                throw new UniqueConstraintException(entity, "citationName+subject", entity.subject(), e);
             }
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new PrimaryKeyConstraintException(entity);
+                throw new PrimaryKeyConstraintException(entity, e);
             }
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;

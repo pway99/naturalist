@@ -170,7 +170,7 @@ class EolTraitEntityRepositoryRdbms
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new PrimaryKeyConstraintException(entity);
+                throw new PrimaryKeyConstraintException(entity, e);
             }
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;

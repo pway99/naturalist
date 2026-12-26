@@ -51,7 +51,7 @@ class EcologySightingPhotoTransaction {
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsertPhoto", e, Handling.WRAPPED);
-                throw new PrimaryKeyConstraintException(entity);
+                throw new PrimaryKeyConstraintException(entity, e);
             }
             methodObserver.noticeError("sqlInsertPhoto", e, Handling.RETHROWN);
             throw e;
