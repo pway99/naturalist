@@ -313,6 +313,25 @@ class RelationshipGraphTest {
     }
 
     @Test
+    void endsAreAmong_nodeWithoutAnEntry_holdsNoEndAndIsCounted() {
+        GraphNodeCollection nodes = GraphNodeCollection.of(List.of(new GraphNode(a, null), new GraphNode(null, null)));
+
+        assertThat(RelationCollection.of(List.of(link(a, "larva eats", null))).endsAreAmong(nodes)).isFalse();
+
+        assertThat(counts.violations("RelationCollection.endsAreAmong.node.ref")).hasSize(1);
+    }
+
+    @Test
+    void endsAreAmong_nodeWithABrokenSummary_stillHoldsItsEnd() {
+        GraphNodeCollection nodes = GraphNodeCollection.of(List.of(new GraphNode(a, null),
+                new GraphNode(p, new NodeSummary(p, null, null, null, null, true, null))));
+
+        assertThat(RelationCollection.of(List.of(link(a, "larva eats", p))).endsAreAmong(nodes)).isTrue();
+
+        assertThat(counts.violationsUnder("RelationCollection.endsAreAmong")).isEmpty();
+    }
+
+    @Test
     void relationshipView_ofANeighbourhoodMissingAPart_isRefusedAndCountedOnce() {
         Neighbourhood noRelations = new Neighbourhood(a, GraphNodeCollection.of(List.of(new GraphNode(a, null))), null);
 

@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * Assembles {@link Clade} aggregates from clade infos already read, with one batched read of their references,
  * however many clades there are.
@@ -37,8 +39,9 @@ class CladeFactory {
             return List.of();
         }
         Set<CladeName> names = infos.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, info) -> i
+                        .namedEntity(info, "info", only(CladeInfo::name))))
                 .map(CladeInfo::name)
-                .filter(methodObserver.validState(Level.WARN, (s, name) -> s.entityName(name, "name")))
                 .collect(Collectors.toSet());
         ReferenceCollection references = names.isEmpty()
                 ? ReferenceCollection.empty()

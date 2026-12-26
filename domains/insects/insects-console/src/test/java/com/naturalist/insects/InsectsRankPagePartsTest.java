@@ -113,6 +113,7 @@ class InsectsRankPagePartsTest {
 
         assertThat(response.getStatus()).isEqualTo(404);
         assertThat(view).isNotEqualTo("insects/genus");
+        assertThat(database.counts().violations("InsectsController.genusPage.hasGenus")).hasSize(1);
     }
 
     @SuppressWarnings("unchecked")
@@ -153,5 +154,30 @@ class InsectsRankPagePartsTest {
                 InsectsControllerTestConfig.INSECTS.insectCommand(), clades.treeOfLifeQuery(), library.glossaryTermQuery(),
                 InsectsControllerTestConfig.RECORDED_JOURNAL,
                 InsectsControllerTestConfig.IDENTIFICATION.rankPhotoQuery());
+    }
+
+    @Test
+    void genus_thatBreaksItsRules_isNotFoundAndCounted() {
+        InsectGenusInfo genus = database.getNamed(InsectGenusTestEntitySource.class).entityStream().findFirst().orElseThrow();
+
+        String view = controller(page -> new InsectViews.RankPage(
+                page.insect().withGenus(InsectGenus.of(genus.withDescription(null))), page.viewer()))
+                .genusDetail(genus.name(), null, 0, request(), response, model);
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(view).isEqualTo("insects/not-found");
+        assertThat(database.counts().violations("InsectsController.genusPage.insect.genus.info.description")).hasSize(1);
+    }
+
+    @Test
+    void order_ofAPageWithoutItsInsect_isNotFoundAndCounted() {
+        InsectOrderInfo order = database.getNamed(InsectOrderTestEntitySource.class).entityStream().findFirst().orElseThrow();
+
+        String view = controller(page -> new InsectViews.RankPage(null, page.viewer()))
+                .orderDetail(order.name(), null, 0, request(), response, model);
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(view).isEqualTo("insects/not-found");
+        assertThat(database.counts().violations("InsectsController.orderPage.insect")).hasSize(1);
     }
 }

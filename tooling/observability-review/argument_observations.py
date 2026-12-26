@@ -15,8 +15,10 @@ Step 3  among the same methods, list every argument that none of the method's ch
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
           PARTS_CHECKED_BY_HAND   the same, and the method checks parts of it itself instead of picking their rules with
-                                  only(...) or except(...); a list it filters is checked so (rule 7) and passes
-          REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's
+                                  only(...) or except(...); a list it filters, or a behavioral collection, is checked
+                                  so (rule 7) and passes
+          REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's; a Rule handed to
+                                  only(...) or except(...) is the question asked, not a value checked, and has none
 Step 5  among the same arguments, list the collections whose elements are not checked.
           ELEMENTS_NOT_CHECKED
 Step 6  among the arguments those checks read, list the ones the method uses before it checks them.
@@ -56,6 +58,7 @@ SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/
             'Ljakarta/servlet/http/HttpServletRequest;', 'Ljakarta/servlet/http/HttpServletResponse;'}
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
 COPIES = re.compile('with[A-Z]')
+PICKED_RULE = 'Lcom/naturalist/observability/Rule;'
 REPOSITORY_HOOKS = {'com.naturalist.data.AbstractEntityRepository#' + n for n in ('doGetByName', 'doGetByNameSet',
                     'doGetPage', 'doInsert', 'doUpdate', 'doSave')}
 NULL_SAFE = {('java.lang.String', 'formatted'), ('com.naturalist.ddd.NamedValues', 'value')}
@@ -486,14 +489,13 @@ def constraints_and_names(engine):
                 engine.weighed[(method, argument)] = {'kind': kind, 'type': type_name, 'descriptor': declared, 'found': found}
             kept = kind and engine.reading[(method, argument)] == {'notNull'} and changes_a_collection(kind_of, method)
             if kind and not kept and not engine.reading[(method, argument)] & CHECKED_BY[kind]:
-                by_hand = engine.parts.checked_by_hand(method, argument)
-                lists = {part for part, by in by_hand.items() if by == {'notNull'} and engine.parts.filtered(method, argument, part)}
-                if not lists or {name for _, name in engine.parts.reads(method, argument, declared)} - lists:
-                    parts = sorted(by_hand.keys() - lists)
+                if not engine.parts.checked_one_by_one(method, argument, declared, kind == 'com.naturalist.ddd.BehavioralCollection'):
+                    parts = sorted(part for part, by in engine.parts.checked_by_hand(method, argument).items()
+                                   if by != {'notNull'} or not engine.parts.filtered(method, argument, part))
                     findings.append({'rule': 'PARTS_CHECKED_BY_HAND' if parts else 'CONSTRAINT_TOO_WEAK', **found, 'kind': kind.split('.')[-1],
                                      'expected': sorted(CHECKED_BY[kind]), **({'parts': parts} if parts else {})})
             named = [c[2] for c in reading if c[1] not in CONDITIONS]
-            if named and None not in named and argument not in {n.split('.')[0] for n in named}:
+            if declared != PICKED_RULE and named and None not in named and argument not in {n.split('.')[0] for n in named}:
                 findings.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **found})
     findings.sort(key=lambda r: (r['rule'], r['file'], r['line'], r['id'], r['argument']))
     return {'counts': {'argumentsPaired': paired, **Counter(f['rule'] for f in findings)}, 'cannotSee': sorted(unpaired), 'found': findings}
