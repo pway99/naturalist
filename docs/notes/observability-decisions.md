@@ -251,3 +251,6 @@ of these are Pat's:
 - A private exception used as control flow is no longer passed (13). `ImageMetadataSegments` counts each `Malformed` where
   it is caught, with `refused(...)` at INFO, under the rule the photo's bytes broke. Pat, 2026-12-26.
 - `emailAvailable` on the registration page is INFO: it is what the visitor sent (21). Pat, 2026-12-26.
+- The three catches of an `InvocationTargetException` that rule 14 still reports (`NamedValues.read` and the two ecology
+  journal recorders) are ignored for now. Pat's concern is the reflection itself, which may mean that the model or the
+  object graph is not right; that is a question of its own. Pat, 2026-12-26.
