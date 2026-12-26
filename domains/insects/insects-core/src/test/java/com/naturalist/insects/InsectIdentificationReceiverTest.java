@@ -506,6 +506,38 @@ class InsectIdentificationReceiverTest {
         assertThat(model().userPrompts()).isEmpty();
     }
 
+    /**
+     * A receiver the graph hands out is traced: each call the test makes is its own count, so a loop over two
+     * identifications reads each rank once per call, never twice in one.
+     */
+    @Test
+    void twoCallsFromTheTestAreTwoCounts() {
+        InsectIdentificationReceiver receiver = receiver();
+        EolProposedLineage second = new EolProposedLineage("Animalia", "Insecta", "Diptera", "Syrphidae", "Testus",
+                "Testus secundus");
+
+        for (ProposedAnswer answer : List.of(SAMPLE, withRank(SAMPLE, "SPECIES", second))) {
+            keep(receiver, placed(answer));
+        }
+
+        assertThat(query.species().getByName(InsectSpeciesName.of("testus-secundus"))).isPresent();
+    }
+
+    /** The model may put a catalogued genus under a family the catalogue lacks: the species joins the held genus. */
+    @Test
+    void newSpecies_underAHeldGenus_takesThatGenusPlacement() {
+        InsectGenusInfo polistes = query.genera().getByName(InsectGenusName.of("polistes")).orElseThrow();
+        EolProposedLineage elsewhere = new EolProposedLineage("Animalia", "Insecta", "Hymenoptera", "Eumenidae",
+                "Polistes", "Polistes aurifer");
+
+        keep(receiver(), placed(withRank(SAMPLE, "SPECIES", elsewhere)));
+
+        assertThat(polistes.placedIn()).isNotNull();
+        assertThat(query.species().getByName(AURIFER).orElseThrow().placedIn()).isEqualTo(polistes.placedIn());
+        assertThat(query.genera().getByName(InsectGenusName.of("polistes"))).contains(polistes);
+        assertThat(query.families().getByName(InsectFamilyName.of("eumenidae"))).isPresent();
+    }
+
     // ----- cataloguing an EOL page a naturalist named -----
 
     private static final InsectSpeciesName AURIFER = InsectSpeciesName.of("polistes-aurifer");

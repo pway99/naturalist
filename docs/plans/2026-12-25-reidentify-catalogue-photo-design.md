@@ -190,7 +190,5 @@ never one per photo), and the slices.
   creating a rank waits on a model call and the same move may have been sent twice. The command looks the organism up once;
   `find` and `keep` no longer do (Pat, 2026-12-25). `RankPhotoMoveOverRealKeepersTest` (management-console) runs the whole
   move over the real plant and insect ports under the N+1 gate.
-- Open: the page of an insect the catalogue does not hold is not in that test. `InsectCatalogIdentificationTransaction` reads
-  each rank again when it saves a new one, on every identification, and the gate reports it.
 - Known limit: two photos of one observation moved at overlapping times can leave the observation on the old page with no
   photo, because each move saw the other's photo still under it.

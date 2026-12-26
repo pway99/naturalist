@@ -108,15 +108,15 @@ naturalist's own sighting is recorded privately in the ecology journal.
 **CatalogIdentification** — `Aggregate`, in `insects-core`. Write-side consistency
 boundary for insect catalog identification. Carries the identified rank entity
 (an order, family, genus or species), its taxonomy, the new features and their
-assignments, the ranks to describe in the background, the citations to write and
-the EOL pages of the parent ranks. It carries no image and no observation. Each
+assignments, the ranks to describe in the background, the citations to write,
+the EOL pages of the parent ranks and `held` (`HeldRanks`: the ranks the catalogue already held when it was prepared). It carries no image and no observation. Each
 invariant is a named private method that returns true vacuously when null
 (Observer validates nullity separately via `namedEntity`/`valueObject`).
 
 **InsectCatalogIdentificationTransaction** — `Transaction<CatalogIdentification>`
-in `insects-core`. Persists a `CatalogIdentification` atomically: resolves parent
-ranks (order → family → genus) idempotently, then inserts the identified rank if
-new, with its features. It writes no citation. A rank new to the catalogue takes its catalogue
+in `insects-core`. Persists a `CatalogIdentification` atomically: inserts the parent
+ranks (order → family → genus) not in `held`, then the identified rank unless held, with its features. It reads
+nothing: a rank catalogued since the identification was prepared is refused by its key. It writes no citation. A rank new to the catalogue takes its catalogue
 parent's `placedIn` (a new order, the `insecta` floor), counted at WARN as `lineagePlaced` (and
 `parentPlaced` at the floor), until identification places ranks from their EOL lineage (EOL
 identification design, step 3).
