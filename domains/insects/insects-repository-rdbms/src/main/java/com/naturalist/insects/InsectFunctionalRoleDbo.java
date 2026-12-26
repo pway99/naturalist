@@ -48,14 +48,16 @@ final class InsectFunctionalRoleDbo implements Dbo {
 
     InsectFunctionalRole toEntity(Set<FunctionalGuild> guilds) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(i -> i
+        Set<FunctionalGuild> guildsOrNone = methodObserver.arguments(i -> i
                 .notNull(guilds, "guilds"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> guilds)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new InsectFunctionalRole(
                 NamedValues.read(InsectFunctionalRoleId.class, id),
                 InsectRankName.read(parentRank, parentName),
-                guilds,
+                guildsOrNone,
                 beneficial);
     }
 

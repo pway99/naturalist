@@ -263,3 +263,6 @@ of these are Pat's:
 - `InsectTreeBuilder.forSpecies` is passed under rule 26 (5). It reads a few values of each rank to build the species
   page's rank rows. Asking for whole ranks would refuse the page for a bad value the rows do not use, and `only(...)`
   cannot reach inside a rank. Pat, 2026-12-26.
+- A Dbo's `toEntity` is permissive about the collections it is given (7, 26): what is in the database flows out to the
+  consumer as it is, bad elements included, and a missing collection is counted at WARN and read as empty. Whether
+  `toEntity` should take arguments at all is a question of its own. Pat, 2026-12-26.

@@ -65,7 +65,11 @@ final class CladeInfoDbo implements Dbo {
 
     CladeInfo toEntity(Set<EolPageId> lower) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s.notNull(lower, "lower")).throwWhenInvalid();
+        Set<EolPageId> lowerOrNone = methodObserver.arguments(i -> i
+                .notNull(lower, "lower"))
+                .observe(Level.WARN)
+                .whenValid(() -> lower)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         EolPageId node = EolPageId.of(eolNode);
         PlacementKind kind = Enums.named(PlacementKind.class, placementKind);
@@ -73,7 +77,7 @@ final class CladeInfoDbo implements Dbo {
         // clade rather than one wrongly shaped as a bookmark.
         CladeInfo.Placement placement = kind == null ? null : switch (kind) {
             case ON_EOL -> CladeInfo.OnEol.of(node);
-            case BETWEEN_RUNGS -> CladeInfo.BetweenRungs.of(node, lower);
+            case BETWEEN_RUNGS -> CladeInfo.BetweenRungs.of(node, lowerOrNone);
         };
         return CladeInfo.of(
                 CladeName.of(name),

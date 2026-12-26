@@ -63,9 +63,11 @@ final class PlantGenusDbo implements Dbo {
 
     PlantGenus toEntity(Set<CommonName> commonNames) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
+        Set<CommonName> commonNamesOrNone = methodObserver.arguments(i -> i
                 .notNull(commonNames, "commonNames"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> commonNames)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantGenus(
                 PlantGenusName.of(name),
@@ -77,7 +79,7 @@ final class PlantGenusDbo implements Dbo {
                         descriptionElementary,
                         descriptionSecondary,
                         descriptionUniversity),
-                commonNames, eolPageId == null ? null : EolPageId.of(eolPageId));
+                commonNamesOrNone, eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 
     @Override

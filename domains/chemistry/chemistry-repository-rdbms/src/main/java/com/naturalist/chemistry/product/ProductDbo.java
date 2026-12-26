@@ -41,12 +41,18 @@ final class ProductDbo implements Dbo {
 
     Product toEntity(Set<CompoundName> compounds, Map<String, String> properties) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(i -> i
-                .notNull(compounds, "compounds")
+        Set<CompoundName> compoundsOrNone = methodObserver.arguments(i -> i
+                .notNull(compounds, "compounds"))
+                .observe(Level.WARN)
+                .whenValid(() -> compounds)
+                .otherwise(Set::of);
+        Map<String, String> propertiesOrNone = methodObserver.arguments(i -> i
                 .notNull(properties, "properties"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> properties)
+                .otherwise(Map::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
-        return new Product(ProductName.of(name), displayName, compounds, properties);
+        return new Product(ProductName.of(name), displayName, compoundsOrNone, propertiesOrNone);
     }
 
     @Override

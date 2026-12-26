@@ -65,10 +65,16 @@ final class PlantSpeciesDbo implements Dbo {
 
     PlantSpecies toEntity(Set<Bioregion> nativeBioregions, Set<CommonName> commonNames) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
-                .notNull(nativeBioregions, "nativeBioregions")
+        Set<Bioregion> nativeBioregionsOrNone = methodObserver.arguments(i -> i
+                .notNull(nativeBioregions, "nativeBioregions"))
+                .observe(Level.WARN)
+                .whenValid(() -> nativeBioregions)
+                .otherwise(Set::of);
+        Set<CommonName> commonNamesOrNone = methodObserver.arguments(i -> i
                 .notNull(commonNames, "commonNames"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> commonNames)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantSpecies(
                 PlantSpeciesName.of(name),
@@ -81,8 +87,8 @@ final class PlantSpeciesDbo implements Dbo {
                         descriptionUniversity),
                 Enums.named(GrowthHabit.class, growthHabit),
                 Enums.named(LifeCycle.class, lifeCycle),
-                nativeBioregions,
-                commonNames, eolPageId == null ? null : EolPageId.of(eolPageId));
+                nativeBioregionsOrNone,
+                commonNamesOrNone, eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 
     @Override

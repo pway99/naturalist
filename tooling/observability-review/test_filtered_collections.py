@@ -25,11 +25,11 @@ def filtering(label='refs', check='valueObject', owner=METHOD_OBSERVER):
     return invoke(name('observer'), 'validArguments', *named, name('refs'), literal(label), name('WARN'), each, owner=owner)
 
 
-def engine(tree, *read_before):
+def engine(tree, *read_before, owner='InsectsRelations', method='describe'):
     """describe(refs), whose one check is on line 3."""
     uses = [{'kind': 'READ', 'line': line} for line in (*read_before, 3)]
     made = SimpleNamespace(
-        checks=[{'id': METHOD, 'file': FILE, 'line': 1, 'owner': 'InsectsRelations', 'arguments': ['refs'], 'unnamedArguments': 0,
+        checks=[{'id': METHOD, 'file': FILE, 'line': 1, 'owner': owner, 'method': method, 'arguments': ['refs'], 'unnamedArguments': 0,
                  'checkLine': 3, 'spans': [(3, 3)]}],
         flow={METHOD: {'parameters': [{'name': 'refs', 'index': 0, 'uses': uses}]}},
         filtering={METHOD}, private=set(), needs_no_check=lambda row: set())
@@ -59,6 +59,13 @@ class FilteredCollections(unittest.TestCase):
 
     def test_elements_checked_for_null_only_are_found(self):
         self.assertEqual(['ELEMENTS_NOT_CHECKED'], engine(filtering(check='notNull')))
+
+    def test_the_elements_a_dbo_maps_are_the_consumers_to_check(self):
+        self.assertEqual([], engine(filtering(check='notNull'), owner='InsectOrderDbo', method='toEntity'))
+
+    def test_another_method_of_a_dbo_and_another_types_to_entity_are_not_passed(self):
+        for owner, method in (('InsectOrderDbo', 'from'), ('InsectsRelations', 'toEntity')):
+            self.assertEqual(['ELEMENTS_NOT_CHECKED'], engine(filtering(check='notNull'), owner=owner, method=method))
 
     def test_a_use_before_the_filter_is_found(self):
         self.assertEqual(['ARGUMENT_USED_BEFORE_CHECK'], engine(filtering(), 2))

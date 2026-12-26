@@ -67,9 +67,11 @@ final class ArachnidFamilyDbo implements Dbo {
 
     ArachnidFamily toEntity(Set<CommonName> commonNames) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
+        Set<CommonName> commonNamesOrNone = methodObserver.arguments(i -> i
                 .notNull(commonNames, "commonNames"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> commonNames)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new ArachnidFamily(
                 ArachnidFamilyName.of(name),
@@ -80,7 +82,7 @@ final class ArachnidFamilyDbo implements Dbo {
                         descriptionElementary,
                         descriptionSecondary,
                         descriptionUniversity),
-                commonNames,
+                commonNamesOrNone,
                 Enums.named(HuntingStrategy.class, huntingStrategy),
                 sightingNotes, eolPageId == null ? null : EolPageId.of(eolPageId));
     }

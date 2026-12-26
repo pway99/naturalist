@@ -59,4 +59,12 @@ class EcologySightingPhotoDboTest {
         assertThat(read.share()).isNull();
         assertThat(counts.violations("EcologySightingPhotoDbo.toEntity.row.shareColumnsNullWhenPrivate")).hasSize(1);
     }
+
+    @Test
+    void missingSubjectsAreCountedAndReadAsEmpty() {
+        SightingPhoto read = EcologySightingPhotoDbo.from(photo(null), CODEC).toEntity(null, CODEC);
+
+        assertThat(read.shows()).isEmpty();
+        assertThat(counts.violations("EcologySightingPhotoDbo.toEntity.shows")).hasSize(1);
+    }
 }

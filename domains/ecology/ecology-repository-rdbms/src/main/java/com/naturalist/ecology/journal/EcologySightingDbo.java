@@ -67,23 +67,33 @@ final class EcologySightingDbo implements Dbo {
     Sighting toEntity(List<Participant> participants, List<Interaction> interactions,
                       List<Identification.Candidate> alternatives) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
-                .notNull(participants, "participants")
-                .notNull(interactions, "interactions")
+        List<Participant> participantsOrNone = methodObserver.arguments(i -> i
+                .notNull(participants, "participants"))
+                .observe(Level.WARN)
+                .whenValid(() -> participants)
+                .otherwise(List::of);
+        List<Interaction> interactionsOrNone = methodObserver.arguments(i -> i
+                .notNull(interactions, "interactions"))
+                .observe(Level.WARN)
+                .whenValid(() -> interactions)
+                .otherwise(List::of);
+        List<Identification.Candidate> alternativesOrNone = methodObserver.arguments(i -> i
                 .notNull(alternatives, "alternatives"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> alternatives)
+                .otherwise(List::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         // any of the group present builds one, so a half-set group or orphan candidates reach the consumer
         boolean identified = identificationConfidence != null
                 || identificationEvidence != null
-                || !alternatives.isEmpty();
+                || !alternativesOrNone.isEmpty();
         Identification identification = !identified ? null
-                : new Identification(identificationConfidence, identificationEvidence, alternatives);
+                : new Identification(identificationConfidence, identificationEvidence, alternativesOrNone);
         return new Sighting(
                 NamedValues.read(SightingId.class, id),
                 NaturalistName.of(observedBy),
-                participants,
-                interactions,
+                participantsOrNone,
+                interactionsOrNone,
                 observedOn,
                 zoneId == null ? null : NamedValues.read(ZoneId.class, zoneId),
                 subZoneName == null ? null : SubZoneName.of(subZoneName),

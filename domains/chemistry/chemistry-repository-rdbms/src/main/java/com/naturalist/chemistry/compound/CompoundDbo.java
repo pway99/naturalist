@@ -151,11 +151,21 @@ final class CompoundDbo implements Dbo {
                       Set<PeriodicElement> constituentElements,
                       Map<String, String> properties) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(i -> i
-                .notNull(functionalRoles, "functionalRoles")
-                .notNull(constituentElements, "constituentElements")
+        Set<FunctionalRole> functionalRolesOrNone = methodObserver.arguments(i -> i
+                .notNull(functionalRoles, "functionalRoles"))
+                .observe(Level.WARN)
+                .whenValid(() -> functionalRoles)
+                .otherwise(Set::of);
+        Set<PeriodicElement> constituentElementsOrNone = methodObserver.arguments(i -> i
+                .notNull(constituentElements, "constituentElements"))
+                .observe(Level.WARN)
+                .whenValid(() -> constituentElements)
+                .otherwise(Set::of);
+        Map<String, String> propertiesOrNone = methodObserver.arguments(i -> i
                 .notNull(properties, "properties"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> properties)
+                .otherwise(Map::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         CompoundClassification classification = new CompoundClassification(
                 formula,
@@ -164,8 +174,8 @@ final class CompoundDbo implements Dbo {
                 Enums.named(ChemicalNature.class, chemicalNature),
                 Enums.named(PhysicalForm.class, physicalForm),
                 StructuralType.ofKind(structuralType),
-                functionalRoles,
-                constituentElements);
+                functionalRolesOrNone,
+                constituentElementsOrNone);
 
         SolubilityProfile solubility = new SolubilityProfile(
                 Solubility.of(solubilityGramsPerLiterAt20c),
@@ -211,7 +221,7 @@ final class CompoundDbo implements Dbo {
                 safety,
                 omriListed,
                 cdfaRegistered,
-                properties);
+                propertiesOrNone);
     }
 
     @Override

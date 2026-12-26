@@ -75,10 +75,16 @@ final class PhytochemicalConstituentDbo implements Dbo {
     /** Reassembles the entity from this parent row plus its two child-table member sets. */
     PhytochemicalConstituent toEntity(Set<PhytochemicalRole> roles, Set<PlantTissue> tissues) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
-                .notNull(roles, "roles")
+        Set<PhytochemicalRole> rolesOrNone = methodObserver.arguments(i -> i
+                .notNull(roles, "roles"))
+                .observe(Level.WARN)
+                .whenValid(() -> roles)
+                .otherwise(Set::of);
+        Set<PlantTissue> tissuesOrNone = methodObserver.arguments(i -> i
                 .notNull(tissues, "tissues"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> tissues)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PhytochemicalConstituent(
                 PhytochemicalConstituentName.of(name),
@@ -90,8 +96,8 @@ final class PhytochemicalConstituentDbo implements Dbo {
                         descriptionSecondary,
                         descriptionUniversity),
                 Enums.named(PhytochemicalCategory.class, category),
-                roles,
-                tissues,
+                rolesOrNone,
+                tissuesOrNone,
                 Enums.named(InductionMode.class, induction),
                 notes);
     }
