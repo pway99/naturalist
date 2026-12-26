@@ -62,7 +62,7 @@ public record SightingPhoto(
      */
     public SightingPhoto retag(List<EntityRef> shows) {
         observer.arguments("retag", i -> i
-                .notNull(shows, "shows"))
+                .valueObjectCollection(shows, "shows"))
                 .throwWhenInvalid();
         boolean cleared = share != null && !share.holdsSubject() && !showsShareSubject(shows);
         return new SightingPhoto(id, sightingId, dateAdded, photo, shows, cleared ? null : share);
@@ -71,7 +71,7 @@ public record SightingPhoto(
     /** Whether showing {@code shows} keeps the subject of a share under review or shared (true when there is none). */
     public boolean keepsShareSubject(List<EntityRef> shows) {
         observer.arguments("keepsShareSubject", i -> i
-                .notNull(shows, "shows"))
+                .valueObjectCollection(shows, "shows"))
                 .throwWhenInvalid();
         return share == null || !share.holdsSubject() || share.subject() == null || showsShareSubject(shows);
     }

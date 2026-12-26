@@ -32,15 +32,17 @@ public record Clade(
         return new Clade(info, references);
     }
 
-    /** {@code info} recognised by {@code citations}, each as a new reference. */
+    /**
+     * {@code info} recognised by {@code citations}, each as a new reference. A bad citation refuses them all: a clade
+     * without it would look complete and be saved.
+     */
     public static Clade citing(CladeInfo info, Set<CitationName> citations) {
-        // only the name is read here; the clade's invariants() judge the rest of info and the citations
+        // only the name is read here; the clade's invariants() judge the rest of info
         observer.arguments("citing", i -> i
                 .namedEntity(info, "info", only(CladeInfo::name))
-                .notNull(citations, "citations"))
+                .entityNameCollection(citations, "citations"))
                 .throwWhenInvalid();
         return new Clade(info, citations.stream()
-                .filter(Objects::nonNull)
                 .map(citation -> CladeReference.of(info.name(), citation))
                 .collect(Collectors.toUnmodifiableSet()));
     }

@@ -156,4 +156,13 @@ class SightingPhotoTest {
         assertThatThrownBy(() -> shared.keepsShareSubject(null)).isInstanceOf(InvariantViolationException.class);
         assertThat(counts.violations("SightingPhoto.keepsShareSubject.shows")).hasSize(1);
     }
+
+    @Test
+    void retagAndKeepsShareSubject_aBadOrganism_areRefused() {
+        SightingPhoto shared = photo(List.of(BEE)).withShare(PhotoShare.submitted(BEE, Instant.parse("2026-07-02T12:00:00Z")));
+        List<EntityRef> shows = List.of(BEE, new EntityRef(BEE.domain(), null));
+
+        assertThatThrownBy(() -> shared.retag(shows)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> shared.keepsShareSubject(shows)).isInstanceOf(InvariantViolationException.class);
+    }
 }

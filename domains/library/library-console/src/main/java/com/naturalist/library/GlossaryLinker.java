@@ -67,8 +67,8 @@ public final class GlossaryLinker {
         ArrayList<GlossaryLinker.Entry> list = new ArrayList<Entry>();
         for (GlossaryTerm term : terms) {
             // an invalid stored term is counted and left out, so the rest still link
-            if (methodObserver.state(i -> i
-                    .observable(term, "term"))
+            if (methodObserver.arguments(i -> i
+                    .namedEntity(term, "term"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 continue;

@@ -41,8 +41,8 @@ public record BackReferencesViewModel(List<Group> groups) {
         }
         List<Group> built = new ArrayList<>(grouped.size());
         for (Map.Entry<DomainId, List<EntityRef>> entry : grouped.entrySet()) {
-            // a group with no domain or no ref list is counted and left out; a bad ref is the linker's to count
-            if (methodObserver.state(s -> s
+            // a group with no domain or no ref list is counted and left out
+            if (methodObserver.arguments(s -> s
                     .valueObject(entry.getKey(), "domain")
                     .notNull(entry.getValue(), "refs"))
                     .observe(Level.WARN)
@@ -50,7 +50,11 @@ public record BackReferencesViewModel(List<Group> groups) {
                 continue;
             }
             List<Link> links = new ArrayList<>();
-            for (EntityRef ref : entry.getValue()) {
+            // a bad ref is counted and left out, and the group's others are listed
+            List<EntityRef> refs = entry.getValue().stream()
+                    .filter(methodObserver.validArguments(Level.WARN, (i, ref) -> i.valueObject(ref, "ref")))
+                    .toList();
+            for (EntityRef ref : refs) {
                 String url = linker.linkFor(ref);
                 if (url == null) {
                     continue;

@@ -86,12 +86,13 @@ class PlantSharedPhotoReceiver implements SharedPhotoReceiver {
     public Map<EntityRef, List<EntityRef>> ancestors(Set<EntityRef> subjects) {
         MethodObserver methodObserver = observer.forMethod("ancestors");
         methodObserver.arguments(i -> i
-                .notNull(subjects, "subjects")
-                .noNullElements(subjects, "subjects"))
+                .notNull(subjects, "subjects"))
                 .throwWhenInvalid();
+        // a subject that breaks its own rules is counted and left out, and the others still get their ancestors;
         // another domain's subjects are not this receiver's to answer; the caller groups by domain, so none is expected
         Set<EntityRef> ours = subjects.stream()
                 .filter(methodObserver.validArguments(Level.WARN, (a, subject) -> a
+                        .valueObject(subject, "subject")
                         .isTrue(isPlants(subject), "plantDomain")
                         .isTrue(namesPlantRank(subject), "plantRankName")))
                 .collect(Collectors.toCollection(LinkedHashSet::new));

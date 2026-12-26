@@ -10,6 +10,7 @@ import com.naturalist.observability.Observer;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,25 +35,27 @@ class EcologyStakeoutFactory {
     /** The stakeouts of the roots, in the roots' order, each with its finds in the order they were recorded. */
     List<Stakeout> assemble(List<StakeoutInfo> infos) {
         MethodObserver methodObserver = observer.forMethod("assemble");
-        // a read-side assembler carries on: no roots, or a null root, is counted and left out
-        List<StakeoutInfo> roots = methodObserver
-                .validArguments(infos, "infos", Level.WARN, (i, info) -> i.notNull(info, "info"))
-                .toList();
-        if (roots.isEmpty()) {
+        // a read-side assembler carries on: no roots are counted and answered with none
+        if (methodObserver.arguments(i -> i
+                .notNull(infos, "infos"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return List.of();
         }
-        // a root whose id cannot key the finds read is counted and kept, with no finds, for its consumer to observe
-        Set<StakeoutId> ids = roots.stream()
+        // only the id is needed here: a root whose id cannot key the finds read is counted and kept, with no finds, for
+        // its consumer to observe; a null root is counted and left out below
+        Set<StakeoutId> ids = infos.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, info) -> i
+                        .namedEntity(info, "info", only(StakeoutInfo::id))))
                 .map(StakeoutInfo::id)
-                .filter(methodObserver.validState(Level.WARN, (s, id) -> s
-                        .entityId(id, "stakeoutId")))
                 .collect(Collectors.toSet());
         // a find read without its stakeout's id is counted and left out
         Map<StakeoutId, List<StakeoutFind>> byStakeout = ids.isEmpty() ? Collections.<StakeoutId, List<StakeoutFind>>emptyMap() : finds.getByStakeouts(ids).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, find) -> s
                         .namedEntity(find, "find", only(StakeoutFind::stakeoutId))))
                 .collect(Collectors.groupingBy(StakeoutFind::stakeoutId));
-        return roots.stream()
+        return infos.stream()
+                .filter(Objects::nonNull)
                 .map(info -> Stakeout.of(info, byStakeout.getOrDefault(info.id(), List.of())))
                 .toList();
     }

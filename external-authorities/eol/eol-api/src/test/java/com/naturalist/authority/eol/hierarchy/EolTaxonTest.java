@@ -3,13 +3,18 @@ package com.naturalist.authority.eol.hierarchy;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EolTaxonTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final Observer observer = Observer.forClass(EolTaxonTest.class);
     private static final EolProvenance PROVENANCE = new EolProvenance("dh-3-2", "EOL", null);
@@ -69,5 +74,25 @@ class EolTaxonTest {
 
         assertThat(lineage.steps()).hasSize(1);
         assertThat(lineage.steps().get(0).canonicalName()).isEqualTo("Life");
+    }
+
+    @Test
+    void lineageOfATaxonWithABadStepIsInvalidNotShortened() {
+        EolTaxon life = taxon("Life");
+        EolTaxon unnamed = new EolTaxon(life.name(), null, "Life", " ", null, null, null, null, life.provenance());
+
+        EolLineage lineage = EolLineage.of(List.of(life, unnamed));
+
+        assertThat(lineage.steps()).isEmpty();
+        assertThat(observer.forMethod("lineageOfATaxonWithABadStepIsInvalidNotShortened").observable(lineage, "lineage").violations()).isNotEmpty();
+        assertThat(counts.violations("EolLineage.of.taxon.canonicalName")).hasSize(1);
+    }
+
+    @Test
+    void lineageOfATaxonWrongElsewhere_isWhole() {
+        EolTaxon life = taxon("Life");
+        EolTaxon withoutProvenance = new EolTaxon(life.name(), null, "Life", "Life", null, null, null, null, null);
+
+        assertThat(EolLineage.of(List.of(withoutProvenance)).steps()).hasSize(1);
     }
 }

@@ -1,8 +1,11 @@
 package com.naturalist.clades;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import com.naturalist.RandomValue;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
@@ -12,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CladeTest {
 
@@ -116,5 +120,15 @@ class CladeTest {
         return new Description(
                 RandomValue.string(), RandomValue.string(),
                 RandomValue.string(), RandomValue.string());
+    }
+
+    @Test
+    void citingRefusesABadOrMissingCitation() {
+        Set<CitationName> withMissing = new HashSet<>(Arrays.asList(APG_IV, null));
+
+        assertThatThrownBy(() -> Clade.citing(fabids(), Set.of(APG_IV, CitationName.of("Not A Slug"))))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("citations");
+        assertThatThrownBy(() -> Clade.citing(fabids(), withMissing))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("citations");
     }
 }

@@ -858,4 +858,20 @@ class EcologySightingCommandImplTest {
 
         assertThat(nte.counts().violations("EcologySightingCommandImpl.correctIdentification.toDiffers")).hasSize(1);
     }
+
+    @Test
+    void record_anInvalidParticipantOrInteraction_isRefusedAsAnArgument() {
+        Participant bee = new Participant(EcologyFixtureRefs.HONEY_BEE, null, null);
+
+        assertThatThrownBy(() -> command.record(PATRICK, List.of(bee, new Participant(EcologyFixtureRefs.BORAGE, 0, null)),
+                List.of(), WHEN, null, null, null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> command.record(PATRICK, List.of(bee),
+                List.of(new Interaction(EcologyFixtureRefs.HONEY_BEE, null, EcologyFixtureRefs.BORAGE)), WHEN, null, null, null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violationsUnder("EcologySightingCommandImpl.record.participants")).isNotEmpty();
+        assertThat(nte.counts().violationsUnder("EcologySightingCommandImpl.record.interactions")).isNotEmpty();
+        assertThat(nte.counts().violationsUnder("EcologySightingCommandImpl.record.sighting")).isEmpty();
+    }
 }

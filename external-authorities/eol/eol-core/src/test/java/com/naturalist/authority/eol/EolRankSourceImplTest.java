@@ -1,5 +1,6 @@
 package com.naturalist.authority.eol;
 
+import java.util.Arrays;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
@@ -255,5 +256,13 @@ class EolRankSourceImplTest {
     @Test
     void factsFor_null_isRefused() {
         assertThatThrownBy(() -> source.factsFor((EolPageId) null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void distinct_aBadOrMissingCitation_isLeftOut() {
+        OnlineSource sound = source.factsFor(PageIds.ApisMellifera).orElseThrow().citations().get(0);
+        OnlineSource untitled = new OnlineSource(sound.name(), sound.authorityReference(), " ", null, null, null);
+
+        assertThat(EolRankSourceImpl.distinct(Arrays.asList(untitled, sound, null))).containsExactly(sound);
     }
 }

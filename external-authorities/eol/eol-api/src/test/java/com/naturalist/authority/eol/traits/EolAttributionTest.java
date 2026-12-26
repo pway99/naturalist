@@ -8,7 +8,9 @@ import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.Constraint;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,9 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EolAttributionTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final Observer observer = Observer.forClass(EolAttributionTest.class);
     private static final EolPageId APIS = EolPageId.of("1045608");
@@ -199,5 +204,19 @@ class EolAttributionTest {
         EolPageTraits.Entry entry = new EolPageTraits.Entry(trait, inheritedFrom, EolAttribution.of(trait,
                 resource(EolLicence.CC_BY_4_0, EolLicence.Origin.ZENODO), Map.of()));
         return new EolPageTraits(APIS, List.of(new EolPageTraits.Group(present(), 0, 1, List.of(entry))), Map.of());
+    }
+
+    @Test
+    void attribution_aBadReference_isCountedAndLeftOut_andTheOthersAreListed() {
+        EolTrait trait = trait("R101-PK131217610", APIS, null, List.of(FIRST_REFERENCE, SECOND_REFERENCE));
+        Map<EolMetadataName, EolTraitMetadata> metadata = Map.of(
+                FIRST_REFERENCE, new EolTraitMetadata(FIRST_REFERENCE, EolAttribution.REFERENCE, null),
+                SECOND_REFERENCE, metadata().get(SECOND_REFERENCE));
+
+        EolAttribution attribution = EolAttribution.of(trait, resource(EolLicence.CC_BY_4_0, EolLicence.Origin.ZENODO),
+                metadata);
+
+        assertThat(attribution.references()).containsExactly("GeoNames, http://www.geonames.org/, Accessed Feb 2017");
+        assertThat(counts.violationsUnder("EolAttribution.of.metadata.value")).isNotEmpty();
     }
 }

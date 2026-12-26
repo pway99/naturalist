@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * Where a measurement sits relative to the optimum range the lab printed beside it — and who says
  * so. Always carries its {@link AssessmentSource}, because this comparison is <em>ours</em>, not
@@ -52,10 +54,15 @@ public record OptimumComparison(Verdict verdict, AssessmentSource source) implem
      */
     public static OptimumComparison of(Optional<NutrientReading> reading,
                                        Optional<ReportedOptimum> optimum) {
-        // a comparison carries on: a missing side is counted and answered not comparable
+        // a comparison carries on: a missing side, or a value or range that breaks its rules, is counted and answered
+        // not comparable; the rest of the reading and the optimum is not read
         if (observer.arguments("of", i -> i
                 .notNull(reading, "reading")
-                .notNull(optimum, "optimum"))
+                .notNull(optimum, "optimum")
+                .whenNotNull(reading, r -> r
+                        .namedEntityOrNull(reading.orElse(null), "reading", only(NutrientReading::value)))
+                .whenNotNull(optimum, o -> o
+                        .namedEntityOrNull(optimum.orElse(null), "optimum", only(ReportedOptimum::range))))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return notComparable();

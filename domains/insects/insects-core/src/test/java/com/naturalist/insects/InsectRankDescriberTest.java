@@ -17,6 +17,7 @@ import com.naturalist.ddd.WebAddress;
 import com.naturalist.identification.RankDescriptionWriter;
 import com.naturalist.library.CitationAssociation;
 import com.naturalist.library.CitationAssociationQuery;
+import com.naturalist.library.CitationAttribution;
 import com.naturalist.library.CitationQuery;
 import com.naturalist.library.LibraryCommand;
 import com.naturalist.textgeneration.TextGenerationServiceMock;
@@ -222,9 +223,9 @@ class InsectRankDescriberTest {
     }
 
     @Test
-    void cite_oneFailingAttribution_stillAttributesTheOthers() {
+    void cite_anInvalidCitation_isCountedAndLeftOut_andTheOthersAreAttributed() {
         EntityRef mantidae = new EntityRef(new InsectsDomain(), MANTIDAE);
-        // a citation with no title breaks its own rules, so the library refuses to attribute it
+        // a citation with no title breaks its own rules, so the library is not asked to attribute it
         OnlineSource refused = new OnlineSource(CitationName.of("fact-a"), REF, "", null, null, null);
         OnlineSource kept = citation("fact-b");
 
@@ -233,6 +234,44 @@ class InsectRankDescriberTest {
         List<CitationAssociation> associations = nte.get(CitationAssociationQuery.class).findBySubject(mantidae).stream().toList();
         assertThat(associations).extracting(CitationAssociation::citationName).containsExactly(kept.name());
         assertThat(nte.get(CitationQuery.class).getByName(refused.name())).isEmpty();
+        assertThat(nte.counts().violations("InsectRankDescriber.cite.citation.title")).hasSize(1);
+        assertThat(nte.counts().violations("InsectRankDescriber.cite.citationAttribute")).isEmpty();
+    }
+
+    @Test
+    void cite_oneFailingAttribution_isNoticed_andTheOthersAreAttributed() {
+        OnlineSource failing = citation("fact-a");
+        OnlineSource kept = citation("fact-b");
+        List<OnlineSource> attributed = new ArrayList<>();
+        LibraryCommand library = new LibraryCommand() {
+            @Override
+            public CitationCommand citations() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public CitationAssociationCommand citationAssociations() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public ReferenceSiteCommand referenceSites() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void attributeCitation(CitationAttribution attribution) {
+                if (attribution.citation().equals(failing)) {
+                    throw new IllegalStateException("the library is unavailable");
+                }
+                attributed.add((OnlineSource) attribution.citation());
+            }
+        };
+
+        new InsectRankDescriber(nte.get(EolHierarchyQuery.class), nte.get(EolRankSource.class),
+                nte.get(RankDescriptionWriter.class), library).cite(MANTIDAE, List.of(failing, kept));
+
+        assertThat(attributed).containsExactly(kept);
         assertThat(nte.counts().violations("InsectRankDescriber.cite.citationAttribute"))
                 .as("the first attribution was tried, and its failure noticed").hasSize(1);
     }

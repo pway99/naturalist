@@ -22,7 +22,7 @@ public final class NaturalistRdbmsSeed {
     public static void seed(DataSource dataSource, Collection<Naturalist> naturalists) {
         observer.arguments("seed", i -> i
                 .notNull(dataSource, "dataSource")
-                .notNull(naturalists, "naturalists"))
+                .observableCollection(naturalists, "naturalists"))
                 .throwWhenInvalid();
         SqlSessionFactory factory = MyBatisSupport.sessionFactory(dataSource, NaturalistMapper.class);
 
