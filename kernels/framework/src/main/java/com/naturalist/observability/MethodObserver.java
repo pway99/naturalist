@@ -1,14 +1,18 @@
 package com.naturalist.observability;
 
+import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Named;
 
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A method-scoped observer that qualifies every observation with the owning
@@ -127,6 +131,57 @@ public class MethodObserver {
      */
     public <T> Predicate<T> validArguments(Level level, BiConsumer<Constraints, T> check) {
         return element -> !arguments(s -> check.accept(s, element)).observe(level).isNotValid();
+    }
+
+    /**
+     * The valid elements of a collection this method acquired, for a consumer that carries on with what is there. Two
+     * failures, counted apart at {@code level} with {@code kind=state}: a null collection, once under {@code label},
+     * which answers an empty stream; and each element that fails {@code check}, under the label {@code check} gives it,
+     * which is left out as {@link #validState(Level, BiConsumer)} does. The elements are checked as the stream is read.
+     *
+     * <p>A method that cannot go on without the collection checks it itself with {@code throwWhenInvalid()}.
+     *
+     * <pre>{@code
+     * methodObserver.validState(alerts, "alerts", Level.WARN, (s, alert) -> s.namedEntity(alert, "alert"))
+     *         .map(...)
+     * }</pre>
+     */
+    public <T> Stream<T> validState(@Nullable Collection<T> elements, String label, Level level,
+                                    BiConsumer<Constraints, T> check) {
+        return state(s -> s.notNull(elements, label))
+                .observe(level)
+                .whenValid(() -> elements.stream().filter(validState(level, check)))
+                .otherwise(Stream::empty);
+    }
+
+    /** {@link #validState(Collection, String, Level, BiConsumer)} for a behavioral collection. */
+    public <T extends Observable> Stream<T> validState(@Nullable BehavioralCollection<T> elements, String label,
+                                                       Level level, BiConsumer<Constraints, T> check) {
+        return state(s -> s.notNull(elements, label))
+                .observe(level)
+                .whenValid(() -> elements.stream().filter(validState(level, check)))
+                .otherwise(Stream::empty);
+    }
+
+    /**
+     * {@link #validState(Collection, String, Level, BiConsumer)} for a collection that is a parameter: both failures
+     * are counted with {@code kind=argument}.
+     */
+    public <T> Stream<T> validArguments(@Nullable Collection<T> elements, String label, Level level,
+                                        BiConsumer<Constraints, T> check) {
+        return arguments(i -> i.notNull(elements, label))
+                .observe(level)
+                .whenValid(() -> elements.stream().filter(validArguments(level, check)))
+                .otherwise(Stream::empty);
+    }
+
+    /** {@link #validArguments(Collection, String, Level, BiConsumer)} for a behavioral collection. */
+    public <T extends Observable> Stream<T> validArguments(@Nullable BehavioralCollection<T> elements, String label,
+                                                           Level level, BiConsumer<Constraints, T> check) {
+        return arguments(i -> i.notNull(elements, label))
+                .observe(level)
+                .whenValid(() -> elements.stream().filter(validArguments(level, check)))
+                .otherwise(Stream::empty);
     }
 
     /**
