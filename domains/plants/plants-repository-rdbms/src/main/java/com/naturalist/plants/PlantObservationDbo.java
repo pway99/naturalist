@@ -72,16 +72,18 @@ final class PlantObservationDbo implements Dbo {
 
     OrganismObservation<PlantObservationId, PlantRankName> toEntity(List<Identification.Candidate> alternatives) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
+        List<Identification.Candidate> alternativesOrNone = methodObserver.arguments(i -> i
                 .notNull(alternatives, "alternatives"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> alternatives)
+                .otherwise(List::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         // any of the group present builds one, so a half-set group or orphan candidates reach the consumer
         boolean identified = identificationConfidence != null
                 || identificationEvidence != null
-                || !alternatives.isEmpty();
+                || !alternativesOrNone.isEmpty();
         Identification identification = !identified ? null
-                : new Identification(identificationConfidence, identificationEvidence, alternatives);
+                : new Identification(identificationConfidence, identificationEvidence, alternativesOrNone);
         return new OrganismObservation<>(
                 NamedValues.read(PlantObservationId.class, id),
                 NaturalistName.of(observedBy),

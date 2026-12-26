@@ -19,7 +19,8 @@ Step 4  among the arguments those checks read, list the ones checked with the wr
                                   so (rule 7) and passes
           REPORTED_UNDER_ANOTHER_NAME  the name given to the constraint is not the argument's; a Rule handed to
                                   only(...) or except(...) is the question asked, not a value checked, and has none
-Step 5  among the same arguments, list the collections whose elements are not checked.
+Step 5  among the same arguments, list the collections whose elements are not checked. A Dbo's toEntity is passed: what
+        is stored flows out as it is, and the consumer checks it.
           ELEMENTS_NOT_CHECKED
 Step 6  among the arguments those checks read, list the ones the method uses before it checks them.
           ARGUMENT_USED_BEFORE_CHECK
@@ -619,6 +620,8 @@ def unchecked_elements(engine):
             if p['name'] not in row['arguments'] or types[p['index']][1:-1].replace('/', '.') not in CONTAINERS:
                 continue
             collections += 1
+            if row['method'] == 'toEntity' and row['owner'].endswith('Dbo'):
+                continue
             if method in apart:
                 unread.append(f'{row["file"]}:{row["line"]} {p["name"]}')
                 continue

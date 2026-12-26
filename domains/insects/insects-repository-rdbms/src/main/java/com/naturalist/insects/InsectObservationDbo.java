@@ -68,12 +68,14 @@ final class InsectObservationDbo implements Dbo {
 
     OrganismObservation<InsectObservationId, InsectRankName> toEntity(List<Identification.Candidate> alternatives) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(i -> i
+        List<Identification.Candidate> alternativesOrNone = methodObserver.arguments(i -> i
                 .notNull(alternatives, "alternatives"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> alternatives)
+                .otherwise(List::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         Identification identification = identificationConfidence == null ? null
-                : new Identification(identificationConfidence, identificationEvidence, alternatives);
+                : new Identification(identificationConfidence, identificationEvidence, alternativesOrNone);
         return new OrganismObservation<>(
                 NamedValues.read(InsectObservationId.class, id),
                 NaturalistName.of(observedBy),

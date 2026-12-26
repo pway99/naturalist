@@ -62,9 +62,11 @@ final class PlantOrderDbo implements Dbo {
 
     PlantOrder toEntity(Set<CommonName> commonNames) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
+        Set<CommonName> commonNamesOrNone = methodObserver.arguments(i -> i
                 .notNull(commonNames, "commonNames"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> commonNames)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantOrder(
                 PlantOrderName.of(name),
@@ -74,7 +76,7 @@ final class PlantOrderDbo implements Dbo {
                         descriptionElementary,
                         descriptionSecondary,
                         descriptionUniversity),
-                commonNames,
+                commonNamesOrNone,
                 placedIn == null ? null : CladeName.of(placedIn), eolPageId == null ? null : EolPageId.of(eolPageId));
     }
 

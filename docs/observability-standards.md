@@ -237,10 +237,14 @@ its own name and answers a stream of the valid elements, empty when there is no 
 same for a collection the method obtained itself. A method that throws, or answers something else than nothing, when the
 collection is missing keeps its own check.
 
+A Dbo's `toEntity` does not check the elements of the collections it is given. What is in the database flows out as it
+is, and the consumer decides (rule 26). It counts a missing collection at `WARN` and reads it as empty (Pat, 2026-12-26).
+
 The elements came from the caller, so they are checked as arguments. A loop that checks them with `state(...)` is
 an error: its metric blames the method's own data.
 
-Script: `ELEMENTS_NOT_CHECKED`. For a map it asks that the keys or the values are checked, not both.
+Script: `ELEMENTS_NOT_CHECKED`. For a map it asks that the keys or the values are checked, not both. It passes a Dbo's
+`toEntity`.
 
 ### 8. An argument is checked before it is used
 
@@ -573,7 +577,7 @@ contract fixed in code (ADR-028).
 
 A method that only hands a value on does not judge it; the one that needs it does. So a repository returns what it read,
 and a Dbo's `toEntity` throws on nothing but a value with no entity to build: it observes its own row at `WARN`, which is
-how bad data already stored is found. A read whose stored structure leaves no correct answer, such as a parent cycle,
+how bad data already stored is found. A missing collection argument is read as empty (rule 7). A read whose stored structure leaves no correct answer, such as a parent cycle,
 throws. A command that only carries a stored row along leaves an invalid one out with `validState(Level.WARN, ...)`.
 A page that shows a record's parts separately checks them separately, and every rule that spans them.
 

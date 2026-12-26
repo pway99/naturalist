@@ -68,17 +68,21 @@ final class EcologySightingPhotoDbo implements Dbo {
 
     SightingPhoto toEntity(List<EntityRef> shows, ParticipantRefCodec codec) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
-                .notNull(shows, "shows")
+        methodObserver.arguments(i -> i
                 .notNull(codec, "codec"))
                 .throwWhenInvalid();
+        List<EntityRef> showsOrNone = methodObserver.arguments(i -> i
+                .notNull(shows, "shows"))
+                .observe(Level.WARN)
+                .whenValid(() -> shows)
+                .otherwise(List::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new SightingPhoto(
                 NamedValues.read(SightingPhotoId.class, id),
                 NamedValues.read(SightingId.class, sightingId),
                 dateAdded,
                 NamedValues.read(PhotoId.class, photoId),
-                shows,
+                showsOrNone,
                 share(codec));
     }
 

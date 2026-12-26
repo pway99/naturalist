@@ -45,14 +45,16 @@ final class PlantEcologicalRoleDbo implements Dbo {
 
     PlantEcologicalRole toEntity(Set<PlantRole> roles) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
+        Set<PlantRole> rolesOrNone = methodObserver.arguments(i -> i
                 .notNull(roles, "roles"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> roles)
+                .otherwise(Set::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new PlantEcologicalRole(
                 NamedValues.read(PlantEcologicalRoleId.class, id),
                 PlantRankName.read(plantRank, plantName),
-                roles);
+                rolesOrNone);
     }
 
     @Override

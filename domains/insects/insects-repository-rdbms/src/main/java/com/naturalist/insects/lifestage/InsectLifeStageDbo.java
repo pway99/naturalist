@@ -153,15 +153,41 @@ final class InsectLifeStageDbo implements Dbo {
                        List<PlantSpeciesName> nectarSources,
                        List<CompoundName> compounds) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
-                        .notNull(windows, "windows")
-                        .notNull(zones, "zones")
-                        .notNull(layers, "layers")
-                        .notNull(hostPlants, "hostPlants")
-                        .notNull(parasitoidHosts, "parasitoidHosts")
-                        .notNull(nectarSources, "nectarSources")
-                        .notNull(compounds, "compounds")
-        ).throwWhenInvalid();
+        List<StagePhenology.ActivityWindow> windowsOrNone = methodObserver.arguments(i -> i
+                .notNull(windows, "windows"))
+                .observe(Level.WARN)
+                .whenValid(() -> windows)
+                .otherwise(List::of);
+        Set<com.naturalist.habitat.HabitatZone> zonesOrNone = methodObserver.arguments(i -> i
+                .notNull(zones, "zones"))
+                .observe(Level.WARN)
+                .whenValid(() -> zones)
+                .otherwise(Set::of);
+        Set<VerticalLayer> layersOrNone = methodObserver.arguments(i -> i
+                .notNull(layers, "layers"))
+                .observe(Level.WARN)
+                .whenValid(() -> layers)
+                .otherwise(Set::of);
+        List<PlantSpeciesName> hostPlantsOrNone = methodObserver.arguments(i -> i
+                .notNull(hostPlants, "hostPlants"))
+                .observe(Level.WARN)
+                .whenValid(() -> hostPlants)
+                .otherwise(List::of);
+        List<InsectSpeciesName> parasitoidHostsOrNone = methodObserver.arguments(i -> i
+                .notNull(parasitoidHosts, "parasitoidHosts"))
+                .observe(Level.WARN)
+                .whenValid(() -> parasitoidHosts)
+                .otherwise(List::of);
+        List<PlantSpeciesName> nectarSourcesOrNone = methodObserver.arguments(i -> i
+                .notNull(nectarSources, "nectarSources"))
+                .observe(Level.WARN)
+                .whenValid(() -> nectarSources)
+                .otherwise(List::of);
+        List<CompoundName> compoundsOrNone = methodObserver.arguments(i -> i
+                .notNull(compounds, "compounds"))
+                .observe(Level.WARN)
+                .whenValid(() -> compounds)
+                .otherwise(List::of);
 
         methodObserver.state(s -> s
                 .isTrue(isStageKind(stageKind), "isStageKind"))
@@ -170,15 +196,15 @@ final class InsectLifeStageDbo implements Dbo {
 
         LifeStageName lsName = LifeStageName.of(name);
         InsectRankName parent = InsectRankName.read(parentRank, parentName);
-        StagePhenology phenology = new StagePhenology(windows, phenologyNotes);
+        StagePhenology phenology = new StagePhenology(windowsOrNone, phenologyNotes);
         HabitatProfile profile = new HabitatProfile(
-                zones,
+                zonesOrNone,
                 Enums.named(MoistureRegime.class, habitatMoisture),
                 Enums.named(LightRegime.class, habitatLight),
-                layers.isEmpty() ? null : layers);
+                layersOrNone.isEmpty() ? null : layersOrNone);
         StageHabitat habitat = new StageHabitat(profile, habitatSubstrate, habitatMicroclimate, habitatSpatialNotes);
         StageChemistryRole chem = chemistryRole == null ? null
-                : new StageChemistryRole(Enums.named(StageChemistryRole.Role.class, chemistryRole), chemistryNotes, compounds);
+                : new StageChemistryRole(Enums.named(StageChemistryRole.Role.class, chemistryRole), chemistryNotes, compoundsOrNone);
         Description description = new Description(
                 descriptionPreschool, descriptionElementary, descriptionSecondary, descriptionUniversity);
 
@@ -187,12 +213,12 @@ final class InsectLifeStageDbo implements Dbo {
                     eggColorProgression, eggLayingPattern, eggAdaptiveSignificance);
             case "LARVA" -> new LarvaStage(lsName, parent, phenology, habitat, chem, description,
                     Enums.named(LarvaStage.FeedingStrategy.class, larvaFeedingStrategy),
-                    hostPlants, parasitoidHosts, larvaRemarkableBehavior, larvaInstarProgression);
+                    hostPlantsOrNone, parasitoidHostsOrNone, larvaRemarkableBehavior, larvaInstarProgression);
             case "PUPA" -> new PupaStage(lsName, parent, phenology, habitat, chem, description,
                     pupaAppearance, diapauseRegulation(), pupaAdaptiveSignificance);
             case "ADULT" -> new AdultStage(lsName, parent, phenology, habitat, chem, description,
                     Enums.named(AdultStage.FeedingHabit.class, adultFeedingHabit),
-                    nectarSources, adultEcologicalRole, adultLifespan);
+                    nectarSourcesOrNone, adultEcologicalRole, adultLifespan);
             default -> throw new IllegalStateException("unreachable: " + stageKind);
         };
     }

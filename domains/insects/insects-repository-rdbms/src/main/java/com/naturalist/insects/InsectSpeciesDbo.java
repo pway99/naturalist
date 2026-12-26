@@ -185,13 +185,31 @@ final class InsectSpeciesDbo implements Dbo {
                                Set<VerticalLayer> layers,
                                List<String> supportingPlants) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(i -> i
-                .notNull(commonNames, "commonNames")
-                .notNull(protectedStages, "protectedStages")
-                .notNull(zones, "zones")
-                .notNull(layers, "layers")
+        Set<CommonName> commonNamesOrNone = methodObserver.arguments(i -> i
+                .notNull(commonNames, "commonNames"))
+                .observe(Level.WARN)
+                .whenValid(() -> commonNames)
+                .otherwise(Set::of);
+        Set<LifeStageKind> protectedStagesOrNone = methodObserver.arguments(i -> i
+                .notNull(protectedStages, "protectedStages"))
+                .observe(Level.WARN)
+                .whenValid(() -> protectedStages)
+                .otherwise(Set::of);
+        Set<HabitatZone> zonesOrNone = methodObserver.arguments(i -> i
+                .notNull(zones, "zones"))
+                .observe(Level.WARN)
+                .whenValid(() -> zones)
+                .otherwise(Set::of);
+        Set<VerticalLayer> layersOrNone = methodObserver.arguments(i -> i
+                .notNull(layers, "layers"))
+                .observe(Level.WARN)
+                .whenValid(() -> layers)
+                .otherwise(Set::of);
+        List<String> supportingPlantsOrNone = methodObserver.arguments(i -> i
                 .notNull(supportingPlants, "supportingPlants"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> supportingPlants)
+                .otherwise(List::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
 
         Description description = new Description(
@@ -202,18 +220,18 @@ final class InsectSpeciesDbo implements Dbo {
 
         InsectSpeciesInfo.ChemicalDefense chemicalDefense = chemMechanism == null ? null
                 : new InsectSpeciesInfo.ChemicalDefense(
-                chemMechanism, chemSourceCompounds, chemAposematicSignal, protectedStages);
+                chemMechanism, chemSourceCompounds, chemAposematicSignal, protectedStagesOrNone);
 
         InsectSpeciesInfo.Voltinism voltinism = voltinismPattern == null ? null
                 : new InsectSpeciesInfo.Voltinism(
                 Enums.named(InsectSpeciesInfo.Voltinism.VoltinismPattern.class, voltinismPattern), voltinismNotes);
 
-        HabitatProfile habitatProfile = zones.isEmpty() ? null
+        HabitatProfile habitatProfile = zonesOrNone.isEmpty() ? null
                 : new HabitatProfile(
-                zones,
+                zonesOrNone,
                 Enums.named(MoistureRegime.class, habitatMoisture),
                 Enums.named(LightRegime.class, habitatLight),
-                layers.isEmpty() ? null : layers);
+                layersOrNone.isEmpty() ? null : layersOrNone);
 
         boolean anyRequirement = reqNectarSources != null || reqShelter != null
                 || reqPreyAvailability != null || reqLighting != null || reqElevationRange != null;
@@ -222,11 +240,11 @@ final class InsectSpeciesDbo implements Dbo {
                 reqNectarSources, reqShelter, reqPreyAvailability, reqLighting, reqElevationRange)
                 : null;
 
-        boolean gardenPresent = !supportingPlants.isEmpty()
+        boolean gardenPresent = !supportingPlantsOrNone.isEmpty()
                 || gardenRelationshipToOtherBeneficials != null || gardenNaturalEnemies != null;
         InsectSpeciesInfo.GardenConnections gardenConnections = gardenPresent
                 ? new InsectSpeciesInfo.GardenConnections(
-                supportingPlants, gardenRelationshipToOtherBeneficials, gardenNaturalEnemies)
+                supportingPlantsOrNone, gardenRelationshipToOtherBeneficials, gardenNaturalEnemies)
                 : null;
 
         InsectSpeciesInfo.BeneficialProfile beneficialProfile = beneficialSignificance == null ? null
@@ -245,7 +263,7 @@ final class InsectSpeciesDbo implements Dbo {
                 InsectGenusName.of(genusName),
                 TaxonomicSpecies.of(epithet),
                 description,
-                commonNames,
+                commonNamesOrNone,
                 sightingNotes,
                 placedIn == null ? null : CladeName.of(placedIn),
                 chemicalDefense,

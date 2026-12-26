@@ -46,18 +46,24 @@ final class EcologyStoryDbo implements Dbo {
 
     Story toEntity(List<SightingId> sightings, List<StakeoutId> stakeouts) {
         MethodObserver methodObserver = observer.forMethod("toEntity");
-        methodObserver.arguments(s -> s
-                .notNull(sightings, "sightings")
+        List<SightingId> sightingsOrNone = methodObserver.arguments(i -> i
+                .notNull(sightings, "sightings"))
+                .observe(Level.WARN)
+                .whenValid(() -> sightings)
+                .otherwise(List::of);
+        List<StakeoutId> stakeoutsOrNone = methodObserver.arguments(i -> i
                 .notNull(stakeouts, "stakeouts"))
-                .throwWhenInvalid();
+                .observe(Level.WARN)
+                .whenValid(() -> stakeouts)
+                .otherwise(List::of);
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         return new Story(
                 NamedValues.read(StoryId.class, id),
                 NaturalistName.of(writtenBy),
                 title,
                 body,
-                sightings,
-                stakeouts,
+                sightingsOrNone,
+                stakeoutsOrNone,
                 writtenOn);
     }
 
