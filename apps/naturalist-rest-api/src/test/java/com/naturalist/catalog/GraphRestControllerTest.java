@@ -1,8 +1,10 @@
 package com.naturalist.catalog;
 
 import com.naturalist.restapi.ApiTestApplication;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -10,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -19,6 +22,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** {@code GET /api/v1/graph}, and the problem shape of what the API refuses. */
 @SpringBootTest(classes = ApiTestApplication.class)
 class GraphRestControllerTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Autowired
     WebApplicationContext context;
@@ -56,6 +62,8 @@ class GraphRestControllerTest {
         mockMvc.perform(get("/api/v1/graph"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.focus").value(GraphFocus.DEFAULT));
+
+        assertThat(counts.violationsUnder("GraphRestController.graph")).as("no focus is no bad link").isEmpty();
     }
 
     @Test
@@ -79,6 +87,8 @@ class GraphRestControllerTest {
         mockMvc.perform(get("/api/v1/graph").param("focus", "Not A Focus"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        assertThat(counts.violations("GraphRestController.graph.focusShape")).hasSize(1);
     }
 
     @Test
