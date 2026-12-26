@@ -6,7 +6,8 @@ Hierarchy (DH): the backbone taxonomy, held in our own Postgres schema and read 
 import: `lookup` cites the page `TaxonQuery.pageFor` finds for a name. Parent-rank descriptions are written
 from `EolRankSource` (eol-api), which every organism core may read directly (Pat, 2026-12-16): one
 `factsFor` call answers a rank's name, lineage, child count and TraitBank facts, with a citation for each
-fact, for any number of pages. `fetchContent` has no production caller since then. There is no live EOL client. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
+fact, for any number of pages. Each fact line names the dataset its values come from and says when it shows only some
+of the records, since a dataset may cover one region only. `fetchContent` has no production caller since then. There is no live EOL client. Design: `docs/plans/2026-12-08-eol-dynamic-hierarchy-design.md`.
 
 The **traits** (`com.naturalist.authority.eol.traits`) are EOL TraitBank's facts about taxa, in their own
 schema `eol_traits`, read through `EolTraitQuery`. `pageTraits().forPage` gives one page's facts grouped by

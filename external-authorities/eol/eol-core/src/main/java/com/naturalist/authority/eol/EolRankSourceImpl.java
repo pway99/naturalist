@@ -34,9 +34,10 @@ import java.util.stream.Collectors;
  * {@link EolRankSource} over our own imports of EOL's Dynamic Hierarchy and TraitBank.
  *
  * <p>The text is the facts and nothing else: the taxon and its lineage, its direct child count, and the TraitBank
- * facts of the page (own and inherited), each value standing on a line of its predicate. Every value is cited by
- * its record's attribution; a fact whose attribution fails its rules is left out, since a value without a citation
- * would break the rule that every fact is cited. Predicates that only count a database's holdings
+ * facts of the page (own and inherited), each value standing on a line of its predicate beside the dataset that
+ * states it, since a dataset may cover one region only. Every value is cited by its record's attribution; a fact
+ * whose attribution fails its rules is left out, since a value without a citation would break the rule that every
+ * fact is cited. Predicates that only count a database's holdings
  * ({@link #BOOKKEEPING}) say nothing about the taxon and are left out.
  */
 @DomainService
@@ -161,10 +162,13 @@ class EolRankSourceImpl implements EolRankSource {
                     .isNotValid()) {
                 continue;
             }
-            // a group whose predicate fails, or an entry that fails its rules, is left out alone: the rest of the page stands
+            // a group whose predicate or counts fail, or an entry that fails its rules, is left out alone: the rest of
+            // the page stands
             groups.put(page, pageTraits.get(page).groups().stream()
                     .filter(methodObserver.validState(Level.WARN, (s, group) -> s
                             .namedEntity(group, EolPageTraits.Group::predicate, "predicate")
+                            .atLeast(group, EolPageTraits.Group::ownCount, 0, "ownCount")
+                            .atLeast(group, EolPageTraits.Group::inheritedCount, 0, "inheritedCount")
                             .isTrue(group, EolPageTraits.Group::entriesStatePredicate, "entriesStatePredicate")))
                     .filter(group -> !BOOKKEEPING.contains(group.predicate().uri()))
                     .map(group -> new EolPageTraits.Group(group.predicate(), group.ownCount(), group.inheritedCount(),
@@ -198,28 +202,46 @@ class EolRankSourceImpl implements EolRankSource {
         return new ArrayList<>(new LinkedHashSet<>(citations));
     }
 
-    /** The page's TraitBank facts as lines of the text, with the citation of each value stated. */
+    /**
+     * The page's TraitBank facts as lines of the text, with the citation of each value stated. A line gathers its
+     * values by source dataset, names each dataset once after its values, and says when it shows only some of the
+     * predicate's records.
+     */
     private static void appendFacts(MethodObserver methodObserver, StringBuilder text, List<OnlineSource> citations,
                                     List<EolPageTraits.Group> groups, EolPageTraits pageTraits,
                                     Map<EolPageId, EolTaxon> names) {
         List<String> lines = new ArrayList<>();
         for (EolPageTraits.Group group : groups) {
-            List<String> values = new ArrayList<>();
-            for (EolPageTraits.Entry entry : group.first()) {
-                String value = render(entry.trait().value(), pageTraits.terms(), names);
-                if (entry.inheritedFrom() != null) {
-                    value += " (inherited from " + pageName(entry.inheritedFrom(), names) + ")";
+            Map<String, List<EolPageTraits.Entry>> byDataset = group.first().stream()
+                    .collect(Collectors.groupingBy(entry -> entry.attribution().resourceTitle(),
+                            LinkedHashMap::new, Collectors.toList()));
+            List<String> datasets = new ArrayList<>();
+            byDataset.forEach((dataset, entries) -> {
+                List<String> values = new ArrayList<>();
+                for (EolPageTraits.Entry entry : entries) {
+                    String value = render(entry.trait().value(), pageTraits.terms(), names);
+                    if (entry.inheritedFrom() != null) {
+                        value += " (inherited from " + pageName(entry.inheritedFrom(), names) + ")";
+                    }
+                    values.add(value);
+                    citations.add(entry.attribution().citation());
                 }
-                values.add(value);
-                citations.add(entry.attribution().citation());
-            }
-            if (!values.isEmpty()) {
-                lines.add("- " + label(group.predicate()) + ": " + String.join("; ", values));
+                datasets.add(String.join("; ", values) + " [" + dataset + "]");
+            });
+            if (!datasets.isEmpty()) {
+                lines.add("- " + label(group.predicate()) + shownOf(group) + ": " + String.join("; ", datasets));
             }
         }
         if (!lines.isEmpty()) {
             text.append("\nFacts from EOL TraitBank:\n").append(String.join("\n", lines));
         }
+    }
+
+    /** How many of the predicate's records, own and inherited, the group shows; empty when it shows them all. */
+    private static String shownOf(EolPageTraits.Group group) {
+        int shown = group.first().size();
+        int all = group.ownCount() + group.inheritedCount();
+        return shown < all ? " (" + shown + " of " + all + " records)" : "";
     }
 
     /** The taxon of every page the facts name, read together. */
