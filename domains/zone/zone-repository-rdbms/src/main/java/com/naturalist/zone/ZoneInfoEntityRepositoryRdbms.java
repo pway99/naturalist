@@ -81,11 +81,11 @@ class ZoneInfoEntityRepositoryRdbms
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e, OWNER_NAME)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "owner+name", entity.owner() + ":" + entity.name());
+                throw new UniqueConstraintException(entity, "owner+name", entity.owner() + ":" + entity.name(), e);
             }
             if (RdbmsExceptions.isUniqueViolation(e)) {
                 methodObserver.noticeError("sqlInsert", e, Handling.WRAPPED);
-                throw new PrimaryKeyConstraintException(entity);
+                throw new PrimaryKeyConstraintException(entity, e);
             }
             methodObserver.noticeError("sqlInsert", e, Handling.RETHROWN);
             throw e;
@@ -102,7 +102,7 @@ class ZoneInfoEntityRepositoryRdbms
         } catch (RuntimeException e) {
             if (RdbmsExceptions.isUniqueViolation(e, OWNER_NAME)) {
                 methodObserver.noticeError("sqlUpdate", e, Handling.WRAPPED);
-                throw new UniqueConstraintException(entity, "owner+name", entity.owner() + ":" + entity.name());
+                throw new UniqueConstraintException(entity, "owner+name", entity.owner() + ":" + entity.name(), e);
             }
             methodObserver.noticeError("sqlUpdate", e, Handling.RETHROWN);
             throw e;

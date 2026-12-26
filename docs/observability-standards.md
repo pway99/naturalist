@@ -605,6 +605,9 @@ Pat ruled on these; a script still lists them.
 
 - `Enums.named`, and the readers that take a null on purpose: `NamedValues.value`, `NamedValues.read`,
   `InsectRankName.read`, `PlantRankName.read`.
+- For now (Pat, 2026-12-26), the three catches of an `InvocationTargetException` that record and pass on its cause (14):
+  `NamedValues.read`, `EcologyRecordingJournalCommand.recording`, `EcologyRecordingJournalQuery.recording`. This covers
+  no other catch: whether these should use reflection at all is still open.
 
 ## Meters that are not checks
 

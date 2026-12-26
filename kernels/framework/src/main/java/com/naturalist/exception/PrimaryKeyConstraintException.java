@@ -4,6 +4,7 @@ import com.naturalist.ddd.Named;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
+import org.jspecify.annotations.Nullable;
 
 public class PrimaryKeyConstraintException extends RuntimeException {
 
@@ -12,7 +13,12 @@ public class PrimaryKeyConstraintException extends RuntimeException {
     final Observable entity;
 
     public PrimaryKeyConstraintException(Named<?> entity) {
-        super("Duplicate Primary Key: %s".formatted(keyOf(entity)));
+        this(entity, null);
+    }
+
+    /** For a violation the database found: {@code cause} is its own exception, which carries the error code. */
+    public PrimaryKeyConstraintException(Named<?> entity, @Nullable Throwable cause) {
+        super("Duplicate Primary Key: %s".formatted(keyOf(entity)), cause);
         this.entity = entity;
     }
 
