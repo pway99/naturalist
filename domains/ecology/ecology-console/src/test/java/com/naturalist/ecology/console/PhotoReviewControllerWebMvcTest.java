@@ -139,6 +139,9 @@ class PhotoReviewControllerWebMvcTest {
                         + " review, or its organism's page refused it."));
 
         assertThat(JournalControllerTestConfig.ECOLOGY.sharedPhotoReceivers().shared()).hasSize(before);
+
+        assertThat(counts.violations("PhotoReviewController.approve.approvalAccepted")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

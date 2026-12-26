@@ -1199,6 +1199,7 @@ public class InsectsController {
             insectCommand.sightings().updateNotes(observationId, me.get(), notes);
         } catch (NotesNotSavedException notSaved) {
             // a missing id or another naturalist's observation (each counted by the command): one answer for both
+            methodObserver.refused("notesSaved").observe(Level.INFO);
             return "redirect:" + landing + (landing.contains("?") ? "&" : "?") + "error=notes-not-saved";
         }
         return "redirect:" + landing;

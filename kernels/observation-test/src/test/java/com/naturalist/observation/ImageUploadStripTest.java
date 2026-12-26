@@ -249,6 +249,7 @@ class ImageUploadStripTest {
 
         assertThat(out.bytes()).isEqualTo(TINY_JPEG);
         assertThat(counts.violations("ImageMetadataSegments.withoutMetadata.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.next.segmentLength")).hasSize(1);
     }
 
     @Test
@@ -260,6 +261,7 @@ class ImageUploadStripTest {
 
         assertThat(out.bytes()).isEqualTo(concat(SOI, app0Jfif(), corrupt));
         assertThat(counts.violations("ImageMetadataSegments.withoutMetadata.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.next.markerPresent")).hasSize(1);
     }
 
     @Test
@@ -270,6 +272,7 @@ class ImageUploadStripTest {
 
         assertThat(out.bytes()).isEqualTo(concat(SOI, app0Jfif()));
         assertThat(counts.violations("ImageMetadataSegments.withoutMetadata.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.next.withinBytes")).hasSize(1);
     }
 
     @Test
@@ -352,6 +355,7 @@ class ImageUploadStripTest {
 
         assertThat(out.bytes()).isEqualTo(png(ihdr(), idat()));
         assertThat(counts.violations("ImageMetadataSegments.withoutMetadata.wellFormed")).hasSize(1);
+        assertThat(counts.violations("ImageMetadataSegments.next.withinBytes")).hasSize(1);
     }
 
     @Test

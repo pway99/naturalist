@@ -122,12 +122,11 @@ class EcologyPhotoCommandImpl implements JournalCommand.PhotoCommand {
         PhotoId stored = photoStore.store(owning.observedBy(), upload, Visibility.PRIVATE);
         SightingPhoto photo = new SightingPhoto(SightingPhotoId.create(), owning.id(), Instant.now(), stored, shows,
                 null);
-        try {
-            methodObserver.state(s -> s.namedEntity(photo, "photo")).throwWhenInvalid();
-        } catch (InvariantViolationException refused) {
-            // Already counted by the state check: only undo the store, do not notice it again.
-            throw releaseStored(methodObserver, stored, refused);
-        }
+        // a refused photo is not left in the store: it is undone before the refusal is thrown
+        methodObserver.state(s -> s
+                .namedEntity(photo, "photo"))
+                .throwWhenInvalid((scope, violations) -> releaseStored(methodObserver, stored,
+                        new InvariantViolationException(scope, violations)));
         try {
             photos.insert(photo);
         } catch (RuntimeException e) {

@@ -208,7 +208,7 @@ class IdentificationCommandImpl implements IdentificationCommand {
     /**
      * Counts a correction's refusal as a decision of {@code catalogue} (ERROR, J2) and returns it to throw. A refusal
      * of the page itself spends nothing, so no usage event is written: only the budget gate goes through
-     * {@link #refuse}.
+     * {@link #recordRefused}.
      */
     private static IdentificationRefused refused(MethodObserver methodObserver, String check,
                                                  IdentificationRefused refused) {
@@ -246,14 +246,15 @@ class IdentificationCommandImpl implements IdentificationCommand {
 
     /**
      * BUDGET -- reserves one unit of {@code naturalist}'s identification budget for a correction's description call;
-     * an exhausted budget is refused as {@code BUDGET_EXHAUSTED}, with its usage event ({@link #refuse}).
+     * an exhausted budget is refused as {@code BUDGET_EXHAUSTED}, with its usage event ({@link #recordRefused}).
      */
     private void reserve(MethodObserver methodObserver, NaturalistName naturalist) {
         try {
             budget.reserve(naturalist);
         } catch (BudgetExceededException over) {
-            throw refuse(methodObserver, naturalist, "withinBudget",
-                    new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED,
+            recordRefused(methodObserver, naturalist);
+            methodObserver.refused("withinBudget")
+                    .throwWhenInvalid(() -> new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED,
                             over.limitKind().name(), over.resetAt()));
         }
     }
@@ -395,8 +396,9 @@ class IdentificationCommandImpl implements IdentificationCommand {
             rateLimiter.execute(() -> {
             });
         } catch (RateLimitExceededException rateLimited) {
-            throw refuse(methodObserver, naturalist, "withinRate",
-                    new IdentificationRefused(IdentificationRefused.Reason.RATE_LIMITED, null, null));
+            recordRefused(methodObserver, naturalist);
+            methodObserver.refused("withinRate")
+                    .throwWhenInvalid(() -> new IdentificationRefused(IdentificationRefused.Reason.RATE_LIMITED, null, null));
         }
 
         // BULKHEAD -- caps identifications in flight; a full bulkhead refuses before any budget reservation or
@@ -404,8 +406,10 @@ class IdentificationCommandImpl implements IdentificationCommand {
         try {
             return bulkhead.execute(() -> storeReserveAndIdentify(methodObserver, request));
         } catch (BulkheadFullException full) {
-            throw refuse(methodObserver, naturalist, "notBusy",
-                    new IdentificationRefused(IdentificationRefused.Reason.BUSY, null, null));
+            recordRefused(methodObserver, naturalist);
+            IdentificationRefused busy = new IdentificationRefused(IdentificationRefused.Reason.BUSY, null, null);
+            methodObserver.refused("notBusy").throwWhenInvalid(() -> busy);
+            throw busy; // for the compiler: the refusal above has thrown it
         }
     }
 
@@ -417,19 +421,15 @@ class IdentificationCommandImpl implements IdentificationCommand {
     /**
      * Records who was refused -- the naturalist and nothing else -- through the budget seam, which writes one
      * {@code identification-refused} usage event for client relations (a usage event that fails to write is counted
-     * and the refusal still stands), then throws {@code refused} as a decision named {@code check}, under
-     * the method observer of {@code identify} (or {@code catalogue}, for its budget refusal): every refusal is a decision of the identification, counted at ERROR (J2).
-     * Returns only for the compiler; the caller writes {@code throw refuse(...)}.
+     * and the refusal still stands). The catch that calls this then throws the refusal as a decision of
+     * {@code identify} (or {@code catalogue}, for its budget refusal), counted at ERROR.
      */
-    private IdentificationRefused refuse(MethodObserver methodObserver, NaturalistName naturalist, String check,
-                                         IdentificationRefused refused) {
+    private void recordRefused(MethodObserver methodObserver, NaturalistName naturalist) {
         try {
             budget.refused(naturalist);
         } catch (RuntimeException e) {
             methodObserver.noticeError("usageEventInsert", e, Handling.SWALLOWED);
         }
-        methodObserver.refused(check).throwWhenInvalid(() -> refused);
-        return refused;
     }
 
     /** Run while holding a {@code vision.identification} bulkhead permit: store, reserve, ask, decide, hand off. */
@@ -446,7 +446,8 @@ class IdentificationCommandImpl implements IdentificationCommand {
             IdentificationRefused overBudget = discardStored(methodObserver, STAGING_SPACE, staged,
                     new IdentificationRefused(IdentificationRefused.Reason.BUDGET_EXHAUSTED,
                             over.limitKind().name(), over.resetAt()));
-            throw refuse(identifyObserver, request.naturalist(), "withinBudget", overBudget);
+            recordRefused(identifyObserver, request.naturalist());
+            identifyObserver.refused("withinBudget").throwWhenInvalid(() -> overBudget);
         } catch (RuntimeException e) {
             methodObserver.noticeError("budgetReserve", e, Handling.RETHROWN);
             throw discardStored(methodObserver, STAGING_SPACE, staged, e);

@@ -83,6 +83,7 @@ final class LoginRateLimitFilter extends OncePerRequestFilter {
             });
             return true;
         } catch (RateLimitExceededException rejected) {
+            observer.refused("acquire", "permitGranted").observe(Level.WARN);
             return false;
         }
     }

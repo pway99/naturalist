@@ -64,7 +64,8 @@ final class Resilience4jRateLimiter implements RateLimiter {
         try {
             return delegate.executeSupplier(supplier);
         } catch (RequestNotPermitted e) {
-            throw rejected(methodObserver);
+            methodObserver.refused("withinRate[" + strategy + "]").observe(Level.WARN);
+            throw rateLimitExceeded();
         }
     }
 
@@ -75,7 +76,8 @@ final class Resilience4jRateLimiter implements RateLimiter {
         try {
             delegate.executeRunnable(runnable);
         } catch (RequestNotPermitted e) {
-            throw rejected(methodObserver);
+            methodObserver.refused("withinRate[" + strategy + "]").observe(Level.WARN);
+            throw rateLimitExceeded();
         }
     }
 
@@ -95,13 +97,12 @@ final class Resilience4jRateLimiter implements RateLimiter {
     }
 
     /**
-     * Counts the refusal under the caller's scope and translates the vendor rejection into the
-     * kernel exception — the vendor type {@link RequestNotPermitted} must never escape this
-     * adapter. Names the strategy, never the key. The name is not {@code withinRate}: that is
-     * the callers' global-limit decision, which the {@code GlobalRateLimitHit} alert reads.
+     * Translates the vendor rejection into the kernel exception — the vendor type
+     * {@link RequestNotPermitted} must never escape this adapter. Names the strategy, never the
+     * key. The refusal is not counted as {@code withinRate}: that is the callers' global-limit
+     * decision, which the {@code GlobalRateLimitHit} alert reads.
      */
-    private RateLimitExceededException rejected(MethodObserver methodObserver) {
-        methodObserver.refused("withinRate[" + strategy + "]").observe(Level.WARN);
+    private RateLimitExceededException rateLimitExceeded() {
         return new RateLimitExceededException(
                 "Rate limit exceeded for strategy '" + strategy + "'", strategy);
     }
