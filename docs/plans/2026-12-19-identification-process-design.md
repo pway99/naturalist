@@ -1,6 +1,8 @@
 # The commands own the identification process: design
 
-Status: Approved by Pat, 2026-12-19. Checked against `main` at `57f174dad`.
+Status: Approved by Pat, 2026-12-19. Checked against `main` at `57f174dad`. Slice 1 shipped (`854867367`).
+Amended 2026-12-20, approved by Pat the same day: [resumable identification](#amendment-2026-12-20-resumable-identification).
+Where the two differ, the amendment holds.
 
 ## Intent
 
@@ -41,7 +43,7 @@ saved. After this work every step belongs to a command, and controllers, workers
 - No change to what is catalogued, described or cited, to citation names and notes, to routing, prompts, budget
   rules or any page. Insects keeps citing every rank from the identified one up, and naming citations
   `eol-<rank slug>`; plants and arachnids keep citing new ranks only, as `eol-<rank slug>-<page id>`.
-- No schema change and no repository change.
+- No schema change and no repository change, except the identification domain's two records (amendment).
 - No shared base class for the three domains' commands. They are alike, but merging them is a separate question.
 - The EOL identification design's step 3 (insects placed from EOL's lineage) is not part of this.
 
@@ -59,7 +61,7 @@ saved. After this work every step belongs to a command, and controllers, workers
    domain owns its catalogue write and queues ranks for description. Cost: the receiver hands its citations back.
 2. Each domain owns all, citing included. The port changes less, but the citing order is kept right three times.
 
-**How `IdentificationCommand` calls a domain** (Pat chose 1, 2026-12-19)
+**How `IdentificationCommand` calls a domain** (Pat chose 1, 2026-12-19; 2 since the amendment of 2026-12-20)
 
 1. **One `catalogue` call.** Only `IdentificationCommandImpl` calls `prepare` and `commit`, always one after the
    other. Merging them removes the port's type parameter and puts the order in one place. Cost: the receiver tests
@@ -81,6 +83,9 @@ Redescribe button → DescriptionCommand.redescribe       check for the placehol
 ```
 
 ### The receiver port (identification-api)
+
+Since the amendment the port keeps `prepare`, `commit` and its type parameter: the single `catalogue` below is not
+built. Read `catalogue` in the sections that follow as `prepare` then `commit`.
 
 ```java
 /** The rank an identification landed on, and the citations to attribute now that its ranks are saved. */
@@ -182,7 +187,8 @@ design (2026-11-08) gives that cell to the model as range context. So:
 
 ## Slices
 
-Each is one reviewable commit on its own, green at its gate, and in this order.
+Each is one reviewable commit on its own, green at its gate, and in this order: 1, R1, 2, 3, 4, R2, 5 to 9, R3.
+R1 to R3 are described in the amendment.
 
 | # | Slice | Modules | Behaviour change |
 |---|---|---|---|
@@ -195,10 +201,9 @@ Each is one reviewable commit on its own, green at its gate, and in this order.
 | 7 | **`InsectIdentificationCommand`**: the receiver's process moves, `prepare` and `commit` included; the receiver delegates | insects-core | None; counts move to the command's name |
 | 8 | **`PlantIdentificationCommand`**, the same move | plants-core | None; counts move to the command's name |
 | 9 | **`ArachnidIdentificationCommand`**, the same move | arachnids-core | None; counts move to the command's name |
-| 10 | **One `catalogue` call.** The port's `prepare` and `commit` become `catalogue`; the type parameter goes | identification-api, -core; the three cores; insects-test-context; a wiring test in management-console | None |
+| 10 | Dropped by the amendment: one `catalogue` call | | |
 
-Slice 1 fixes the defect and comes first. Slices 2 to 6 do not depend on each other. Slices 7 to 9 only move code, so
-slice 10 changes the port with each domain's process already in one class.
+Slice 1 fixes the defect and comes first. Slices 2 to 6 do not depend on each other. Slices 7 to 9 only move code.
 
 ## Tests
 
@@ -216,8 +221,10 @@ slice 10 changes the port with each domain's process already in one class.
 - **Slices 5 and 6:** the domain's command now needs a `DomainEvents`. Console tests give it the recording events their
   configuration already has; `InsectsTestContext`, which supplies its own today, must accept them. The plants and
   arachnids graphs reach more than one provider of `DomainEvents`, so those tests must choose one.
-- **Slice 10:** receiver tests that read the prepared aggregate (84 `prepare` calls in the three test classes) read
-  the saved ranks and the returned citations instead.
+- **R1:** a run stopped after the save has its citations written by `resume()`; one stopped before it has its record
+  deleted and cites nothing; a citation that fails stays owed and is written later; a fresh record is left alone.
+- **R2:** a request resumed with a stored reply makes no photo call and no charge; a reply that is not kept is never
+  stored; a retried request never reads an old reply.
 
 Every slice runs `mvn verify` for its modules and their dependents, `mvn rewrite:run` and the credential and version
 greps. Observer checks are written as usual; the observability review stays on hold until Pat says otherwise.
@@ -236,3 +243,107 @@ Each slice updates the `CLAUDE.md` files and Javadoc that describe what it moves
 3. The organism domains' identification commands are package-private.
 4. `CatalogIdentification` and `IdentifiedRankEntity` move to insects-core.
 5. The order of the slices.
+
+## Amendment, 2026-12-20: resumable identification
+
+Approved by Pat, 2026-12-20. Nothing here is built yet. Checked against `main` at `d57ff8487`.
+
+Pat, 2026-12-20: "Transactions should not cross domain boundaries even though it's technically possible. The preferred
+strategy is to assume a process might be interrupted and structure it in such a manner that it can be resumed or
+resolved from its last successful step."
+
+### What is lost today
+
+1. **Citations, when the app stops between the save and the citing loop.** Nothing records that they were owed. Plants
+   and arachnids cite new ranks only, so identifying the organism again finds no new rank and cites nothing.
+2. **A citation that fails to write.** `attribute` counts it and goes on; nothing tries again.
+3. **The model's reply, when the app stops hard after it arrives.** `resume()` picks the request up once its claim is
+   10 minutes old and starts over: a second model call and a second charge.
+4. **The facts a background description cites.** `*DescriptionCommandImpl` saves the text, then cites. Once the text
+   is saved the rank no longer holds the placeholder, so it is never described, or cited, again.
+
+### Design of the amendment
+
+Two things are stored, both in the identification domain, as two records because they live for different lengths of
+time.
+
+**Citations owed**: the landed rank, its `RankCitation`s and when they were stored.
+
+1. The ranks and citations are worked out, as now.
+2. The citations owed are stored. If that fails, nothing is saved and the identification fails.
+3. The organism domain saves the ranks, in its own transaction.
+4. Each citation is written in its own library transaction, and crossed off. One that fails stays owed.
+5. With none left, the record is deleted.
+
+A scheduled `resume()` takes records older than 10 minutes, so it never meets a run still working. If the landed rank
+is in the catalogue, it writes what is still owed. If not, the save never happened, and it deletes the record. The
+receiver answers whether it holds the rank, through a new lookup by `EntityRef`. Corrections need nothing more: their
+links are stored as owed with the rest, also when the rank was already catalogued. The record outlives a discarded
+request on purpose: the ranks stay, so their citations must too. It holds nothing about the naturalist.
+
+**The model's reply**: the raw JSON of the first reply and, for insects, of the follow-up, under the request's
+`PendingIdentificationId` (a typed id in `identifiers`, so identification may hold it).
+
+- `identify` takes the request's id. When a reply is stored for it, it skips the rate gate, the charge and the photo
+  call, reads the stored JSON again and goes on from EOL's placement.
+- Only a kept answer is stored, and only after the follow-up turn. So no reply about a photo that revealed an address
+  is ever written, and the live `VisionExchange` never has to be resumed. A stop between the two turns starts over.
+- Ecology says when a request is over, through a new `IdentificationCommand.forget(PendingIdentificationId)`: after
+  the sighting is recorded or the request settled, when the worker finds the request gone, and before a discard or a
+  retry. A retry must forget first, because it may name another target or bring another photo.
+- A stop between ecology's write and `forget` leaves a reply nobody will read. The scheduled job deletes replies
+  older than 30 days, as long as a settled request is kept.
+
+### Where this differs from the hand-over note
+
+- **The prepared ranks are not stored.** The note is right that a prepared write cannot simply be repeated: plants and
+  arachnids insert without looking. But `prepare` reads the catalogue first, so running it again from the stored reply
+  prepares only what is missing. It can repeat a text call, uncharged, for a new plant species whose reply lacked its
+  growth habit or life cycle, or a new arachnid family whose reply lacked its strategy.
+- **Two records, not one.** One record would have to outlive a discarded request for its citations and vanish with it
+  for its reply.
+
+### Slice 10
+
+Slice 10 was to merge `prepare` and `commit` because nothing happens between them. Storing the citations owed now
+does. So the two calls stay, with the type parameter, and slice 10 is dropped. `prepare` answers something that shows
+its citations and the rank it will land on; that change is part of R1.
+
+### Where the records are kept: decided
+
+Pat, 2026-12-20: "Keep them in the identification domain. That opens the opportunity for identification to persist raw
+JSON responses if necessary. Also it is the module responsible for and governing the process so we should not mix it's
+responsibilities into the organism domains".
+
+1. **In the identification domain** (chosen). The citing loop stays in one place. Cost: `resume()` has to ask whether
+   the save happened, and slice 10 goes.
+2. In each organism domain, in the same transaction as the ranks. There is never a doubt whether the save happened,
+   but it takes three tables and three jobs, and puts part of the process back into each domain.
+
+The same reasoning puts the reply in identification too. An earlier draft had it on ecology's pending request row,
+which would have deleted it with the request; `forget` does that instead.
+
+### Slices of the amendment
+
+| # | Slice | Place in the order | Why there |
+|---|---|---|---|
+| R1 | **Citations owed**: the repository, storing before the save, crossing off, `resume()` and its job | Next, before slice 2 | It closes the loss that slice 1 left open |
+| R2 | **The stored reply**: its repository, resuming from it, `forget` and the clean-up | After slice 4 | Slice 4 moves the code it changes |
+| R3 | **Background descriptions owe their citations too** | After slice 9 | It may need a different test of "saved": the rank no longer holds the placeholder |
+
+Slices 2 to 9 are otherwise unchanged. Slice 10 is dropped.
+
+### Calls made in the amendment, approved with it
+
+- The reply is kept in identification, following Pat's reasoning for the citations.
+- Slice 10 is dropped, which reverses the earlier choice of one `catalogue` call.
+- R3 is part of this effort: background descriptions lose citations the same way.
+- A citation that keeps failing stays owed, is tried again at each run and is counted at WARN. It is never dropped.
+- A request that fails after the reply is asked again from the start when the naturalist retries it, as today.
+
+### Not covered
+
+- The ranks to describe are published in memory. If the app stops before they are described they keep the placeholder
+  until a later identification or the Redescribe button queues them, as today.
+- A hard stop leaves the staged copy of the photo in the image store, as today.
+- Whether any citation has been lost since slice 1 shipped was not checked.
