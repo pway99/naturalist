@@ -91,6 +91,11 @@ class SecurityConfiguration {
                                 // unverified naturalist gets 403, as BROWSE_ONLY does on identify.
                                 .requestMatchers(HttpMethod.POST, ObservedAccessDeniedHandler.MEMBER_WRITES)
                                 .hasAuthority(NaturalistPrincipal.VERIFIED)
+                                // Moving a catalogue photo to another organism is a member write an admin may make
+                                // too, and the admin login has no VERIFIED. Which photos either may move is the
+                                // command's decision (RankPhotoCommand), not this rule's.
+                                .requestMatchers(HttpMethod.POST, ObservedAccessDeniedHandler.RANK_PHOTOS)
+                                .hasAnyAuthority(NaturalistPrincipal.VERIFIED, "ROLE_ADMIN")
                                 // The shared identify page and its example photos are public, as
                                 // GET /insects/identify was; posting a photo to it needs VISION (above).
                                 .requestMatchers(HttpMethod.GET, "/identify", "/identification/examples/**").permitAll()

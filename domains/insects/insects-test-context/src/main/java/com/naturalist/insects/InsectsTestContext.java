@@ -5,6 +5,7 @@ import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.events.DomainEvents;
 import com.naturalist.identification.IdentificationReceiver;
+import com.naturalist.identification.RankPhotoKeeper;
 import com.naturalist.insects.catalog.InsectsCatalogContribution;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.observability.Observer;
@@ -84,6 +85,11 @@ public class InsectsTestContext {
     /** The receiver the shared identification pipeline hands insects' answers to. */
     public IdentificationReceiver<CatalogIdentification> identificationReceiver() {
         return graph.get(InsectIdentificationReceiver.class);
+    }
+
+    /** The keeper a catalogue photo is moved through, onto an insect page or off it. */
+    public RankPhotoKeeper<?> rankPhotoKeeper() {
+        return graph.get(InsectRankPhotoKeeper.class);
     }
 
     public InsectCatalogIdentificationTransaction catalogIdentificationTransaction() {

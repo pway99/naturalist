@@ -19,6 +19,8 @@
 @param boolean canRedescribe = false
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
+@param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
+@param String photoNotice = ""
 @param boolean notesError = false
 @param boolean observationError = false
 @param boolean notesNotSavedError = false
@@ -73,7 +75,9 @@
         csrfToken = _csrfToken,
         notesError = notesError,
         observationError = observationError,
-        notesNotSavedError = notesNotSavedError)
+        notesNotSavedError = notesNotSavedError,
+        movable = movable,
+        photoNotice = photoNotice)
 
     @template.insects.yourJournal(journal = yourJournal)
 

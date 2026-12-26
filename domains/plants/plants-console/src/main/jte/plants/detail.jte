@@ -31,6 +31,8 @@
 @param boolean canRedescribe = false
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
+@param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
+@param String photoNotice = ""
 @param List<String> unshownParts = List.of()
 
 @template.layout.page(title = plant.name().value(), content = @`
@@ -54,7 +56,7 @@
     university = descriptionUniversity)
     @template.components.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
-    @template.plants.gallery(images = images, alt = plant.name().value())
+    @template.plants.gallery(images = images, alt = plant.name().value(), movable = movable, photoNotice = photoNotice)
 
     @template.components.journalShortcuts(domain = "plants", rank = "SPECIES", slug = plant.name().value())
 

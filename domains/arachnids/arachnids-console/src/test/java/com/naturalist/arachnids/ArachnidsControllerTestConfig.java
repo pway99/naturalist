@@ -6,6 +6,8 @@ import com.naturalist.ddd.Request;
 import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
 import com.naturalist.ecology.journal.EcologyTestContext;
 import com.naturalist.events.DomainEvents;
+import com.naturalist.identification.IdentificationTestContext;
+import com.naturalist.identification.RankPhotoQuery;
 import com.naturalist.library.LibraryTestContext;
 import com.naturalist.spring.console.ConsoleSliceRenderConfiguration;
 import com.naturalist.test.context.TestGraph;
@@ -35,6 +37,9 @@ class ArachnidsControllerTestConfig {
     static final EcologyRecordingJournalQuery RECORDED_JOURNAL = EcologyTestContext.recordingJournalQuery(DATABASE,
             "sightings.forNaturalistAndParticipant", "photos.forSightings");
 
+    /** Who may move a photo: the real rule, over {@link #DATABASE}'s photos. */
+    static final IdentificationTestContext IDENTIFICATION = IdentificationTestContext.create(DATABASE);
+
     /** The events the Redescribe button published: the slice's {@link DomainEvents} deliver each here as it is published. */
     static final List<Request> REQUESTED = new CopyOnWriteArrayList<Request>();
 
@@ -42,13 +47,19 @@ class ArachnidsControllerTestConfig {
 
     @Bean
     ArachnidsController arachnidsController() {
+        return controller(IDENTIFICATION.rankPhotoQuery());
+    }
+
+    /** The controller under test, asking {@code rankPhotoQuery} which photos the viewer may move. */
+    static ArachnidsController controller(RankPhotoQuery rankPhotoQuery) {
         TestGraph arachnids = TestGraph.create(DATABASE);
         LibraryTestContext library = LibraryTestContext.create(DATABASE);
         CladesTestContext clades = CladesTestContext.create(DATABASE);
         return new ArachnidsController(
                 arachnids.get(ArachnidQuery.class),
                 clades.treeOfLifeQuery(),
-                RECORDED_JOURNAL);
+                RECORDED_JOURNAL,
+                rankPhotoQuery);
     }
 
     @Bean

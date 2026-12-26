@@ -417,7 +417,16 @@ class IdentificationCommandImplTest {
 
     /** The violations of {@code IdentificationCommandImpl.<method>.<name>} at {@code level}. */
     private List<ObserverCount> violations(String methodAndName, Level level) {
-        return nte.counts().violations("IdentificationCommandImpl." + methodAndName).stream()
+        return violationsOf("IdentificationCommandImpl." + methodAndName, level);
+    }
+
+    /** The violations of {@code PageCataloguer.<method>.<name>} at {@code level}. */
+    private List<ObserverCount> cataloguerViolations(String methodAndName, Level level) {
+        return violationsOf("PageCataloguer." + methodAndName, level);
+    }
+
+    private List<ObserverCount> violationsOf(String observation, Level level) {
+        return nte.counts().violations(observation).stream()
                 .filter(count -> level.tagValue().equals(count.level()))
                 .toList();
     }
@@ -656,7 +665,7 @@ class IdentificationCommandImplTest {
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(names(cited())).containsExactly("eol-araneae-b");
-        assertThat(violations("attribute.citation.source.title", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("attribute.citation.source.title", Level.WARN)).hasSize(1);
         assertThat(store.held("identification")).isEmpty();
     }
 
@@ -667,8 +676,8 @@ class IdentificationCommandImplTest {
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(names(cited())).containsExactly("eol-araneae-b");
-        assertThat(violations("observed.catalogued.citations", Level.WARN)).hasSize(1);
-        assertThat(violations("attribute.citation", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("observed.catalogued.citations", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("attribute.citation", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -679,7 +688,7 @@ class IdentificationCommandImplTest {
                 received -> assertThat(received.landing()).isEqualTo(arachnids.ref()));
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("observed.catalogued.citations", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("observed.catalogued.citations", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -689,7 +698,7 @@ class IdentificationCommandImplTest {
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("observed.catalogued", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("observed.catalogued", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -699,7 +708,7 @@ class IdentificationCommandImplTest {
         assertThat(identify()).isInstanceOf(IdentificationOutcome.Received.class);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("observed.catalogued.landed", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("observed.catalogued.landed", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1113,7 +1122,7 @@ class IdentificationCommandImplTest {
 
     // ----- cataloguing from an EOL page -----
 
-    private static final String CORRECTION_NOTE = "Cited by a naturalist's correction";
+    private static final String CORRECTION_NOTE = "Cited by a correction";
     private static final String BUGGUIDE = "https://bugguide.net/node/view/1838146";
     private static final String INATURALIST = "https://www.inaturalist.org/taxa/129513";
 
@@ -1231,7 +1240,7 @@ class IdentificationCommandImplTest {
         assertThat(command().catalogue(PAT, links("985049"), true)).isEqualTo(insects.ref());
 
         assertThat(cited()).hasSize(3);
-        assertThat(violations("observed.catalogued.citations", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("observed.catalogued.citations", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1241,8 +1250,8 @@ class IdentificationCommandImplTest {
         command().catalogue(PAT, links("985049"), true);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("observed.catalogued", Level.WARN)).hasSize(1);
-        assertThat(violations("linkCitations.landed", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("observed.catalogued", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("linkCitations.landed", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1252,8 +1261,8 @@ class IdentificationCommandImplTest {
         command().catalogue(PAT, links("985049"), true);
 
         assertThat(cited()).isEmpty();
-        assertThat(violations("observed.catalogued.landed", Level.WARN)).hasSize(1);
-        assertThat(violations("linkCitations.landed", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("observed.catalogued.landed", Level.WARN)).hasSize(1);
+        assertThat(cataloguerViolations("linkCitations.landed", Level.WARN)).hasSize(1);
     }
 
     @Test
@@ -1262,6 +1271,7 @@ class IdentificationCommandImplTest {
 
         assertThat(refusal(() -> command.catalogue(PAT, links("985049"), false)))
                 .isEqualTo(IdentificationRefused.Reason.NEEDS_VISION);
+        assertThat(violations("catalogue.visionEntitled", Level.ERROR)).hasSize(1);
         assertThat(charged()).isEmpty();
         assertThat(insects.pages()).isEmpty();
         assertThat(insects.committed()).isEmpty();
@@ -1305,6 +1315,7 @@ class IdentificationCommandImplTest {
     void unknownPage_refused() {
         assertThat(refusal(() -> command().catalogue(PAT, links("999999999"), true)))
                 .isEqualTo(IdentificationRefused.Reason.UNKNOWN_PAGE);
+        assertThat(cataloguerViolations("find.pageKnown", Level.ERROR)).hasSize(1);
         noReleaseImported();
         assertThat(refusal(() -> command().catalogue(PAT, links("985049"), true)))
                 .as("no release imported: no page is known")
@@ -1401,7 +1412,8 @@ class IdentificationCommandImplTest {
 
         assertThat(landed).isEqualTo(insects.ref());
         assertThat(insects.committed()).hasSize(1);
-        assertThat(violations("attribute.citation.source.title", Level.WARN)).as("never sent to the library").hasSize(1);
+        assertThat(cataloguerViolations("attribute.citation.source.title", Level.WARN))
+                .as("never sent to the library").hasSize(1);
         assertThat(cited()).as("the EOL page failed; the other two links are cited").hasSize(2);
     }
 
@@ -1415,7 +1427,7 @@ class IdentificationCommandImplTest {
         EntityRef landed = command.catalogue(PAT, links("985049"), true);
 
         assertThat(landed).isEqualTo(insects.ref());
-        assertThat(violations("attribute.citationAttribute", Level.ERROR)).hasSize(1);
+        assertThat(cataloguerViolations("attribute.citationAttribute", Level.ERROR)).hasSize(1);
         assertThat(cited()).as("the EOL page was refused; the other two links are cited").hasSize(2);
     }
 
@@ -1463,8 +1475,8 @@ class IdentificationCommandImplTest {
         EntityRef landed = command().catalogue(PAT, links("985049"), true);
 
         assertThat(landed).isEqualTo(insects.ref());
-        assertThat(violations("linkCitations.citationBuild", Level.ERROR)).hasSize(1);
-        assertThat(violations("attribute.citationAttribute", Level.ERROR)).isEmpty();
+        assertThat(cataloguerViolations("linkCitations.citationBuild", Level.ERROR)).hasSize(1);
+        assertThat(cataloguerViolations("attribute.citationAttribute", Level.ERROR)).isEmpty();
         assertThat(cited()).as("the EOL page was not built; the other two links are cited").hasSize(2);
     }
 

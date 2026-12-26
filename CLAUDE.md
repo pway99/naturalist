@@ -103,8 +103,12 @@ domains/
                         -test-context, -console)
   identification/     — identifying any photo and routing its name to the organism domain that keeps it
                         (identification-api: IdentificationCommand, IdentificationReceiver, IdentificationRefused
-                        (the port-level refusal) and RankDescriptionWriter (a rank's Durrell descriptions and
-                        features, shared by the receivers); identification-core implements them;
+                        (the port-level refusal), RankDescriptionWriter (a rank's Durrell descriptions and
+                        features, shared by the receivers), RankPhotoCommand, RankPhotoQuery and RankPhotoKeeper
+                        (moving a catalogue photo to another rank), and MovableRankPhotos (a final class: the photos
+                        a rank page's viewer may move, shared by the organism consoles); identification-core
+                        implements the commands, the query and the writer, and each organism core the receiver and
+                        the keeper;
                         identification-test-context serves them to other domains' tests;
                         identification-console: the shared /identify page, which records into the journal)
 external-authorities/
@@ -184,14 +188,22 @@ management-console          →  naturalist-rest-api, besides every domain, kern
 biogeography                →  framework, field-notes
 catalog                     →  framework, identifiers, field-notes
 observation                 →  framework, identifiers, taxonomy
-identification-api          →  framework, identifiers, field-notes, observation, catalog, eol-api
+identification-api          →  framework, identifiers, field-notes, observation, taxonomy (RankName: MovableRankPhotos),
+                               catalog, eol-api
 identification-core         →  identification-api, language-model-api, usage-api, eol-api, library-api (LibraryCommand: every
-                               identification's citations, a correction's links included), observation, catalog, framework; eol-test-context, library-test-context,
-                               usage-test-context and image-store-mock in its tests only
-identification-test-context →  identification-api, identification-core, language-model-test-context, framework-test
-identification-console      →  ecology-api (JournalCommand: /identify records into the journal), identification-api,
-                               observation, identifiers, framework, spring-web, spring-webmvc, spring-context;
-                               ecology-test-context, catalog-inmem and image-store-mock in its tests only
+                               identification's citations, a correction's links included), photos-api (PhotoQuery: who
+                               owns a rank photo; only a catalogue photo moves), observation, catalog, framework;
+                               eol-test-context, library-test-context, usage-test-context, photos-test-context,
+                               photos-repository-test and image-store-mock in its tests only
+identification-test-context →  identification-api, identification-core, language-model-test-context, eol-test-context,
+                               library-test-context, photos-test-context, framework-test; image-store-mock in its
+                               tests only
+identification-console      →  ecology-api (JournalCommand: /identify records into the journal; ParticipantQuery and
+                               ParticipantRefCodec: the organism search and choice of the move-photo page),
+                               identification-api (RankPhotoCommand, RankPhotoQuery: that page), catalog (EntityRef,
+                               EntityRefLinker), observation, identifiers, framework, spring-web, spring-webmvc,
+                               spring-context; ecology-test-context, identification-test-context, catalog-inmem and
+                               image-store-mock in its tests only
 naturalists-test-context    →  naturalists-api, naturalists-core, naturalists-repository-test (zone-console's tests take
                                NaturalistQuery from it)
 photos-api                  →  framework, identifiers, observation
@@ -209,9 +221,10 @@ image-store-filesystem      →  framework, observation
 image-store-mock            →  framework, observation, image-store-filesystem, framework-test; observation-test in
                                its tests only
 insects-console, plants-console, arachnids-console
-                            →  ecology-api (JournalQuery: a rank page's "Your journal" section), besides their own
-                               api, core and the kernels and apis they read; ecology-test-context and
-                               ecology-repository-test in their tests only
+                            →  ecology-api (JournalQuery: a rank page's "Your journal" section), identification-api
+                               (RankPhotoQuery, through MovableRankPhotos: which photos get "Wrong organism?"), besides
+                               their own api, core and the kernels and apis they read; ecology-test-context,
+                               ecology-repository-test and identification-test-context in their tests only
 library-console, soil-console, chemistry-console
                             →  in their tests only: catalog-inmem, for the real catalog; library-console also
                                clades-test-context, clades-repository-test and insects-test-context; soil-console also
@@ -227,13 +240,12 @@ Rules:
    `biogeography`, `measurements`, `catalog`, `authority` and `eol-api`.
    Nothing else: never `language-model-api` (only a core calls the model, and no api exposes it), and never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
-   `taxonomy` in arachnids, ecology, insects, library, microbes, plants and worms; `observation` in arachnids, ecology,
-   identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in plants; `measurements` in ecology,
-   sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology, identification, insects, library
-   and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in clades, identification and
-   library. The organism apis (insects, plants, arachnids) never
-   depend on `eol-api`: what they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly
-   (Pat, 2026-12-17).
+   `taxonomy` in arachnids, ecology, identification, insects, library, microbes, plants and worms; `observation` in
+   arachnids, ecology, identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in
+   plants; `measurements` in ecology, sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology,
+   identification, insects, library and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in
+   clades, identification and library. The organism apis (insects, plants, arachnids) never depend on `eol-api`: what
+   they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly (Pat, 2026-12-17).
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.
 3. repository modules depend only on their own api (+ framework).

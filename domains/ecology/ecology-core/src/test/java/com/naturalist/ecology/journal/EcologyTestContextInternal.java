@@ -12,7 +12,8 @@ import java.time.Clock;
  * {@code Ecology*QueryImpl} and {@code Ecology*CommandImpl} classes (all {@code @DomainService}, as production wires
  * them) and the four {@code Ecology*RepositoryMock} by reflection. It provides the one outside-world port the journal
  * reaches that a test does not always hand over: the {@link IdentificationCommand}, an unscripted
- * {@link EcologyScriptedIdentificationCommand} unless the test fakes its own; the {@link Clock}, the UTC system clock;
+ * {@link EcologyScriptedIdentificationCommand} a test scripts by getting that class, unless the test fakes its own; the
+ * {@link Clock}, the UTC system clock;
  * and the {@link DomainEvents}, delivered on the publishing thread, which a test that reads what was published fakes
  * with its own. {@link EcologySharedPhotoReceivers} takes
  * the list of {@link SharedPhotoReceiver}s the app gathers from its organism domains, which reflection cannot build;
@@ -24,7 +25,8 @@ public class EcologyTestContextInternal extends TestContext {
 
     @Override
     protected void provisions(Provisions p) {
-        p.provide(IdentificationCommand.class, graph -> new EcologyScriptedIdentificationCommand());
+        p.provide(EcologyScriptedIdentificationCommand.class, graph -> new EcologyScriptedIdentificationCommand());
+        p.provide(IdentificationCommand.class, graph -> graph.get(EcologyScriptedIdentificationCommand.class));
         p.provide(Clock.class, graph -> Clock.systemUTC());
         p.provide(DomainEvents.class, graph -> DomainEvents.immediate());
         p.provide(EcologyRecordingSharedPhotoReceivers.class, graph -> new EcologyRecordingSharedPhotoReceivers());
