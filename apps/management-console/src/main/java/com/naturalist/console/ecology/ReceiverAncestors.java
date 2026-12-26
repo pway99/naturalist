@@ -4,6 +4,7 @@ import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The walk up a domain's ladder that each {@code SharedPhotoReceiver}'s {@code ancestors} ends with, once its batched
@@ -27,10 +29,14 @@ final class ReceiverAncestors {
     private final Set<EntityName> catalogued;
 
     ReceiverAncestors(Set<EntityName> catalogued) {
-        observer.arguments("constructor", i -> i
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        methodObserver.arguments(i -> i
                 .notNull(catalogued, "catalogued"))
                 .throwWhenInvalid();
-        this.catalogued = catalogued;
+        // a name that breaks its own rules is counted and left out: a walk stops there, as at an uncatalogued rank
+        this.catalogued = catalogued.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, name) -> i.entityName(name, "cataloguedName")))
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /** Records that {@code child}'s parent is {@code parent}; a missing child is counted, and records nothing. */
@@ -49,13 +55,15 @@ final class ReceiverAncestors {
 
     /** Each subject's catalogued ancestors, nearest first, as references in {@code domain}. */
     Map<EntityRef, List<EntityRef>> of(DomainId domain, Set<EntityRef> subjects) {
-        observer.arguments("of", i -> i
+        MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i
                 .valueObject(domain, "domain")
-                .notNull(subjects, "subjects")
-                .noNullElements(subjects, "subjects"))
+                .notNull(subjects, "subjects"))
                 .throwWhenInvalid();
         Map<EntityRef, List<EntityRef>> answer = new LinkedHashMap<>();
-        for (EntityRef subject : subjects) {
+        // a subject that breaks its own rules is counted and left out, and the others are answered
+        subjects.stream().filter(methodObserver.validArguments(Level.WARN, (i, subject) -> i
+                .valueObject(subject, "subject"))).forEach(subject -> {
             List<EntityRef> ancestors = new ArrayList<>();
             EntityName parent = parents.get(subject.name());
             while (parent != null && catalogued.contains(parent) && ancestors.size() < parents.size()) {
@@ -63,7 +71,7 @@ final class ReceiverAncestors {
                 parent = parents.get(parent);
             }
             answer.put(subject, List.copyOf(ancestors));
-        }
+        });
         return answer;
     }
 }

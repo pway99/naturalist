@@ -1,12 +1,17 @@
 package com.naturalist.library;
 
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class GlossaryLinkerTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static GlossaryTerm term(String slug, String display) {
         return new GlossaryTerm(GlossaryTermName.of(slug), display, display + " means something.", null);
@@ -111,5 +116,14 @@ class GlossaryLinkerTest {
         String html = GlossaryLinker.none().linkHtml("plain <text> with dorsum", "seed");
 
         assertThat(html).isEqualTo("plain &lt;text&gt; with dorsum");
+    }
+
+    @Test
+    void anInvalidTermIsCountedAsAnArgumentAndLeftOut() {
+        String html = linker(term("wing", " "), term("dorsum", "Dorsum")).linkHtml("the dorsum", "seed");
+
+        assertThat(html).contains(">dorsum</button>");
+        assertThat(counts.violationsUnder("GlossaryLinker.of.term")).isNotEmpty()
+                .allSatisfy(count -> assertThat(count.kind()).isEqualTo("argument"));
     }
 }

@@ -3,10 +3,13 @@ package com.naturalist.soil.observation;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.Optional;
 import java.util.function.Consumer;
+
+import static com.naturalist.observability.Rules.only;
 
 /**
  * One row of a lab report as a reader should see it: the nutrient, what was measured, what the lab
@@ -49,13 +52,20 @@ public record NutrientLine(
     public static NutrientLine of(NutrientName nutrientName,
                                   Optional<NutrientReading> reading,
                                   Optional<ReportedOptimum> optimum) {
-        observer.arguments("of", i -> i
+        MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i
                 .entityName(nutrientName, "nutrientName")
                 .notNull(reading, "reading")
                 .notNull(optimum, "optimum"))
                 .throwWhenInvalid();
-        return new NutrientLine(nutrientName, reading, optimum,
-                OptimumComparison.of(reading, optimum));
+        // the line keeps a reading or an optimum that breaks its rules, for its consumer to judge, and compares nothing
+        OptimumComparison comparison = methodObserver.arguments(i -> i
+                .namedEntityOrNull(reading.orElse(null), "reading", only(NutrientReading::value))
+                .namedEntityOrNull(optimum.orElse(null), "optimum", only(ReportedOptimum::range)))
+                .observe(Level.WARN)
+                .whenValid(() -> OptimumComparison.of(reading, optimum))
+                .otherwise(OptimumComparison::notComparable);
+        return new NutrientLine(nutrientName, reading, optimum, comparison);
     }
 
     /** Whether the lab reported a value for this nutrient at all. */

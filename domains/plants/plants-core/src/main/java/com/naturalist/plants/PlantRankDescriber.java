@@ -148,7 +148,7 @@ class PlantRankDescriber {
         return described;
     }
 
-    /** Attributes each citation to {@code rank}; one that fails is counted and the others still go on. */
+    /** Attributes each citation to {@code rank}; one that is invalid or fails is counted and the others still go on. */
     @SuppressRepeatedSelect(reason = "Each citation attributes in its own library transaction, so one failure leaves "
             + "the others standing.")
     void cite(PlantRankName rank, List<OnlineSource> citations) {
@@ -157,7 +157,10 @@ class PlantRankDescriber {
                 .observable(rank, "rank")
                 .notNull(citations, "citations"))
                 .throwWhenInvalid();
-        for (OnlineSource citation : citations) {
+        List<OnlineSource> valid = citations.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, citation) -> i.namedEntity(citation, "citation")))
+                .toList();
+        for (OnlineSource citation : valid) {
             try {
                 libraryCommand.attributeCitation(
                         new CitationAttribution(citation, new EntityRef(PLANTS_DOMAIN, (EntityName) rank), FACT_NOTE));

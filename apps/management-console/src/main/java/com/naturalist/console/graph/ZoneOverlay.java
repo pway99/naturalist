@@ -87,6 +87,12 @@ public final class ZoneOverlay {
                 .notNull(linker, "linker"))
                 .throwWhenInvalid();
         checkArguments(methodObserver, view, seen);
+        // a summary that breaks its own rules is counted and left out: its node is drawn from its slug
+        Map<EntityRef, NodeSummary> described = partners.entrySet().stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, partner) -> i
+                        .valueObject(partner.getKey(), "partner.ref")
+                        .valueObject(partner.getValue(), "partner.summary")))
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         Map<String, Integer> seenHere = new HashMap<>();
         seen.participants().forEach(p -> seenHere.put(GraphView.idOf(p.ref()), p.sightings()));
         Map<List<String>, Integer> pairSightings = new HashMap<>();
@@ -112,7 +118,7 @@ public final class ZoneOverlay {
             if (far == null) continue;
             String farId = GraphView.idOf(far);
             if (drawn.add(farId)) {
-                nodes.add(GraphView.nodeOf(far, partners.get(far), linker)
+                nodes.add(GraphView.nodeOf(far, described.get(far), linker)
                         .withSeenHere(seenHere.getOrDefault(farId, pair.sightings())));
             }
             if (linked.add(key(view.focus(), farId))) {

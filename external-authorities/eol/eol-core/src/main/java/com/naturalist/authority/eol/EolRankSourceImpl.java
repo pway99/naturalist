@@ -193,13 +193,19 @@ class EolRankSourceImpl implements EolRankSource {
         return RankFactsCollection.of(facts);
     }
 
-    /** The citations once each, in the order first met: facts of one resource share its citation. */
+    /**
+     * The citations once each, in the order first met: facts of one resource share its citation. One that breaks its
+     * own rules is counted and left out: the library could not hold it, and the page's facts stand.
+     */
     static List<OnlineSource> distinct(List<OnlineSource> citations) {
-        observer.arguments("distinct", i -> i
-                .notNull(citations, "citations")
-                .noNullElements(citations, "citations"))
+        MethodObserver methodObserver = observer.forMethod("distinct");
+        methodObserver.arguments(i -> i
+                .notNull(citations, "citations"))
                 .throwWhenInvalid();
-        return new ArrayList<>(new LinkedHashSet<>(citations));
+        return citations.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, citation) -> i.namedEntity(citation, "citation")))
+                .distinct()
+                .toList();
     }
 
     /**

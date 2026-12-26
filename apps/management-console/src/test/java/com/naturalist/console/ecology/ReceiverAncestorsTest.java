@@ -1,5 +1,7 @@
 package com.naturalist.console.ecology;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectFamilyName;
@@ -89,5 +91,34 @@ class ReceiverAncestorsTest {
 
         assertThat(counts.violations("ReceiverAncestors.parent.child")).hasSize(1);
         assertThat(ladder.of(INSECTS, Set.of(bee)).get(bee)).isEmpty();
+    }
+
+    @Test
+    void of_anInvalidOrMissingSubject_isCountedAndLeftOut_andTheOthersAreAnswered() {
+        ReceiverAncestors ladder = new ReceiverAncestors(Set.of(APIS));
+        ladder.parent(HONEY_BEE, APIS);
+        EntityRef bee = new EntityRef(INSECTS, HONEY_BEE);
+        Set<EntityRef> subjects = new HashSet<>(Arrays.asList(bee, new EntityRef(INSECTS, null), null));
+
+        Map<EntityRef, List<EntityRef>> answer = ladder.of(INSECTS, subjects);
+
+        assertThat(answer).containsOnly(Map.entry(bee, List.of(new EntityRef(INSECTS, APIS))));
+        assertThat(counts.violationsUnder("ReceiverAncestors.of.subject")).isNotEmpty();
+    }
+
+    @Test
+    void constructor_anInvalidCataloguedName_isCounted_andStopsTheWalkOnlyThere() {
+        InsectGenusName broken = InsectGenusName.of("Not A Slug");
+        EntityRef bee = new EntityRef(INSECTS, HONEY_BEE);
+        EntityRef genus = new EntityRef(INSECTS, APIS);
+
+        ReceiverAncestors ladder = new ReceiverAncestors(Set.of(broken, APIDAE));
+        ladder.parent(HONEY_BEE, broken);
+        ladder.parent(APIS, APIDAE);
+
+        Map<EntityRef, List<EntityRef>> answer = ladder.of(INSECTS, Set.of(bee, genus));
+        assertThat(answer.get(bee)).isEmpty();
+        assertThat(answer.get(genus)).containsExactly(new EntityRef(INSECTS, APIDAE));
+        assertThat(counts.violationsUnder("ReceiverAncestors.constructor.cataloguedName")).isNotEmpty();
     }
 }

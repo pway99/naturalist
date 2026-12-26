@@ -8,6 +8,8 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import static com.naturalist.observability.Rules.only;
@@ -52,19 +55,23 @@ public record EolAttribution(
      * metadata by name; names missing from it are skipped, so a caller may pass the metadata of several records.
      */
     public static EolAttribution of(EolTrait trait, EolResource resource, Map<EolMetadataName, EolTraitMetadata> metadata) {
-        observer.arguments("of", i -> i
+        MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i
                 .namedEntity(trait, "trait", only(EolTrait::name, EolTrait::metadata))
                 .namedEntity(resource, "resource", only(EolResource::name, EolResource::title, EolResource::licence))
                 .notNull(metadata, "metadata"))
                 .throwWhenInvalid();
+        // only the record's own metadata is read: an entry that breaks a rule read here is counted and left out
         List<String> references = new ArrayList<>();
-        for (EolMetadataName name : trait.metadata()) {
-            EolTraitMetadata found = metadata.get(name);
-            if (found != null && REFERENCE.equals(found.predicate())
-                    && found.value() instanceof EolTraitValue.Literal(String text)) {
-                references.add(text);
-            }
-        }
+        trait.metadata().stream().map(metadata::get).filter(Objects::nonNull)
+                .filter(methodObserver.validArguments(Level.WARN, (i, found) -> i
+                        .namedEntity(found, "metadata", only(EolTraitMetadata::predicate, EolTraitMetadata::value))))
+                .filter(found -> REFERENCE.equals(found.predicate()))
+                .forEach(found -> {
+                    if (found.value() instanceof EolTraitValue.Literal(String text)) {
+                        references.add(text);
+                    }
+                });
         return new EolAttribution(trait.name(), resource.name(), resource.title(), resource.partner(),
                 resource.licence(), sourceLink(trait.source()), Eol.recordLink(trait.traitPk()), references);
     }
