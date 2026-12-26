@@ -182,7 +182,7 @@ class RegistrationFlowWebMvcTest {
         assertThat(emailSender.messages()).isEmpty();
 
         assertThat(counts.violations("RegistrationController.submit.emailAvailable")).singleElement()
-                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     @Test

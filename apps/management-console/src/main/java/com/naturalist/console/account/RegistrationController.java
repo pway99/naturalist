@@ -156,7 +156,7 @@ class RegistrationController {
             result = registration.register(
                     client, EmailAddress.of(email), password, publicHandle, givenName, blankToNull(familyName));
         } catch (DuplicateEmailException alreadyRegistered) {
-            observer.refused("submit", "emailAvailable").observe(Level.WARN);
+            observer.refused("submit", "emailAvailable").observe(Level.INFO);
             return reRender(model, request,
                     "That email is already registered — try logging in instead.",
                     email, publicHandle, givenName, familyName);
