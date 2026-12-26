@@ -228,7 +228,8 @@ elements, is not enough. Each element is checked with its own kind's constraint 
 - a loop over it that checks each element with `arguments(...)`.
 
 A method that filters the elements of a list inside an object checks the object for what it needs besides them, and the
-list itself with `notNull`: picking the list's rule would refuse every element for one bad one.
+list itself with `notNull`: picking the list's rule would refuse every element for one bad one. So does a method
+that filters a behavioral collection it was given: `notNull` for the collection, then the filter (Pat, 2026-12-26).
 
 The elements came from the caller, so they are checked as arguments. A loop that checks them with `state(...)` is
 an error: its metric blames the method's own data.
@@ -608,6 +609,8 @@ Pat ruled on these; a script still lists them.
 - For now (Pat, 2026-12-26), the three catches of an `InvocationTargetException` that record and pass on its cause (14):
   `NamedValues.read`, `EcologyRecordingJournalCommand.recording`, `EcologyRecordingJournalQuery.recording`. This covers
   no other catch: whether these should use reflection at all is still open.
+- `InsectTreeBuilder.forSpecies` (5), under rule 26 (Pat, 2026-12-26): it builds the rank rows of the species page, and a
+  bad value in a rank that the rows do not use must not cost the page.
 
 ## Meters that are not checks
 

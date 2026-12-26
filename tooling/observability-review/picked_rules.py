@@ -234,6 +234,17 @@ class Parts:
                 return True
         return False
 
+    def checked_one_by_one(self, method, argument, descriptor, is_collection):
+        """Whether the method checks that the lists it reads in its argument are there, and then each element of them
+        (rule 7). A behavioral collection is such a list itself. Of an object, the method reads nothing else, and
+        asks whether a list is there with notNull or with isTrue(catalogue, Surroundings::hasItsParts, ...)."""
+        if is_collection:
+            return self.filtered(method, argument, 'stream')
+        there = {p for p, by in self.checked_by_hand(method, argument).items() if by == {'notNull'}} | self.found_there(method, argument)
+        lists = {p for p in there if self.filtered(method, argument, p)}
+        read = {name for _, name in self.reads(method, argument, descriptor)}
+        return bool(lists) and not read - lists - self.conditions(method, argument)
+
 
 def undeclared_rules(engine):
     """Every pick in the project, in a check of an argument or of a value, against the rules its type declares."""

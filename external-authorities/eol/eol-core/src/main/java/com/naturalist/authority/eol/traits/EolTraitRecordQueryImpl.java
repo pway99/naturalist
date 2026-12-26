@@ -86,13 +86,15 @@ class EolTraitRecordQueryImpl
     /** Two selects at most: the records' resources and their metadata. An invalid record is counted and skipped. */
     @Override
     public AttributionCollection attributions(TraitCollection traits) {
-        observer().arguments("attributions", i -> i
+        MethodObserver methodObserver = observer().forMethod("attributions");
+        methodObserver.arguments(i -> i
                 .notNull(traits, "traits"))
                 .throwWhenInvalid();
         if (traits.isEmpty()) {
             return AttributionCollection.empty();
         }
         return AttributionCollection.of(attributions.of(traits.stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, trait) -> i.namedEntity(trait, "trait")))
                 .sorted(EolInheritedRecords.BY_NAME)
                 .toList()).values());
     }

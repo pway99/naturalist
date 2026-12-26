@@ -1,5 +1,6 @@
 package com.naturalist.console.graph;
 
+import com.naturalist.catalog.RelationshipView;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
@@ -139,4 +140,22 @@ class GraphViewTest {
             + "\"university\":\"u\"},\"inherited\":null},"
             + "{\"from\":\"insects/battus-philenor\",\"to\":\"plants/aesculus-californica\","
             + "\"label\":\"adult drinks nectar\",\"why\":null,\"inherited\":\"Pipevine\"}]}";
+
+    @Test
+    void of_aViewWhoseFocusNodeWasLeftOut_stillDrawsTheRest() {
+        GraphNode brokenFocus = new GraphNode(swallowtail,
+                new NodeSummary(swallowtail, "insect", null, null, null, true, null));
+
+        GraphView view = GraphView.of(new Neighbourhood(swallowtail,
+                GraphNodeCollection.of(List.of(brokenFocus, new GraphNode(buckeye, null))), RelationCollection.empty()), LINKER);
+
+        assertThat(view.focus()).isEqualTo("insects/battus-philenor");
+        assertThat(view.nodes()).extracting(GraphView.Node::id).containsExactly("plants/aesculus-californica");
+    }
+
+    @Test
+    void of_aViewWithoutItsLinks_isRefused() {
+        assertThatThrownBy(() -> GraphView.of(new RelationshipView("insects/battus-philenor", List.of(), null)))
+                .isInstanceOf(InvariantViolationException.class).hasMessageContaining("view.links");
+    }
 }

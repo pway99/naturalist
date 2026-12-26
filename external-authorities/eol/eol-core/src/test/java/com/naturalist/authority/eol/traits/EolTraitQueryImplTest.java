@@ -292,4 +292,19 @@ class EolTraitQueryImplTest {
     void attributions_empty_isEmpty() {
         assertThat(query.traits().attributions(TraitCollection.empty()).isEmpty()).isTrue();
     }
+
+    @Test
+    void attributions_invalidRecord_isCountedAndLeftOut_theOthersStay() {
+        EolTrait distribution = query.traits().findByNameSet(Set.of(Traits.ApisDistribution.name)).stream()
+                .findFirst().orElseThrow();
+        EolTrait nameless = new EolTrait(null, distribution.page(), distribution.resource(), distribution.predicate(),
+                distribution.value(), null, null, null, null, null, null, null, null, null, Set.of(), Set.of(), Set.of(),
+                List.of());
+
+        AttributionCollection found = query.traits().attributions(TraitCollection.of(List.of(nameless, distribution)));
+
+        assertThat(found.size()).isEqualTo(1);
+        assertThat(found.forTrait(Traits.ApisDistribution.name)).isPresent();
+        assertThat(nte.counts().violations("EolTraitRecordQueryImpl.attributions.trait.name")).hasSize(1);
+    }
 }
