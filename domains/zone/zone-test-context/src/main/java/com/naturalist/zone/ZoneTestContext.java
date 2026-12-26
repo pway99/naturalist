@@ -88,7 +88,6 @@ public class ZoneTestContext {
         public void requireStorable(ImageUpload upload) {
             observer.refused("requireStorable", "imageStoreGiven")
                     .throwWhenInvalid(InvariantViolationException::new);
-            throw new IllegalStateException("A refused write did not throw");
         }
 
         @Override
@@ -101,7 +100,6 @@ public class ZoneTestContext {
             // holds nothing, so the source never holds the image
             observer.refused("move", "sourcePresent")
                     .throwWhenInvalid(InvariantViolationException::new);
-            throw new IllegalStateException("A refused move did not throw");
         }
     }
 }

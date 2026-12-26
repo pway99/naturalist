@@ -220,6 +220,10 @@ class TurnstileChallengeVerifierTest {
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.PASSED);
         assertThat(requests).hasSize(2);
         assertThat(requests.get(0).get("idempotency_key")).isEqualTo(requests.get(1).get("idempotency_key"));
+        assertThat(counts.violations("TurnstileChallengeVerifier.exchange.statusCode")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("error"));
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.serviceAvailable"))
+                .as("a retry that succeeds pages nobody").isEmpty();
     }
 
     @Test
@@ -241,8 +245,28 @@ class TurnstileChallengeVerifierTest {
 
         assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.UNAVAILABLE);
         assertThat(requests).hasSize(2);
-        assertThat(counts.violations("TurnstileChallengeVerifier.verify.serviceAvailable")).hasSize(1);
+        assertThat(counts.violations("TurnstileChallengeVerifier.exchange.vendorInternalError"))
+                .as("one for each attempt").hasSize(2);
+        assertThat(counts.violations("TurnstileChallengeVerifier.verify.serviceAvailable"))
+                .as("one for the verification").hasSize(1);
         assertThat(counts.violations("TurnstileChallengeVerifier.verify.challengePassed")).isEmpty();
+        assertThat(counts.violations("TurnstileChallengeVerifier.verifyWithVendor.vendorVerify")).singleElement()
+                .satisfies(count -> assertThat(count.exception()).isEqualTo("TransientFailure"));
+    }
+
+    @Test
+    void bodyWithoutAVerdict_isRetried_thenUnavailable() {
+        respond(200, "{\"action\":\"register\"}");
+
+        ChallengeVerdict verdict = verifier(TestResilience.retrying(2)).verify(submission("a-token"));
+
+        assertThat(verdict.outcome()).isEqualTo(ChallengeVerdict.Outcome.UNAVAILABLE);
+        assertThat(requests).hasSize(2);
+        assertThat(counts.violations("TurnstileChallengeVerifier.parse.verdictGiven"))
+                .as("one for each attempt").hasSize(2)
+                .allSatisfy(count -> assertThat(count.level()).isEqualTo("error"));
+        assertThat(counts.violations("TurnstileChallengeVerifier.verifyWithVendor.vendorVerify")).singleElement()
+                .satisfies(count -> assertThat(count.exception()).isEqualTo("TransientFailure"));
     }
 
     @Test
