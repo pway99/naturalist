@@ -82,6 +82,20 @@ class Resilience4jResilienceTest {
             }
             return "should-not-return";
         })).isInstanceOf(Resilience4jTimeout.ResilienceTimeoutException.class);
+
+        assertThat(counts.violations("Resilience4jTimeout.execute.timedCall[slow]")).hasSize(1);
+    }
+
+    @Test
+    void timeout_aCallThatFails_isCountedUnderItsStrategy() {
+        Resilience resilience = new Resilience4jResilience(List.of(
+                new TimeoutConfig("quick", Duration.ofSeconds(2))));
+
+        assertThatThrownBy(() -> resilience.timeout("quick").execute(() -> {
+            throw new IllegalStateException("broken");
+        })).isInstanceOf(IllegalStateException.class);
+
+        assertThat(counts.violations("Resilience4jTimeout.execute.timedCall[quick]")).hasSize(1);
     }
 
     @Test

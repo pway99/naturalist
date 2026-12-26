@@ -197,7 +197,8 @@ class ZoneCommandImplTest {
 
         assertThat(stored(backyard).sharing()).isEqualTo(ZoneSharing.EVERYONE);
         assertThat(galleryVisibility(backyard)).containsOnly(Visibility.PRIVATE);
-        assertThat(nte.counts().violations("ZoneCommandImpl.share.photoVisibility")).hasSize(1);
+        assertThat(nte.counts().violations("ZoneCommandImpl.share.photosShow")).hasSize(1);
+        assertThat(nte.counts().violations("ZoneCommandImpl.share.photosHide")).isEmpty();
     }
 
     @Test
@@ -212,7 +213,8 @@ class ZoneCommandImplTest {
         // never a private zone whose photos are public: the zone stays shared, the owner can try again
         assertThat(stored(backyard).sharing()).isEqualTo(ZoneSharing.EVERYONE);
         assertThat(galleryVisibility(backyard)).containsOnly(Visibility.PUBLIC);
-        assertThat(nte.counts().violations("ZoneCommandImpl.share.photoVisibility")).hasSize(1);
+        assertThat(nte.counts().violations("ZoneCommandImpl.share.photosHide")).hasSize(1);
+        assertThat(nte.counts().violations("ZoneCommandImpl.share.photosShow")).isEmpty();
     }
 
     @Test

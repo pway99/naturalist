@@ -35,16 +35,17 @@ final class Resilience4jTimeout implements Timeout {
     public <T> T execute(Supplier<T> supplier) {
         MethodObserver methodObserver = observer.forMethod("execute");
         methodObserver.arguments(i -> i.notNull(supplier, "supplier")).throwWhenInvalid();
+        String timedCall = "timedCall[" + delegate.getName() + "]";
         try {
             return delegate.executeFutureSupplier(() -> CompletableFuture.supplyAsync(supplier, WORKERS));
         } catch (TimeoutException e) {
-            methodObserver.noticeError("timedCall", e, Handling.WRAPPED);
+            methodObserver.noticeError(timedCall, e, Handling.WRAPPED);
             throw new ResilienceTimeoutException(delegate.getName(), e);
         } catch (RuntimeException e) {
-            methodObserver.noticeError("timedCall", e, Handling.RETHROWN);
+            methodObserver.noticeError(timedCall, e, Handling.RETHROWN);
             throw e;
         } catch (Exception e) {
-            methodObserver.noticeError("timedCall", e, Handling.WRAPPED);
+            methodObserver.noticeError(timedCall, e, Handling.WRAPPED);
             throw new RuntimeException(e);
         }
     }
