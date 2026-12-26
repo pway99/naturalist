@@ -25,6 +25,8 @@
 @param boolean canRedescribe = false
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
+@param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
+@param String photoNotice = ""
 
 !{var binomial = genus != null ? genus.genus().value() + " " + species.epithet().value() : species.name().value();}
 !{var commonName = species.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(null);}
@@ -41,7 +43,7 @@
 
     @template.arachnids.ancestorIntros(intros = ancestorIntros)
 
-    @template.arachnids.gallery(images = images, alt = commonName != null ? commonName : binomial)
+    @template.arachnids.gallery(images = images, alt = commonName != null ? commonName : binomial, movable = movable, photoNotice = photoNotice)
 
     @template.components.journalShortcuts(domain = "arachnids", rank = "SPECIES", slug = species.name().value())
 

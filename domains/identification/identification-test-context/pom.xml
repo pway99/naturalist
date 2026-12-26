@@ -30,9 +30,29 @@
             <groupId>com.naturalist</groupId>
             <artifactId>language-model-test-context</artifactId>
         </dependency>
+        <!-- What RankPhotoCommand reads and cites: EOL's hierarchy, the library and the photo store -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-test-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>library-test-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-test-context</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>framework-test</artifactId>
+        </dependency>
+
+        <!-- TEST DEPENDENCIES -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>image-store-mock</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

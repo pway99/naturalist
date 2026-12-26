@@ -8,11 +8,22 @@ each receiver brings its anchor and its writes. Design:
 
 - `identification-api`: `IdentificationCommand`, `IdentificationOutcome` (`Received`, which carries the model's
   `Identification`, / `NotKept`), the receiver
-  port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`).
-- `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`.
+  port `IdentificationReceiver` and what it is handed (`ProposedAnswer`, `PlacedAnswer`, `FollowUpTurn`). For moving a
+  catalogue photo to the organism it really shows: `RankPhotoCommand`, `RankPhotoQuery` and the port `RankPhotoKeeper`
+  an organism core implements.
+- `identification-core`: `IdentificationCommandImpl`, the pipeline; `IdentificationPrompt`; `ReceiverRouting`;
+  `PageCataloguer`, the one way an EOL page becomes a catalogue rank; `RankPhotoCommandImpl`, `RankPhotoQueryImpl` and
+  `RankPhotoPermission`, moving a catalogue photo.
+- `identification-test-context`: `IdentificationTestContext`, for other modules' tests: the `RankDescriptionWriter`, and
+  the real `RankPhotoCommand` and `RankPhotoQuery` over the test database's photos and one `RankPhotoKeeperMock` per
+  organism domain. A move to an EOL page lands on the one rank of that domain's `IdentificationReceiverMock`.
 - `identification-console`: `IdentificationController`, `GET`/`POST /identify`. The old
   `POST /insects/identify` (insects-console) only redirects here with a `307`. The page goes through the journal (ecology-api's
   `JournalCommand`, a console reading another domain's api): it never calls `IdentificationCommand` itself.
+  `RankPhotoController`, `GET`/`POST /rank-photos/{photo}/move?domain=&rank=&name=`, moves a catalogue photo from the
+  rank in the address, and `GET /rank-photos/organisms?q=` is its organism search, which answers an admin too. The post
+  needs a verified email or the admin role (`SecurityConfiguration`); who may move which photo is the command's rule. It
+  lands on the new organism's page with the flash attribute `photoNotice`.
 
 ## The pipeline, in order
 
@@ -46,7 +57,8 @@ turn) releases the budget reservation (`IdentificationBudget.release`), so only 
 
 ## Cataloguing from an EOL page
 
-`IdentificationCommandImpl.catalogue(naturalist, CorrectionLinks, visionEntitled)` lands a naturalist's correction on
+`IdentificationCommandImpl.catalogue(naturalist, CorrectionLinks, visionEntitled)`, through `PageCataloguer` (`find`,
+which writes nothing, then `land`), lands a naturalist's correction on
 a catalogue rank with no vision call, photo or staging, on the request thread (the journal's "Correct the
 identification" to an EOL page calls it): read the page and its lineage from the current release
 (`UNKNOWN_PAGE`), check its rank is order, family, genus or species (`RANK_NOT_IDENTIFIABLE`), route by its lineage
@@ -56,11 +68,47 @@ refusals propagate unchanged). The receiver runs `beforeModelCall` once, after i
 before its description call: it reserves one budget unit (`BUDGET_EXHAUSTED`, with its usage event), so a page refused
 on its data is charged nothing. After the commit the pipeline writes the citations
 the receiver returned (a correction's facts, for a page it described from EOL), then every link, the EOL page
-included, for the landed rank through `LibraryCommand.attributeCitation`, note "Cited by a naturalist's
+included, for the landed rank through `LibraryCommand.attributeCitation`, note "Cited by a
 correction"; the EOL page as the landed receiver's own identifications cite it (`IdentificationReceiver.pageCitation`:
 insects `eol-<rank slug>`, or `eol-<rank slug>-<page id>` when that name already cites another page; plants and
 arachnids `eol-<rank slug>-<page id>`), every other link under its host's source and
 `<host slug>-<rank slug>-<8 hex of sha256(url)>`. A citation that fails to build or to write is noticed and the rest proceed.
+
+## Moving a catalogue photo
+
+`RankPhotoCommand.reidentify(mover, from, photo, to, seenAs)` moves a catalogue photo (a `Photo` with no owner) from one
+rank to the organism it really shows, in any organism domain. A journal photo never moves here: its owner corrects the
+sighting. Design:
+[`docs/plans/2026-12-25-reidentify-catalogue-photo-design.md`](../../docs/plans/2026-12-25-reidentify-catalogue-photo-design.md).
+
+1. **target**, without writing: an `Organism` its keeper holds (`NOT_CATALOGUED`), or a `Page` through
+   `PageCataloguer.find` (`IdentificationRefused` as thrown). The old rank itself is `SAME_RANK`;
+2. **find** the photo on the old rank, else on the held target: one read for both when they are in one domain. Each
+   `FoundRankPhoto` carries the rows `remove` takes away, so nothing is read again for that;
+3. **permission** (`RankPhotoPermission`): an admin, or the naturalist its observation names. No observation: an admin
+   only. The admin login is not a naturalist, so `RankPhotoMover` may carry no name;
+4. a photo readable only on the target was **already moved**: a row left on the old rank whose observation is missing is
+   still removed, nothing is cited again, and the target is returned;
+5. `seenAs` is asked once, with the photo as found, so the caller reads nothing itself (the N+1 gate). Its answer
+   is given exactly when the photo has an observation: a missing one is refused as `DAY_MISSING` (`dayGiven`), an
+   unwanted one is an `InvariantViolationException` (`sightedAsGiven`). It names no day to come (`observedByNow`,
+   refused as `DAY_TO_COME`);
+6. **land** a page through `PageCataloguer.land`: a missing rank is created and the links are cited. No VISION is needed
+   and nobody's budget is charged: the command does not know `IdentificationBudget`;
+7. **keep** on the target, which reads the target again (step 6 may have waited on a model call),
+   then **remove** from the old rank, each one transaction in its own domain. A failure between
+   them leaves the photo on both, and the same call finishes the move.
+
+Known limit: two opposite moves of the same photo at the same moment (A to B, and B to A) can leave it on no rank. The
+stored photo is untouched. Two photos of one observation moved at overlapping times can leave the observation on the old
+rank with no photo. There is no lock against either.
+
+`NOT_FOUND` is one answer for every case in which the mover learns nothing; each cause has its own count
+(`fromDomainKept`, `photoOnEitherRank`, `photoStored`, `stored`, `cataloguePhoto`, `mayMove`; an owned photo counts the
+last two). `RankPhotoQuery` answers by the same rule: `find` one photo, `movable` a gallery's in one read.
+The organism consoles ask it through `MovableRankPhotos`, which reads who added a page's photos and, when a read fails,
+leaves the page without its "Wrong organism?" links. Every domain with a receiver needs a `RankPhotoKeeper`
+(`IdentificationWiringTest`).
 
 ## Failure contract
 

@@ -4,6 +4,8 @@ import com.naturalist.clades.CladesTestContext;
 import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
 import com.naturalist.ecology.journal.EcologyTestContext;
 import com.naturalist.events.DomainEvents;
+import com.naturalist.identification.IdentificationTestContext;
+import com.naturalist.identification.RankPhotoQuery;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.Request;
 import com.naturalist.library.LibraryTestContext;
@@ -87,6 +89,9 @@ class InsectsControllerTestConfig {
         return id;
     }
 
+    /** Who may move a photo: the real rule, over {@link #DATABASE}'s photos. */
+    static final IdentificationTestContext IDENTIFICATION = IdentificationTestContext.create(DATABASE);
+
     /** The events the Redescribe button published: the slice's {@link DomainEvents} deliver each here as it is published. */
     static final List<Request> REQUESTED = new CopyOnWriteArrayList<Request>();
 
@@ -102,6 +107,11 @@ class InsectsControllerTestConfig {
 
     @Bean
     InsectsController insectsController() {
+        return controller(IDENTIFICATION.rankPhotoQuery());
+    }
+
+    /** The controller under test, asking {@code rankPhotoQuery} which photos the viewer may move. */
+    static InsectsController controller(RankPhotoQuery rankPhotoQuery) {
         LibraryTestContext library = LibraryTestContext.create(DATABASE);
         CladesTestContext clades = CladesTestContext.create(DATABASE);
         return new InsectsController(
@@ -110,7 +120,8 @@ class InsectsControllerTestConfig {
                 INSECTS.insectCommand(),
                 clades.treeOfLifeQuery(),
                 library.glossaryTermQuery(),
-                RECORDED_JOURNAL);
+                RECORDED_JOURNAL,
+                rankPhotoQuery);
     }
 
     @Bean

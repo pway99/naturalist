@@ -6,6 +6,8 @@ import com.naturalist.ddd.Request;
 import com.naturalist.ecology.journal.EcologyRecordingJournalQuery;
 import com.naturalist.ecology.journal.EcologyTestContext;
 import com.naturalist.events.DomainEvents;
+import com.naturalist.identification.IdentificationTestContext;
+import com.naturalist.identification.RankPhotoQuery;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -26,6 +28,9 @@ class PlantsControllerTestConfig {
     static final EcologyRecordingJournalQuery RECORDED_JOURNAL = EcologyTestContext.recordingJournalQuery(DATABASE,
             "sightings.forNaturalistAndParticipant", "photos.forSightings");
 
+    /** Who may move a photo: the real rule, over {@link #DATABASE}'s photos. */
+    static final IdentificationTestContext IDENTIFICATION = IdentificationTestContext.create(DATABASE);
+
     /** The events the Redescribe button published: the slice's {@link DomainEvents} deliver each here as it is published. */
     static final List<Request> REQUESTED = new CopyOnWriteArrayList<Request>();
 
@@ -33,6 +38,11 @@ class PlantsControllerTestConfig {
 
     @Bean
     PlantsController plantsController() {
+        return controller(IDENTIFICATION.rankPhotoQuery());
+    }
+
+    /** The controller under test, asking {@code rankPhotoQuery} which photos the viewer may move. */
+    static PlantsController controller(RankPhotoQuery rankPhotoQuery) {
         PlantsTestContext plants = PlantsTestContext.create(DATABASE);
         CladesTestContext clades = CladesTestContext.create(DATABASE);
         return new PlantsController(
@@ -42,7 +52,8 @@ class PlantsControllerTestConfig {
                 plants.plantProgramQuery(),
                 plants.phytochemicalConstituentQuery(),
                 clades.treeOfLifeQuery(),
-                RECORDED_JOURNAL);
+                RECORDED_JOURNAL,
+                rankPhotoQuery);
     }
 
     @Bean

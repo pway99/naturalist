@@ -24,6 +24,8 @@
 @param boolean canRedescribe = false
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
+@param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
+@param String photoNotice = ""
 
 !{var commonName = order.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(order.order().value());}
 
@@ -39,7 +41,7 @@
     university = descriptionUniversity)
     @template.components.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
-    @template.plants.gallery(images = images, alt = commonName)
+    @template.plants.gallery(images = images, alt = commonName, movable = movable, photoNotice = photoNotice)
 
     @template.plants.yourJournal(journal = yourJournal)
 

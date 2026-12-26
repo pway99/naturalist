@@ -54,6 +54,13 @@ class ArachnidImageQueryImpl
     }
 
     @Override
+    public ImageCollection forParentNames(Set<ArachnidRankName> parentNames) {
+        observer().arguments("forParentNames", i -> i.observableCollection(parentNames, "parentNames"))
+                .throwWhenInvalid();
+        return ImageCollection.of(repository().getByParentNames(parentNames));
+    }
+
+    @Override
     public ImageGallery forRankHierarchies(Set<ArachnidRankName> rankNames) {
         MethodObserver methodObserver = observer().forMethod("forRankHierarchies");
         methodObserver.arguments(i -> i.observableCollection(rankNames, "rankNames")).throwWhenInvalid();

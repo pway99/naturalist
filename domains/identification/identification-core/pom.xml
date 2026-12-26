@@ -34,6 +34,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>library-api</artifactId>
         </dependency>
+        <!-- PhotoQuery: who owns a photo; only a catalogue photo, which nobody owns, moves between ranks -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-api</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>observation</artifactId>
@@ -85,12 +90,24 @@
             <artifactId>usage-test-context</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- PhotoTestEntitySource: the stored photos the tests move -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>photos-repository-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
-            <!-- Ships the package's test context (the *TestContextInternal class and its services entry) in
-                 the test-jar, and nothing else: the test classes stay private here. -->
+            <!-- Ships the package's test context (the *TestContextInternal class and its services entry) and the
+                 one stand-in each for RankPhotoKeeper and IdentificationReceiver in the test-jar, and nothing else:
+                 the test classes stay private here. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
@@ -102,6 +119,8 @@
                         <configuration>
                             <includes>
                                 <include>**/*TestContextInternal*</include>
+                                <include>**/RankPhotoKeeperMock*</include>
+                                <include>**/IdentificationReceiverMock*</include>
                                 <include>META-INF/services/**</include>
                             </includes>
                         </configuration>

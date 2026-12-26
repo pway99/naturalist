@@ -15,6 +15,8 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
+import com.naturalist.identification.MovableRankPhotos;
+import com.naturalist.identification.RankPhotoQuery;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
@@ -79,13 +81,16 @@ public class ArachnidsController {
     private final ArachnidQuery arachnidQuery;
     private final TreeOfLifeQuery treeOfLifeQuery;
     private final JournalQuery journalQuery;
+    private final MovableRankPhotos movableRankPhotos;
     private final DescriptionRenderer descriptionRenderer;
 
     ArachnidsController(ArachnidQuery arachnidQuery, TreeOfLifeQuery treeOfLifeQuery,
-                        JournalQuery journalQuery) {
+                        JournalQuery journalQuery,
+                        RankPhotoQuery rankPhotoQuery) {
         this.arachnidQuery = arachnidQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.journalQuery = journalQuery;
+        this.movableRankPhotos = new MovableRankPhotos(rankPhotoQuery);
         this.descriptionRenderer = new DescriptionRenderer(List.of("In the garden"));
     }
 
@@ -177,7 +182,7 @@ public class ArachnidsController {
                 .toList();
         model.addAttribute("order", order);
         model.addAttribute("families", families);
-        model.addAttribute("images", imagesOf(orderName));
+        addImages(request, imagesOf(orderName), model);
         model.addAttribute("childImages", subtreeImagesOf(families.stream().map(ArachnidFamily::name)));
         model.addAttribute("breadcrumb", breadcrumb(null, null, null,
                 BreadcrumbSegment.current(NamedValues.value(order.order()), "Order")));
@@ -225,7 +230,7 @@ public class ArachnidsController {
         model.addAttribute("family", family);
         model.addAttribute("genera", genera);
         model.addAttribute("huntingStrategy", family.huntingStrategy());
-        model.addAttribute("images", imagesOf(familyName));
+        addImages(request, imagesOf(familyName), model);
         model.addAttribute("childImages", subtreeImagesOf(genera.stream().map(ArachnidGenus::name)));
         model.addAttribute("breadcrumb", breadcrumb(order, null, null,
                 BreadcrumbSegment.current(NamedValues.value(family.family()), "Family")));
@@ -275,7 +280,7 @@ public class ArachnidsController {
         model.addAttribute("species", species);
         // a genus hunts as its family does
         model.addAttribute("huntingStrategy", family == null ? null : family.huntingStrategy());
-        model.addAttribute("images", imagesOf(genusName));
+        addImages(request, imagesOf(genusName), model);
         model.addAttribute("childImages", subtreeImagesOf(species.stream().map(ArachnidSpecies::name)));
         model.addAttribute("breadcrumb", breadcrumb(order, family, null,
                 BreadcrumbSegment.current(NamedValues.value(genus.genus()), "Genus")));
@@ -322,7 +327,7 @@ public class ArachnidsController {
         model.addAttribute("genus", genus);
         // the species' own strategy where it states one, else its family's
         model.addAttribute("huntingStrategy", species.huntingStrategyOr(family).orElse(null));
-        model.addAttribute("images", imagesOf(speciesName));
+        addImages(request, imagesOf(speciesName), model);
         model.addAttribute("breadcrumb", breadcrumb(order, family, genus,
                 BreadcrumbSegment.current(NamedValues.value(species.epithet()), "Species")));
         model.addAttribute("cladeTrail", cladeTrailFor(order));
@@ -616,6 +621,19 @@ public class ArachnidsController {
     }
 
     // ── Shared ───────────────────────────────────────────────────────────
+
+    /**
+     * The page's photos, and which of them the viewer may move to the organism they really show: those get the
+     * "Wrong organism?" link. The notice a move leaves arrives as a flash attribute the template reads by name.
+     */
+    private void addImages(HttpServletRequest request,
+                           List<OrganismImage<ArachnidImageId, ArachnidObservationId, ArachnidRankName>> images,
+                           Model model) {
+        model.addAttribute("images", images);
+        model.addAttribute("movable", movableRankPhotos.among(images,
+                Boolean.TRUE.equals(request.getAttribute("naturalistAdmin")), currentNaturalist(request).orElse(null),
+                ids -> arachnidQuery.observations().findByNameSet(ids).stream()));
+    }
 
     /**
      * Offers an admin the Redescribe button when {@code description} is still the placeholder: the admin flag is the

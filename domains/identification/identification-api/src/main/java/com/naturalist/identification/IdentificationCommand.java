@@ -43,7 +43,7 @@ public interface IdentificationCommand {
      * data is charged nothing.
      *
      * <p>Either way, every link in {@code links}, the EOL page included, is then cited for the landed rank with the
-     * note "Cited by a naturalist's correction"; a citation that fails to write is counted and the rest proceed.
+     * note "Cited by a correction"; a citation that fails to write is counted and the rest proceed.
      *
      * @return the landed rank
      * @throws IdentificationRefused {@code UNKNOWN_PAGE}, {@code RANK_NOT_IDENTIFIABLE}, {@code NO_RECEIVER},

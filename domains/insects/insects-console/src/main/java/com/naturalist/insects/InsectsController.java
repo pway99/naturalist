@@ -14,6 +14,8 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
+import com.naturalist.identification.MovableRankPhotos;
+import com.naturalist.identification.RankPhotoQuery;
 import com.naturalist.insects.InsectEntityCollections.ImageCollection;
 import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
 import com.naturalist.insects.render.InsectsParagraphCues;
@@ -26,6 +28,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observation.OrganismImage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -101,19 +104,22 @@ public class InsectsController {
     private final DescriptionRenderer descriptionRenderer;
     private final GlossaryLinker glossaryLinker;
     private final JournalQuery journalQuery;
+    private final MovableRankPhotos movableRankPhotos;
 
     InsectsController(InsectQuery insectQuery,
                       InsectViewQuery insectViewQuery,
                       InsectCommand insectCommand,
                       TreeOfLifeQuery treeOfLifeQuery,
                       com.naturalist.library.GlossaryTermQuery glossaryTermQuery,
-                      JournalQuery journalQuery) {
+                      JournalQuery journalQuery,
+                      RankPhotoQuery rankPhotoQuery) {
         this.insectQuery = insectQuery;
         this.insectViewQuery = insectViewQuery;
         this.insectCommand = insectCommand;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.descriptionRenderer = new DescriptionRenderer(InsectsParagraphCues.CUES);
         this.journalQuery = journalQuery;
+        this.movableRankPhotos = new MovableRankPhotos(rankPhotoQuery);
         this.glossaryLinker = GlossaryLinker.of(glossaryTermQuery
                 .findPage(PageRequest.first(PageRequest.MAX_PAGE_SIZE)).content());
     }
@@ -582,7 +588,7 @@ public class InsectsController {
         List<String> unshown = new ArrayList<>();
         InsectFamilyInfo family = insect.family().info();
         Description description = family.description();
-        model.addAttribute("page", shownParts(methodObserver, rankPage, "genera", unshown));
+        addPage(request, shownParts(methodObserver, rankPage, "genera", unshown), model);
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
@@ -661,7 +667,7 @@ public class InsectsController {
         List<String> unshown = new ArrayList<>();
         InsectOrderInfo order = rankPage.insect().order().info();
         Description description = order.description();
-        model.addAttribute("page", shownParts(methodObserver, rankPage, "families", unshown));
+        addPage(request, shownParts(methodObserver, rankPage, "families", unshown), model);
         model.addAttribute("unshownParts", unshown);
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
@@ -731,7 +737,7 @@ public class InsectsController {
         List<String> unshown = new ArrayList<>();
         InsectGenusInfo genus = insect.genus().info();
         Description description = genus.description();
-        model.addAttribute("page", shownParts(methodObserver, rankPage, "species", unshown));
+        addPage(request, shownParts(methodObserver, rankPage, "species", unshown), model);
         model.addAttribute("glossaryLinker", glossaryLinker);
         model.addAttribute("descriptionPreschool", descriptionRenderer.render(description.preschool()));
         model.addAttribute("descriptionElementary", descriptionRenderer.render(description.elementary()));
@@ -840,7 +846,7 @@ public class InsectsController {
         if ("notes-not-saved".equals(error)) {
             model.addAttribute("notesNotSavedError", true);
         }
-        model.addAttribute("page", shownParts(methodObserver, rankPage, "species", unshown));
+        addPage(request, shownParts(methodObserver, rankPage, "species", unshown), model);
         boolean lens = collectionLensOn(request) && viewer.isPresent();
         model.addAttribute("lens", lens);
         model.addAttribute("collectedInJournal", lens && journalledSpecies(viewer.get()).contains(name));
@@ -1062,6 +1068,19 @@ public class InsectsController {
         }
         request.getSession(true).setAttribute(COLLECTION_LENS_ATTRIBUTE, on);
         return destination;
+    }
+
+    /**
+     * The page, and which of its photos the viewer may move to the organism they really show: those get the
+     * "Wrong organism?" link. The notice a move leaves arrives as a flash attribute the template reads by name.
+     */
+    private void addPage(HttpServletRequest request, InsectViews.RankPage page, Model model) {
+        List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> images =
+                page.insect().observations().stream().toList();
+        model.addAttribute("page", page);
+        model.addAttribute("movable", movableRankPhotos.among(images,
+                Boolean.TRUE.equals(request.getAttribute("naturalistAdmin")), currentNaturalist(request).orElse(null),
+                ids -> insectQuery.observations().findByNameSet(ids).stream()));
     }
 
     /**

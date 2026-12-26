@@ -52,6 +52,9 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
      */
     public static final String[] MEMBER_WRITES = {"/insects/*/notes", "/journal/**", "/zones/**"};
 
+    /** Moving a catalogue photo, which needs {@link NaturalistPrincipal#VERIFIED} or {@code ROLE_ADMIN}. */
+    public static final String[] RANK_PHOTOS = {"/rank-photos/**"};
+
     /** The admin console, which needs {@code ROLE_ADMIN}. */
     public static final String ADMIN = "/admin/**";
 
@@ -59,6 +62,7 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
 
     private final RequestMatcher identify = posts(IDENTIFY);
     private final RequestMatcher memberWrites = posts(MEMBER_WRITES);
+    private final RequestMatcher rankPhotos = posts(RANK_PHOTOS);
     private final RequestMatcher admin = PathPatternRequestMatcher.withDefaults().matcher(ADMIN);
     private final AccessDeniedHandler delegate;
 
@@ -86,7 +90,7 @@ public final class ObservedAccessDeniedHandler implements AccessDeniedHandler {
             methodObserver.state(i -> i.isTrue(csrfTokenValid, "csrfTokenValid")).observe(Level.WARN);
         } else if (identify.matches(request)) {
             methodObserver.state(i -> i.isTrue(holds(caller, "VISION"), "hasVision")).observe(Level.WARN);
-        } else if (memberWrites.matches(request)) {
+        } else if (memberWrites.matches(request) || rankPhotos.matches(request)) {
             methodObserver.state(i -> i.isTrue(holds(caller, NaturalistPrincipal.VERIFIED), "emailVerified"))
                     .observe(Level.WARN);
         } else if (admin.matches(request)) {

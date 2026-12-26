@@ -28,24 +28,17 @@ import java.util.stream.Collectors;
 class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
 
     private static final Observer observer = Observer.forClass(InsectPhotoCommandImpl.class);
-    private final InsectQuery.SpeciesQuery speciesQuery;
-    private final InsectQuery.GenusQuery genusQuery;
-    private final InsectQuery.FamilyQuery familyQuery;
-    private final InsectQuery.OrderQuery orderQuery;
+    private final InsectCataloguedRanks cataloguedRanks;
     private final InsectQuery.ImageQuery imageQuery;
     private final InsectQuery.ObservationQuery observationQuery;
     private final InsectSharePhotoTransaction transaction;
     private final InsectWithdrawPhotoTransaction withdrawTransaction;
 
-    InsectPhotoCommandImpl(InsectQuery.SpeciesQuery speciesQuery, InsectQuery.GenusQuery genusQuery,
-                           InsectQuery.FamilyQuery familyQuery, InsectQuery.OrderQuery orderQuery,
+    InsectPhotoCommandImpl(InsectCataloguedRanks cataloguedRanks,
                            InsectQuery.ImageQuery imageQuery, InsectQuery.ObservationQuery observationQuery,
                            InsectSharePhotoTransaction transaction,
                            InsectWithdrawPhotoTransaction withdrawTransaction) {
-        this.speciesQuery = speciesQuery;
-        this.genusQuery = genusQuery;
-        this.familyQuery = familyQuery;
-        this.orderQuery = orderQuery;
+        this.cataloguedRanks = cataloguedRanks;
         this.imageQuery = imageQuery;
         this.transaction = transaction;
         this.withdrawTransaction = withdrawTransaction;
@@ -62,7 +55,7 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
                 .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         // A rank the catalogue does not hold has no page to show the photo on: refused, counted, nothing written.
-        boolean catalogued = catalogued(subject);
+        boolean catalogued = cataloguedRanks.holds(subject);
         methodObserver.state(s -> s
                 .isTrue(catalogued, "subjectCatalogued"))
                 .throwWhenInvalid();
@@ -145,16 +138,5 @@ class InsectPhotoCommandImpl implements InsectCommand.PhotoCommand {
                 .aggregate(withdrawn, "withdrawn"))
                 .throwWhenInvalid();
         withdrawTransaction.execute(withdrawn);
-    }
-
-    /** Whether the catalogue holds a record for {@code subject} at its own rank; a subspecies never has one. */
-    private boolean catalogued(InsectRankName subject) {
-        return switch (subject) {
-            case InsectSpeciesName species -> speciesQuery.getByName(species).isPresent();
-            case InsectGenusName genus -> genusQuery.getByName(genus).isPresent();
-            case InsectFamilyName family -> familyQuery.getByName(family).isPresent();
-            case InsectOrderName order -> orderQuery.getByName(order).isPresent();
-            case InsectSubspeciesName subspecies -> false;
-        };
     }
 }

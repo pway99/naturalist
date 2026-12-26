@@ -49,6 +49,10 @@
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
+            <artifactId>identification-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
             <artifactId>eol-api</artifactId>
         </dependency>
         <dependency>
@@ -120,6 +124,11 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>ecology-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-test-context</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

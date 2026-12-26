@@ -10,6 +10,7 @@ import com.naturalist.test.context.TestGraph;
 import com.naturalist.zone.ZoneCommand;
 import com.naturalist.zone.ZoneQuery;
 
+import java.time.Clock;
 import java.util.Set;
 
 /**
@@ -30,11 +31,9 @@ public class EcologyTestContext {
     private static final Observer observer = Observer.forClass(EcologyTestContext.class);
 
     private final TestGraph graph;
-    private final EcologyScriptedIdentificationCommand identification;
 
-    private EcologyTestContext(TestGraph graph, EcologyScriptedIdentificationCommand identification) {
+    private EcologyTestContext(TestGraph graph) {
         this.graph = graph;
-        this.identification = identification;
     }
 
     public static EcologyTestContext create(NaturalistDatabase db, ImageStore imageStore, Catalog catalog) {
@@ -47,9 +46,9 @@ public class EcologyTestContext {
         EcologyTestContextInternal context = graph.context(EcologyTestContextInternal.class);
         context.fake(ImageStore.class, imageStore);
         context.fake(Catalog.class, catalog);
-        EcologyScriptedIdentificationCommand identification = new EcologyScriptedIdentificationCommand();
-        context.fake(IdentificationCommand.class, identification);
-        return new EcologyTestContext(graph, identification);
+        // beside another domain's test context, two contexts on one classpath provide a clock
+        context.fake(Clock.class, Clock.systemUTC());
+        return new EcologyTestContext(graph);
     }
 
     /**
@@ -107,7 +106,7 @@ public class EcologyTestContext {
 
     /** The identification a sighting's identify row runs: script its outcome and count its calls here. */
     public EcologyScriptedIdentificationCommand identificationCommand() {
-        return identification;
+        return graph.get(EcologyScriptedIdentificationCommand.class);
     }
 
     public ConditionQuery conditionQuery() {

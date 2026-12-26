@@ -13,6 +13,8 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.SightingPhoto;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.fieldnotes.render.DescriptionRenderer;
+import com.naturalist.identification.MovableRankPhotos;
+import com.naturalist.identification.RankPhotoQuery;
 import com.naturalist.library.CladeRegion;
 import com.naturalist.library.CladeStep;
 import com.naturalist.library.CladeView;
@@ -22,6 +24,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.observation.OrganismImage;
 import com.naturalist.plants.cultivar.Cultivar;
 import com.naturalist.plants.cultivar.CultivarName;
 import com.naturalist.plants.cultivar.CultivarQuery;
@@ -81,6 +84,7 @@ public class PlantsController {
     private final TreeOfLifeQuery treeOfLifeQuery;
     private final DescriptionRenderer descriptionRenderer;
     private final JournalQuery journalQuery;
+    private final MovableRankPhotos movableRankPhotos;
 
     PlantsController(PlantQuery plantQuery,
                      CultivarQuery cultivarQuery,
@@ -88,7 +92,8 @@ public class PlantsController {
                      PlantProgramQuery plantProgramQuery,
                      PhytochemicalConstituentQuery phytochemicalConstituentQuery,
                      TreeOfLifeQuery treeOfLifeQuery,
-                     JournalQuery journalQuery) {
+                     JournalQuery journalQuery,
+                     RankPhotoQuery rankPhotoQuery) {
         this.plantQuery = plantQuery;
         this.cultivarQuery = cultivarQuery;
         this.seedLineageQuery = seedLineageQuery;
@@ -97,6 +102,7 @@ public class PlantsController {
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.descriptionRenderer = new DescriptionRenderer(PlantsParagraphCues.CUES);
         this.journalQuery = journalQuery;
+        this.movableRankPhotos = new MovableRankPhotos(rankPhotoQuery);
     }
 
     // ── Plant catalog ────────────────────────────────────────────────────
@@ -203,7 +209,7 @@ public class PlantsController {
         model.addAttribute("programs", programs);
         model.addAttribute("constituents", constituents);
         model.addAttribute("features", plant.features());
-        model.addAttribute("images", plant.images().stream().toList());
+        addImages(request, plant.images().stream().toList(), model);
         // the page's own record is valid, so what is left to fail is the lineage above it
         List<String> unshown = new ArrayList<>();
         if (methodObserver.state(c -> c
@@ -542,7 +548,7 @@ public class PlantsController {
                 .filter(methodObserver.validArguments(Level.WARN, (c, child) -> c.readModel(child, "child")))
                 .toList());
         model.addAttribute("features", plant.features());
-        model.addAttribute("images", plant.images().stream().toList());
+        addImages(request, plant.images().stream().toList(), model);
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, order.description());
@@ -682,7 +688,7 @@ public class PlantsController {
                 .filter(methodObserver.validArguments(Level.WARN, (c, child) -> c.readModel(child, "child")))
                 .toList());
         model.addAttribute("features", plant.features());
-        model.addAttribute("images", plant.images().stream().toList());
+        addImages(request, plant.images().stream().toList(), model);
         model.addAttribute("breadcrumb", breadcrumbFor(plant, kingdom()));
         model.addAttribute("cladeTrail", cladeTrailFor(plant));
         addDescription(model, family.description());
@@ -752,7 +758,7 @@ public class PlantsController {
                 .filter(methodObserver.validArguments(Level.WARN, (c, child) -> c.readModel(child, "child")))
                 .toList());
         model.addAttribute("features", plant.features());
-        model.addAttribute("images", plant.images().stream().toList());
+        addImages(request, plant.images().stream().toList(), model);
         // the page's own record is valid, so what is left to fail is the lineage above it
         List<String> unshown = new ArrayList<>();
         if (methodObserver.state(c -> c
@@ -970,6 +976,19 @@ public class PlantsController {
     }
 
     // ── Shared ───────────────────────────────────────────────────────────
+
+    /**
+     * The page's photos, and which of them the viewer may move to the organism they really show: those get the
+     * "Wrong organism?" link. The notice a move leaves arrives as a flash attribute the template reads by name.
+     */
+    private void addImages(HttpServletRequest request,
+                           List<OrganismImage<PlantImageId, PlantObservationId, PlantRankName>> images,
+                           Model model) {
+        model.addAttribute("images", images);
+        model.addAttribute("movable", movableRankPhotos.among(images,
+                Boolean.TRUE.equals(request.getAttribute("naturalistAdmin")), currentNaturalist(request).orElse(null),
+                ids -> plantQuery.observations().findByNameSet(ids).stream()));
+    }
 
     /**
      * Offers an admin the Redescribe button when {@code description} is still the placeholder: the admin flag is the

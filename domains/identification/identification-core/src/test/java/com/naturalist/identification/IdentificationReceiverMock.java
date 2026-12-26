@@ -23,20 +23,21 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The one stand-in for {@link IdentificationReceiver} in this module's tests. The port is implemented by the organism
- * domains, which identification must not depend on, so the tests of the pipeline and of its routing share this one,
- * with the three domains' real anchors and aliases ({@link #insects}, {@link #arachnids}, {@link #plants}).
+ * The one stand-in for {@link IdentificationReceiver}, for this module's tests and, through
+ * {@code IdentificationTestContext}, for other modules' moves of a photo to an EOL page. The port is implemented by
+ * the organism domains, which identification must not depend on, so the tests of the pipeline and of its routing share
+ * this one, with the three domains' real anchors and aliases ({@link #insects}, {@link #arachnids}, {@link #plants}).
  *
  * <p>It lands every answer and every page on one rank, which it holds once committed, and keeps what it was handed.
  * A test that needs a receiver that refuses or fails says where ({@link #refuseCatalogued}, {@link #refusePage},
  * {@link #failAfterModelCall}, {@link #failPageCitation}, {@link #failCommit}).
  */
-final class IdentificationReceiverMock implements IdentificationReceiver<IdentificationReceiverMock.Prepared> {
+public final class IdentificationReceiverMock implements IdentificationReceiver<IdentificationReceiverMock.Prepared> {
 
     private static final Observer observer = Observer.forClass(IdentificationReceiverMock.class);
 
     /** What a receiver prepared: a photo's answer or a correction's page, never both. */
-    record Prepared(@Nullable PlacedAnswer answer, @Nullable PagePlacement page) {
+    public record Prepared(@Nullable PlacedAnswer answer, @Nullable PagePlacement page) {
     }
 
     private record Domain(String value) implements DomainId {
@@ -64,6 +65,8 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     private boolean returnsNoRank;
     private @Nullable FollowUpTurn followUp;
     private Runnable whenPrompted = () -> {
+    };
+    private Runnable whenCommitted = () -> {
     };
     private @Nullable RuntimeException cataloguedRefusal;
     private @Nullable RuntimeException pageRefusal;
@@ -108,7 +111,7 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     }
 
     /** Holds the rank it lands on already, as if it had been catalogued before the test. */
-    IdentificationReceiverMock hold() {
+    public IdentificationReceiverMock hold() {
         held = true;
         return this;
     }
@@ -137,6 +140,15 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
         return this;
     }
 
+    /** Runs {@code action} after every commit, so the domain's {@link RankPhotoKeeperMock} can hold the new rank. */
+    IdentificationReceiverMock whenCommitted(Runnable action) {
+        observer.arguments("whenCommitted", i -> i
+                .notNull(action, "action"))
+                .throwWhenInvalid();
+        whenCommitted = action;
+        return this;
+    }
+
     /** Refuses a page while asked whether it is catalogued: a name it cannot slug, say. */
     IdentificationReceiverMock refuseCatalogued(RuntimeException refusal) {
         cataloguedRefusal = failure("refuseCatalogued", refusal);
@@ -144,7 +156,7 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     }
 
     /** Refuses a page on its data, before the model call. */
-    IdentificationReceiverMock refusePage(RuntimeException refusal) {
+    public IdentificationReceiverMock refusePage(RuntimeException refusal) {
         pageRefusal = failure("refusePage", refusal);
         return this;
     }
@@ -200,6 +212,26 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
         return this;
     }
 
+    /**
+     * Holds nothing again, and forgets what it was handed and the failures it was told of, for a mock that several
+     * tests share. What it does when prompted or on a commit, and what a commit returns, stay as they were set.
+     */
+    void forget() {
+        followUpsAsked.clear();
+        answers.clear();
+        followUpReplies.clear();
+        asked.clear();
+        pages.clear();
+        committed.clear();
+        modelCalls = 0;
+        held = false;
+        cataloguedRefusal = null;
+        pageRefusal = null;
+        modelCallFailure = null;
+        pageCitationFailure = null;
+        commitFailure = null;
+    }
+
     private static RuntimeException failure(String method, RuntimeException failure) {
         observer.arguments(method, i -> i
                 .notNull(failure, "failure"))
@@ -208,7 +240,7 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     }
 
     /** The rank every answer and page lands on. */
-    EntityRef ref() {
+    public EntityRef ref() {
         return new EntityRef(domain(), lands);
     }
 
@@ -233,7 +265,7 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
     }
 
     /** Every correction's page it prepared, oldest first. */
-    List<PagePlacement> pages() {
+    public List<PagePlacement> pages() {
         return List.copyOf(pages);
     }
 
@@ -343,6 +375,7 @@ final class IdentificationReceiverMock implements IdentificationReceiver<Identif
         throwIfSet("commit", commitFailure);
         committed.add(prepared);
         held = true;
+        whenCommitted.run();
         if (returnsNothing) {
             return null;
         }

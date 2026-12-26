@@ -32,10 +32,15 @@
             <groupId>com.naturalist</groupId>
             <artifactId>ecology-api</artifactId>
         </dependency>
-        <!-- IdentificationRefused: the gates' refusal -->
+        <!-- RankPhotoCommand, RankPhotoQuery: moving a catalogue photo to the organism it really shows -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>identification-api</artifactId>
+        </dependency>
+        <!-- EntityRef, EntityRefLinker: the rank a photo moves from, and the page it lands on -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>catalog</artifactId>
         </dependency>
         <dependency>
             <groupId>com.naturalist</groupId>
@@ -77,6 +82,12 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>ecology-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The real RankPhotoCommand and RankPhotoQuery over stand-ins for the organism domains -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-test-context</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

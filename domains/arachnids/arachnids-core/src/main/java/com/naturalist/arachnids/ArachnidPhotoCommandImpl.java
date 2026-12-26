@@ -28,24 +28,17 @@ import java.util.stream.Collectors;
 class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
 
     private static final Observer observer = Observer.forClass(ArachnidPhotoCommandImpl.class);
-    private final ArachnidQuery.SpeciesQuery speciesQuery;
-    private final ArachnidQuery.GenusQuery genusQuery;
-    private final ArachnidQuery.FamilyQuery familyQuery;
-    private final ArachnidQuery.OrderQuery orderQuery;
+    private final ArachnidCataloguedRanks cataloguedRanks;
     private final ArachnidQuery.ImageQuery imageQuery;
     private final ArachnidQuery.ObservationQuery observationQuery;
     private final ArachnidSharePhotoTransaction transaction;
     private final ArachnidWithdrawPhotoTransaction withdrawTransaction;
 
-    ArachnidPhotoCommandImpl(ArachnidQuery.SpeciesQuery speciesQuery, ArachnidQuery.GenusQuery genusQuery,
-                             ArachnidQuery.FamilyQuery familyQuery, ArachnidQuery.OrderQuery orderQuery,
+    ArachnidPhotoCommandImpl(ArachnidCataloguedRanks cataloguedRanks,
                              ArachnidQuery.ImageQuery imageQuery, ArachnidQuery.ObservationQuery observationQuery,
                              ArachnidSharePhotoTransaction transaction,
                              ArachnidWithdrawPhotoTransaction withdrawTransaction) {
-        this.speciesQuery = speciesQuery;
-        this.genusQuery = genusQuery;
-        this.familyQuery = familyQuery;
-        this.orderQuery = orderQuery;
+        this.cataloguedRanks = cataloguedRanks;
         this.imageQuery = imageQuery;
         this.transaction = transaction;
         this.withdrawTransaction = withdrawTransaction;
@@ -62,7 +55,7 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
                 .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         // A rank the catalogue does not hold has no page to show the photo on: refused, counted, nothing written.
-        boolean catalogued = catalogued(subject);
+        boolean catalogued = cataloguedRanks.holds(subject);
         methodObserver.state(s -> s
                 .isTrue(catalogued, "subjectCatalogued"))
                 .throwWhenInvalid();
@@ -145,15 +138,5 @@ class ArachnidPhotoCommandImpl implements ArachnidCommand.PhotoCommand {
                 .aggregate(withdrawn, "withdrawn"))
                 .throwWhenInvalid();
         withdrawTransaction.execute(withdrawn);
-    }
-
-    /** Whether the catalogue holds a record for {@code subject} at its own rank. */
-    private boolean catalogued(ArachnidRankName subject) {
-        return switch (subject) {
-            case ArachnidSpeciesName species -> speciesQuery.getByName(species).isPresent();
-            case ArachnidGenusName genus -> genusQuery.getByName(genus).isPresent();
-            case ArachnidFamilyName family -> familyQuery.getByName(family).isPresent();
-            case ArachnidOrderName order -> orderQuery.getByName(order).isPresent();
-        };
     }
 }

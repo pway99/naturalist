@@ -28,24 +28,17 @@ import java.util.stream.Collectors;
 class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
 
     private static final Observer observer = Observer.forClass(PlantPhotoCommandImpl.class);
-    private final PlantQuery.SpeciesQuery speciesQuery;
-    private final PlantQuery.GenusQuery genusQuery;
-    private final PlantQuery.FamilyQuery familyQuery;
-    private final PlantQuery.OrderQuery orderQuery;
+    private final PlantCataloguedRanks cataloguedRanks;
     private final PlantQuery.ImageQuery imageQuery;
     private final PlantQuery.ObservationQuery observationQuery;
     private final PlantSharePhotoTransaction transaction;
     private final PlantWithdrawPhotoTransaction withdrawTransaction;
 
-    PlantPhotoCommandImpl(PlantQuery.SpeciesQuery speciesQuery, PlantQuery.GenusQuery genusQuery,
-                          PlantQuery.FamilyQuery familyQuery, PlantQuery.OrderQuery orderQuery,
+    PlantPhotoCommandImpl(PlantCataloguedRanks cataloguedRanks,
                           PlantQuery.ImageQuery imageQuery, PlantQuery.ObservationQuery observationQuery,
                           PlantSharePhotoTransaction transaction,
                           PlantWithdrawPhotoTransaction withdrawTransaction) {
-        this.speciesQuery = speciesQuery;
-        this.genusQuery = genusQuery;
-        this.familyQuery = familyQuery;
-        this.orderQuery = orderQuery;
+        this.cataloguedRanks = cataloguedRanks;
         this.imageQuery = imageQuery;
         this.transaction = transaction;
         this.withdrawTransaction = withdrawTransaction;
@@ -62,7 +55,7 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
                 .notNull(observedOn, "observedOn"))
                 .throwWhenInvalid();
         // A rank the catalogue does not hold has no page to show the photo on: refused, counted, nothing written.
-        boolean catalogued = catalogued(subject);
+        boolean catalogued = cataloguedRanks.holds(subject);
         methodObserver.state(s -> s
                 .isTrue(catalogued, "subjectCatalogued"))
                 .throwWhenInvalid();
@@ -145,15 +138,5 @@ class PlantPhotoCommandImpl implements PlantCommand.PhotoCommand {
                 .aggregate(withdrawn, "withdrawn"))
                 .throwWhenInvalid();
         withdrawTransaction.execute(withdrawn);
-    }
-
-    /** Whether the catalogue holds a record for {@code subject} at its own rank. */
-    private boolean catalogued(PlantRankName subject) {
-        return switch (subject) {
-            case PlantSpeciesName species -> speciesQuery.getByName(species).isPresent();
-            case PlantGenusName genus -> genusQuery.getByName(genus).isPresent();
-            case PlantFamilyName family -> familyQuery.getByName(family).isPresent();
-            case PlantOrderName order -> orderQuery.getByName(order).isPresent();
-        };
     }
 }
