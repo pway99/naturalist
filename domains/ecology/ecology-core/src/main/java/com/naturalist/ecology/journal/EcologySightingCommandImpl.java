@@ -212,7 +212,9 @@ class EcologySightingCommandImpl implements JournalCommand.SightingCommand {
 
     private Sighting correctKept(MethodObserver methodObserver, PendingIdentification request,
                                  IdentificationOutcome.Received received) {
-        Optional<Sighting> found = sightings.getByName(request.correcting());
+        SightingId correcting = request.correcting();
+        methodObserver.state(s -> s.entityId(correcting, "correcting")).throwWhenInvalid();
+        Optional<Sighting> found = sightings.getByName(correcting);
         methodObserver.state(s -> s
                 .isPresent(found, "entryFound")
                 .when(found.isPresent(), c -> c

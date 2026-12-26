@@ -49,8 +49,10 @@ class InsectRankDescriptionTransaction extends Transaction<DescribedInsectRank> 
             rank = described.genus().name();
         } else {
             // the aggregate holds exactly one rank: with no order, family or genus, the species
-            commands.species().update(described.species());
-            rank = described.species().name();
+            InsectSpeciesInfo species = described.species();
+            methodObserver.state(s -> s.namedEntity(species, "species")).throwWhenInvalid();
+            commands.species().update(species);
+            rank = species.name();
         }
         int ordinal = 0;
         for (InsectFeature feature : features) {
