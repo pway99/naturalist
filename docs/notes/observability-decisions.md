@@ -254,3 +254,7 @@ of these are Pat's:
 - The three catches of an `InvocationTargetException` that rule 14 still reports (`NamedValues.read` and the two ecology
   journal recorders) are ignored for now. Pat's concern is the reflection itself, which may mean that the model or the
   object graph is not right; that is a question of its own. Pat, 2026-12-26.
+- `ImageMetadataSegments` no longer throws or catches a private `Malformed` (16, 21). Broken bytes in a photo are what a
+  visitor sent, so they are an expected answer: the check that finds them counts the broken rule at INFO and the reader
+  answers empty. Accepting the throws would have added an exception to the standard, and an exception is never thrown at
+  INFO. It replaces the entry above on a private exception used as control flow. Pat, 2026-12-26.

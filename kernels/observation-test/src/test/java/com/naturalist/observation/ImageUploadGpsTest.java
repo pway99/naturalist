@@ -7,7 +7,10 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 
@@ -23,6 +26,7 @@ import static com.naturalist.observation.test.ImageFixtures.png;
 import static com.naturalist.observation.test.ImageFixtures.tiff;
 import static com.naturalist.observation.test.ImageFixtures.webp;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.within;
 
 /**
@@ -105,6 +109,64 @@ class ImageUploadGpsTest {
         tiff[letter] = 'X';
         assertThat(ImageUpload.of(png(ihdr(), exif(tiff), idat(), iend())).gps()).isEmpty();
         assertThat(counts.violations("ImageMetadataSegments.gps.gpsTag")).hasSize(1);
+    }
+
+    @Test
+    void coordinatesPastTheEnd_areEmpty_andObserved() {
+        byte[] whole = tiff(ByteOrder.BIG_ENDIAN, null, 45.52, -122.68);
+        byte[] cut = Arrays.copyOf(whole, whole.length - 1);
+        assertThat(ImageMetadataSegments.gps(cut)).isEmpty();
+        assertThat(counts.violations("ImageMetadataSegments.gps.withinBytes")).hasSize(1);
+    }
+
+    @Test
+    void orientationOfAnotherType_isEmpty_andNotObserved() {
+        byte[] tiff = tiff(ByteOrder.BIG_ENDIAN, 6, null, null);
+        // Orientation tag 0x0112, then its type: SHORT (3) becomes LONG (4).
+        tiff[indexOf(tiff, new byte[]{0x01, 0x12, 0, 3}) + 3] = 4;
+        assertThat(ImageMetadataSegments.orientation(tiff)).isEmpty();
+        assertThat(counts.violations()).isEmpty();
+    }
+
+    @Test
+    void tiffCutOrDamagedAnywhere_neverThrows() {
+        for (ByteOrder order : List.of(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)) {
+            for (byte[] damaged : damagedCopies(tiff(order, 6, 45.52, -122.68))) {
+                assertThatCode(() -> {
+                    ImageMetadataSegments.gps(damaged);
+                    ImageMetadataSegments.orientation(damaged);
+                }).as(() -> HexFormat.of().formatHex(damaged)).doesNotThrowAnyException();
+            }
+        }
+    }
+
+    @Test
+    void imageCutOrDamagedAnywhere_neverThrows_andKeepsNoLocationOnceStripped() {
+        List<byte[]> images = List.of(
+                jpeg(app0Jfif(), app1Exif(ByteOrder.LITTLE_ENDIAN, 6, 45.52, -122.68), app1Xmp()),
+                png(ihdr(), exif(tiff(ByteOrder.BIG_ENDIAN, 6, 45.52, -122.68)), idat(), iend()),
+                webp(true, true));
+        for (byte[] image : images) {
+            for (byte[] damaged : damagedCopies(image)) {
+                byte[] stripped = ImageMetadataSegments.withoutMetadata(damaged);
+                assertThat(ImageMetadataSegments.exifTiff(stripped).flatMap(ImageMetadataSegments::gps))
+                        .as(() -> HexFormat.of().formatHex(damaged)).isEmpty();
+            }
+        }
+    }
+
+    /** {@code whole} cut at every length, and with each byte in turn set to values that upset a length or an offset. */
+    private static List<byte[]> damagedCopies(byte[] whole) {
+        List<byte[]> copies = new ArrayList<>();
+        for (int length = 0; length < whole.length; length++) copies.add(Arrays.copyOf(whole, length));
+        for (int at = 0; at < whole.length; at++) {
+            for (int value : new int[]{0x00, 0x01, 0x7F, 0x80, 0xFF}) {
+                byte[] copy = whole.clone();
+                copy[at] = (byte) value;
+                copies.add(copy);
+            }
+        }
+        return copies;
     }
 
     @Test
