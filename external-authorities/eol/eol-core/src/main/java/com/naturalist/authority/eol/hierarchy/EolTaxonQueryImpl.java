@@ -295,6 +295,7 @@ class EolTaxonQueryImpl
                                                List<Map.Entry<EolRank, String>> deepestFirst) {
         Set<EolSearchName> names = deepestFirst.stream()
                 .map(entry -> EolSearchName.of(entry.getValue()))
+                .filter(methodObserver.validState(Level.WARN, (s, name) -> s.namedValue(name, "name")))
                 .collect(Collectors.toSet());
         List<EolTaxon> taxa = repository().getBySearchNames(names).stream()
                 .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "taxon")))

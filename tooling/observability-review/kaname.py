@@ -3,6 +3,7 @@
 Step 0 of every script is refresh_model. A script reads the code through the engine only.
 """
 import argparse
+from bisect import bisect_left
 import glob
 import http.client
 import json
@@ -362,16 +363,20 @@ def declaration(engine, row):
 
 
 def syntax(engine, row):
-    """A method's syntax tree as the compiler resolved it: each node's kind, children and text, with the owner and the
+    """A method's syntax tree as the compiler resolved it: each node's kind, children, text and lines, with the owner and the
     name of what it calls (methodOwnerFqn, methodName), reads (fieldOwnerFqn, fieldName) or names (typeFqn)."""
     if row['owner'] not in engine.trees:  # one for every method of the class
         read, declared, open_nodes = engine.call('java_class_source', fqn=row['owner'], includeRanges=True), {}, []
         text = read['text'].encode('utf-16-le')  # the engine counts as Java does
+        ends = [i for i in range(0, len(text), 2) if text[i:i + 2] == b'\n\0']
         for n in read['ranges']:  # a node comes after the nodes inside it
             first = len(open_nodes)
             while first and open_nodes[first - 1]['start'] >= n['start']:
                 first -= 1
-            n = {**n, 'children': open_nodes[first:], 'text': text[2 * n['start']:2 * n['end']].decode('utf-16-le').strip()}
+            whole = text[2 * n['start']:2 * n['end']].decode('utf-16-le')
+            begins = 2 * (n['start'] + len(whole) - len(whole.lstrip()))
+            n = {**n, 'children': open_nodes[first:], 'text': whole.strip(), 'line': bisect_left(ends, begins) + 1,
+                 'lastLine': bisect_left(ends, 2 * n['end'] - 1) + 1}
             open_nodes[first:] = [n]
             if n['kind'] == 'MethodDeclaration':
                 declared[n['uuid']] = n

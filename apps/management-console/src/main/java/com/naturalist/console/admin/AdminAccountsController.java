@@ -85,7 +85,7 @@ public class AdminAccountsController {
                        RedirectAttributes redirect) {
         return change(observer.forMethod("grantVision"), account, page, redirect,
                 found -> {
-                    accountCommand.grantVision(found.name());
+                    accountCommand.grantVision(account);
                     return "Granted vision identification to " + found.email() + ".";
                 });
     }
@@ -96,7 +96,7 @@ public class AdminAccountsController {
                         RedirectAttributes redirect) {
         return change(observer.forMethod("revokeVision"), account, page, redirect,
                 found -> {
-                    accountCommand.revokeVision(found.name());
+                    accountCommand.revokeVision(account);
                     return "Revoked vision identification from " + found.email() + ".";
                 });
     }
@@ -107,7 +107,7 @@ public class AdminAccountsController {
                    RedirectAttributes redirect) {
         return change(observer.forMethod("suspend"), account, page, redirect,
                 found -> {
-                    accountCommand.suspend(found.name());
+                    accountCommand.suspend(account);
                     int ended = accountSessions.endAll(found.email());
                     return "Suspended " + found.email() + "; ended " + ended
                             + (ended == 1 ? " live session." : " live sessions.");
@@ -120,7 +120,7 @@ public class AdminAccountsController {
                      RedirectAttributes redirect) {
         return change(observer.forMethod("reinstate"), account, page, redirect,
                 found -> {
-                    accountCommand.reinstate(found.name());
+                    accountCommand.reinstate(account);
                     return "Reinstated " + found.email() + ".";
                 });
     }

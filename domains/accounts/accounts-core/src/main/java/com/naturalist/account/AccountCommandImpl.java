@@ -246,9 +246,9 @@ class AccountCommandImpl implements AccountCommand {
      * delete — a {@code false} is a registration verified in the moment between the two.
      *
      * <p>Each lapsed account read is observed as {@code lapsed} at WARN. One that fails its
-     * invariants is suspect and is purged all the same (Pat, 2026-11-28); only an account with no
-     * name is left out, since the deletes address accounts by name — it is counted under
-     * {@code lapsed} and never throws.
+     * invariants is suspect and is purged all the same (Pat, 2026-11-28); only an account without
+     * a usable name is left out, since the deletes address accounts by name — it is counted under
+     * {@code lapsed} and {@code name}, and never throws.
      */
     @Override
     @Transactional
@@ -256,13 +256,22 @@ class AccountCommandImpl implements AccountCommand {
         MethodObserver methodObserver = observer.forMethod("purgeLapsedRegistrations");
         methodObserver.arguments(i -> i.inRange(limit, 1, PageRequest.MAX_PAGE_SIZE, "limit")).throwWhenInvalid();
 
-        Page<Account> lapsed = accounts.getLapsedRegistrations(clock.instant(), PageRequest.first(limit));
+        PageRequest first = PageRequest.first(limit);
+        methodObserver.state(s -> s
+                .criteria(first, "first"))
+                .throwWhenInvalid();
+        Page<Account> lapsed = accounts.getLapsedRegistrations(clock.instant(), first);
         Set<AccountName> candidates = new HashSet<>();
         for (Account account : lapsed.content()) {
             methodObserver.namedEntity(account, "lapsed").observe(Level.WARN);
-            if (account != null && account.name() != null) {
-                candidates.add(account.name());
+            AccountName name = account == null ? null : account.name();
+            if (methodObserver.state(s -> s
+                    .entityName(name, "name"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
             }
+            candidates.add(name);
         }
         if (candidates.isEmpty()) {
             return Set.of();

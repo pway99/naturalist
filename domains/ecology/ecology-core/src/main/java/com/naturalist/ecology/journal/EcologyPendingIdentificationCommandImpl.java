@@ -101,8 +101,12 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
         MethodObserver methodObserver = observer.forMethod("resume");
         Instant staleBefore = pendingIdentifications.now().minus(STALE_CLAIM);
         // every id is read before any is published: a worker that claims one as it hears it moves it out of the pages
-        List<PendingIdentificationId> claimable = Pages.stream(PAGE_SIZE,
-                request -> requests.claimable(staleBefore, request))
+        List<PendingIdentificationId> claimable = Pages.stream(PAGE_SIZE, page -> {
+            methodObserver.state(s -> s
+                    .criteria(page, "page"))
+                    .throwWhenInvalid();
+            return requests.claimable(staleBefore, page);
+        })
                 .filter(methodObserver.validState(Level.WARN, (s, request) -> s.namedEntity(request, "request")))
                 .map(PendingIdentification::id)
                 .toList();
@@ -114,8 +118,12 @@ class EcologyPendingIdentificationCommandImpl implements JournalCommand.PendingI
         MethodObserver methodObserver = observer.forMethod("purgeSettled");
         methodObserver.arguments(i -> i.notNull(before, "before")).throwWhenInvalid();
         // read whole before any row goes, so the deletes do not shift the pages under the read
-        List<PendingIdentification> settled = Pages.stream(PAGE_SIZE,
-                request -> requests.settledBefore(before, request))
+        List<PendingIdentification> settled = Pages.stream(PAGE_SIZE, page -> {
+            methodObserver.state(s -> s
+                    .criteria(page, "page"))
+                    .throwWhenInvalid();
+            return requests.settledBefore(before, page);
+        })
                 .toList();
         for (PendingIdentification request : settled) {
             purge(methodObserver, request);

@@ -665,6 +665,9 @@ public class JournalController {
         JournalForms.IdentifyInput identify = input.identify();
         SightingId id;
         try {
+            methodObserver.state(s -> s
+                    .request(input, "input"))
+                    .throwWhenInvalid();
             if (identify == null) {
                 id = journalCommand.sightings().record(me.get(), input.participants(), input.interactions(),
                         input.observedOn(), input.zone(), input.subZone(), input.notes());
@@ -718,6 +721,12 @@ public class JournalController {
             if (readied.upload() != null) {
                 usable.add(readied.upload());
             }
+        }
+        if (methodObserver.state(s -> s
+                .entityId(id, "id"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return "redirect:/journal";
         }
         String back = "redirect:/journal/sightings/" + NamedValues.value(id);
         int stored = 0;
@@ -1071,7 +1080,11 @@ public class JournalController {
         if (readied.upload() == null) {
             return null;
         }
-        return IdentifyRow.of(readied.upload(), identify.target(), identify.count(), identify.stage());
+        IdentifyRow row = IdentifyRow.of(readied.upload(), identify.target(), identify.count(), identify.stage());
+        methodObserver.state(s -> s
+                .valueObject(row, "row"))
+                .throwWhenInvalid();
+        return row;
     }
 
     /** A submitted identification: to the journal, with the notice that it was submitted. */
@@ -1157,6 +1170,12 @@ public class JournalController {
         } catch (InvariantViolationException refused) {
             // the backstop, counted where it was thrown: text the check above passed that parse still refuses
             methodObserver.refused("linksAccepted").observe(Level.WARN);
+            return back + "?error=" + CORRECT_LINKS_ERROR;
+        }
+        if (methodObserver.state(s -> s
+                .valueObject(parsed, "parsed"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return back + "?error=" + CORRECT_LINKS_ERROR;
         }
         Landing landing = new Landing(viewer, parsed, visionEntitled);
@@ -1542,7 +1561,11 @@ public class JournalController {
         try {
             StakeoutInfo info = StakeoutInfo.of(me.get(), input.target(), input.startedOn(), input.duration(),
                     input.zone(), input.subZone(), null, input.notes());
-            StakeoutId id = journalCommand.stakeouts().record(me.get(), Stakeout.of(info, input.findsOf(info.id())));
+            Stakeout stakeout = Stakeout.of(info, input.findsOf(info.id()));
+            methodObserver.state(s -> s
+                    .aggregate(stakeout, "stakeout"))
+                    .throwWhenInvalid();
+            StakeoutId id = journalCommand.stakeouts().record(me.get(), stakeout);
             return "redirect:/journal/stakeouts/" + NamedValues.value(id);
         } catch (UnknownParticipantException unknown) {
             methodObserver.refused("participantsCatalogued").observe(Level.INFO);
@@ -1722,6 +1745,9 @@ public class JournalController {
         }
         JournalForms.StoryInput input = parsed.value();
         try {
+            methodObserver.state(s -> s
+                    .request(input, "input"))
+                    .throwWhenInvalid();
             StoryId id = journalCommand.stories().write(me.get(), input.title(), input.body(), input.sightings(),
                     input.stakeouts());
             return "redirect:/journal/stories/" + NamedValues.value(id);
@@ -1983,13 +2009,16 @@ public class JournalController {
         return slug instanceof String s && !s.isBlank() ? Optional.of(NaturalistName.of(s)) : Optional.empty();
     }
 
-    /** The signed-in naturalist; an anonymous request is counted at INFO and sent to the login page. */
+    /**
+     * The signed-in naturalist; an anonymous request is counted at INFO and sent to the login page. A name that breaks its
+     * rules is our own code's fault: counted at WARN, and the request is treated as not signed in.
+     */
     private static Optional<NaturalistName> signedIn(MethodObserver methodObserver, HttpServletRequest request) {
         Optional<NaturalistName> me = currentNaturalist(request);
         methodObserver.state(i -> i
                 .isPresent(me, "signedIn"))
                 .observe(Level.INFO);
-        return me;
+        return me.filter(methodObserver.validState(Level.WARN, (s, name) -> s.identifier(name, "me")));
     }
 
     /** Whether the signed-in naturalist may identify from a photo: the interceptor says they hold VISION. */

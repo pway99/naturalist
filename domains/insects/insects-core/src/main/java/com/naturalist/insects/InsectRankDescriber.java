@@ -163,8 +163,15 @@ class InsectRankDescriber {
                 .toList();
         for (OnlineSource citation : valid) {
             try {
-                libraryCommand.attributeCitation(
-                        new CitationAttribution(citation, new EntityRef(INSECTS_DOMAIN, (EntityName) rank), FACT_NOTE));
+                CitationAttribution attribution =
+                        new CitationAttribution(citation, new EntityRef(INSECTS_DOMAIN, (EntityName) rank), FACT_NOTE);
+                if (methodObserver.state(s -> s
+                        .aggregate(attribution, "attribution"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
+                    continue;
+                }
+                libraryCommand.attributeCitation(attribution);
             } catch (Exception e) {
                 // Degraded -- deliberately swallowed: attributeCitation is its own library transaction, so a
                 // failure leaves the other citations, and the description, standing.

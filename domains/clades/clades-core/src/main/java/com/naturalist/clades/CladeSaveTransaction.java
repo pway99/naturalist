@@ -69,6 +69,9 @@ class CladeSaveTransaction extends Transaction<Clade> {
     private void replaceReferences(Clade clade) {
         ReferenceCollection stored = ReferenceCollection.of(referenceRepository.getByCladeNames(Set.of(clade.name())));
         Set<CladeReferenceId> dropped = stored.droppedFor(clade.citations());
+        observer().state("replaceReferences", s -> s
+                .entityIdCollection(dropped, "dropped"))
+                .throwWhenInvalid();
         if (!dropped.isEmpty()) {
             referenceRepository.delete(dropped);
         }

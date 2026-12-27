@@ -143,8 +143,11 @@ class EcologyIdentificationWorker implements AutoCloseable {
         }
         IdentificationOutcome outcome;
         try {
-            outcome = identificationCommand.identify(photo.get(),
-                    new ImageMetadata(request.location(), request.observedOn()), request.naturalist(),
+            ImageMetadata metadata = new ImageMetadata(request.location(), request.observedOn());
+            methodObserver.state(s -> s
+                    .valueObject(metadata, "metadata"))
+                    .throwWhenInvalid();
+            outcome = identificationCommand.identify(photo.get(), metadata, request.naturalist(),
                     request.target(), null, request.area());
         } catch (IdentificationRefused refused) {
             // a refusal of the pipeline's own, settled by its reason; each is a decision, counted at INFO, but a
@@ -315,7 +318,12 @@ class EcologyIdentificationWorker implements AutoCloseable {
             return Optional.empty();
         }
         try {
-            return Optional.of(ImageUpload.of(stored.get().readAllBytes()));
+            ImageUpload upload = ImageUpload.of(stored.get().readAllBytes());
+            return methodObserver.state(s -> s
+                    .valueObject(upload, "upload"))
+                    .observe(Level.WARN)
+                    .whenValid(() -> Optional.of(upload))
+                    .otherwise(Optional::empty);
         } catch (RuntimeException e) {
             methodObserver.noticeError("photoBytesRead", e, Handling.SWALLOWED);
             return Optional.empty();

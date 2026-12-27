@@ -12,7 +12,8 @@ import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -27,21 +28,25 @@ final class RankKind<R extends Named<? extends EntityName>> {
     private final Function<PageRequest, Page<R>> page;
     private final Function<R, @Nullable EolPageId> eolPage;
     private final Function<R, EolProposedLineage> lineage;
-    private final BiConsumer<R, EolPageId> write;
+    private final BiFunction<R, EolPageId, R> withPage;
+    private final Consumer<R> write;
 
     /**
-     * @param kind    the counted name of a stored rank that fails its invariants ({@code insectOrder}): a fixed word
-     * @param page    one page of this kind's catalogue
-     * @param eolPage the EOL page a rank holds, or null
-     * @param lineage the names EOL places the rank by
-     * @param write   stores the rank with that page
+     * @param kind     the counted name of a rank that fails its invariants ({@code insectOrder}): a fixed word
+     * @param page     one page of this kind's catalogue
+     * @param eolPage  the EOL page a rank holds, or null
+     * @param lineage  the names EOL places the rank by
+     * @param withPage the rank with that page
+     * @param write    stores the rank
      */
     RankKind(String kind, Function<PageRequest, Page<R>> page, Function<R, @Nullable EolPageId> eolPage,
-             Function<R, EolProposedLineage> lineage, BiConsumer<R, EolPageId> write) {
+             Function<R, EolProposedLineage> lineage, BiFunction<R, EolPageId, R> withPage,
+             Consumer<R> write) {
         this.kind = kind;
         this.page = page;
         this.eolPage = eolPage;
         this.lineage = lineage;
+        this.withPage = withPage;
         this.write = write;
     }
 
@@ -61,7 +66,16 @@ final class RankKind<R extends Named<? extends EntityName>> {
                 .filter(methodObserver.validArguments(Level.WARN, (i, rank) -> i.namedEntity(rank, kind)))
                 .filter(rank -> eolPage.apply(rank) == null)
                 .map(rank -> new EolPageBackfill.Candidate(rank.key(), lineage.apply(rank),
-                        found -> write.accept(rank, found)))
+                        found -> store(methodObserver, rank, found)))
                 .toList();
+    }
+
+    /** Stores the rank with the page EOL has for it; one the page leaves invalid is refused, and the backfill counts it failed. */
+    private void store(MethodObserver methodObserver, R rank, EolPageId found) {
+        R paged = withPage.apply(rank, found);
+        methodObserver.state(s -> s
+                .namedEntity(paged, kind))
+                .throwWhenInvalid();
+        write.accept(paged);
     }
 }

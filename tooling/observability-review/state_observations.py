@@ -4,7 +4,9 @@
 Step 0  refresh the engine's model of the checkout, when it is stale or missing.
 Step 1  for every call of a command or a repository, find where each value of a framework kind passed to it came from,
         and list the values the method did not check first. A value the method was given is its argument, which
-        argument_observations.py covers; a constant or a field is not checked here. Each finding carries one rule:
+        argument_observations.py covers; a constant or a field is not checked here. A value
+        that the private method handing it over checked passes, and so does a collection of checked values
+        (checked_values.py). Each finding carries one rule:
           VALUE_NOT_CHECKED    no check reads the value before the call
           VALUE_CHECK_IGNORED  a check reads it, and the call is made whatever the check says
         and says how the method came by the value:
@@ -33,7 +35,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from kaname import (AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS, kinds_and_constraints,
                     LEFT_OUT, listed, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, syntax, test_classes)
-from picked_rules import checks_in_entries, passed_only_when_present, reads_its_own_name
+from checked_values import CheckedValues
+from picked_rules import Accessors, checks_in_entries, passed_only_when_present, reads_its_own_name
 
 FILTERS = {'validState', 'validArguments'}
 SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
@@ -338,6 +341,15 @@ def unchecked_values(engine):
         elif here and (next(iter(here)), file[:-5].replace('/', '.')) not in tests:
             work[(next(iter(here)), file)].append((line, method, passed))
 
+    accessors, engine.passed = Accessors(engine), []
+
+    def answered_for(row, position):
+        tree, methods = syntax(engine, row), defaultdict(list)
+        for t in engine.trees[row['owner']].values():
+            if any(m['kind'] == 'Modifier' and m['text'].endswith('private') for m in t['children']):
+                methods[next(n['methodName'] for n in t['children'] if 'methodName' in n)].append(t)
+        return CheckedValues(methods, accessors, kinds).passed(tree, row['call'].split('#')[1], position, row['callLine'])
+
     def look(item):
         (module, path), lines = item
         source = File(engine, path, module, checks[path], observations[(module, path[:-5].replace('/', '.'))])
@@ -378,6 +390,9 @@ def unchecked_values(engine):
                                       'parts': parts, 'lines': [at, (body.holding(at) or {'endLine': at})['endLine']],
                                       'checks': [c['constraint'] for c in source.reading(body, (cause, at, expression), line) if c['used']],
                                       'tests': body.testing(read_from(expression), parts, line)}} if parts else {})})
+                    if found[-1]['rule'] == 'VALUE_NOT_CHECKED' and answered_for(found[-1], position):
+                        tally['checkedElsewhere'] += 1
+                        engine.passed.append(found.pop())
         return found, tally, lost
 
     findings = []

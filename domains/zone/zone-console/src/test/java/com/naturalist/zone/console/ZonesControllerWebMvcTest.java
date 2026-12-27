@@ -1,5 +1,6 @@
 package com.naturalist.zone.console;
 
+import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.naturalist.NaturalistName;
@@ -71,6 +72,15 @@ class ZonesControllerWebMvcTest {
     private static void deliaSharesHerPondWithEveryone() {
         ZonesControllerTestConfig.ZONES.zoneCommand().share(DELIA_NAME, TestZoneIdentifiers.Zone.DeliaPond.id,
                 ZoneSharing.EVERYONE);
+    }
+
+    @Test
+    void aSignedInNameThatIsNotValid_isCountedAndSentToLogin() throws Exception {
+        mockMvc.perform(get("/zones").requestAttr(CURRENT_NATURALIST, "Patrick Way"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        assertThat(database.counts().violationsUnder("ZonesController.list.me")).extracting(ObserverCount::level).containsOnly("warn");
     }
 
     @Test

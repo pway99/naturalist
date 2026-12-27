@@ -1,6 +1,7 @@
 package com.naturalist.ecology.console;
 
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.ddd.Request;
 import com.naturalist.ecology.SightingId;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.Interaction;
@@ -13,6 +14,7 @@ import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.StakeoutFind;
 import com.naturalist.ecology.journal.StakeoutInfo;
 import com.naturalist.ecology.journal.Story;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -75,7 +78,19 @@ final class JournalForms {
      */
     record SightingInput(Instant observedOn, List<Participant> participants, List<Interaction> interactions,
                          @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable String notes,
-                         @Nullable IdentifyInput identify) {
+                         @Nullable IdentifyInput identify) implements Request {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notNull(observedOn, "observedOn")
+                    .valueObjectCollection(participants, "participants")
+                    .valueObjectCollection(interactions, "interactions")
+                    .entityIdOrNull(zone, "zone")
+                    .entityNameOrNull(subZone, "subZone")
+                    .whenNotNull(notes, c -> c.maxLength(notes, Sighting.MAX_NOTES_LENGTH, "notes"))
+                    .whenNotNull(identify, c -> c.notBlank(identify.target(), "identify.target"));
+        }
     }
 
     /** The identify row as posted, without its photo: what to identify, and the participant's count and stage. */
@@ -99,7 +114,17 @@ final class JournalForms {
         }
     }
 
-    record StoryInput(String title, String body, List<SightingId> sightings, List<StakeoutId> stakeouts) {
+    record StoryInput(String title, String body, List<SightingId> sightings, List<StakeoutId> stakeouts)
+            implements Request {
+
+        @Override
+        public Consumer<? extends Constraints> invariants() {
+            return i -> i
+                    .notBlank(title, "title")
+                    .notBlank(body, "body")
+                    .entityIdCollection(sightings, "sightings")
+                    .entityIdCollection(stakeouts, "stakeouts");
+        }
     }
 
     static Parsed<SightingInput> sighting(MultiValueMap<String, String> form, Function<String, EntityRef> refs) {

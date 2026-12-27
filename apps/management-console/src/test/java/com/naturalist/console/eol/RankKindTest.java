@@ -1,5 +1,7 @@
 package com.naturalist.console.eol;
 
+import com.naturalist.authority.eol.EolPageId;
+import java.util.ArrayList;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
@@ -24,10 +26,11 @@ class RankKindTest {
     @RegisterExtension
     final NaturalistTestExtension nte = NaturalistTestExtension.create();
 
+    private final List<InsectOrderInfo> written = new ArrayList<>();
+
     private final RankKind<InsectOrderInfo> orders = new RankKind<>("insectOrder", request -> null,
             InsectOrderInfo::eolPage, order -> new EolProposedLineage("Animalia", "Insecta", null, null, null, null),
-            (order, page) -> {
-            });
+            InsectOrderInfo::withEolPage, written::add);
 
     @Test
     void candidates_aRankThatFailsItsInvariants_isCountedUnderItsKindAndLeftOut() {
@@ -48,5 +51,32 @@ class RankKindTest {
         assertThatThrownBy(() -> orders.candidates(null)).isInstanceOf(InvariantViolationException.class);
 
         assertThat(nte.counts().violations("RankKind.candidates.read")).hasSize(1);
+    }
+
+    @Test
+    void write_storesTheRankWithItsPage() {
+        InsectOrderInfo stored = hymenoptera();
+
+        candidate(stored).write().accept(EolPageId.of("1"));
+
+        assertThat(written).containsExactly(stored.withEolPage(EolPageId.of("1")));
+    }
+
+    @Test
+    void write_aPageThatLeavesTheRankInvalid_isRefusedAndStoresNothing() {
+        EolPageBackfill.Candidate candidate = candidate(hymenoptera());
+
+        assertThatThrownBy(() -> candidate.write().accept(EolPageId.of("")))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(written).isEmpty();
+    }
+
+    private InsectOrderInfo hymenoptera() {
+        return nte.get(InsectQuery.class).orders().getByName(HYMENOPTERA).orElseThrow().withEolPage(null);
+    }
+
+    private EolPageBackfill.Candidate candidate(InsectOrderInfo order) {
+        return orders.candidates(new Page<>(List.of(order), 0, 10, 0, false)).getFirst();
     }
 }

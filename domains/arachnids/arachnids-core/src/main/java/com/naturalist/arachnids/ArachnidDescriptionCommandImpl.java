@@ -225,7 +225,7 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
                             new Stored<ArachnidOrder>(NamedValues.value(order.order()), order.description(), NamedValues.value(order.order()),
                                     null, null, null, "order", (description, page) -> order.withDescription(description)
                                             .withEolPage(page == null ? order.eolPage() : page),
-                                    updated -> commands.orders().update(updated))));
+                                    commands.orders()::update)));
         }
         if (!families.isEmpty()) {
             arachnidQuery.families().findByNameSet(families).stream()
@@ -235,7 +235,7 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
                                     StringUtils.capitalize(NamedValues.value(family.orderName())),
                                     NamedValues.value(family.family()), null, null, "family", (description, page) -> family.withDescription(description)
                                             .withEolPage(page == null ? family.eolPage() : page),
-                                    updated -> commands.families().update(updated))));
+                                    commands.families()::update)));
         }
         if (!genera.isEmpty()) {
             arachnidQuery.genera().findByNameSet(genera).stream()
@@ -244,7 +244,7 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
                             new Stored<ArachnidGenus>(NamedValues.value(genus.genus()), genus.description(), null,
                                     NamedValues.value(genus.family()), NamedValues.value(genus.genus()), null, "genus",
                                     (description, page) -> genus.withDescription(description)
-                                            .withEolPage(page == null ? genus.eolPage() : page), updated -> commands.genera().update(updated))));
+                                            .withEolPage(page == null ? genus.eolPage() : page), commands.genera()::update)));
         }
         if (!species.isEmpty()) {
             // a species names its genus by slug and keeps its epithet: its binomial places its page
@@ -256,7 +256,7 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
                         stored.put(one.name(), new Stored<ArachnidSpecies>(binomial, one.description(), null, null,
                                 genus, binomial, "species", (description, page) -> one.withDescription(description)
                                         .withEolPage(page == null ? one.eolPage() : page),
-                                updated -> commands.species().update(updated)));
+                                commands.species()::update));
                     });
         }
         return stored;

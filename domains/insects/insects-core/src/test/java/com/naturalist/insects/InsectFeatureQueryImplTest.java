@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import java.util.stream.Stream;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.taxonomy.OrganismFeatureAssignment;
@@ -116,5 +117,30 @@ class InsectFeatureQueryImplTest {
 
         assertThat(corpus).extracting(InsectFeature::value)
                 .contains("complete metamorphosis", "scaled wings", "compound eyes");
+    }
+
+    /** One assignment that names no feature does not cost the page the rank's other features. */
+    @Test
+    void anAssignmentWithoutAFeature_isCountedAndLeftOut() {
+        InsectOrderName lepidoptera = InsectOrderName.of("lepidoptera");
+        InsectFeatureAssignmentRepositoryMock withoutFeature = new InsectFeatureAssignmentRepositoryMock(nte) {
+            @Override
+            public List<OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>> getByRankNames(
+                    Set<InsectRankName> rankNames) {
+                return Stream.concat(super.getByRankNames(rankNames).stream(), Stream.of(OrganismFeatureAssignment
+                        .<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName>of(InsectFeatureAssignmentId.create(), null, lepidoptera, 9)))
+                        .toList();
+            }
+        };
+        InsectFeatureQueryImpl query = new InsectFeatureQueryImpl(nte.get(InsectRepository.FeatureRepository.class), withoutFeature,
+                nte.get(InsectAncestryResolver.class));
+
+        assertThat(query.findByRankName(lepidoptera).groups().getFirst().features())
+                .extracting(InsectFeature::value)
+                .containsExactly("complete metamorphosis", "scaled wings");
+        assertThat(query.findAssignedTo(Set.of(lepidoptera))
+                .carries(lepidoptera, TestInsectsIdentifiers.InsectFeature.ScaledWings.id)).isTrue();
+        assertThat(nte.counts().violations("InsectFeatureQueryImpl.findByAncestry.featureId")).hasSize(1);
+        assertThat(nte.counts().violations("InsectFeatureQueryImpl.findAssignedTo.featureId")).hasSize(1);
     }
 }

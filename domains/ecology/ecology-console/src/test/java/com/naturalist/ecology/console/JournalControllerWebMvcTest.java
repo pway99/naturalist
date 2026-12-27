@@ -1,5 +1,6 @@
 package com.naturalist.ecology.console;
 
+import com.naturalist.test.observability.ObserverCount;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
@@ -94,6 +95,15 @@ class JournalControllerWebMvcTest {
 
     @Autowired
     MockMvc mockMvc;
+
+    @Test
+    void aSignedInNameThatIsNotValid_isCountedAndSentToLogin() throws Exception {
+        mockMvc.perform(get("/journal").requestAttr(CURRENT_NATURALIST, "Patrick Way"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        assertThat(counts.violationsUnder("JournalController.list.me")).extracting(ObserverCount::level).containsOnly("warn");
+    }
 
     @Test
     void anonymousLog_redirectsToLogin() throws Exception {

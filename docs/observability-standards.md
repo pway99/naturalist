@@ -274,6 +274,12 @@ collection. A check that ends in `observe(level)` alone prevents nothing.
 An object defines its own invariants, so it is checked once, whole, with its own kind's constraint. That check covers
 the parts read from it. It does not cover a copy made from it: `stored.withName(name)` is a new value.
 
+Two kinds of value are checked already, and are not checked again (Pat, 2026-12-26):
+
+- one that a private method of the same file hands back, when that method checked it;
+- a collection built only from values that were checked, such as `Set.of(id)` or the names of the rows a
+  `validState(...)` filter let through. One unchecked element in it, and the collection is checked.
+
 A value handed whole to a command or a repository is checked whole: `only(...)` and `except(...)` (rule 5) do not cover
 it. They cover a part they picked, read from the value and passed on its own. No script checks this yet.
 
@@ -296,6 +302,15 @@ zones.update(stored.withName(name));
 ZoneInfo renamed = stored.withName(name);
 methodObserver.state(s -> s.namedEntity(renamed, "renamed")).throwWhenInvalid();
 zones.update(renamed);
+```
+
+```java
+// right: the private method checks the name, so its callers pass me.get() on
+private static Optional<NaturalistName> signedIn(MethodObserver methodObserver, HttpServletRequest request) {
+    Optional<NaturalistName> me = currentNaturalist(request);
+    methodObserver.state(i -> i.isPresent(me, "signedIn")).observe(Level.INFO);
+    return me.filter(methodObserver.validState(Level.WARN, (s, name) -> s.identifier(name, "me")));
+}
 ```
 
 ### 10. The check asks the value whether it is valid
@@ -674,7 +689,8 @@ For rules 9 to 12:
 
 - a part that may be null is found only on a record, by `@Nullable` on the component or an `...OrNull` constraint in
   its invariants, and not when it is passed inside a new object (`new ImageMetadata(request.location(), ...)`);
-- a collection filled in a loop is reported even when each element was checked before it was added;
+- a checked value that reaches the call in a way the script does not follow is reported: one from a method that computes
+  it from the parts of an argument (`info.placement().nodes()`), or a collection another method filled;
 - a value handed on through a lambda (`updated -> commands.update(updated)`) is reported where the lambda makes the
   call, though the method that runs the lambda may check it;
 - values of plain types (`String`, `Instant`) are only counted, as `plainValues`;

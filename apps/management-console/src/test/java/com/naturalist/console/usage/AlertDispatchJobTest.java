@@ -1,5 +1,7 @@
 package com.naturalist.console.usage;
 
+import java.util.List;
+import java.lang.reflect.Proxy;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.notification.EmailSenderMock;
 import com.naturalist.usage.AlertKind;
@@ -86,5 +88,19 @@ class AlertDispatchJobTest {
 
     private Boolean emailed() {
         return nte.getNamed(UsageAlertTestEntitySource.class).getByName(ALERT.id()).orElseThrow().emailed();
+    }
+
+    /** An alert that is not valid is counted and not sent; the others are. */
+    @Test
+    void anInvalidAlertIsCountedAndTheOthersAreSent() {
+        UsageAlert invalid = new UsageAlert(null, null, null, null, null, null, null, false, false);
+        UsageCommand command = (UsageCommand) Proxy.newProxyInstance(UsageCommand.class.getClassLoader(),
+                new Class<?>[]{UsageCommand.class}, (proxy, method, args) -> List.of(invalid, ALERT));
+        EmailSenderMock sender = new EmailSenderMock();
+
+        new AlertDispatchJob(command, new AlertEmailer(sender, new UsageProperties(80, "alerts@example.com"))).dispatch();
+
+        assertThat(sender.messages()).hasSize(1);
+        assertThat(nte.counts().violationsUnder("AlertDispatchJob.dispatch.alert")).isNotEmpty();
     }
 }

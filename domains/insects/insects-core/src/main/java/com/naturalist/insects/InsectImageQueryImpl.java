@@ -64,9 +64,11 @@ class InsectImageQueryImpl
 
     @Override
     public ImageCollection forRankHierarchy(InsectRankName rankName) {
-        observer().arguments("forRankHierarchy", i -> i.identifier(rankName, "rankName"))
+        MethodObserver methodObserver = observer().forMethod("forRankHierarchy");
+        methodObserver.arguments(i -> i
+                .identifier(rankName, "rankName"))
                 .throwWhenInvalid();
-        return ImageCollection.of(repository().getByParentNames(subtreeRanks(rankName)));
+        return ImageCollection.of(repository().getByParentNames(subtreeRanks(methodObserver, rankName)));
     }
 
     @Override
@@ -141,9 +143,9 @@ class InsectImageQueryImpl
      * The full set of rank names in {@code rankName}'s subtree — the rank itself plus every
      * descendant rank down to species — resolved with one batched taxonomy query per rank
      * level (not one per node), so an order's subtree costs a handful of queries rather than
-     * O(subtree size).
+     * O(subtree size). A stored rank that is not valid is counted and left out, with what is under it.
      */
-    private Set<InsectRankName> subtreeRanks(InsectRankName rankName) {
+    private Set<InsectRankName> subtreeRanks(MethodObserver methodObserver, InsectRankName rankName) {
         Set<InsectRankName> ranks = new LinkedHashSet<>();
         ranks.add(rankName);
         switch (rankName) {
@@ -153,27 +155,33 @@ class InsectImageQueryImpl
             }
             case InsectGenusName genusName ->
                 speciesQuery.forGenusName(genusName).stream()
+                        .filter(methodObserver.validState(Level.WARN, (s, species) -> s.namedEntity(species, "species")))
                         .map(InsectSpeciesInfo::name)
                         .forEach(ranks::add);
             case InsectFamilyName familyName -> {
                 Set<InsectGenusName> genusNames = genusQuery.forFamilyName(familyName).stream()
+                        .filter(methodObserver.validState(Level.WARN, (s, genus) -> s.namedEntity(genus, "genus")))
                         .map(InsectGenusInfo::name)
                         .collect(Collectors.toSet());
                 ranks.addAll(genusNames);
                 speciesQuery.forGenusNames(genusNames).stream()
+                        .filter(methodObserver.validState(Level.WARN, (s, species) -> s.namedEntity(species, "species")))
                         .map(InsectSpeciesInfo::name)
                         .forEach(ranks::add);
             }
             case InsectOrderName orderName -> {
                 Set<InsectFamilyName> familyNames = familyQuery.forOrderName(orderName).stream()
+                        .filter(methodObserver.validState(Level.WARN, (s, family) -> s.namedEntity(family, "family")))
                         .map(InsectFamilyInfo::name)
                         .collect(Collectors.toSet());
                 ranks.addAll(familyNames);
                 Set<InsectGenusName> genusNames = genusQuery.forFamilyNames(familyNames).stream()
+                        .filter(methodObserver.validState(Level.WARN, (s, genus) -> s.namedEntity(genus, "genus")))
                         .map(InsectGenusInfo::name)
                         .collect(Collectors.toSet());
                 ranks.addAll(genusNames);
                 speciesQuery.forGenusNames(genusNames).stream()
+                        .filter(methodObserver.validState(Level.WARN, (s, species) -> s.namedEntity(species, "species")))
                         .map(InsectSpeciesInfo::name)
                         .forEach(ranks::add);
             }

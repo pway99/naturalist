@@ -1,5 +1,8 @@
 package com.naturalist.account;
 
+import java.util.List;
+import com.naturalist.data.PageRequest;
+import com.naturalist.data.Page;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Fake;
@@ -404,5 +407,25 @@ class AccountCommandImplTest {
         assertThat(nte.counts().held("AccountCommandImpl.purgeLapsedRegistrations.purged.name")).hasSize(1);
         assertThat(nte.counts().held("AccountCommandImpl.purgeLapsedRegistrations.stillUnverified")).hasSize(1);
         assertThat(nte.counts().violations("AccountCommandImpl.purgeLapsedRegistrations.stillUnverified")).isEmpty();
+    }
+
+    /** The deletes address accounts by name, so a name that breaks its rules is left out, and the others still go. */
+    @Test
+    void purgeLapsedRegistrations_anUnusableName_isCountedAndLeftOut() {
+        AccountCommand.Registration lapsed = command().register("lapsed@example.org", "hash");
+        clock.advance(Duration.ofHours(25));
+        AccountRepositoryMock withUnusableName = new AccountRepositoryMock(nte) {
+            @Override
+            public Page<Account> getLapsedRegistrations(Instant now, PageRequest pageRequest) {
+                Account unusable = new Account(AccountName.of("Not A Slug"), "other@example.org", "hash", false,
+                        AccessLevel.BROWSE_ONLY, AccountStatus.ACTIVE);
+                return new Page<>(List.of(unusable, accounts.getByName(lapsed.account()).orElseThrow()), 0, 100, 0, false);
+            }
+        };
+        AccountCommand cmd = new AccountCommandImpl(withUnusableName, tokens, secureTokens, clock, AccountPolicy.selfServe());
+
+        assertThat(cmd.purgeLapsedRegistrations(100)).containsExactly(lapsed.account());
+
+        assertThat(nte.counts().violations("AccountCommandImpl.purgeLapsedRegistrations.name")).hasSize(1);
     }
 }

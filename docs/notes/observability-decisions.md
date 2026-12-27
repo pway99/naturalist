@@ -266,3 +266,6 @@ of these are Pat's:
 - A Dbo's `toEntity` is permissive about the collections it is given (7, 26): what is in the database flows out to the
   consumer as it is, bad elements included, and a missing collection is counted at WARN and read as empty. Whether
   `toEntity` should take arguments at all is a question of its own. Pat, 2026-12-26.
+- A private method that checks the value it hands back checks it for its callers too (9), as a private method relies on
+  its callers for its arguments (1). First case: `signedIn` in the journal and zones controllers. Pat, 2026-12-26.
+- A collection built only from checked values is covered by their checks (9). Pat, 2026-12-26.

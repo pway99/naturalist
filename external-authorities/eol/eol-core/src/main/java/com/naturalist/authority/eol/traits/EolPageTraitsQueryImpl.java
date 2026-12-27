@@ -85,9 +85,8 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
             ownCountsByPage.put(page, ownCounts);
         });
         Map<EolPageId, List<EolTrait>> inheritedByPage = inherited.ofPages(pages);
-        Set<EolPageId> withOwn = ownCountsByPage.entrySet().stream()
-                .filter(counted -> !counted.getValue().isEmpty())
-                .map(Map.Entry::getKey)
+        Set<EolPageId> withOwn = pages.stream()
+                .filter(page -> !ownCountsByPage.getOrDefault(page, Map.of()).isEmpty())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         TraitCollection ownFirst = withOwn.isEmpty()
                 ? TraitCollection.empty()
@@ -138,8 +137,11 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
                 .flatMap(List::stream)
                 .toList();
         allShown.forEach(trait -> used.addAll(trait.termsUsed()));
-        Map<EolTermUri, EolTerm> termsByUri = terms.getByEntityNameSet(used.stream()
-                .map(EolTermName::forUri).collect(Collectors.toSet())).stream()
+        Set<EolTermName> names = used.stream()
+                .map(EolTermName::forUri)
+                .filter(methodObserver.validState(Level.WARN, (s, name) -> s.entityName(name, "name")))
+                .collect(Collectors.toSet());
+        Map<EolTermUri, EolTerm> termsByUri = terms.getByEntityNameSet(names).stream()
                 .filter(methodObserver.validState(Level.WARN, (i, found) -> i.namedEntity(found, "term")))
                 .collect(Collectors.toMap(EolTerm::uri, Function.identity(), (one, other) -> one));
         Map<EolTraitName, EolAttribution> attributed = attributions.of(allShown);
