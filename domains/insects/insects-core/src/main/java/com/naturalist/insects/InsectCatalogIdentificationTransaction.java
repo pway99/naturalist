@@ -108,12 +108,12 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
                     assignment.featureId(), assignment.featureId());
             OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> toSave = assignment;
             if (!resolvedFeatureId.equals(assignment.featureId())) {
-                OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> remapped =
+                OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> remappedAssignment =
                         OrganismFeatureAssignment.of(
                                 assignment.id(), resolvedFeatureId, assignment.rankName(), assignment.ordinal());
-                observer().state("doExecute", s -> s.namedEntity(remapped, "remappedAssignment"))
+                observer().state("doExecute", s -> s.namedEntity(remappedAssignment, "remappedAssignment"))
                         .throwWhenInvalid();
-                toSave = remapped;
+                toSave = remappedAssignment;
             }
             commands.featureAssignments().save(toSave);
         }
@@ -188,36 +188,36 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
                                       HeldRanks held) {
         MethodObserver methodObserver = observer().forMethod("insertIdentifiedRank");
         switch (entity) {
-            case IdentifiedRank.Species(InsectSpeciesInfo species) -> {
+            case IdentifiedRank.Species(InsectSpeciesInfo identified) -> {
                 if (held.species() == null) {
-                    InsectSpeciesInfo placed = species.placedIn() != null
-                            ? species : species.withPlacedIn(placementFromParent(parentPlacement));
-                    methodObserver.state(s -> s.namedEntity(placed, "species")).throwWhenInvalid();
-                    commands.species().insert(placed);
+                    InsectSpeciesInfo species = identified.placedIn() != null
+                            ? identified : identified.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(species, "species")).throwWhenInvalid();
+                    commands.species().insert(species);
                 }
             }
-            case IdentifiedRank.Genus(InsectGenusInfo genus) -> {
+            case IdentifiedRank.Genus(InsectGenusInfo identified) -> {
                 if (held.genus() == null) {
-                    InsectGenusInfo placed = genus.placedIn() != null
-                            ? genus : genus.withPlacedIn(placementFromParent(parentPlacement));
-                    methodObserver.state(s -> s.namedEntity(placed, "genus")).throwWhenInvalid();
-                    commands.genera().insert(placed);
+                    InsectGenusInfo genus = identified.placedIn() != null
+                            ? identified : identified.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(genus, "genus")).throwWhenInvalid();
+                    commands.genera().insert(genus);
                 }
             }
-            case IdentifiedRank.Family(InsectFamilyInfo family) -> {
+            case IdentifiedRank.Family(InsectFamilyInfo identified) -> {
                 if (held.family() == null) {
-                    InsectFamilyInfo placed = family.placedIn() != null
-                            ? family : family.withPlacedIn(placementFromParent(parentPlacement));
-                    methodObserver.state(s -> s.namedEntity(placed, "family")).throwWhenInvalid();
-                    commands.families().insert(placed);
+                    InsectFamilyInfo family = identified.placedIn() != null
+                            ? identified : identified.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(family, "family")).throwWhenInvalid();
+                    commands.families().insert(family);
                 }
             }
-            case IdentifiedRank.Order(InsectOrderInfo order) -> {
+            case IdentifiedRank.Order(InsectOrderInfo identified) -> {
                 if (held.order() == null) {
-                    InsectOrderInfo placed = order.placedIn() != null
-                            ? order : order.withPlacedIn(placementFromParent(parentPlacement));
-                    methodObserver.state(s -> s.namedEntity(placed, "order")).throwWhenInvalid();
-                    commands.orders().insert(placed);
+                    InsectOrderInfo order = identified.placedIn() != null
+                            ? identified : identified.withPlacedIn(placementFromParent(parentPlacement));
+                    methodObserver.state(s -> s.namedEntity(order, "order")).throwWhenInvalid();
+                    commands.orders().insert(order);
                 }
             }
         }
@@ -237,11 +237,11 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         String orderSlug = NamedValues.value(taxonomy.order()).toLowerCase(Locale.ROOT);
         InsectOrderName orderName = InsectOrderName.of(orderSlug);
         Description description = Description.PLACEHOLDER;
-        InsectOrderInfo order = new InsectOrderInfo(
+        InsectOrderInfo orderInfo = new InsectOrderInfo(
                 orderName, taxonomy.order(), description, Set.of(), placementFromParent(null), pages.get(orderName));
-        methodObserver.state(s -> s.namedEntity(order, "orderInfo")).throwWhenInvalid();
-        commands.orders().insert(order);
-        return order;
+        methodObserver.state(s -> s.namedEntity(orderInfo, "orderInfo")).throwWhenInvalid();
+        commands.orders().insert(orderInfo);
+        return orderInfo;
     }
 
     /** The family, catalogued; a new one takes {@code order}'s placement and its EOL page from {@code pages}. */
@@ -256,11 +256,11 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         String familySlug = NamedValues.value(taxonomy.family()).toLowerCase(Locale.ROOT);
         InsectFamilyName familyName = InsectFamilyName.of(familySlug);
         Description description = Description.PLACEHOLDER;
-        InsectFamilyInfo family = new InsectFamilyInfo(familyName, order.name(), taxonomy.family(), description,
+        InsectFamilyInfo familyInfo = new InsectFamilyInfo(familyName, order.name(), taxonomy.family(), description,
                 Set.of(), placementFromParent(order.placedIn()), pages.get(familyName));
-        methodObserver.state(s -> s.namedEntity(family, "familyInfo")).throwWhenInvalid();
-        commands.families().insert(family);
-        return family;
+        methodObserver.state(s -> s.namedEntity(familyInfo, "familyInfo")).throwWhenInvalid();
+        commands.families().insert(familyInfo);
+        return familyInfo;
     }
 
     /** The genus, catalogued; a new one takes {@code family}'s placement and its EOL page from {@code pages}. */
@@ -273,10 +273,10 @@ class InsectCatalogIdentificationTransaction extends Transaction<CatalogIdentifi
         String genusSlug = NamedValues.value(taxonomy.genus()).toLowerCase(Locale.ROOT);
         InsectGenusName genusName = InsectGenusName.of(genusSlug);
         Description description = Description.PLACEHOLDER;
-        InsectGenusInfo genus = new InsectGenusInfo(genusName, family.name(), taxonomy.genus(), description,
+        InsectGenusInfo genusInfo = new InsectGenusInfo(genusName, family.name(), taxonomy.genus(), description,
                 Set.of(), placementFromParent(family.placedIn()), pages.get(genusName));
-        observer().state("resolveGenus", s -> s.namedEntity(genus, "genusInfo")).throwWhenInvalid();
-        commands.genera().insert(genus);
-        return genus;
+        observer().state("resolveGenus", s -> s.namedEntity(genusInfo, "genusInfo")).throwWhenInvalid();
+        commands.genera().insert(genusInfo);
+        return genusInfo;
     }
 }

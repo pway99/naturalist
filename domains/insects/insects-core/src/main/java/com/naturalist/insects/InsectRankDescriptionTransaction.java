@@ -59,10 +59,10 @@ class InsectRankDescriptionTransaction extends Transaction<DescribedInsectRank> 
             // save() hands back the row it kept: an existing feature of the same value, or this one
             InsectFeature persisted = commands.features().save(feature);
             methodObserver.state(s -> s.namedEntity(persisted, "persisted")).throwWhenInvalid();
-            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> assignment =
+            OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> featureAssignment =
                     OrganismFeatureAssignment.of(InsectFeatureAssignmentId.create(), persisted.id(), rank, ordinal++);
-            methodObserver.state(s -> s.namedEntity(assignment, "featureAssignment")).throwWhenInvalid();
-            commands.featureAssignments().save(assignment);
+            methodObserver.state(s -> s.namedEntity(featureAssignment, "featureAssignment")).throwWhenInvalid();
+            commands.featureAssignments().save(featureAssignment);
         }
     }
 }

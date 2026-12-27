@@ -125,6 +125,19 @@ class JournalControllerShareWebMvcTest {
     }
 
     @Test
+    void share_aSubjectThatNamesNoOrganism_isRefused_andCountedAsTheReference() throws Exception {
+        String photo = taggedPhoto(BEE_ON_BORAGE, PATRICK, HONEY_BEE);
+
+        mockMvc.perform(post(shareAction(photo)).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("subject", "no organism").param("back", SIGHTING_PAGE))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=share"));
+
+        assertThat(counts.violations("JournalController.sharePhoto.subjectRef")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+    }
+
+    @Test
     void share_withAnOffSiteBack_redirectsToTheJournal() throws Exception {
         String photo = taggedPhoto(BEE_ON_BORAGE, PATRICK, HONEY_BEE);
 

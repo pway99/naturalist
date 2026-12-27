@@ -1476,15 +1476,15 @@ public class JournalController {
                 .isTrue(isLocalPath(back), "backIsLocal"))
                 .observe(Level.INFO)
                 .isNotValid() ? "/journal" : back;
-        EntityRef ref = subject == null ? null : refOf(subject);
+        EntityRef subjectRef = subject == null ? null : refOf(subject);
         if (methodObserver.state(s -> s
-                .valueObject(ref, "subject"))
+                .valueObject(subjectRef, "subjectRef"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return "redirect:" + withShareError(home);
         }
         try {
-            journalCommand.photos().submit(me.get(), id, ref);
+            journalCommand.photos().submit(me.get(), id, subjectRef);
             return "redirect:" + home;
         } catch (EntryNotFoundException none) {
             // counted where it was thrown; a missing id and another's id are one answer

@@ -92,7 +92,7 @@ class AccountCommandImpl implements AccountCommand {
                 name, email, passwordHash, false, AccessLevel.BROWSE_ONLY, AccountStatus.ACTIVE);
         SecureTokens.MintedToken minted = secureTokens.mint();
         methodObserver.state(i -> i.valueObject(minted, "minted")).throwWhenInvalid();
-        EmailVerificationToken token = new EmailVerificationToken(
+        EmailVerificationToken verificationToken = new EmailVerificationToken(
                 EmailVerificationTokenId.create(),
                 name,
                 minted.hash(),
@@ -103,10 +103,10 @@ class AccountCommandImpl implements AccountCommand {
         methodObserver
                 .state(i -> i
                         .namedEntity(created, "created")
-                        .namedEntity(token, "verificationToken"))
+                        .namedEntity(verificationToken, "verificationToken"))
                 .throwWhenInvalid();
         accounts.insert(created);
-        tokens.insert(token);
+        tokens.insert(verificationToken);
         return new Registration(name, minted.rawValue());
     }
 
@@ -118,13 +118,13 @@ class AccountCommandImpl implements AccountCommand {
 
         Instant now = clock.instant();
         EmailVerificationToken token = redeemableToken(methodObserver, rawToken, TokenPurpose.VERIFY_EMAIL, now);
-        EmailVerificationToken consumed = token.withConsumedAt(now);
+        EmailVerificationToken consumedToken = token.withConsumedAt(now);
         methodObserver
                 .state(i -> i
-                        .namedEntity(consumed, "consumedToken")
-                        .notNull(consumed, EmailVerificationToken::consumedAt, "consumedAt"))
+                        .namedEntity(consumedToken, "consumedToken")
+                        .notNull(consumedToken, EmailVerificationToken::consumedAt, "consumedToken.consumedAt"))
                 .throwWhenInvalid();
-        tokens.update(consumed);
+        tokens.update(consumedToken);
 
         Account account = activeAccount(methodObserver, token.account());
         Account verified = account.withEmailVerified(true);
@@ -198,15 +198,15 @@ class AccountCommandImpl implements AccountCommand {
         }
         SecureTokens.MintedToken minted = secureTokens.mint();
         methodObserver.state(i -> i.valueObject(minted, "minted")).throwWhenInvalid();
-        EmailVerificationToken token = new EmailVerificationToken(
+        EmailVerificationToken resetToken = new EmailVerificationToken(
                 EmailVerificationTokenId.create(),
                 account.get().name(),
                 minted.hash(),
                 TokenPurpose.RESET_PASSWORD,
                 clock.instant().plus(RESET_TTL),
                 null);
-        methodObserver.namedEntity(token, "resetToken").throwWhenInvalid();
-        tokens.insert(token);
+        methodObserver.namedEntity(resetToken, "resetToken").throwWhenInvalid();
+        tokens.insert(resetToken);
         return Optional.of(minted.rawValue());
     }
 
@@ -221,19 +221,19 @@ class AccountCommandImpl implements AccountCommand {
 
         Instant now = clock.instant();
         EmailVerificationToken token = redeemableToken(methodObserver, rawToken, TokenPurpose.RESET_PASSWORD, now);
-        EmailVerificationToken consumed = token.withConsumedAt(now);
+        EmailVerificationToken consumedToken = token.withConsumedAt(now);
         methodObserver
                 .state(i -> i
-                        .namedEntity(consumed, "consumedToken")
-                        .notNull(consumed, EmailVerificationToken::consumedAt, "consumedAt"))
+                        .namedEntity(consumedToken, "consumedToken")
+                        .notNull(consumedToken, EmailVerificationToken::consumedAt, "consumedToken.consumedAt"))
                 .throwWhenInvalid();
-        tokens.update(consumed);
+        tokens.update(consumedToken);
 
         Account account = activeAccount(methodObserver, token.account());
-        Account reset = account.withPasswordHash(newPasswordHash);
-        methodObserver.namedEntity(reset, "passwordReset").throwWhenInvalid();
-        accounts.update(reset);
-        return reset.email();
+        Account passwordReset = account.withPasswordHash(newPasswordHash);
+        methodObserver.namedEntity(passwordReset, "passwordReset").throwWhenInvalid();
+        accounts.update(passwordReset);
+        return passwordReset.email();
     }
 
     /**
