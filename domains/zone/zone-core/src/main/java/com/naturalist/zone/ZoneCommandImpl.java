@@ -76,7 +76,11 @@ class ZoneCommandImpl implements ZoneCommand {
             return;
         }
         requireNameFree(methodObserver, owner, name, zone);
-        write(methodObserver, () -> repository.update(stored.withName(name)));
+        ZoneInfo renamed = stored.withName(name);
+        methodObserver.state(s -> s
+                .namedEntity(renamed, "renamed"))
+                .throwWhenInvalid();
+        write(methodObserver, () -> repository.update(renamed));
     }
 
     @Override
@@ -87,7 +91,11 @@ class ZoneCommandImpl implements ZoneCommand {
                 .entityId(zone, "zone")
                 .notNull(type, "type"))
                 .throwWhenInvalid();
-        repository.update(owned(methodObserver, owner, zone).withType(type));
+        ZoneInfo retyped = owned(methodObserver, owner, zone).withType(type);
+        methodObserver.state(s -> s
+                .namedEntity(retyped, "retyped"))
+                .throwWhenInvalid();
+        repository.update(retyped);
     }
 
     @Override
@@ -98,7 +106,10 @@ class ZoneCommandImpl implements ZoneCommand {
                 .entityId(zone, "zone")
                 .notNull(sharing, "sharing"))
                 .throwWhenInvalid();
-        ZoneInfo stored = owned(methodObserver, owner, zone);
+        ZoneInfo shared = owned(methodObserver, owner, zone).withSharing(sharing);
+        methodObserver.state(s -> s
+                .namedEntity(shared, "shared"))
+                .throwWhenInvalid();
         // the gallery's photos, from one read: input-bounded by the one zone. A stored row that is not valid is
         // counted and left out: sharing only carries the gallery along, so it still goes through
         Set<PhotoId> photos = gallery.getByZone(zone).stream()
@@ -113,10 +124,10 @@ class ZoneCommandImpl implements ZoneCommand {
                 methodObserver.noticeError("photosHide", e, Handling.RETHROWN);
                 throw e;
             }
-            repository.update(stored.withSharing(sharing));
+            repository.update(shared);
             return;
         }
-        repository.update(stored.withSharing(sharing));
+        repository.update(shared);
         try {
             photoStore.setVisibility(photos, Visibility.PUBLIC);
         } catch (RuntimeException e) {

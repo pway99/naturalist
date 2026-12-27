@@ -143,6 +143,10 @@ class RegistrationTransaction {
 
         AccountCommand.Registration registration =
                 accountCommand.register(NamedValues.value(email), passwordEncoder.encode(password));
+        methodObserver.state(s -> s
+                .valueObject(registration, "registration"))
+                .throwWhenInvalid();
+
         NaturalistName naturalist = naturalistCommand.create(
                 registration.account(), publicHandle, givenName, familyName,
                 SELF_REGISTERED_ROLE, SELF_REGISTERED_STAGE, null);

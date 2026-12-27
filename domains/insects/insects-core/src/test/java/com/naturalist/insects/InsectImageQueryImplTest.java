@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import java.lang.reflect.Proxy;
 import com.naturalist.observation.OrganismImage;
 
 import com.naturalist.data.EntityQuery;
@@ -123,5 +124,24 @@ class InsectImageQueryImplTest
                 .allSatisfy(image -> assertThat(image.parentName()).isIn(
                         TestInsectsIdentifiers.InsectGenus.Empoasca.name,
                         TestInsectsIdentifiers.InsectSpecies.BattusPhilenor.name));
+    }
+
+    /** A stored genus that is not valid is left out with its photographs; the rest of the family still shows. */
+    @Test
+    void forRankHierarchy_anInvalidStoredRank_isCountedAndLeftOut() {
+        InsectGenusName empoasca = TestInsectsIdentifiers.InsectGenus.Empoasca.name;
+        InsectGenusInfo stored = nte.get(InsectQuery.class).genera().getByName(empoasca).orElseThrow();
+        assertThat(query.forRankHierarchy(stored.familyName()).stream())
+                .anyMatch(image -> image.parentName().equals(empoasca));
+        InsectQuery.GenusQuery invalidGenus = (InsectQuery.GenusQuery) Proxy.newProxyInstance(
+                InsectQuery.GenusQuery.class.getClassLoader(), new Class<?>[]{InsectQuery.GenusQuery.class},
+                (proxy, method, args) -> InsectEntityCollections.GenusCollection.of(List.of(stored.withDescription(null))));
+
+        ImageCollection found = new InsectImageQueryImpl(nte.get(InsectRepository.ImageRepository.class),
+                nte.get(InsectQuery.SpeciesQuery.class), invalidGenus, nte.get(InsectQuery.FamilyQuery.class))
+                .forRankHierarchy(stored.familyName());
+
+        assertThat(found.stream()).noneMatch(image -> image.parentName().equals(empoasca));
+        assertThat(nte.counts().violationsUnder("InsectImageQueryImpl.forRankHierarchy.genus")).isNotEmpty();
     }
 }

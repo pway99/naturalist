@@ -3,8 +3,9 @@ itself. argument_observations.py asks; the rule is 5 in docs/observability-stand
 """
 import re
 from collections import Counter, defaultdict
+from threading import RLock
 
-from kaname import CHECKED_BY, CONDITIONS, CONSTRAINTS, LEFT_OUT, METHOD_OBSERVER, OBSERVER, parameter_types, Refused, ROOT_PACKAGE, syntax
+from kaname import CHECKED_BY, CONDITIONS, CONSTRAINTS, LEFT_OUT, listed, METHOD_OBSERVER, OBSERVER, parameter_types, Refused, ROOT_PACKAGE, syntax
 
 RULES = 'com.naturalist.observability.Rules'
 PICKS = ('only', 'except')
@@ -126,6 +127,51 @@ def picked(pick):
     _, way, _, rules = call(pick)
     named = [r['children'][-1] for r in rules if r['kind'] == 'MemberReference']
     return way, [n['methodName'] for n in named], [n['methodOwnerFqn'] for n in named], [r for r in rules if r['kind'] != 'MemberReference']
+
+
+class Accessors:
+    """Whether a method of ours that takes nothing only answers a part of its object: a record's own accessor, or one that
+    returns such a part of a part, as Stakeout.id() returns info.id()."""
+
+    def __init__(self, engine):
+        self.engine, self.parts, self.known, self.lock = engine, Parts(engine), {}, RLock()
+
+    def __call__(self, owner, name):
+        with self.lock:
+            if (owner, name) not in self.known:
+                self.known[owner, name] = False  # one that calls itself answers no part
+                self.known[owner, name] = name in self.components(owner) or any(
+                    self.answers_a_part(t['children'][-1]['children'])
+                    for _, t in self.parts.bodies(owner, name))
+            return self.known[owner, name]
+
+    def components(self, owner):
+        def each(types):
+            for t in types:
+                yield t
+                yield from each(t.get('nestedTypes', []))
+        if owner not in self.parts.source:
+            return ()
+        t = next(t for t in each(self.engine.outline(fqn=owner)['types']) if t['fqn'] == owner)
+        if t['kind'] != 'record':
+            return ()
+        return {p.split()[-1] for p in listed(t['signature'][t['signature'].index('(') + 1:t['signature'].rindex(')')]) if p}
+
+    def answers_a_part(self, statements):
+        """Whether the body is one return, after no more than checks, of a part."""
+        if not statements or any(s['kind'] != 'ExpressionStatement' for s in statements[:-1]):
+            return False
+        statement = statements[-1]
+        if statement['kind'] != 'Return' or not statement['children']:
+            return False
+        n = statement['children'][0]
+        while c := call(n):
+            if c[3] or c[2] is not None and not self(c[0], c[1]) or c[2] is None and c[1] not in self.components(c[0]):
+                return False
+            if c[2] is None:
+                return True
+            n = c[2]
+        return 'fieldName' in n
 
 
 class Parts:

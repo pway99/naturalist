@@ -4,6 +4,7 @@ import com.naturalist.account.AccountCommand;
 import com.naturalist.account.AccountName;
 import com.naturalist.naturalist.NaturalistCommand;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;
@@ -49,12 +50,18 @@ class UnverifiedAccountPurgeTransaction {
     /** Purges up to {@link #BATCH_SIZE} lapsed registrations and their naturalists; returns how many accounts went. */
     @Transactional
     int purge() {
+        MethodObserver methodObserver = observer.forMethod("purge");
         Set<AccountName> purged = accountCommand.purgeLapsedRegistrations(BATCH_SIZE);
+        methodObserver.state(s -> s
+                .entityNameCollection(purged, "purged"))
+                .throwWhenInvalid();
         if (purged.isEmpty()) {
             return 0;
         }
         int naturalists = naturalistCommand.deleteForAccounts(purged);
-        observer.state("purge", i -> i.isTrue(naturalists == purged.size(), "naturalistLinked")).observe(Level.WARN);
+        methodObserver.state(s -> s
+                .isTrue(naturalists == purged.size(), "naturalistLinked"))
+                .observe(Level.WARN);
         return purged.size();
     }
 }

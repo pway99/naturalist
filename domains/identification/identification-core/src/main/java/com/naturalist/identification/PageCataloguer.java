@@ -225,8 +225,14 @@ final class PageCataloguer {
                 .toList();
         for (RankCitation citation : valid) {
             try {
-                libraryCommand.attributeCitation(
-                        new CitationAttribution(citation.source(), citation.rank(), citation.note()));
+                CitationAttribution attribution = new CitationAttribution(citation.source(), citation.rank(), citation.note());
+                if (methodObserver.state(s -> s
+                        .aggregate(attribution, "attribution"))
+                        .observe(Level.WARN)
+                        .isNotValid()) {
+                    continue;
+                }
+                libraryCommand.attributeCitation(attribution);
             } catch (RuntimeException e) {
                 methodObserver.noticeError("citationAttribute", e, Handling.SWALLOWED);
             }

@@ -199,9 +199,13 @@ public class IdentificationController {
         }
 
         try {
-            journalCommand.sightings().recordIdentified(naturalist, List.of(), List.of(), observedOn, null, null,
-                    GridCell.resolve(area, upload), notes,
-                    new IdentifyRow(upload, target, null, null, StringUtils.defaultIfBlank(location, null), area));
+            GridCell resolved = GridCell.resolve(area, upload);
+            IdentifyRow row = new IdentifyRow(upload, target, null, null, StringUtils.defaultIfBlank(location, null), area);
+            methodObserver.state(s -> s
+                    .valueObjectOrNull(resolved, "resolved")
+                    .valueObject(row, "row"))
+                    .throwWhenInvalid();
+            journalCommand.sightings().recordIdentified(naturalist, List.of(), List.of(), observedOn, null, null, resolved, notes, row);
         } catch (TooManyPendingIdentificationsException tooMany) {
             // counted where it was thrown; nothing was stored
             methodObserver.refused("pendingWithinLimit").observe(Level.INFO);

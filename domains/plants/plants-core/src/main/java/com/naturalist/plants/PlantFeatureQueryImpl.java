@@ -61,7 +61,9 @@ class PlantFeatureQueryImpl implements PlantQuery.FeatureQuery {
                 assignmentRepository.getByRankNames(ancestry);   // batch 1
 
         Set<PlantFeatureId> allIds = assignments.stream()
-                .map(OrganismFeatureAssignment::featureId).collect(Collectors.toSet());
+                .map(OrganismFeatureAssignment::featureId)
+                .filter(methodObserver.validState(Level.WARN, (s, featureId) -> s.entityId(featureId, "featureId")))
+                .collect(Collectors.toSet());
         Map<PlantFeatureId, PlantFeature> resolved = new HashMap<>();
         if (!allIds.isEmpty()) {
             for (PlantFeature f : featureRepository.getByEntityNameSet(allIds)) {   // batch 2

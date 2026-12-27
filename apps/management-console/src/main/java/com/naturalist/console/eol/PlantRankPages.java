@@ -37,17 +37,17 @@ class PlantRankPages implements RankPages {
         return List.of(
                 new RankKind<>("plantOrder", request -> query.orders().findPage(request), rank -> rank.eolPage(),
                         rank -> lineage(NamedValues.value(rank.order()), null, null, null),
-                        (rank, page) -> command.orders().update(rank.withEolPage(page))),
+                        (rank, page) -> rank.withEolPage(page), command.orders()::update),
                 new RankKind<>("plantFamily", request -> query.families().findPage(request), rank -> rank.eolPage(),
                         rank -> lineage(scientific(rank.orderName()), NamedValues.value(rank.family()), null, null),
-                        (rank, page) -> command.families().update(rank.withEolPage(page))),
+                        (rank, page) -> rank.withEolPage(page), command.families()::update),
                 new RankKind<>("plantGenus", request -> query.genera().findPage(request), rank -> rank.eolPage(),
                         rank -> lineage(null, NamedValues.value(rank.family()), NamedValues.value(rank.genus()), null),
-                        (rank, page) -> command.genera().update(rank.withEolPage(page))),
+                        (rank, page) -> rank.withEolPage(page), command.genera()::update),
                 new RankKind<>("plantSpecies", request -> query.species().findPage(request), rank -> rank.eolPage(),
                         rank -> lineage(null, null, scientific(rank.genusName()),
                                 scientific(rank.genusName()) + " " + NamedValues.value(rank.epithet())),
-                        (rank, page) -> command.species().update(rank.withEolPage(page))));
+                        (rank, page) -> rank.withEolPage(page), command.species()::update));
     }
 
     @Override

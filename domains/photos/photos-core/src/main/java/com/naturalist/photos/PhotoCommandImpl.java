@@ -82,7 +82,11 @@ class PhotoCommandImpl implements PhotoCommand {
         if (photo.visibility() == Visibility.PUBLIC) {
             return;
         }
-        photos.update(photo.published());
+        Photo published = photo.published();
+        methodObserver.state(s -> s
+                .namedEntity(published, "published"))
+                .throwWhenInvalid();
+        photos.update(published);
     }
 
     @Override
@@ -161,7 +165,11 @@ class PhotoCommandImpl implements PhotoCommand {
         methodObserver.state(s -> s
                 .isTrue(found.size() == ids.size(), "photosFound"))
                 .observe(Level.INFO);
-        photos.deleteAll(found.stream().map(Photo::id).collect(Collectors.toSet()));
+        Set<PhotoId> foundIds = found.stream().map(Photo::id).collect(Collectors.toSet());
+        methodObserver.state(s -> s
+                .identifierSet(foundIds, "foundIds"))
+                .throwWhenInvalid();
+        photos.deleteAll(foundIds);
         // a stored row that is not valid is counted and its file left alone: its row went with the others
         List<Photo> valid = found.stream()
                 .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "photo")))

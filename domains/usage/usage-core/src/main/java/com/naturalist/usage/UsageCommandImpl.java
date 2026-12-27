@@ -140,7 +140,11 @@ class UsageCommandImpl implements UsageCommand {
         methodObserver.state(s -> s.isPresent(found, "alertFound")).throwWhenInvalid();
         UsageAlert alert = found.get();
         methodObserver.state(s -> s.observable(alert, "alert")).throwWhenInvalid();
-        alerts.save(alert.withAcknowledged(true));
+        UsageAlert acknowledged = alert.withAcknowledged(true);
+        methodObserver.state(s -> s
+                .namedEntity(acknowledged, "acknowledged"))
+                .throwWhenInvalid();
+        alerts.save(acknowledged);
     }
 
     /** Claims every valid unsent alert. An invalid stored alert is counted and left unclaimed; the rest carry on. */
@@ -154,7 +158,14 @@ class UsageCommandImpl implements UsageCommand {
                     .isNotValid()) {
                 continue;
             }
-            alerts.save(alert.withEmailed(true));
+            UsageAlert emailed = alert.withEmailed(true);
+            if (observer.state("claimUnsentAlerts", s -> s
+                    .namedEntity(emailed, "emailed"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                continue;
+            }
+            alerts.save(emailed);
             claimed.add(alert);
         }
         return claimed;
@@ -168,7 +179,11 @@ class UsageCommandImpl implements UsageCommand {
         methodObserver.state(s -> s.isPresent(found, "alertFound")).throwWhenInvalid();
         UsageAlert alert = found.get();
         methodObserver.state(s -> s.observable(alert, "alert")).throwWhenInvalid();
-        alerts.save(alert.withEmailed(false));
+        UsageAlert unclaimed = alert.withEmailed(false);
+        methodObserver.state(s -> s
+                .namedEntity(unclaimed, "unclaimed"))
+                .throwWhenInvalid();
+        alerts.save(unclaimed);
     }
 
     public void refused(NaturalistName naturalist) {

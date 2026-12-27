@@ -222,7 +222,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                             new Stored<PlantOrder>(NamedValues.value(order.order()), order.description(), NamedValues.value(order.order()),
                                     null, null, null, "order", (description, page) -> order.withDescription(description)
                                             .withEolPage(page == null ? order.eolPage() : page),
-                                    updated -> commands.orders().update(updated))));
+                                    commands.orders()::update)));
         }
         if (!families.isEmpty()) {
             plantQuery.families().findByNameSet(families).stream()
@@ -232,7 +232,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                                     StringUtils.capitalize(NamedValues.value(family.orderName())),
                                     NamedValues.value(family.family()), null, null, "family", (description, page) -> family.withDescription(description)
                                             .withEolPage(page == null ? family.eolPage() : page),
-                                    updated -> commands.families().update(updated))));
+                                    commands.families()::update)));
         }
         if (!genera.isEmpty()) {
             plantQuery.genera().findByNameSet(genera).stream()
@@ -241,7 +241,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                             new Stored<PlantGenus>(NamedValues.value(genus.genus()), genus.description(), null,
                                     NamedValues.value(genus.family()), NamedValues.value(genus.genus()), null, "genus",
                                     (description, page) -> genus.withDescription(description)
-                                            .withEolPage(page == null ? genus.eolPage() : page), updated -> commands.genera().update(updated))));
+                                            .withEolPage(page == null ? genus.eolPage() : page), commands.genera()::update)));
         }
         if (!species.isEmpty()) {
             // a species names its genus by slug and keeps its epithet: its binomial places its page
@@ -253,7 +253,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
                         stored.put(one.name(), new Stored<PlantSpecies>(binomial, one.description(), null, null,
                                 genus, binomial, "species", (description, page) -> one.withDescription(description)
                                         .withEolPage(page == null ? one.eolPage() : page),
-                                updated -> commands.species().update(updated)));
+                                commands.species()::update));
                     });
         }
         return stored;

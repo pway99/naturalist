@@ -1,5 +1,8 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.ddd.NamedValues;
+import java.nio.file.Files;
+import java.io.IOException;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
 import com.naturalist.authority.eol.hierarchy.EolPlacement;
@@ -632,5 +635,21 @@ class EcologyIdentificationWorkerTest {
             }
             return delegate.findBySlug(slug);
         }
+    }
+
+    /** Bytes that are no photo never reach the model. */
+    @Test
+    void storedPhotoThatIsNoPhoto_failsPhotoUnusableWithoutAskingTheModel() throws IOException {
+        identification.answer(received(EcologyFixtureRefs.HONEY_BEE));
+        PendingIdentification request = waiting(List.of(), null, null);
+        Files.writeString(store.files().stream()
+                .filter(file -> file.getFileName().toString().equals(NamedValues.value(request.photo())))
+                .findFirst().orElseThrow(), "not a photo");
+
+        worker.work(request.id());
+
+        assertThat(failure(request.id()).reason()).isEqualTo(PendingIdentification.Failure.Reason.PHOTO_UNUSABLE);
+        assertThat(identification.calls()).isZero();
+        assertThat(nte.counts().violationsUnder("EcologyIdentificationWorker.work.upload")).isNotEmpty();
     }
 }

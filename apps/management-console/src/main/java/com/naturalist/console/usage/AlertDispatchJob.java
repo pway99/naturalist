@@ -51,7 +51,10 @@ class AlertDispatchJob {
             methodObserver.noticeError("claimUnsentAlerts", e, Handling.SWALLOWED);
             return;
         }
-        for (UsageAlert alert : claimed) {
+        List<UsageAlert> valid = methodObserver
+                .validState(claimed, "claimed", Level.WARN, (s, alert) -> s.namedEntity(alert, "alert"))
+                .toList();
+        for (UsageAlert alert : valid) {
             boolean delivered;
             try {
                 delivered = emailer.send(alert);

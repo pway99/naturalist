@@ -1,5 +1,9 @@
 package com.naturalist.plants;
 
+import java.util.Set;
+import java.util.List;
+import java.util.stream.Stream;
+import com.naturalist.taxonomy.OrganismFeatureAssignment;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.taxonomy.OrganismFeatureView;
 import com.naturalist.test.context.Wired;
@@ -63,5 +67,27 @@ class PlantFeatureQueryImplTest {
     void findByFeature_rejectsNull() {
         assertThat(catchThrowable(() -> featureQuery.findByFeature(null)))
                 .isInstanceOf(com.naturalist.exception.InvariantViolationException.class);
+    }
+
+    /** One assignment that names no feature does not cost the page the rank's other features. */
+    @Test
+    void findByRankName_anAssignmentWithoutAFeature_isCountedAndLeftOut() {
+        PlantOrderName asterales = PlantOrderName.of("asterales");
+        PlantFeatureAssignmentRepositoryMock withoutFeature = new PlantFeatureAssignmentRepositoryMock(nte) {
+            @Override
+            public List<OrganismFeatureAssignment<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName>> getByRankNames(
+                    Set<PlantRankName> rankNames) {
+                return Stream.concat(super.getByRankNames(rankNames).stream(), Stream.of(OrganismFeatureAssignment
+                        .<PlantFeatureAssignmentId, PlantFeatureId, PlantRankName>of(PlantFeatureAssignmentId.create(), null, asterales, 9)))
+                        .toList();
+            }
+        };
+        PlantFeatureQueryImpl query = new PlantFeatureQueryImpl(nte.get(PlantRepository.FeatureRepository.class), withoutFeature,
+                nte.get(PlantAncestryResolver.class));
+
+        assertThat(query.findByRankName(asterales).groups().getFirst().features())
+                .extracting(PlantFeature::value)
+                .containsExactly("composite inflorescence");
+        assertThat(nte.counts().violations("PlantFeatureQueryImpl.findByAncestry.featureId")).hasSize(1);
     }
 }

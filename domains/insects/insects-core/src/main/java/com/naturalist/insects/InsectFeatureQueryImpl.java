@@ -66,7 +66,9 @@ class InsectFeatureQueryImpl implements InsectQuery.FeatureQuery {
         // An invalid assignment is counted; one with no rank or no feature is left out of the answer.
         methodObserver.state(s -> s.observableCollection(assignments, "assignments")).observe(Level.WARN);
         Set<InsectFeatureId> ids = assignments.stream()
-                .map(OrganismFeatureAssignment::featureId).filter(Objects::nonNull).collect(Collectors.toSet());
+                .map(OrganismFeatureAssignment::featureId)
+                .filter(methodObserver.validState(Level.WARN, (s, featureId) -> s.entityId(featureId, "featureId")))
+                .collect(Collectors.toSet());
         Map<InsectFeatureId, InsectFeature> features = new HashMap<InsectFeatureId, InsectFeature>();
         if (!ids.isEmpty()) {
             for (InsectFeature feature : featureRepository.getByEntityNameSet(ids)) {   // batch 2
@@ -100,7 +102,9 @@ class InsectFeatureQueryImpl implements InsectQuery.FeatureQuery {
                 assignmentRepository.getByRankNames(ancestry);   // batch 1
 
         Set<InsectFeatureId> allIds = assignments.stream()
-                .map(OrganismFeatureAssignment::featureId).collect(Collectors.toSet());
+                .map(OrganismFeatureAssignment::featureId)
+                .filter(methodObserver.validState(Level.WARN, (s, featureId) -> s.entityId(featureId, "featureId")))
+                .collect(Collectors.toSet());
         Map<InsectFeatureId, InsectFeature> resolved = new HashMap<>();
         if (!allIds.isEmpty()) {
             for (InsectFeature f : featureRepository.getByEntityNameSet(allIds)) {   // batch 2

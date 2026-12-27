@@ -180,7 +180,11 @@ public class ZonesController {
         }
         ZoneId added;
         try {
-            added = zoneCommand.add(me.get(), parsedName.value(), parsedType.value());
+            ZoneName zoneName = parsedName.value();
+            methodObserver.state(s -> s
+                    .namedValue(zoneName, "zoneName"))
+                    .throwWhenInvalid();
+            added = zoneCommand.add(me.get(), zoneName, parsedType.value());
         } catch (ZoneNameTakenException taken) {
             // counted where it was thrown
             methodObserver.refused("nameFreeForOwner").observe(Level.INFO);
@@ -265,7 +269,11 @@ public class ZonesController {
             return pageAgain(methodObserver, owned.get(), me.get(), name, parsed.errors(), request, response, model);
         }
         try {
-            zoneCommand.rename(me.get(), zone, parsed.value());
+            ZoneName zoneName = parsed.value();
+            methodObserver.state(s -> s
+                    .namedValue(zoneName, "zoneName"))
+                    .throwWhenInvalid();
+            zoneCommand.rename(me.get(), zone, zoneName);
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
             methodObserver.refused("ownedByCaller").observe(Level.INFO);
@@ -696,13 +704,16 @@ public class ZonesController {
         return slug instanceof String s && !s.isBlank() ? Optional.of(NaturalistName.of(s)) : Optional.empty();
     }
 
-    /** The signed-in naturalist; an anonymous request is counted at INFO and sent to the login page. */
+    /**
+     * The signed-in naturalist; an anonymous request is counted at INFO and sent to the login page. A name that breaks its
+     * rules is our own code's fault: counted at WARN, and the request is treated as not signed in.
+     */
     private static Optional<NaturalistName> signedIn(MethodObserver methodObserver, HttpServletRequest request) {
         Optional<NaturalistName> me = currentNaturalist(request);
         methodObserver.state(i -> i
                 .isPresent(me, "signedIn"))
                 .observe(Level.INFO);
-        return me;
+        return me.filter(methodObserver.validState(Level.WARN, (s, name) -> s.identifier(name, "me")));
     }
 
     /** Whether an id from the URL cannot be one: counted at INFO, and the caller answers not found. */
