@@ -98,6 +98,11 @@ updates:
       interval: weekly
       day: monday
     versioning-strategy: increase
+    ignore:
+      # typescript-eslint does not accept TypeScript 7 yet (its peer range stops below 6.1), so npm ci fails
+      # (PRs #34 and #36). Remove this once it does: typescript-eslint/typescript-eslint#13457.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       ui:
         patterns: ["*"]
