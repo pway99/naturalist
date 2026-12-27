@@ -16,8 +16,8 @@ Step 2  among the values step 1 passes, list the ones whose check does not ask t
           VALUE_CONSTRAINT_TOO_WEAK  only its presence or a condition is checked, or null is let through to a call
                                      that does not allow it
 Step 3  list the parts an object allows to be null that are passed to a call that does not allow it, though the whole
-        was checked: an object is valid without them.
-          PART_MAY_BE_NULL  nullTests gives the if statements before the call that name the part
+        was checked: an object is valid without them. A call made only inside if (part != null) is not listed.
+          PART_MAY_BE_NULL  nullTests gives the other if statements before the call that name the part
 Step 4  among the checks of the values step 1 passes, list the ones that report the value under another name.
           REPORTED_UNDER_ANOTHER_NAME  reads is the variable the check reads, reported the name it gives
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
@@ -33,7 +33,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from kaname import (AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS, kinds_and_constraints,
                     LEFT_OUT, listed, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, syntax, test_classes)
-from picked_rules import checks_in_entries
+from picked_rules import checks_in_entries, passed_only_when_present, reads_its_own_name
 
 FILTERS = {'validState', 'validArguments'}
 SHORTCUTS = ('entityName', 'namedEntity', 'observable')  # MethodObserver's own checks of one value
@@ -445,20 +445,23 @@ def parts_that_may_be_null(engine):
             for path, module, line, context in found:
                 if context.get('role') != 'declaration':
                     read_at[(f'{module}/src/main/java/{path.replace(".", "/")}.java', line)].add(part)
-    findings = []
+    findings, guarded = [], 0
     for r in asked:
         first, last = r['reads']['lines']
         null = sorted({f'{owner.rsplit(".", 1)[-1]}.{name}' for line in range(first, last + 1)
                        for owner, name in read_at[(r['file'], line)] if name in r['reads']['parts']})
-        if null:
+        if null and passed_only_when_present(syntax(engine, r), r['call'].split('#')[1], r['value']):
+            guarded += 1
+        elif null:
             findings.append({**{k: v for k, v in r.items() if k not in ('reads', 'argument')}, 'rule': 'PART_MAY_BE_NULL',
                              'allowsNull': null, 'nullTests': r['reads']['tests']})
-    return {'counts': {'partsPassed': len(asked), 'PART_MAY_BE_NULL': len(findings),
+    return {'counts': {'partsPassed': len(asked), 'onlyWhenPresent': guarded, 'PART_MAY_BE_NULL': len(findings),
                        'withANullTest': sum(bool(r['nullTests']) for r in findings)}, 'found': findings}
 
 
 def misnamed(engine):
-    """Step 4. Once for each check, however many calls rely on it."""
+    """Step 4. Once for each check, however many calls rely on it. The engine follows a variable set from x ? a : b back
+    to a or b, so what the check itself is given decides."""
     found, met, named = [], set(), 0
     for r in engine.checked:
         for c in r['checks']:
@@ -467,7 +470,7 @@ def misnamed(engine):
                 continue
             met.add(place)
             named += 1
-            if c['reported'].split('.')[0] != c['reads']:
+            if c['reported'].split('.')[0] != c['reads'] and not reads_its_own_name(syntax(engine, r), c['constraint'], c['reported']):
                 found.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **{k: r[k] for k in ('module', 'owner', 'method', 'line', 'file')}, 'check': c})
     return {'counts': {'checksNamed': named, 'REPORTED_UNDER_ANOTHER_NAME': len(found)}, 'found': found}
 

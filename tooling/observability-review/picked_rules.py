@@ -1,6 +1,7 @@
 """Checks of part of an object: what only(...) and except(...) pick, and the parts of an object a method reads or checks
 itself. argument_observations.py asks; the rule is 5 in docs/observability-standards.md.
 """
+import re
 from collections import Counter, defaultdict
 
 from kaname import CHECKED_BY, CONDITIONS, CONSTRAINTS, LEFT_OUT, METHOD_OBSERVER, OBSERVER, parameter_types, Refused, ROOT_PACKAGE, syntax
@@ -44,6 +45,54 @@ def constraint_calls(tree):
         if c and c[0] == CONSTRAINTS:
             picks = [a for a in c[3] if (call(a) or ('',))[0] == RULES]
             yield c[1].removesuffix('OrNull'), [a for a in c[3] if a not in picks], picks[0] if picks else None
+
+
+def reads_its_own_name(tree, constraint, reported):
+    """Whether every such constraint in the method that reports the name is given the variable of that name."""
+    given = [arguments[0] for method, arguments, _ in constraint_calls(tree) if method == constraint.removesuffix('OrNull')
+             and len(arguments) > 1 and arguments[1]['text'] == f'"{reported}"']
+    return bool(given) and all(is_value(n, reported) for n in given)
+
+
+def spaced(n):
+    return re.sub(r'\s+', '', n['text'])
+
+
+def not_null(condition):
+    """What a condition says is not null, as written without spaces: x in x != null, and both sides of an &&."""
+    if condition['kind'] == 'Parenthesized':
+        return not_null(condition['children'][0])
+    if condition['kind'] != 'Binary':
+        return set()
+    left, right = condition['children']
+    operator = spaced(condition)[len(spaced(left)):-len(spaced(right))]
+    if operator == '&&':
+        return not_null(left) | not_null(right)
+    return {spaced(a) for a, b in ((left, right), (right, left)) if spaced(b) == 'null'} if operator == '!=' else set()
+
+
+def passed_only_when_present(tree, method, value):
+    """Whether every call of the method that is given the value stands in an if statement that says it is not null."""
+    value = re.sub(r'\s+', '', value)
+    whole, found = re.match(r'\w*', value)[0], []
+
+    def walk(n, guarded):
+        c = call(n)
+        if c and c[1] == method and any(spaced(a) == value for a in c[3]):
+            found.append(guarded)
+        if n['kind'] == 'If':
+            condition, then, *otherwise = n['children']
+            changed = any(a['kind'] == 'Assignment' and spaced(a['children'][0]) == whole for a in within(then))
+            walk(condition, guarded)
+            walk(then, guarded or value in not_null(condition) and not changed)
+            for o in otherwise:
+                walk(o, guarded)
+        else:
+            for child in n['children']:
+                walk(child, guarded)
+
+    walk(tree, False)
+    return bool(found) and all(found)
 
 
 def checks_in_entries(tree, name):

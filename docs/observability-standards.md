@@ -324,16 +324,17 @@ An object is valid without the parts its invariants allow to be null, so the che
 part is there. Before it is passed to a command or a repository that does not allow null, the method makes sure it is
 present: with a check, or by making the call only when it is. This holds for the parts of an argument too.
 
-Script: `PART_MAY_BE_NULL`, with the part in `allowsNull` and the `if` statements before the call that name it in
-`nullTests`. It reports both cases; whether the test guards the call is for the agent to judge.
+Script: `PART_MAY_BE_NULL`, with the part in `allowsNull`. It passes a call made inside `if (part != null)`. Any other
+`if` before the call that names the part is in `nullTests`; whether it guards the call is for the agent to judge.
 
 ```java
 // wrong: a valid request may correct nothing
 sightings.getByName(request.correcting());
 
-// right
-methodObserver.state(s -> s.entityId(request.correcting(), "correcting")).throwWhenInvalid();
-sightings.getByName(request.correcting());
+// right: the part is read once, so what was checked is what is passed
+SightingId correcting = request.correcting();
+methodObserver.state(s -> s.entityId(correcting, "correcting")).throwWhenInvalid();
+sightings.getByName(correcting);
 ```
 
 ### 12. A value is reported under its own name
