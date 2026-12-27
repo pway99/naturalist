@@ -65,7 +65,7 @@ public final class DeploymentDbInitializer {
     private static final String EXPECTED_EOL_TRAITS_SCHEMA = "naturalist_expected_eol_traits";
 
     /** In dependency order: {@code catalog} is last because its view reads the domains' views. */
-    private static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "clades", "plants", "insects", "arachnids", "garden", "zone", "photos", "sensors", "ecology", "soil", "usage", "catalog");
+    static final List<String> SCHEMAS = List.of("naturalists", "accounts", "chemistry", "library", "clades", "plants", "insects", "arachnids", "garden", "zone", "photos", "sensors", "ecology", "soil", "usage", "catalog");
 
     private DeploymentDbInitializer() {
     }

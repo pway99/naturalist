@@ -2,7 +2,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 DROP TABLE IF EXISTS product_property;
 DROP TABLE IF EXISTS product_compound;
-DROP TABLE IF EXISTS product;
+DROP TABLE IF EXISTS product CASCADE;
 DROP TABLE IF EXISTS compound_depiction;
 DROP TABLE IF EXISTS compound_property;
 DROP TABLE IF EXISTS compound_constituent_element;
