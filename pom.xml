@@ -70,7 +70,7 @@
         <jte.version>3.2.5</jte.version>
         <!-- The API's OpenAPI document (ADR-030 D5). The 3.x line is springdoc's Spring Boot 4 line;
              3.3.0 is built on spring-boot-starter-parent 4.2.0. Used by apps/naturalist-rest-api only. -->
-        <springdoc-openapi.version>3.3.0</springdoc-openapi.version>
+        <springdoc-openapi.version>3.3.1</springdoc-openapi.version>
 
         <!-- Cross-cutting libraries -->
         <micrometer-version>1.18.0</micrometer-version>        <!-- Boot-managed -->
@@ -87,7 +87,7 @@
 
         <!-- Domain-specific third party -->
         <cdk.version>2.14.1</cdk.version>
-        <anthropic-sdk-version>3.24.0</anthropic-sdk-version>
+        <anthropic-sdk-version>3.27.0</anthropic-sdk-version>
 
         <!-- Test -->
         <junit-version>6.1.3</junit-version>                   <!-- Boot-managed -->
