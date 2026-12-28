@@ -283,3 +283,6 @@ of these are Pat's:
 - A check a private method makes through the `MethodObserver` its caller hands it counts as the caller's own check in rule 1,
   as it does in rule 4: the metric names the caller. An argument the private method does not check is still a finding.
   Pat, 2026-12-28.
+- A yes/no question that has an answer for null needs no check of that argument (1, 4): a `boolean` method that does nothing
+  but answer, and asks whether the argument is null before it reads it, as `EntityId.isValid(EntityId)` does. A method that
+  answers null with a text, an empty list or anything else is not covered. Pat, 2026-12-28.

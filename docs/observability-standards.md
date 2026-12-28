@@ -159,6 +159,22 @@ exception's constructor that only records it.
 **3. No value of it is wrong.** The argument of `equals(Object)`, a primitive `boolean`, or a text looked up in a fixed
 list by a method that answers empty or null for a text it does not know. Whoever asked checks the answer.
 
+So is no value of an argument wrong in a yes/no question that has an answer for null: a `boolean` method that does nothing
+but answer, and asks whether the argument is null before it reads it. A check there would count a failure where nothing
+went wrong (Pat, 2026-12-28). A question that has no answer for null is a finding.
+
+```java
+// right: no check, since a missing id is simply not valid
+static boolean isValid(@Nullable EntityId id) {
+    return id != null && id.isValid();
+}
+
+// wrong: a missing host throws a NullPointerException that nothing counted
+boolean covers(String host) {
+    return host.equals(value) || host.endsWith("." + value);
+}
+```
+
 Two checks count, here and in rule 1, though the method hands no `arguments(...)` call the argument itself:
 
 - A private method checks it for its caller, through the `MethodObserver` the caller hands it (rule 2).

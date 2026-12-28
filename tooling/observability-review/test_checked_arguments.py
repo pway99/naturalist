@@ -179,6 +179,53 @@ class AnsweredWithNull(unittest.TestCase):
         self.assertFalse(self.read(without('text'), value, without('value'), self.built))
 
 
+class AnswersYesOrNo(unittest.TestCase):
+    """EntityId.isValid answers false for null, and InsectFamily.belongsToOrder answers true: null is a fair question."""
+
+    def setUp(self):
+        self.valid = call(EOL_PAGE, 'isValid', v('id'))
+        self.valid['text'] = 'id.isValid()'
+
+    def joined(self, operator, *sides):
+        first, *rest = sides
+        for side in rest:
+            first = node('Binary', first, side, text=f"{first['text']} {operator} {side['text']}")
+        return first
+
+    def null(self, operator, name='id'):
+        return self.joined(operator, v(name), node('Literal', text='null'))
+
+    def asks(self, *statements, answers='boolean', **helpers):
+        kind = node('PrimitiveType' if answers == 'boolean' else 'Identifier', text=answers)
+        return checked('id', numbered(node('MethodDeclaration', kind, ID, block(*statements))), **helpers)
+
+    def answer(self, *sides, operator='&&'):
+        return node('Return', self.joined(operator, *sides))
+
+    def test_a_question_that_answers_a_missing_argument_first_passes(self):
+        self.assertTrue(self.asks(self.answer(self.null('!='), self.valid)))
+        self.assertTrue(self.asks(self.answer(self.null('=='), self.valid, operator='||')))
+        self.assertTrue(self.asks(self.answer(self.null('==', 'info'), self.null('=='), self.valid, operator='||')))
+        self.assertTrue(self.asks(without('id', node('Return', node('Literal', text='true'))), node('Return', self.valid)))
+
+    def test_a_question_without_an_answer_for_null_is_reported(self):
+        self.assertFalse(self.asks(node('Return', self.valid)))
+        self.assertFalse(self.asks(self.answer(self.valid, self.null('!='))))
+        self.assertFalse(self.asks(self.answer(self.null('!=', 'info'), self.valid)))
+
+    def test_one_that_reads_the_argument_when_it_is_null_is_reported(self):
+        self.assertFalse(self.asks(self.answer(self.null('!='), self.valid, operator='||')))
+        self.assertFalse(self.asks(self.answer(self.null('=='), self.valid)))
+
+    def test_a_method_that_answers_anything_else_is_reported(self):
+        self.assertFalse(self.asks(self.answer(self.null('!='), self.valid), answers='String'))
+
+    def test_a_method_that_does_more_than_answer_is_reported(self):
+        self.assertFalse(self.asks(do(call(OURS, 'add', v('rows'), v('other'))), self.answer(self.null('!='), self.valid)))
+        removed = call(COMMAND, 'remove', v('command'), v('id'))
+        self.assertFalse(self.asks(self.answer(self.null('!='), removed)))
+
+
 class CountedByTheCatch(unittest.TestCase):
     """IdentificationController.identify counts a capturedAt it cannot parse, and carries on with now."""
 

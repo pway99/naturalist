@@ -9,6 +9,9 @@ Two texts need no check of what they are read into (Pat, 2026-12-28):
 - one the method answers null for when it cannot read it: whoever asked checks the answer;
 - one whose parse throws, when the catch counts it under the argument's name at INFO and carries on.
 
+Nor does an argument of a yes/no question that has an answer for null (Pat, 2026-12-28): the method is a boolean, does
+nothing but answer, and asks whether the argument is null before it reads it.
+
 It reads the method's syntax tree. What it cannot follow counts as not checked, so that it is reported.
 """
 import re
@@ -37,6 +40,8 @@ class CheckedArguments:
         declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
         if TEXT.match(declaration['text']) and (self.answers_null(tree, argument) or counted_by_the_catch(tree, argument)):
             return True
+        if self.answers_yes_or_no(tree, argument):
+            return True
         return self.by(tree, argument, bool(WRITTEN.match(declaration['text'])), None, ())
 
     def answers_null(self, tree, text):
@@ -59,6 +64,22 @@ class CheckedArguments:
             else:
                 return False
         return tested == read == 1
+
+    def answers_yes_or_no(self, tree, argument):
+        """Whether the method is a question with an answer for a missing argument: a boolean whose body is one return,
+        after an if (x == null) { return true; } or with x == null || ... or x != null && ... before anything else reads x."""
+        if not any(c['kind'] == 'PrimitiveType' and c['text'] == 'boolean' for c in tree['children']):
+            return False
+        *before, answer = tree['children'][-1]['children'] or [None]
+        if not answer or answer['kind'] != 'Return' or len(before) > 1 or not self.only_reads(answer, ()):
+            return False
+        if before:
+            return answers_without(before[0], argument, ('true', 'false'))
+        value = answer['children'][0]
+        operator = operator_of(value)
+        null = {'||': '==', '&&': '!='}.get(operator)
+        first = next((o for o in operands(value, operator) if reads(o, argument)), None) if null else None
+        return first is not None and re.fullmatch(rf'{re.escape(argument)}\s*{null}\s*null', first['text']) is not None
 
     def converted_from(self, tree, argument, variable):
         """Whether the variable is a text or an uploaded file, the method's own argument, converted: it is reported under
@@ -166,15 +187,35 @@ def may_be_null(method):
                                       for c in method['children'])
 
 
+def operator_of(expression):
+    """What stands between the two sides of a Binary: '||', '&&' or another; None for any other expression."""
+    if expression['kind'] != 'Binary':
+        return None
+    left, right = expression['children']
+    return expression['text'][len(left['text']):len(expression['text']) - len(right['text'])].strip()
+
+
+def operands(expression, operator):
+    """What a chain of one operator joins, in the order it is asked."""
+    if operator_of(expression) != operator:
+        return [expression]
+    return [o for side in expression['children'] for o in operands(side, operator)]
+
+
 def returns_null_without(statement, name):
     """Whether the statement is if (name == null) { return null; }."""
+    return answers_without(statement, name, ('null',))
+
+
+def answers_without(statement, name, answers):
+    """Whether the statement is if (name == null) { return ...; } with one of the answers."""
     if statement['kind'] != 'If' or len(statement['children']) != 2:
         return False
     test, then = statement['children']
     test = test['children'][0] if test['kind'] == 'Parenthesized' else test
     then = then['children'][0] if then['kind'] == 'Block' and len(then['children']) == 1 else then
     return test['kind'] == 'Binary' and re.fullmatch(rf'{re.escape(name)}\s*==\s*null', test['text']) is not None \
-        and then['kind'] == 'Return' and [c['text'] for c in then['children']] == ['null']
+        and then['kind'] == 'Return' and len(then['children']) == 1 and then['children'][0]['text'] in answers
 
 
 def counted_by_the_catch(tree, text):
