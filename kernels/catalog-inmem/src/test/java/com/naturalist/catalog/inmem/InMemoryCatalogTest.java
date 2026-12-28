@@ -623,4 +623,26 @@ class InMemoryCatalogTest {
         assertThat(catalog.domainsReferencing(CompoundName.class)).isEmpty();
         assertThat(catalog.findReferencesTo(THYMOL_NAME)).isEmpty();
     }
+
+    /** A null is a caller's mistake, counted once at {@code WARN}; a blank slug is one nothing has, not counted. */
+    @Test
+    void aMissingSlugTypeOrTarget_isAnsweredEmpty_andCountedOnce() {
+        Catalog catalog = CatalogAssembly.from(List.of(), List.of());
+
+        assertThat(catalog.findBySlug(null)).isEmpty();
+        assertThat(catalog.findBySlug("  ")).isEmpty();
+        assertThat(catalog.domainsReferencing(null)).isEmpty();
+        assertThat(catalog.findReferencesTo(null)).isEmpty();
+
+        assertThat(counts.violations("InMemoryCatalog.findBySlug.slug")).hasSize(1);
+        assertThat(counts.violations("InMemoryCatalog.domainsReferencing.referenceType")).hasSize(1);
+        assertThat(counts.violations("InMemoryCatalog.findReferencesTo.target")).hasSize(1);
+        assertThat(counts.all()).filteredOn(count -> count.name().startsWith("ReferenceRouting.")).isEmpty();
+    }
+
+    @Test
+    void assembly_ofAMissingList_isRefused() {
+        assertThatThrownBy(() -> CatalogAssembly.from(null, List.of())).isInstanceOf(InvariantViolationException.class);
+        assertThat(counts.violations("CatalogAssembly.from.contributions")).hasSize(1);
+    }
 }

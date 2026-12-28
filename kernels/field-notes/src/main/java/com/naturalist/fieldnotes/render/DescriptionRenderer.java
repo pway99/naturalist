@@ -1,12 +1,15 @@
 package com.naturalist.fieldnotes.render;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
+
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Transforms a {@code Description}-level string into HTML with internal
@@ -79,6 +82,8 @@ import org.apache.commons.lang3.StringUtils;
  */
 public final class DescriptionRenderer {
 
+    private static final Observer observer = Observer.forClass(DescriptionRenderer.class);
+
     private static final Pattern HEADER_PATTERN = Pattern.compile(
             "^([A-Z][a-z]+\\s+[a-z]+(?:\\s+(?:L\\.|Schreb\\.|var\\.|subsp\\.|ssp\\.))?(?:\\s+\\([^)]+\\))?)"
                     + "\\s+—\\s+"
@@ -99,14 +104,21 @@ public final class DescriptionRenderer {
      * Construct a renderer with the given paragraph cues. An empty list is
      * valid &mdash; the renderer falls back to a single paragraph per
      * non-header span. The list is defensively copied; runtime mutations
-     * are not observed.
+     * are not observed. A missing list, or one with a missing cue, is read as
+     * empty and counted at {@code WARN}.
      */
     public DescriptionRenderer(List<String> paragraphCues) {
-        this.paragraphCues = paragraphCues == null ? List.of() : List.copyOf(paragraphCues);
+        this.paragraphCues = observer.arguments("constructor", i -> i
+                .notNull(paragraphCues, "paragraphCues")
+                .noNullElements(paragraphCues, "paragraphCues"))
+                .observe(Level.WARN)
+                .whenValid(() -> List.copyOf(paragraphCues))
+                .otherwise(List::of);
     }
 
-    public String render(String text) {
-        if (StringUtils.isBlank(text)) {
+    /** The text as HTML; empty for a missing or blank text. */
+    public String render(@Nullable String text) {
+        if (text == null) {
             return "";
         }
         String escaped = htmlEscape(text);

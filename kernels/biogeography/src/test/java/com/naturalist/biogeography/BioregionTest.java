@@ -5,13 +5,18 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class BioregionTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final Observer observer = Observer.forClass(BioregionTest.class);
     private static final ObjectMapper mapper = new ObjectMapper();
@@ -82,5 +87,14 @@ class BioregionTest {
         long distinctSlugs = ALL.stream().map(Bioregion::slug).distinct().count();
 
         assertThat(distinctSlugs).isEqualTo(ALL.size());
+    }
+
+    @Test
+    void aMissingSlug_isCountedAsTheArgument_andAnUnknownOneAsState() {
+        Bioregion.of(null);
+        Bioregion.of("atlantis");
+
+        assertThat(counts.violations("Bioregion.of.slug")).hasSize(1);
+        assertThat(counts.violations("Bioregion.of.bioregion")).hasSize(1);
     }
 }

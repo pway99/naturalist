@@ -124,6 +124,14 @@ public final class CatalogAssembly {
                                List<CatalogContribution> contributions,
                                List<EntityReferences<?>> providers,
                                Resilience resilience) {
+        observer.arguments("from", i -> i
+                .valueObjectCollection(domains, "domains")
+                .notNull(contributions, "contributions")
+                .noNullElements(contributions, "contributions")
+                .notNull(providers, "providers")
+                .noNullElements(providers, "providers")
+                .notNull(resilience, "resilience"))
+                .throwWhenInvalid();
         validateSlugUniqueness(domains, contributions, providers);
         return new InMemoryCatalog(contributions, providers, resilience);
     }
@@ -147,11 +155,9 @@ public final class CatalogAssembly {
             recordSlug(bySlug, domain);
         }
         for (CatalogContribution contribution : contributions) {
-            if (contribution == null) continue;
             recordSlug(bySlug, contribution.domain());
         }
         for (EntityReferences<?> provider : providers) {
-            if (provider == null) continue;
             recordSlug(bySlug, provider.domain());
         }
     }

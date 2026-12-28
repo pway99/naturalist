@@ -110,7 +110,7 @@ public interface Catalog {
      * fan-out, whether anyone holds back-references at all.
      * <p>
      * Matching is by exact class equality. {@code null} returns an empty
-     * set rather than throwing.
+     * set rather than throwing, and is counted at {@code WARN}.
      *
      * @param referenceType the target type to look up; may be {@code null}
      * @return the set of domains holding providers for this type, never null
@@ -136,7 +136,7 @@ public interface Catalog {
      *       registration order.</li>
      *   <li>A provider that throws is observed (M9) and excluded from the
      *       result; peer providers' results are returned regardless.</li>
-     *   <li>{@code null} target returns an empty map.</li>
+     *   <li>A {@code null} or malformed target returns an empty map, and is counted at {@code WARN}.</li>
      * </ul>
      *
      * @param target the entity whose inbound references to find; may be
@@ -163,7 +163,7 @@ public interface Catalog {
      * uniqueness across all contributions, a present slug resolves to exactly
      * one {@link EntityRef}.
      *
-     * @param slug the canonical slug to resolve; may be {@code null} or blank
+     * @param slug the canonical slug to resolve; may be blank, and {@code null} is counted at {@code WARN}
      * @return the owning reference, or empty if no entity carries that slug
      */
     Optional<EntityRef> findBySlug(String slug);

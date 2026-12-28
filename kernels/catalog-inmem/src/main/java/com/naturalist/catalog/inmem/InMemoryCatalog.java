@@ -111,7 +111,13 @@ final class InMemoryCatalog implements Catalog {
 
     @Override
     public Optional<EntityRef> findBySlug(String slug) {
-        if (StringUtils.isBlank(slug)) return Optional.empty();
+        if (observer.arguments("findBySlug", i -> i
+                .notNull(slug, "slug"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        if (slug.isBlank()) return Optional.empty();
         return Optional.ofNullable(refBySlug.get(slug.trim().toLowerCase()));
     }
 
@@ -225,12 +231,24 @@ final class InMemoryCatalog implements Catalog {
 
     @Override
     public Set<DomainId> domainsReferencing(Class<? extends EntityName> referenceType) {
+        if (observer.arguments("domainsReferencing", i -> i
+                .notNull(referenceType, "referenceType"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Set.of();
+        }
         return routing.domainsReferencing(referenceType);
     }
 
     @Override
     @Resilient(name = ReferenceRouting.CATALOG_FANOUT)
     public Map<DomainId, List<EntityRef>> findReferencesTo(EntityName target) {
+        if (observer.arguments("findReferencesTo", i -> i
+                .entityName(target, "target"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Map.of();
+        }
         return routing.findReferencesTo(target);
     }
 }

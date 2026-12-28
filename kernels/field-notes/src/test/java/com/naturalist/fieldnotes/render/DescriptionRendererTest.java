@@ -1,6 +1,8 @@
 package com.naturalist.fieldnotes.render;
 
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 
@@ -13,6 +15,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * console module so they can use that domain's test entity sources.
  */
 class DescriptionRendererTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private final DescriptionRenderer renderer = new DescriptionRenderer(List.of(
             "Management constraint",
@@ -265,5 +270,13 @@ class DescriptionRendererTest {
         String rendered = renderer.render("Trifolium pratense and Apis mellifera.");
 
         assertThat(rendered).contains("class=\"discover\"");
+    }
+
+    @Test
+    void aMissingCueList_isCounted_andAMissingTextIsNot() {
+        new DescriptionRenderer(null).render(null);
+
+        assertThat(counts.violations("DescriptionRenderer.constructor.paragraphCues")).isNotEmpty();
+        assertThat(counts.all()).extracting(count -> count.name()).noneMatch(name -> name.contains(".render."));
     }
 }

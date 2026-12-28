@@ -1,11 +1,13 @@
 package com.naturalist.observation;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ImageUploadTest {
     private static final Observer observer = Observer.forClass(ImageUploadTest.class);
@@ -107,5 +109,11 @@ class ImageUploadTest {
         assertThat(ImageUpload.of(big).isValid()).isFalse();
         assertThat(ImageUpload.of(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}).isValid()).isFalse();
         assertThat(ImageUpload.of(null).isValid()).isFalse();
+    }
+
+    @Test
+    void isSameFormatAs_aMissingUpload_isRefused() {
+        assertThatThrownBy(() -> ImageUpload.of(new byte[0]).isSameFormatAs(null))
+                .isInstanceOf(InvariantViolationException.class);
     }
 }
