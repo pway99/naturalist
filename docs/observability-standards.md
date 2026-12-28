@@ -50,7 +50,25 @@ elements of a collection or stream, on either:
 - the class's `Observer`, naming this method; or
 - a `MethodObserver` this method created with `observer.forMethod("thisMethod")`.
 
-Script: `ARGUMENTS_NOT_OBSERVED`.
+The call may also be in a private method that this method hands that `MethodObserver` and the argument: the metric still
+names this method (rule 2). An argument the private method does not check is still a finding (Pat, 2026-12-28).
+
+```java
+// right: unreadable checks id for approve, and a bad one is counted as approve.id
+String approve(@Nullable SightingPhotoId id, ...) {
+    MethodObserver methodObserver = observer.forMethod("approve");
+    if (unreadable(methodObserver, id)) {
+        return REDIRECT_TO_QUEUE;
+    }
+    ...
+}
+
+private static boolean unreadable(MethodObserver methodObserver, @Nullable SightingPhotoId id) {
+    return methodObserver.arguments(i -> i.entityId(id, "id")).observe(Level.INFO).isNotValid();
+}
+```
+
+Script: `ARGUMENTS_NOT_OBSERVED`. Where a private method checks only some of the arguments, only the others are listed.
 
 ### 2. Only a private method takes a `MethodObserver`
 
@@ -130,10 +148,34 @@ An argument needs no check, here and in rule 1, for one of three reasons.
   What a callback reads out of its arguments is still checked.
 - The base repository's `final` method checked it before it called one of the six hooks `AbstractEntityRepository`
   declares (`doGetByName`, `doGetByNameSet`, `doGetPage`, `doInsert`, `doUpdate`, `doSave`).
+- So it is with the hooks of two more of our base classes (Pat, 2026-12-28): `doInsert`, `doUpdate` and `doSave` of
+  `AbstractEntityCommand`, and `doExecute` of `Transaction`. `Transaction.execute` cannot be `final`, since Spring
+  proxies it; the `NoProxiedBaseOverride` recipe reports a subclass that overrides it. The hooks of any other class check
+  their arguments.
 - The method only hands it, as it is, to a constructor of ours, `super(...)` and `this(...)` included. That constructor
   answers for it.
+- The method only calls an overload of its own, hands it every argument as it is, and that overload checks them (Pat,
+  2026-12-28). The metric has the same name either way. It may add arguments, and hand a varargs argument on as a list. If
+  the overload has no body, the methods that implement it check them. If the overload checks nothing, both are findings.
+- The method is a factory: it does nothing but return a new value whose type declares `invariants()`, and may tidy the
+  argument when it is there, as long as it leaves a null for them to see (Pat, 2026-12-28). A null then makes an invalid
+  value, and whoever uses the value checks it.
 - A constructor keeps it, as it is, in a type that declares `invariants()`. They judge it. A record's compact
   constructor may change a part that is there, as long as it leaves a null for them to see.
+
+```java
+// right: no check, since a null stays null and makes an invalid address
+public static EmailAddress of(@Nullable String value) {
+    return new EmailAddress(value == null ? null : value.strip().toLowerCase(Locale.ROOT));
+}
+```
+
+```java
+// right: the start that takes a retryDelay checks every argument, under the same metric names
+static <T extends Observable> SnapshotCache<T> start(CacheName name, ..., List<Class<? extends DomainEvent>> refreshOn) {
+    return start(name, ..., refreshOn, RETRY_DELAY);
+}
+```
 
 **2. The method does not work on it.** It never reads it, only compares it to answer `true` or `false`, or is an
 exception's constructor that only records it.
@@ -141,7 +183,44 @@ exception's constructor that only records it.
 **3. No value of it is wrong.** The argument of `equals(Object)`, a primitive `boolean`, or a text looked up in a fixed
 list by a method that answers empty or null for a text it does not know. Whoever asked checks the answer.
 
-Two checks count though the method hands no `arguments(...)` call the argument itself:
+So is no value of an argument wrong in a yes/no question that has an answer for null: a `boolean` method that does nothing
+but answer, and asks whether the argument is null before it reads it. A check there would count a failure where nothing
+went wrong (Pat, 2026-12-28). A question that has no answer for null is a finding.
+
+```java
+// right: no check, since a missing id is simply not valid
+static boolean isValid(@Nullable EntityId id) {
+    return id != null && id.isValid();
+}
+
+// wrong: a missing host throws a NullPointerException that nothing counted
+boolean covers(String host) {
+    return host.equals(value) || host.endsWith("." + value);
+}
+```
+
+Nor is null wrong for an argument declared `@Nullable` when null has an answer of its own, such as an empty text or list, a
+default or null: the method returns it before it reads the argument for anything else (Pat, 2026-12-28). A text, a number, a
+time or a constant of an enum then needs no check. A value of our own types does, with the `...OrNull` constraint of its
+kind, since it may be there and invalid. So does a value the text is converted to. Putting something in a null's place and
+working on that is no answer.
+
+```java
+// right: no check, since a missing text has no parts
+static List<String> split(@Nullable String aggregated) {
+    return aggregated == null ? List.of() : Arrays.asList(aggregated.split(SEPARATOR, -1));
+}
+
+// right: a missing uri has no label, and an invalid one is counted
+public String label(@Nullable EolTermUri uri) {
+    if (observer.arguments("label", i -> i.namedValueOrNull(uri, "uri")).observe(Level.WARN).isNotValid() || uri == null) {
+        return "";
+    }
+    ...
+}
+```
+
+Two checks count, here and in rule 1, though the method hands no `arguments(...)` call the argument itself:
 
 - A private method checks it for its caller, through the `MethodObserver` the caller hands it (rule 2).
 - The method converts a text or an uploaded file to a typed value, and checks that value with `arguments(...)`, under the
@@ -158,6 +237,22 @@ String sharePhoto(@Nullable String subject, ...) {
             .isNotValid()) {
         return "redirect:" + withShareError(home);
     }
+```
+
+Two texts need no check of what they are read into (Pat, 2026-12-28):
+
+- One the method answers null for when it cannot read it, as `NamedValues.read` does. Whoever asked checks the answer.
+- One whose parse throws, when the catch counts it with `refused(...)` at `INFO`, under the argument's name, and carries on.
+  A parsed JDK value such as an `Instant` has no rules left to check. If the catch does not count it so, the argument is
+  a finding.
+
+```java
+// right: the catch counts capturedAt, and the sighting is observed now
+try {
+    observedOn = Instant.parse(capturedAt);
+} catch (DateTimeParseException unparsable) {
+    methodObserver.refused("capturedAt").observe(Level.INFO);
+}
 ```
 
 Reading a part of an argument, passing it to another method, searching by it, or putting something in a null's place is
@@ -706,8 +801,8 @@ Methods of anonymous classes and of classes declared inside a method. Each run l
 For rule 4:
 
 - the arguments of a record's compact constructor, whose methods are listed under `cannotSee.compactConstructors`;
-- a text whose value is found with a query, command or repository, or checked in a way the script does not follow, such as
-  a parse that throws (`Instant.parse(text)`), is reported as left out.
+- a text whose value is found with a query, command or repository, or checked in a way the script does not follow, is
+  reported as left out. So is one whose parse throws, unless the catch counts it under the argument's name (rule 4).
 
 For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
 collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.

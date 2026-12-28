@@ -39,6 +39,10 @@ final class Resilience4jRateLimiter implements RateLimiter {
     private final @Nullable Map<String, RateLimiter> keyed;
 
     Resilience4jRateLimiter(io.github.resilience4j.ratelimiter.RateLimiter delegate, RateLimiterConfig config) {
+        observer.arguments("constructor", i -> i
+                .notNull(delegate, "delegate")
+                .notNull(config, "config"))
+                .throwWhenInvalid();
         this(delegate.getName(), delegate, config, new LinkedHashMap<>(16, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<String, RateLimiter> eldest) {
