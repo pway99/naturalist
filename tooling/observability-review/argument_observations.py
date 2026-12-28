@@ -12,7 +12,7 @@ Step 2  among the methods step 1 passes, list every argument check whose result 
           ARGUMENT_RESULT_IGNORED
 Step 3  among the same methods, list every argument that none of the method's checks reads, private methods aside.
         An argument passes when a private method of the class checks it through the MethodObserver it is handed, and a text
-        or an upload when what the method reads it into is checked.
+        or an upload when what the method converts it to is checked with arguments(...).
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
@@ -49,7 +49,7 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from checked_arguments import CheckedArguments
+from checked_arguments import CheckedArguments, private_methods as private_trees
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
@@ -440,11 +440,8 @@ def arguments_left_out(engine):
             free = engine.needs_no_check(row)
             left_out = [a for a in left_out if a not in free]
         if left_out and method not in engine.private:
-            private = defaultdict(list)
             tree = syntax(engine, row)
-            for t in engine.trees[row['owner']].values():
-                if any(m['kind'] == 'Modifier' and m['text'].endswith('private') for m in t['children']):
-                    private[next(n['methodName'] for n in t['children'] if 'methodName' in n)].append(t)
+            private = private_trees(engine.trees[row['owner']].values())
             elsewhere = {a for a in left_out if CheckedArguments(private).checked(tree, a)}
             engine.checked_elsewhere += [(row['owner'], row['method'], a) for a in left_out if a in elsewhere]
             left_out = [a for a in left_out if a not in elsewhere]

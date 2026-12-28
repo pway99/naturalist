@@ -2,11 +2,12 @@
 asks; the rule is 4 in docs/observability-standards.md. Two kinds are, and no other:
 
 - one handed, as it is, to a private method of the same class that checks it through the MethodObserver it was handed;
-- a text or an uploaded file whose value the method reads into another variable, and checks that one.
+- a text or an uploaded file the method converts to another variable, which it checks with arguments(...) too.
 
 It reads the method's syntax tree. What it cannot follow counts as not checked, so that it is reported.
 """
 import re
+from collections import defaultdict
 
 from checked_values import ASKS, declared, FILTERS, first_value, Method, OBSERVERS, plain
 from kaname import CONDITIONS, CONSTRAINTS, METHOD_OBSERVER, ROOT_PACKAGE, USES_RESULT
@@ -15,7 +16,6 @@ from picked_rules import call, within
 # The arguments that only say how a value is written. An id or a name says nothing about what is found with it.
 WRITTEN = re.compile(r'(@\w+(\([^()]*\))?\s+|final\s+)*(List<)?(String|MultipartFile)\b')
 LOOKS_UP = re.compile(r'(Query|Command|Repository|Transaction|Source|Service)$')
-CHECKING = {'arguments', 'state'}
 NESTS = {'whenNotNull', 'when'}
 
 
@@ -29,6 +29,12 @@ class CheckedArguments:
         declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
         return self.by(tree, argument, bool(WRITTEN.match(declaration['text'])), None, ())
 
+    def converted_from(self, tree, argument, variable):
+        """Whether the variable is a text or an uploaded file, the method's own argument, converted: it is reported under
+        the argument's name."""
+        return any(d['kind'] == 'VariableDeclaration' and declared(d) == argument and WRITTEN.match(d['text'])
+                   for d in tree['children']) and variable in self.read_from(tree, argument)
+
     def by(self, tree, name, written, observer, busy):
         """Whether the method checks what it is handed under the name. observer: the MethodObserver parameter its checks
         have to go through, for a private method; None for the method in question, whose own checks are known already."""
@@ -39,7 +45,7 @@ class CheckedArguments:
             return True
         if written:
             read = self.read_from(tree, name)
-            if any(self.asks(here, n, {r}, CHECKING, observer, any_check=not ours) for r, ours in read.items() for n in within(tree)):
+            if any(self.asks(here, n, {r}, ('arguments',), observer, any_check=not ours) for r, ours in read.items() for n in within(tree)):
                 return True
         return any(self.helper(n, name, written, busy + (id(tree),)) for n in within(tree))
 
@@ -115,6 +121,15 @@ class CheckedArguments:
                 return True
             last = parent
         return False
+
+
+def private_methods(trees):
+    """{name: [syntax tree]} of the private ones among the methods of a class."""
+    private = defaultdict(list)
+    for t in trees:
+        if any(m['kind'] == 'Modifier' and m['text'].endswith('private') for m in t['children']):
+            private[next(n['methodName'] for n in t['children'] if 'methodName' in n)].append(t)
+    return private
 
 
 def type_of(declaration):

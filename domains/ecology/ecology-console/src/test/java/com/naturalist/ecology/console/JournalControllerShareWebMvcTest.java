@@ -133,7 +133,7 @@ class JournalControllerShareWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(SIGHTING_PAGE + "?error=share"));
 
-        assertThat(counts.violations("JournalController.sharePhoto.subjectRef")).singleElement()
+        assertThat(counts.violations("JournalController.sharePhoto.subject")).singleElement()
                 .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 

@@ -77,33 +77,45 @@ class ByAHelper(unittest.TestCase):
 class ReadIntoAValue(unittest.TestCase):
 
     def test_a_text_whose_value_is_checked_passes(self):
-        self.assertTrue(checked('text', method(local('page', EOL_PAGE, READ), check('page', constraint='namedValue'), takes=(TEXT,))))
+        self.assertTrue(checked('text', method(local('page', EOL_PAGE, READ), arguments('page', 'namedValue'), takes=(TEXT,))))
 
     def test_a_text_whose_value_is_not_checked_is_reported(self):
         self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), takes=(TEXT,))))
-        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), check('page', 'observe', 'namedValue'), takes=(TEXT,))))
+        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), arguments('page', 'namedValue', ending='toString'), takes=(TEXT,))))
+
+    def test_a_value_checked_as_state_is_reported(self):
+        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), check('page', constraint='namedValue'), takes=(TEXT,))))
 
     def test_a_value_of_ours_has_to_be_asked_whether_it_is_valid(self):
-        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), check('page', constraint='notNull'), takes=(TEXT,))))
+        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), arguments('page', 'notNull'), takes=(TEXT,))))
 
     def test_a_copy_of_the_text_needs_any_check(self):
         trimmed = local('typed', STRING, call('org.apache.commons.lang3.StringUtils', 'trimToNull', typed(STRING), v('text')))
-        self.assertTrue(checked('text', method(trimmed, check('typed', constraint='maxLength'), takes=(TEXT,))))
+        self.assertTrue(checked('text', method(trimmed, arguments('typed', 'maxLength'), takes=(TEXT,))))
 
     def test_what_is_found_with_a_text_does_not_check_it(self):
         found = local('page', EOL_PAGE, call(COMMAND, 'pageOf', v('command'), v('text')))
-        self.assertFalse(checked('text', method(found, check('page', constraint='namedValue'), takes=(TEXT,))))
+        self.assertFalse(checked('text', method(found, arguments('page', 'namedValue'), takes=(TEXT,))))
         asked = local('page', EOL_PAGE, call(OURS, 'find', None, v('text')))
-        self.assertFalse(checked('text', method(asked, check('page', constraint='namedValue'), takes=(TEXT,)),
+        self.assertFalse(checked('text', method(asked, arguments('page', 'namedValue'), takes=(TEXT,)),
                                  find=method(node('Return', call(COMMAND, 'pageOf', v('command'), v('text'))), takes=(TEXT,))))
 
     def test_a_value_made_from_an_argument_of_ours_does_not_check_it(self):
         made = local('page', EOL_PAGE, call(EOL_PAGE, 'next', v('id')))
-        self.assertFalse(checked('id', method(made, check('page', constraint='namedValue'), takes=(ID,))))
+        self.assertFalse(checked('id', method(made, arguments('page', 'namedValue'), takes=(ID,))))
+
+    def test_only_what_an_argument_is_converted_to_may_be_reported_under_its_name(self):
+        found = local('stored', EOL_PAGE, call(COMMAND, 'pageOf', v('command'), v('text')))
+        tree = method(local('page', EOL_PAGE, READ), found, takes=(TEXT, ID))
+        names = CheckedArguments({})
+        self.assertTrue(names.converted_from(tree, 'text', 'page'))
+        self.assertFalse(names.converted_from(tree, 'text', 'stored'))
+        self.assertFalse(names.converted_from(tree, 'id', 'page'))
+        self.assertFalse(names.converted_from(tree, 'page', 'page'))
 
     def test_each_text_of_a_list_passes(self):
         texts = parameter('texts', 'java.util.List', 'List<String> texts')
-        body = local('page', EOL_PAGE, READ), check('page', constraint='namedValue')
+        body = local('page', EOL_PAGE, READ), arguments('page', 'namedValue')
         self.assertTrue(checked('texts', method(loop('text', v('texts'), *body), takes=(texts,))))
         ids = parameter('texts', 'java.util.List', 'List<EolPageId> texts')
         self.assertFalse(checked('texts', method(loop('text', v('texts'), *body), takes=(ids,))))

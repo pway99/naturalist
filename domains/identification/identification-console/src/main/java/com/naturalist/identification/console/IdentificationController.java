@@ -165,7 +165,7 @@ public class IdentificationController {
         // the claimed cell is the model's hint and, resolved against the photo's location, the sighting's area; the
         // naturalist's words for where are context for the model only, never stored
         GridCell area = GridCell.of(areaLat, areaLon);
-        if (methodObserver.state(i -> i
+        if (methodObserver.arguments(i -> i
                 .valueObjectOrNull(area, "area"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -182,8 +182,8 @@ public class IdentificationController {
             return "redirect:/identify?error=image";
         }
         ImageUpload upload = ImageUpload.of(bytes);
-        if (methodObserver.state(i -> i
-                .valueObject(upload, "upload"))
+        if (methodObserver.arguments(i -> i
+                .valueObject(upload, "imageFile"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             // The upload is not a JPEG/PNG/WebP (or is oversize) -- nothing is stored.

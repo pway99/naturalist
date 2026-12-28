@@ -141,19 +141,19 @@ exception's constructor that only records it.
 **3. No value of it is wrong.** The argument of `equals(Object)`, a primitive `boolean`, or a text looked up in a fixed
 list by a method that answers empty or null for a text it does not know. Whoever asked checks the answer.
 
-Two checks count though they do not name the argument in `arguments(...)`:
+Two checks count though the method hands no `arguments(...)` call the argument itself:
 
 - A private method checks it for its caller, through the `MethodObserver` the caller hands it (rule 2).
-- The method reads a text or an uploaded file into a typed value, and checks that value. The text only says how the
-  value is written, so the value is what can be wrong. If the value is not checked, neither is the argument (Pat,
-  2026-12-28).
+- The method converts a text or an uploaded file to a typed value, and checks that value with `arguments(...)`, under the
+  argument's name. The value is still what the caller handed over, so it is no state. If the value is not checked, neither
+  is the argument (Pat, 2026-12-28).
 
 ```java
 // right: the check of subjectRef covers subject
 String sharePhoto(@Nullable String subject, ...) {
     EntityRef subjectRef = subject == null ? null : refOf(subject);
-    if (methodObserver.state(s -> s
-            .valueObject(subjectRef, "subjectRef"))
+    if (methodObserver.arguments(i -> i
+            .valueObject(subjectRef, "subject"))
             .observe(Level.INFO)
             .isNotValid()) {
         return "redirect:" + withShareError(home);
@@ -278,7 +278,11 @@ Script: `ARGUMENT_USED_BEFORE_CHECK`, with the lines in `usedAt`.
 
 ## Rules for state
 
-State is what a method has obtained or built for itself: what another method returned, a copy, a new object.
+State is what a method obtained from elsewhere or worked out as part of its process: what a query, a command, a
+repository or an outside service returned, a changed copy, a new aggregate. An argument that is only converted or parsed,
+such as `PersonsName.of(text)`, is still the argument: a bad one is the caller's mistake either way, so it is checked with
+`arguments(...)` (rule 4). What is found with an argument is state (Pat, 2026-12-28).
+
 Checking it makes sure a method has everything a call needs, present and valid, before it makes the call, so that a
 failure we could have prevented never reaches a command or a repository. A refusal is a decision and a measurement is
 a signal; neither is a check of state. Nor is a lookup that may come back empty, when the call does not depend on it.
@@ -374,7 +378,8 @@ sightings.getByName(correcting);
 ### 12. A value is reported under its own name
 
 As for an argument (rule 6), the name given to the constraint is the name of the variable it reads, or starts with it
-and a dot for a part of it (`consumed.consumedAt`). When the reported name says more than the variable's, the variable
+and a dot for a part of it (`consumed.consumedAt`). An argument converted to a variable keeps the argument's name (rule
+4). When the reported name says more than the variable's, the variable
 is renamed. A condition is named for what it asserts.
 
 Script: `REPORTED_UNDER_ANOTHER_NAME`, with the variable in `reads` and the name in `reported`. It covers the checks of
@@ -628,7 +633,8 @@ result (rule 3), and answer the degraded form: unanswered, empty or `(none)`. On
 
 ### 28. How a check is written
 
-- `arguments(...)` reads only the method's arguments; whatever the method obtained or calculated is `state(...)`.
+- `arguments(...)` checks what the caller handed over, converted or parsed or as it is; `state(...)` checks what the
+  method obtained from elsewhere or worked out in its process (see "Rules for state").
 - Checks made at one point are one chain, one constraint to a line. They are split when a later one needs what an earlier
   one guarantees, or when their failures lead to different answers.
 - A method that observes once calls the `Observer` directly; one that observes more creates one `MethodObserver`.
