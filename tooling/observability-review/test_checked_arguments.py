@@ -104,6 +104,18 @@ class ReadIntoAValue(unittest.TestCase):
         made = local('page', EOL_PAGE, call(EOL_PAGE, 'next', v('id')))
         self.assertFalse(checked('id', method(made, arguments('page', 'namedValue'), takes=(ID,))))
 
+    def test_an_enum_only_has_to_be_there(self):
+        tree = method(local('page', EOL_PAGE, READ), arguments('page', 'notNull'), takes=(TEXT,))
+        self.assertTrue(CheckedArguments({}, {EOL_PAGE}).checked(tree, 'text'))
+        self.assertFalse(CheckedArguments({}).checked(tree, 'text'))
+
+    def test_a_copy_of_the_text_handed_to_a_private_method_that_checks_it_passes(self):
+        there = helper(local('page', EOL_PAGE, READ), arguments('page', 'namedValue'), takes=(TEXT,))
+        trimmed = local('typed', STRING, call('org.apache.commons.lang3.StringUtils', 'trimToNull', typed(STRING), v('text')))
+        tree = method(trimmed, do(call(OURS, 'found', None, v('methodObserver'), v('typed'))), takes=(TEXT,))
+        self.assertTrue(checked('text', tree, found=there))
+        self.assertFalse(checked('text', tree, found=helper(local('page', EOL_PAGE, READ), takes=(TEXT,))))
+
     def test_only_what_an_argument_is_converted_to_may_be_reported_under_its_name(self):
         found = local('stored', EOL_PAGE, call(COMMAND, 'pageOf', v('command'), v('text')))
         tree = method(local('page', EOL_PAGE, READ), found, takes=(TEXT, ID))

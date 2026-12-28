@@ -20,10 +20,11 @@ NESTS = {'whenNotNull', 'when'}
 
 
 class CheckedArguments:
-    """methods: {name: [syntax tree]} of the private methods of the class."""
+    """methods: {name: [syntax tree]} of the private methods of the class; enums: the names of our enums, whose constants
+    have no rules, so that being there is all one can be asked."""
 
-    def __init__(self, methods):
-        self.methods = methods
+    def __init__(self, methods, enums=()):
+        self.methods, self.enums = methods, enums
 
     def checked(self, tree, argument):
         declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
@@ -43,11 +44,13 @@ class CheckedArguments:
             return False
         if observer and any(self.asks(here, n, {name}, ('arguments',), observer, any_check=True) for n in within(tree)):
             return True
+        handed = [name]
         if written:
             read = self.read_from(tree, name)
+            handed += [r for r, ours in read.items() if not ours]  # still a text or an upload, or a list of them
             if any(self.asks(here, n, {r}, ('arguments',), observer, any_check=not ours) for r, ours in read.items() for n in within(tree)):
                 return True
-        return any(self.helper(n, name, written, busy + (id(tree),)) for n in within(tree))
+        return any(self.helper(n, h, written, busy + (id(tree),)) for h in handed for n in within(tree))
 
     def helper(self, n, name, written, busy):
         c = call(n)
@@ -78,7 +81,7 @@ class CheckedArguments:
                 else:
                     continue
                 if value and to not in read and any(plain(x) and x['text'] in read for x in within(value)) and self.only_reads(value, ()):
-                    found[to] = (types.get(to) or '').startswith(ROOT_PACKAGE)
+                    found[to] = (types.get(to) or '').startswith(ROOT_PACKAGE) and types[to] not in self.enums
             if not found:
                 del read[name]
                 return read

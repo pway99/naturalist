@@ -1284,7 +1284,7 @@ public class JournalController {
                 .observe(Level.INFO)
                 .whenValid(() -> detail)
                 .otherwise(() -> null);
-        return methodObserver.state(s -> s
+        return methodObserver.arguments(i -> i
                 .isPresent(known, "reason"))
                 .observe(Level.INFO)
                 .whenValid(() -> JournalIdentifyWords.refusal(known.get(), shownDetail, ""))
@@ -2255,7 +2255,7 @@ public class JournalController {
         }
         int skippedCount = Integer.parseInt(skipped);
         @Nullable Integer sentCount = sent == null ? null : Integer.valueOf(sent);
-        boolean outOfRange = methodObserver.state(i -> i
+        boolean outOfRange = methodObserver.arguments(i -> i
                 .atLeast(skippedCount, 1, "skipped")
                 .notNull(sentCount, "sent")
                 .whenNotNull(sentCount, c -> c.atMost(skippedCount, sentCount, "skippedWithinSent")))

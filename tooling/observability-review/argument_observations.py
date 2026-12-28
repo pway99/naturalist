@@ -326,7 +326,7 @@ def unobserved_arguments(engine):
     source = {n['fqn']: n['sourcePath'] for n in classes}
     declaring = {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
     hidden = set().union(*pool.map(lambda f: private_methods(engine, *f), sorted(declaring)))
-    enums = {n['fqn'] for n in classes if n['kind'] == 'enum'}  # whose constructors are private without saying so
+    engine.enums = enums = {n['fqn'] for n in classes if n['kind'] == 'enum'}  # whose constructors are private without saying so
     private = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hidden
                or r['method'] == '<init>' and r['owner'] in enums}
 
@@ -442,7 +442,7 @@ def arguments_left_out(engine):
         if left_out and method not in engine.private:
             tree = syntax(engine, row)
             private = private_trees(engine.trees[row['owner']].values())
-            elsewhere = {a for a in left_out if CheckedArguments(private).checked(tree, a)}
+            elsewhere = {a for a in left_out if CheckedArguments(private, engine.enums).checked(tree, a)}
             engine.checked_elsewhere += [(row['owner'], row['method'], a) for a in left_out if a in elsewhere]
             left_out = [a for a in left_out if a not in elsewhere]
         if left_out and method not in engine.private:
