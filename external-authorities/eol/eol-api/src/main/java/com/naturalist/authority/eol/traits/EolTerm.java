@@ -2,6 +2,8 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -15,7 +17,7 @@ import java.util.function.Consumer;
  * terms.csv's {@code name}; {@code parents} are the broader terms (a term can have several, e.g. an ecoregion's
  * biome and continent).
  * <p>
- * {@code parents} is copied unmodifiable on construction, and null becomes empty.
+ * {@code parents} is copied unmodifiable on construction, and null becomes empty, counted at WARN.
  */
 public record EolTerm(
         EolTermName name,
@@ -25,8 +27,15 @@ public record EolTerm(
         Set<EolTermUri> parents
 ) implements NamedEntity<EolTermName> {
 
+    private static final Observer observer = Observer.forClass(EolTerm.class);
+
     public EolTerm {
-        parents = parents == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(parents));
+        Set<EolTermUri> given = parents;
+        parents = observer.arguments("constructor", i -> i
+                .notNull(given, "parents"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableSet(new LinkedHashSet<>(given)))
+                .otherwise(Set::of);
     }
 
     /** True when the name is the one {@link EolTermName#forUri} gives the URI; false for an invalid URI. */

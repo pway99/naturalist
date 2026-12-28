@@ -242,7 +242,7 @@ class EolTaxonEntityRepositoryRdbms
         private Lineages() {
         }
 
-        static List<EolTaxon> lineageOf(Observer observer, List<EolTaxonDbo> rootFirst) {
+        private static List<EolTaxon> lineageOf(Observer observer, List<EolTaxonDbo> rootFirst) {
             boolean lineageWithinLimit = rootFirst.isEmpty() || rootFirst.getFirst().parentTaxonId == null;
             observer.state("lineageOf", i -> i
                     .isTrue(lineageWithinLimit, "lineageWithinLimit"))

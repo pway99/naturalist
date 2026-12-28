@@ -47,7 +47,12 @@ public record EolAttribution(
     private static final Observer observer = Observer.forClass(EolAttribution.class);
 
     public EolAttribution {
-        references = references == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(references));
+        List<String> given = references;
+        references = observer.arguments("constructor", i -> i
+                .notNull(given, "references"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableList(new ArrayList<>(given)))
+                .otherwise(List::of);
     }
 
     /**
