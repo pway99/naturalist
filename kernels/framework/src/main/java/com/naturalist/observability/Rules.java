@@ -3,10 +3,8 @@ package com.naturalist.observability;
 import com.naturalist.observability.constraints.UndeclaredRuleConstraint;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -65,12 +63,12 @@ public final class Rules<T> {
     }
 
     /** These rules of {@code observable}, and one that fails for each pick naming none. */
-    public Set<Constraint<?>> of(Observable observable) {
+    public List<Constraint<?>> of(Observable observable) {
         Constraints declared = new Constraints();
         @SuppressWarnings({"unchecked", "rawtypes"})
         Consumer<Constraints> invariants = (Consumer) observable.invariants();
         invariants.accept(declared);
-        Set<Constraint<?>> rules = new LinkedHashSet<>();
+        List<Constraint<?>> rules = new ArrayList<>();
         for (Constraint<?> rule : declared.collected()) {
             if (leftOut != picked.stream().anyMatch(name -> names(name, rule))) {
                 rules.add(rule);

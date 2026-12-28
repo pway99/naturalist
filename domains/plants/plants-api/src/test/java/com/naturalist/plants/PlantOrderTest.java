@@ -108,7 +108,7 @@ class PlantOrderTest {
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".order.commonNames.[0].label");
+                .containsExactly(".order.commonNames.label");
     }
 
     @Test

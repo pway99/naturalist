@@ -301,7 +301,7 @@ public class Constraints {
     /**
      * Direct-value form of {@link #valueObjectCollection(Object, Function, String)}: a collection a
      * method was given, such as a parameter. Null fails, a null element fails, empty passes; each
-     * element's own invariants are descended into under {@code name[i]}.
+     * element's own invariants are descended into under {@code name}, a rule many elements break counted once.
      */
     public <V extends ValueObject> Constraints valueObjectCollection(Collection<V> valueObjects, String name) {
         return valueObjectCollection(valueObjects, Function.identity(), name);

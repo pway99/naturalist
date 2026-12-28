@@ -5,9 +5,8 @@ import com.naturalist.observability.ConstraintCollection;
 import com.naturalist.observability.Constraints;
 
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -22,21 +21,14 @@ final class InvalidByName {
     void check(Consumer<Constraints> checks) {
         Constraints accumulator = new Constraints();
         checks.accept(accumulator);
-        for (Constraint<?> child : accumulator.collected()) {
-            keep(child);
-            if (child instanceof ConstraintCollection nested) {
-                nested.collectConstraints().forEach(this::keep);
-            }
-        }
+        ConstraintCollection.walk(accumulator.collected(), "", constraint -> !constraint.isValid(), this::keep);
     }
 
-    Set<Constraint<?>> constraints() {
-        return new LinkedHashSet<>(found.values());
+    List<Constraint<?>> constraints() {
+        return List.copyOf(found.values());
     }
 
     private void keep(Constraint<?> constraint) {
-        if (!constraint.isValid()) {
-            found.putIfAbsent(constraint.name(), constraint);
-        }
+        found.putIfAbsent(constraint.name(), constraint);
     }
 }

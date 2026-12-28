@@ -6,8 +6,7 @@ import com.naturalist.observability.ConstraintCollection;
 import com.naturalist.observability.Constraints;
 
 import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -23,9 +22,9 @@ import java.util.function.Function;
  *       illegal), and</li>
  *   <li>a {@link ConstraintCollection} exposing each element's own
  *       {@link ValueObject#invariants()} so the graph walker descends into every
- *       element. Each element contributes its invariants under an indexed child
- *       path ({@code [0]}, {@code [1]}, ...) so divergent failures stay
- *       attributable to a specific element.</li>
+ *       element. As in {@link ObservableCollectionConstraint}, only the checks that fail
+ *       are returned, once for each name however many elements fail them, and no
+ *       element's position enters the name ({@code windows.onset}).</li>
  * </ul>
  */
 public record ValueObjectCollectionConstraint<O, V extends ValueObject>(
@@ -57,37 +56,23 @@ public record ValueObjectCollectionConstraint<O, V extends ValueObject>(
     }
 
     @Override
-    public Set<Constraint<?>> constraints() {
+    public List<Constraint<?>> constraints() {
         if (o == null) {
-            return Set.of();
+            return List.of();
         }
         Collection<V> collection = valueFunction.apply(o);
         if (collection == null) {
-            return Set.of();
+            return List.of();
         }
-        Set<Constraint<?>> result = new LinkedHashSet<>();
-        int index = 0;
+        InvalidByName invalid = new InvalidByName();
         for (V element : collection) {
-            String elementName = "[" + index + "]";
-            if (element == null) {
-                index++;
-                continue;
+            if (element != null) {
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                Consumer<Constraints> invariants = (Consumer) element.invariants();
+                invalid.check(invariants);
             }
-            Constraints accumulator = new Constraints();
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            Consumer<Constraints> consumer = (Consumer) element.invariants();
-            consumer.accept(accumulator);
-            for (Constraint<?> child : accumulator.collected()) {
-                result.add(child.withName(elementName + "." + child.name()));
-                if (child instanceof ConstraintCollection nested) {
-                    for (Constraint<?> grand : nested.collectConstraints()) {
-                        result.add(grand.withName(elementName + "." + grand.name()));
-                    }
-                }
-            }
-            index++;
         }
-        return result;
+        return invalid.constraints();
     }
 
     @Override

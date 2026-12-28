@@ -6,7 +6,7 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observable;
 
 import java.util.Collection;
-import java.util.Set;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -43,9 +43,9 @@ public record ObservableCollectionConstraint<O extends Observable>(
     }
 
     @Override
-    public Set<Constraint<?>> constraints() {
+    public List<Constraint<?>> constraints() {
         if (value == null) {
-            return Set.of();
+            return List.of();
         }
         InvalidByName invalid = new InvalidByName();
         for (O element : value) {

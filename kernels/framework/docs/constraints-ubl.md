@@ -16,7 +16,7 @@ doubt, say so.
 `Constraints` is a mutable accumulator passed into the `Consumer<? extends Constraints>`
 returned by `Observable.invariants()`. Every constraint method registers a
 `Constraint<?>` (or a `ConstraintCollection` for descent), and returns `this` for
-fluent chaining. The graph walker — `Observer.flatten(...)` — descends through every
+fluent chaining. The graph walker — `ConstraintCollection.walk(...)` — descends through every
 `ConstraintCollection` node automatically and qualifies each constraint name with the
 fully-qualified dotted path through the graph.
 
@@ -73,7 +73,7 @@ exact `isValid()` semantics in `kernels/framework/src/main/java/com/naturalist/o
 | `valueObject(V vo, String name)`                                        | direct         | `ObservableConstraint`            | Non-null `ValueObject`. Descends into child invariants.                                                                                                                    |
 | `valueObject(O o, Function<O,V> fn, String name)`                       | by-fn          | `ObservableConstraint`            | Same, via parent.                                                                                                                                                          |
 | `valueObjectOrNull(O o, Function<O,V> fn, String name)`                 | by-fn **only** | `ValueObjectOrNullConstraint`     | Null permitted. Descends only when present. `isValid()` is hard-coded `true` — meaningfulness is the **child's** responsibility.                                           |
-| `valueObjectCollection(O o, Function<O,Collection<V>> fn, String name)` | by-fn **only** | `ValueObjectCollectionConstraint` | Non-null `Collection<V extends ValueObject>`. Each element walked under indexed path `[0]`, `[1]`, … . Empty collection passes — pair with `notEmpty` if empty is illegal. |
+| `valueObjectCollection(O o, Function<O,Collection<V>> fn, String name)` | by-fn **only** | `ValueObjectCollectionConstraint` | Non-null `Collection<V extends ValueObject>`. Only failing checks are returned, once per name, with no element position. Empty collection passes — pair with `notEmpty` if empty is illegal. |
 | `observable(O o, Function<O,V> fn, String name)`                        | by-fn **only** | `ObservableConstraint`            | Any non-null `Observable` — typically a `BehavioralCollection` held by an `Aggregate`.                                                                                     |
 
 ### Identifier validation
@@ -192,12 +192,12 @@ contract (non-null + scale/sign/etc.). `notNull` is a presence check only. Use
 `namedValue` for any `NamedValue<?>` field; the value object's `isValid()` is the
 authoritative rule.
 
-### Indexed paths in collections
+### No element positions in collections
 
-`valueObjectCollection` qualifies each element's invariants with `[0]`, `[1]`, …,
-producing names like `windows.[0].onset` and `windows.[1].tail`. This matches the
-dotted-path convention `ConstraintCollection` uses for nesting; failures stay
-attributable to a specific element.
+`valueObjectCollection`, `observableCollection` and `entries` name a failure inside an
+element by its field alone, such as `windows.onset`, and count it once however many
+elements fail it. The name is a metric tag: a position (`windows.[1].onset`) would add a
+time series for every element.
 
 ---
 
@@ -207,7 +207,7 @@ attributable to a specific element.
 Observable.invariants() ──► Consumer<? extends Constraints>
           ▲                                │
           │                                ▼
-   Observer.flatten()  ◄── walks ConstraintCollection nodes
+   ConstraintSet.walked()  ◄── walks ConstraintCollection nodes
           │                                │
           ▼                                ▼
    InvariantObservation   (emits metrics, optionally throws)
@@ -247,15 +247,14 @@ i.entityName(name, "name")
 ```
 
 …with `CompoundClassification.invariants()` declaring `notNull(this, CompoundClassification::formula, "formula")`
-and `windows.[1]` failing `onset`, produces flattened constraint names:
+and one or more `windows` failing `onset`, produces flattened constraint names:
 
 ```
 Compound.compoundIsValid.c.name
 Compound.compoundIsValid.c.classification
 Compound.compoundIsValid.c.classification.formula
 Compound.compoundIsValid.c.windows
-Compound.compoundIsValid.c.windows.[0].onset
-Compound.compoundIsValid.c.windows.[1].onset
+Compound.compoundIsValid.c.windows.onset
 ```
 
 `scope` from `Observer` / `MethodObserver` contributes the leading
@@ -341,8 +340,8 @@ public interface Constraint<V> {
 ```
 
 Composite nodes additionally implement `ConstraintCollection`, which exposes
-`constraints()` (the next level of children) and the default `collectConstraints()`
-that prepends `name() + "."` to each child's name and recurses.
+`constraints()` (the next level of children). `ConstraintCollection.walk(...)` descends
+through them and names each constraint by its whole path.
 
 You only touch this surface when extending the framework with a new constraint type —
 which is a kernel change, out of scope for normal domain work.

@@ -4,8 +4,8 @@ import com.naturalist.observability.Constraint;
 import com.naturalist.observability.ConstraintCollection;
 import com.naturalist.observability.Constraints;
 
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -26,9 +26,9 @@ public record EntriesConstraint<K, V>(
     }
 
     @Override
-    public Set<Constraint<?>> constraints() {
+    public List<Constraint<?>> constraints() {
         if (value == null) {
-            return Set.of();
+            return List.of();
         }
         InvalidByName invalid = new InvalidByName();
         value.forEach((key, held) -> {

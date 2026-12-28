@@ -22,7 +22,7 @@ class OrganismFeatureViewTest {
     @Test
     void anInvalidGroup_isAViolation() {
         assertThat(violations("anInvalidGroup_isAViolation", new RankGroup<>(new Rank("Not A Slug"), null)))
-                .containsExactlyInAnyOrder(".view.groups.[0].rank", ".view.groups.[0].features");
+                .containsExactlyInAnyOrder(".view.groups.rank", ".view.groups.features");
     }
 
     private static Iterable<String> violations(String method, RankGroup<Rank, String> group) {

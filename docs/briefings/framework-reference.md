@@ -97,9 +97,9 @@ never be null.
 - **`isTrue` for cross-field invariants.** Use for invariants expressed
   as a domain-specific predicate (e.g. `belongsToOrder(order)`). Compose
   with `whenNotNull` when the predicate depends on a nullable field.
-- **Indexed paths** for collections: `windows.[0].onset`,
-  `windows.[1].tail`. Matches the dotted-path convention in
-  `ConstraintCollection`.
+- **No element positions in names.** A rule broken inside a collection is
+  `windows.onset`, counted once however many elements break it. The name
+  is a metric tag, so a position would add a time series per element.
 
 ---
 

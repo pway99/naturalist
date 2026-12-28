@@ -71,8 +71,8 @@ class ZoneTest {
 
         assertThat(updated.subZone(NORTH).orElseThrow().pestPressureHistory()).containsExactly(undated);
         assertThat(subZoneViolations(methodObserver, updated)).containsExactlyInAnyOrder(
-                ".zone.subZones.elements.pestPressureHistory.[0].severity",
-                ".zone.subZones.elements.pestPressureHistory.[0].detectedDate");
+                ".zone.subZones.elements.pestPressureHistory.severity",
+                ".zone.subZones.elements.pestPressureHistory.detectedDate");
         assertThat(counts.violationsUnder("SubZoneCollection.withPestPressureRecord")).isEmpty();
     }
 

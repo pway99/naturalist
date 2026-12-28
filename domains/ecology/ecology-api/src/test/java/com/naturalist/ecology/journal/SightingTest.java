@@ -65,7 +65,7 @@ class SightingTest {
     void interactionWithItself_isRefused() {
         Sighting self = valid().withInteractions(List.of(new Interaction(BEE, InteractionKind.VISITS, BEE)));
         assertThat(JournalFixtures.violations(observer, "interactionWithItself_isRefused", self))
-                .containsExactly(".subject.interactions.[0].interactionEndsDiffer");
+                .containsExactly(".subject.interactions.interactionEndsDiffer");
     }
 
     @Test
@@ -86,7 +86,7 @@ class SightingTest {
         Sighting zero = valid().withParticipants(
                 List.of(new Participant(BEE, 0, null), new Participant(CLOVER, null, null)));
         assertThat(JournalFixtures.violations(observer, "countZero_isRefused", zero))
-                .containsExactly(".subject.participants.[0].countPositive");
+                .containsExactly(".subject.participants.countPositive");
     }
 
     @Test

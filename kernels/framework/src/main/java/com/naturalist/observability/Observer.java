@@ -8,7 +8,6 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -246,7 +245,7 @@ public class Observer {
         consumer.accept(accumulator);
 
         String scope = referenceClass.getSimpleName() + "." + methodName;
-        return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, kind);
+        return new InvariantObservation(scope, ConstraintSet.walked(accumulator.collected(), scope + "."), monitoringMode, kind);
     }
 
     /**
@@ -265,24 +264,7 @@ public class Observer {
         @SuppressWarnings({"unchecked", "rawtypes"})
         Consumer<Constraints> consumer = (Consumer) observable.invariants();
         consumer.accept(accumulator);
-        return flatten(accumulator, referenceClass.getSimpleName() + ".");
-    }
-
-    // ---------------------------------------------------------------------------------
-    // Shared constraint-graph walker
-    // ---------------------------------------------------------------------------------
-
-    private Set<Constraint<?>> flatten(Constraints accumulator, String prefix) {
-        Set<Constraint<?>> result = new LinkedHashSet<>();
-        for (Constraint<?> constraint : accumulator.collected()) {
-            result.add(constraint.withName(prefix + constraint.name()));
-            if (constraint instanceof ConstraintCollection nested) {
-                for (Constraint<?> child : nested.collectConstraints()) {
-                    result.add(child.withName(prefix + child.name()));
-                }
-            }
-        }
-        return result;
+        return ConstraintSet.walked(accumulator.collected(), referenceClass.getSimpleName() + ".");
     }
 
     /**

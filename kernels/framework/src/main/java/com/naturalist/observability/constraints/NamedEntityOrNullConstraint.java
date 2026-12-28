@@ -5,8 +5,7 @@ import com.naturalist.observability.Constraint;
 import com.naturalist.observability.ConstraintCollection;
 import com.naturalist.observability.Constraints;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -53,19 +52,19 @@ public record NamedEntityOrNullConstraint<O, V extends Named<?>>(
     }
 
     @Override
-    public Set<Constraint<?>> constraints() {
+    public List<Constraint<?>> constraints() {
         if (o == null) {
-            return Set.of();
+            return List.of();
         }
         V v = valueFunction.apply(o);
         if (v == null) {
-            return Set.of();
+            return List.of();
         }
         Constraints accumulator = new Constraints();
         @SuppressWarnings({"unchecked", "rawtypes"})
         Consumer<Constraints> consumer = (Consumer) v.invariants();
         consumer.accept(accumulator);
-        return new LinkedHashSet<>(accumulator.collected());
+        return accumulator.collected();
     }
 
     @Override

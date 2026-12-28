@@ -106,7 +106,7 @@ class PlantSpeciesTest {
         InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".plant.commonNames.[0].label");
+                .containsExactly(".plant.commonNames.label");
     }
 
     private static Description description() {

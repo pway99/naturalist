@@ -5,8 +5,6 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.Named;
 
 import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -62,7 +60,7 @@ public class MethodObserver {
         String scope = referenceClass.getSimpleName() + "." + methodName + "." + label;
         Constraints accumulator = new Constraints();
         accumulator.entityName(name, label);
-        return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, ObservationKind.STATE);
+        return new InvariantObservation(scope, ConstraintSet.walked(accumulator.collected(), scope + "."), monitoringMode, ObservationKind.STATE);
     }
 
     /**
@@ -81,13 +79,13 @@ public class MethodObserver {
         if (observable == null) {
             Constraints accumulator = new Constraints();
             accumulator.notNull(this, ignored -> null, label);
-            return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, ObservationKind.STATE);
+            return new InvariantObservation(scope, ConstraintSet.walked(accumulator.collected(), scope + "."), monitoringMode, ObservationKind.STATE);
         }
         Constraints accumulator = new Constraints();
         @SuppressWarnings({"unchecked", "rawtypes"})
         Consumer<Constraints> consumer = (Consumer) observable.invariants();
         consumer.accept(accumulator);
-        return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, ObservationKind.STATE);
+        return new InvariantObservation(scope, ConstraintSet.walked(accumulator.collected(), scope + "."), monitoringMode, ObservationKind.STATE);
     }
 
     /**
@@ -205,20 +203,7 @@ public class MethodObserver {
         consumer.accept(accumulator);
 
         String scope = referenceClass.getSimpleName() + "." + methodName;
-        return new InvariantObservation(scope, flatten(accumulator, scope + "."), monitoringMode, kind);
-    }
-
-    private Set<Constraint<?>> flatten(Constraints accumulator, String prefix) {
-        Set<Constraint<?>> result = new LinkedHashSet<>();
-        for (Constraint<?> constraint : accumulator.collected()) {
-            result.add(constraint.withName(prefix + constraint.name()));
-            if (constraint instanceof ConstraintCollection nested) {
-                for (Constraint<?> child : nested.collectConstraints()) {
-                    result.add(child.withName(prefix + child.name()));
-                }
-            }
-        }
-        return result;
+        return new InvariantObservation(scope, ConstraintSet.walked(accumulator.collected(), scope + "."), monitoringMode, kind);
     }
 
     /**

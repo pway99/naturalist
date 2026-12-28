@@ -1,37 +1,37 @@
 package com.naturalist.observability;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Composite node in the constraint graph.
  * <p>
- * A {@code ConstraintCollection} exposes child constraints that {@link #collectConstraints()}
- * will descend into, producing a flattened set where each constraint name is qualified by
- * its path through the graph using dotted notation (e.g. {@code classification.molecularWeight}).
- * <p>
- * Each recursion level prepends exactly one segment — the collection's own {@link #name()} —
- * to each child's name. When a child is itself a {@code ConstraintCollection}, its flattened
- * descendants (already qualified by the child's name) are further prepended, composing the
- * fully-qualified path one segment per level.
+ * A {@code ConstraintCollection} exposes child constraints that {@link #walk} descends into, naming each by its path
+ * through the graph in dotted notation (e.g. {@code classification.molecularWeight}). Each level adds exactly one
+ * segment, the collection's own {@link #name()}. No segment is ever an element's position in a collection: a name is a
+ * metric tag, and a position would make a new time series for every element.
  */
 public interface ConstraintCollection {
 
     String name();
 
-    Set<Constraint<?>> constraints();
+    List<Constraint<?>> constraints();
 
-    default Set<Constraint<?>> collectConstraints() {
-        Set<Constraint<?>> result = new LinkedHashSet<>();
-        String prefix = name() + ".";
-        for (Constraint<?> constraint : constraints()) {
-            result.add(constraint.withName(prefix + constraint.name()));
+    /**
+     * Hands {@code found} every {@code wanted} constraint among those given and those below them, a parent before its
+     * children, each named by its whole path below {@code prefix}. One pass, which compares and hashes nothing. A
+     * constraint that is not wanted is not named, since naming copies it; what is below it is walked all the same.
+     */
+    static void walk(List<Constraint<?>> constraints, String prefix, Predicate<Constraint<?>> wanted,
+                     Consumer<Constraint<?>> found) {
+        for (Constraint<?> constraint : constraints) {
+            if (wanted.test(constraint)) {
+                found.accept(constraint.withName(prefix + constraint.name()));
+            }
             if (constraint instanceof ConstraintCollection nested) {
-                for (Constraint<?> child : nested.collectConstraints()) {
-                    result.add(child.withName(prefix + child.name()));
-                }
+                walk(nested.constraints(), prefix + constraint.name() + ".", wanted, found);
             }
         }
-        return result;
     }
 }

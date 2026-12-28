@@ -2,6 +2,7 @@ package com.naturalist.observability;
 
 import com.naturalist.exception.InvariantViolationException;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -58,7 +59,7 @@ public class InvariantObservation {
     InvariantObservation(String scope, Set<Constraint<?>> constraints, Observer.MonitoringMode monitoringMode,
                          ObservationKind kind) {
         this.scope = scope;
-        this.constraints = constraints == null ? Set.of() : Set.copyOf(constraints);
+        this.constraints = constraints == null ? Set.of() : Collections.unmodifiableSet(constraints);
         this.monitoringMode = monitoringMode == null ? Observer.MonitoringMode.ON_FAILURE : monitoringMode;
         this.kind = kind == null ? ObservationKind.STATE : kind;
     }
@@ -76,7 +77,7 @@ public class InvariantObservation {
     public Set<Constraint<?>> violations() {
         return constraints.stream()
                 .filter(c -> !c.isValid())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+                .collect(Collectors.toCollection(ConstraintSet::new));
     }
 
     public Set<String> violationNames() {
@@ -209,7 +210,7 @@ public class InvariantObservation {
      * <p>Emits nothing itself: call it after {@link #observe(Level)}, which counts the violations.
      */
     public boolean isNotValid() {
-        return !violations().isEmpty();
+        return constraints.stream().anyMatch(c -> !c.isValid());
     }
 
     /**

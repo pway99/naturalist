@@ -77,7 +77,7 @@ class PlantFamilyTest {
         InvariantObservation result = methodObserver.namedEntity(family, "family");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".family.commonNames.[0].label");
+                .containsExactly(".family.commonNames.label");
     }
 
     @Test

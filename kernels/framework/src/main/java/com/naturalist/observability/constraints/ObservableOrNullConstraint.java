@@ -5,7 +5,7 @@ import com.naturalist.observability.ConstraintCollection;
 import com.naturalist.observability.Observable;
 import com.naturalist.observability.Rules;
 
-import java.util.Set;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -40,10 +40,10 @@ public record ObservableOrNullConstraint<O, V extends Observable>(
     }
 
     @Override
-    public Set<Constraint<?>> constraints() {
+    public List<Constraint<?>> constraints() {
         V v = value();
         if (v == null) {
-            return Set.of();
+            return List.of();
         }
         return rules.of(v);
     }
