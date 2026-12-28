@@ -337,6 +337,53 @@ class LeavesANull(unittest.TestCase):
         self.assertFalse(self.asks(self.choice(self.asked('=='), self.null, self.tidied), takes=page))
 
 
+class PicksWhatToBuild(unittest.TestCase):
+    """ArachnidRankName.read answers null for a rank it does not know, and leaves a malformed slug to the name's own rules."""
+
+    ENUMS, RANK = 'com.naturalist.ddd.Enums', 'com.naturalist.LinealRank'
+
+    def setUp(self):
+        self.null = node('Literal', text='null')
+
+    def built(self, *handed, type_=EOL_PAGE, by='of'):
+        return call(type_, by, typed(type_), *(handed or [v('slug')]))
+
+    def case(self, answer):
+        return node('Case', node('ConstantCaseLabel', v('ORDER')), node('RuleBody', answer))
+
+    def asks(self, *answers, argument='slug', by=None, asked=None, unknown=None, before=(), nullable=True, kinds=(EOL_PAGE,), on='picked'):
+        looked_up = local('picked', self.RANK, by or call(self.ENUMS, 'named', typed(self.ENUMS), node('FieldAccess', typed(self.RANK)), v('rank')))
+        guard = node('If', node('Parenthesized', call(OURS, 'isKnown', None, asked or v('picked'))), block(node('Return', unknown or self.null)))
+        switch = node('SwitchExpression', node('Parenthesized', v(on)), *map(self.case, answers or (self.built(), self.null)))
+        takes = (*([node('Modifier', text='@Nullable')] if nullable else []), parameter('rank', STRING), parameter('slug', STRING))
+        tree = method(looked_up, *before, guard, node('Return', switch), takes=takes)
+        return CheckedArguments({}, enums={self.RANK}, kinds=kinds).checked(tree, argument)
+
+    def test_a_factory_that_a_text_tells_which_type_to_build_passes(self):
+        self.assertTrue(self.asks(argument='rank'))
+        self.assertTrue(self.asks(argument='slug'))
+
+    def test_a_type_without_rules_or_one_that_is_not_made_by_of_is_reported(self):
+        self.assertFalse(self.asks(kinds=()))
+        self.assertFalse(self.asks(self.built(by='parse'), self.null))
+        self.assertFalse(self.asks(self.built(), self.built(type_=COMMAND)))
+
+    def test_an_argument_that_is_worked_on_is_reported(self):
+        self.assertFalse(self.asks(self.built(call(STRING, 'strip', v('slug'))), self.null))
+        self.assertFalse(self.asks(asked=v('slug')))
+        self.assertFalse(self.asks(on='slug'))
+        self.assertFalse(self.asks(self.built(v('rank')), self.null, argument='rank'))
+
+    def test_an_unknown_text_that_is_not_answered_with_null_is_reported(self):
+        self.assertFalse(self.asks(unknown=self.built()))
+        self.assertFalse(self.asks(nullable=False))
+        self.assertFalse(self.asks(by=call(COMMAND, 'find', v('command'), v('rank'))))
+
+    def test_a_method_that_does_more_or_builds_nothing_is_reported(self):
+        self.assertFalse(self.asks(before=(do(call(OURS, 'add', v('rows'), v('slug'))),)))
+        self.assertFalse(self.asks(self.null))
+
+
 class CallsAnOverload(unittest.TestCase):
     """SnapshotCache.start only adds the retry delay, and calls the start that checks everything."""
 

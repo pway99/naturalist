@@ -17,7 +17,7 @@ Step 3  among the same methods, list every argument that none of the method's ch
         cannot read and answers null for, and one whose parse throws when the catch counts it under its name.
         So does an argument of a yes/no question that has an answer for null, and a @Nullable text, number, time or
         constant of an enum when null has an answer of its own. So does an argument of a factory that only builds a value
-        that has rules, and leaves a null for them to see.
+        that has rules, and leaves a null for them to see, or that a text tells which type to build.
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
