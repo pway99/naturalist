@@ -49,6 +49,8 @@ public sealed interface Bioregion
         SierraNevada,
         ModocPlateau {
 
+    Observer observer = Observer.forClass(Bioregion.class);
+
     @JsonValue
     String slug();
 
@@ -65,7 +67,7 @@ public sealed interface Bioregion
      */
     @JsonCreator
     static @Nullable Bioregion of(String slug) {
-        MethodObserver methodObserver = Observer.forClass(Bioregion.class).forMethod("of");
+        MethodObserver methodObserver = observer.forMethod("of");
         if (methodObserver.arguments(i -> i
                 .notBlank(slug, "slug"))
                 .observe(Level.WARN)
