@@ -1,15 +1,23 @@
 package com.naturalist.observation;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 class GridCellTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
+
     private static final Observer observer = Observer.forClass(GridCellTest.class);
 
     @Test
@@ -116,5 +124,31 @@ class GridCellTest {
         GridCell cell = GridCell.of(1092, -2945);
         String json = mapper.writeValueAsString(cell);
         assertThat(mapper.readValue(json, GridCell.class)).isEqualTo(cell);
+    }
+
+    @Test
+    void aPointThatIsMissingOrBeyondTheGlobe_isCounted_andAnswersAnInvalidCell() {
+        assertThat(GridCell.of((Coordinates) null).isValid()).isFalse();
+        assertThat(GridCell.of(new Coordinates(91, 0)).isValid()).isFalse();
+        assertThat(counts.violations("GridCell.of.c")).hasSize(1);
+        assertThat(counts.violations("GridCell.of.c.latitude")).hasSize(1);
+    }
+
+    @Test
+    void halfAClaim_isCounted_andNoClaimIsNot() {
+        GridCell.of((String) null, null);
+        assertThat(counts.violations("GridCell.of.bothIndices")).isEmpty();
+
+        GridCell.of("1092", " ");
+        assertThat(counts.violations("GridCell.of.bothIndices")).hasSize(1);
+    }
+
+    @Test
+    void resolve_withoutAnUpload_orWithACellOffTheLattice_isRefused() {
+        assertThatThrownBy(() -> GridCell.resolve(GridCell.of(0, 0), null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> GridCell.resolve(GridCell.of(2160, 0), null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThat(counts.violations("GridCell.resolve.claimed.latIndex")).hasSize(1);
     }
 }

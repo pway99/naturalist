@@ -2,6 +2,7 @@ package com.naturalist.taxonomy;
 
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -20,6 +21,8 @@ import java.util.function.Function;
  */
 public final class RankAncestry {
 
+    private static final Observer observer = Observer.forClass(RankAncestry.class);
+
     private RankAncestry() {
     }
 
@@ -30,6 +33,10 @@ public final class RankAncestry {
      * the walk rather than looping.
      */
     public static <R extends RankName> List<R> ancestry(R subject, Function<R, Optional<R>> parentOf) {
+        observer.arguments("ancestry", i -> i
+                .identifier(subject, "subject")
+                .notNull(parentOf, "parentOf"))
+                .throwWhenInvalid();
         List<R> chain = new ArrayList<>();
         Set<R> seen = new HashSet<>();
         R current = subject;
@@ -48,6 +55,11 @@ public final class RankAncestry {
      */
     public static <R extends RankName, A> List<AtRank<R, A>> inherited(
             R subject, Function<R, Optional<R>> parentOf, Function<R, List<A>> attributesAt) {
+        observer.arguments("inherited", i -> i
+                .identifier(subject, "subject")
+                .notNull(parentOf, "parentOf")
+                .notNull(attributesAt, "attributesAt"))
+                .throwWhenInvalid();
         List<AtRank<R, A>> result = new ArrayList<>();
         for (R rank : ancestry(subject, parentOf)) {
             for (A value : attributesAt.apply(rank)) {

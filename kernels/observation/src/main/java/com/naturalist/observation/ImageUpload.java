@@ -2,6 +2,7 @@ package com.naturalist.observation;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -15,6 +16,8 @@ import java.util.function.Consumer;
  */
 public record ImageUpload(byte[] bytes) implements ValueObject {
     public static final int MAX_BYTES = 20 * 1024 * 1024;
+
+    private static final Observer observer = Observer.forClass(ImageUpload.class);
 
     private static final byte[] JPEG_MAGIC = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
 
@@ -86,6 +89,9 @@ public record ImageUpload(byte[] bytes) implements ValueObject {
      * before storing it.
      */
     public boolean isSameFormatAs(ImageUpload other) {
+        observer.arguments("isSameFormatAs", i -> i
+                .valueObject(other, "other"))
+                .throwWhenInvalid();
         return isValid() && Objects.equals(mediaType(), other.mediaType());
     }
 

@@ -74,6 +74,10 @@ public final class FilesystemImageStore implements ImageStore {
     private final Resilience resilience;
 
     public FilesystemImageStore(Path root, Resilience resilience) {
+        observer.arguments("constructor", i -> i
+                .notNull(root, "root")
+                .notNull(resilience, "resilience"))
+                .throwWhenInvalid();
         this.root = root;
         this.resilience = resilience;
     }

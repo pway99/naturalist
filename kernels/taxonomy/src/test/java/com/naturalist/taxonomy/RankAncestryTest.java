@@ -1,5 +1,7 @@
 package com.naturalist.taxonomy;
 
+import com.naturalist.ddd.EntityName;
+import com.naturalist.exception.InvariantViolationException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -7,11 +9,21 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RankAncestryTest {
 
-    /** A fake rank name with a slug; equality by value (record) so the cycle guard works. */
-    record Rank(String value) implements RankName {
+    /** A fake rank name: a slug, as every rank name of the domains is; equality by value so the cycle guard works. */
+    static final class Rank extends EntityName implements RankName {
+        Rank(String value) {
+            super(value);
+        }
+
+        @Override
+        protected int maxLength() {
+            return 96;
+        }
+
         @Override
         public LinealRank rank() {
             return LinealRank.GENUS;
@@ -63,5 +75,15 @@ class RankAncestryTest {
                 new RankAncestry.AtRank<>("F1", new Rank("cicadellidae")),
                 new RankAncestry.AtRank<>("F2", new Rank("cicadellidae")));
         // hemiptera contributed nothing and simply doesn't appear
+    }
+
+    @Test
+    void aMissingSubjectOrLookup_isRefused() {
+        assertThatThrownBy(() -> RankAncestry.ancestry(null, RankAncestryTest::parentOf))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> RankAncestry.ancestry(new Rank("empoasca"), null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> RankAncestry.inherited(new Rank("empoasca"), RankAncestryTest::parentOf, null))
+                .isInstanceOf(InvariantViolationException.class);
     }
 }

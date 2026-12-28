@@ -1,6 +1,7 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.Level;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.resilience.Resilience;
@@ -13,6 +14,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -107,5 +109,22 @@ class ReferenceRoutingTest {
                         && Level.ERROR.tagValue().equals(r.level())
                         && "IllegalStateException".equals(r.exception()))
                 .hasSize(1);
+    }
+
+    @Test
+    void aMissingProviderListOrResilience_isRefused() {
+        assertThatThrownBy(() -> new ReferenceRouting(null, Resilience.noOp()))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> new ReferenceRouting(List.of(), null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void aMissingTypeOrTarget_isAnsweredEmpty_andCounted() {
+        ReferenceRouting routing = new ReferenceRouting(List.of(), Resilience.noOp());
+
+        assertThat(routing.domainsReferencing(null)).isEmpty();
+        assertThat(routing.findReferencesTo(null)).isEmpty();
+        assertThat(counts.violations("ReferenceRouting.domainsReferencing.referenceType")).hasSize(1);
+        assertThat(counts.violations("ReferenceRouting.findReferencesTo.target")).hasSize(1);
     }
 }

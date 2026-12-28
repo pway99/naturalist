@@ -1,6 +1,7 @@
 package com.naturalist.measurements;
 
 import com.naturalist.ddd.NumericNamedValue;
+import com.naturalist.observability.Observer;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -16,6 +17,8 @@ import java.math.RoundingMode;
  * Scale: 2 decimal places. Rounding: {@link RoundingMode#HALF_UP}.
  */
 public record DepthInches(BigDecimal value) implements NumericNamedValue {
+
+    private static final Observer observer = Observer.forClass(DepthInches.class);
 
     public static DepthInches of(BigDecimal value) {
         return new DepthInches(value);
@@ -40,6 +43,9 @@ public record DepthInches(BigDecimal value) implements NumericNamedValue {
      * Whether this depth is at or below the given threshold (inclusive).
      */
     public boolean isAtMost(BigDecimal thresholdInches) {
+        observer.arguments("isAtMost", i -> i
+                .notNull(thresholdInches, "thresholdInches"))
+                .throwWhenInvalid();
         return value.compareTo(thresholdInches) <= 0;
     }
 }

@@ -1,6 +1,7 @@
 package com.naturalist.measurements;
 
 import com.naturalist.ddd.NumericNamedValue;
+import com.naturalist.observability.Observer;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -15,6 +16,8 @@ import java.math.RoundingMode;
  * Scale: 2 decimal places. Rounding: {@link RoundingMode#HALF_UP}.
  */
 public record PrecipitationInches(BigDecimal value) implements NumericNamedValue {
+
+    private static final Observer observer = Observer.forClass(PrecipitationInches.class);
 
     public static PrecipitationInches of(BigDecimal value) {
         return new PrecipitationInches(value);
@@ -39,6 +42,9 @@ public record PrecipitationInches(BigDecimal value) implements NumericNamedValue
      * Whether this accumulation meets or exceeds the given threshold.
      */
     public boolean isAtLeast(BigDecimal thresholdInches) {
+        observer.arguments("isAtLeast", i -> i
+                .notNull(thresholdInches, "thresholdInches"))
+                .throwWhenInvalid();
         return value.compareTo(thresholdInches) >= 0;
     }
 }

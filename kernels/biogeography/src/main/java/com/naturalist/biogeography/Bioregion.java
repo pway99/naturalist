@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 import java.util.Optional;
@@ -64,8 +65,15 @@ public sealed interface Bioregion
      */
     @JsonCreator
     static @Nullable Bioregion of(String slug) {
+        MethodObserver methodObserver = Observer.forClass(Bioregion.class).forMethod("of");
+        if (methodObserver.arguments(i -> i
+                .notBlank(slug, "slug"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         Optional<Bioregion> found = find(slug);
-        if (Observer.forClass(Bioregion.class).state("of", s -> s
+        if (methodObserver.state(s -> s
                 .isPresent(found, "bioregion"))
                 .observe(Level.WARN)
                 .isNotValid()) {

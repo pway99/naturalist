@@ -60,4 +60,20 @@ class RdbmsCatalogSearchMissTest {
             return List.of();
         }
     }
+
+    /** A null is a caller's mistake, counted once at {@code WARN}; a blank slug is one nothing has, not counted. */
+    @Test
+    void aMissingSlugTypeOrTarget_isAnsweredEmpty_andCountedOnce() {
+        Catalog catalog = CatalogTestRegistry.catalog(new EmptyMapper());
+
+        assertThat(catalog.findBySlug(null)).isEmpty();
+        assertThat(catalog.findBySlug("  ")).isEmpty();
+        assertThat(catalog.domainsReferencing(null)).isEmpty();
+        assertThat(catalog.findReferencesTo(null)).isEmpty();
+
+        assertThat(counts.violations("RdbmsCatalog.findBySlug.slug")).hasSize(1);
+        assertThat(counts.violations("RdbmsCatalog.domainsReferencing.referenceType")).hasSize(1);
+        assertThat(counts.violations("RdbmsCatalog.findReferencesTo.target")).hasSize(1);
+        assertThat(counts.all()).filteredOn(count -> count.name().startsWith("ReferenceRouting.")).isEmpty();
+    }
 }

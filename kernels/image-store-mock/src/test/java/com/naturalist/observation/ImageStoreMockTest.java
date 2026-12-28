@@ -147,4 +147,17 @@ class ImageStoreMockTest {
         assertThatThrownBy(() -> store.afterStore(null)).isInstanceOf(InvariantViolationException.class);
         assertThatThrownBy(() -> store.beforeDelete(null)).isInstanceOf(InvariantViolationException.class);
     }
+
+    @Test
+    void aCallWithABadArgument_isRefused_andNotRecorded() {
+        assertThatThrownBy(() -> store.store(" ", PHOTO)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> store.store("pond", null)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> store.requireStorable(null)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> store.read("pond", null)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> store.delete("pond", null)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> store.move("pond", null, FileName.of("a.jpg")))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(store.calls()).isEmpty();
+    }
 }

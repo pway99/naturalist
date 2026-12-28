@@ -306,7 +306,7 @@ final class ImageMetadataSegments {
      */
     private record Block(String type, long start, long payload, long payloadEnd, long end) {
 
-        void copyTo(byte[] image, ByteArrayOutputStream out) {
+        private void copyTo(byte[] image, ByteArrayOutputStream out) {
             out.write(image, (int) start, (int) (end - start));
         }
     }
@@ -429,7 +429,7 @@ final class ImageMetadataSegments {
          * Neither of the last two calls for the JPEG header, but some writers repeat it there; it
          * is skipped.
          */
-        Optional<byte[]> exif(Block block) {
+        private Optional<byte[]> exif(Block block) {
             boolean headed = block.payloadEnd() - block.payload() >= EXIF_HEADER.length
                     && b.startsWith(block.payload(), EXIF_HEADER);
             long from = headed ? block.payload() + EXIF_HEADER.length : block.payload();
@@ -633,23 +633,23 @@ final class ImageMetadataSegments {
             return !broke(methodObserver, at >= 0 && count >= 0 && at + count <= data.length, "withinBytes");
         }
 
-        int u8(long at) {
+        private int u8(long at) {
             return data[(int) at] & 0xFF;
         }
 
-        int u16(long at) {
+        private int u16(long at) {
             int a = u8(at);
             int b = u8(at + 1);
             return order == ByteOrder.BIG_ENDIAN ? (a << 8) | b : (b << 8) | a;
         }
 
-        long u32(long at) {
+        private long u32(long at) {
             long hi = u16(at);
             long lo = u16(at + 2);
             return order == ByteOrder.BIG_ENDIAN ? (hi << 16) | lo : (lo << 16) | hi;
         }
 
-        boolean startsWith(long at, byte[] prefix) {
+        private boolean startsWith(long at, byte[] prefix) {
             if (at < 0 || at + prefix.length > data.length) return false;
             for (int i = 0; i < prefix.length; i++) {
                 if (data[(int) at + i] != prefix[i]) return false;
@@ -657,11 +657,11 @@ final class ImageMetadataSegments {
             return true;
         }
 
-        String ascii(long at, int count) {
+        private String ascii(long at, int count) {
             return new String(data, (int) at, count, StandardCharsets.US_ASCII);
         }
 
-        byte[] slice(long from, long to) {
+        private byte[] slice(long from, long to) {
             byte[] out = new byte[(int) (to - from)];
             System.arraycopy(data, (int) from, out, 0, out.length);
             return out;

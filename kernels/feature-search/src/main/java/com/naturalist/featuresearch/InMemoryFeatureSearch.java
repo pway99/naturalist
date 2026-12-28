@@ -1,6 +1,8 @@
 package com.naturalist.featuresearch;
 
 import com.naturalist.ddd.EntityId;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -20,6 +22,8 @@ import java.util.stream.Stream;
  */
 public final class InMemoryFeatureSearch<ID extends EntityId> implements FeatureSearch<ID> {
 
+    private static final Observer observer = Observer.forClass(InMemoryFeatureSearch.class);
+
     /** Minimum Jaccard overlap to be considered a candidate. Tunable. */
     static final double THRESHOLD = 0.4;
     private static final Pattern SPLIT = Pattern.compile("[\\s\\p{Punct}]+");
@@ -27,12 +31,21 @@ public final class InMemoryFeatureSearch<ID extends EntityId> implements Feature
     private final FeatureCorpus<ID> corpus;
 
     public InMemoryFeatureSearch(FeatureCorpus<ID> corpus) {
+        observer.arguments("constructor", i -> i
+                .notNull(corpus, "corpus"))
+                .throwWhenInvalid();
         this.corpus = corpus;
     }
 
     @Override
     public List<FeatureMatch<ID>> findSimilar(String value, int limit) {
-        if (value == null) return List.of();
+        if (observer.arguments("findSimilar", i -> i
+                .notNull(value, "value")
+                .atLeast(limit, 0, "limit"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return List.of();
+        }
         return findSimilarToEach(List.of(value), limit).get(value);
     }
 
@@ -50,6 +63,11 @@ public final class InMemoryFeatureSearch<ID extends EntityId> implements Feature
     }
 
     public Map<String, List<FeatureMatch<ID>>> findSimilarToEach(Collection<String> values, int limit) {
+        observer.arguments("findSimilarToEach", i -> i
+                .notNull(values, "values")
+                .noNullElements(values, "values")
+                .atLeast(limit, 0, "limit"))
+                .throwWhenInvalid();
         LinkedHashMap<String, List<FeatureSearch.FeatureMatch<ID>>> matches = new LinkedHashMap<String, List<FeatureMatch<ID>>>();
         LinkedHashMap<String, Set<String>> queries = new LinkedHashMap<String, Set<String>>();
         for (String value : values) {
@@ -59,7 +77,7 @@ public final class InMemoryFeatureSearch<ID extends EntityId> implements Feature
                 queries.put(value, tokens);
             }
         }
-        if (queries.isEmpty() || limit <= 0) {
+        if (queries.isEmpty() || limit == 0) {
             return matches;
         }
         try (Stream<FeatureCorpus.Indexed<ID>> entries = corpus.load()) {

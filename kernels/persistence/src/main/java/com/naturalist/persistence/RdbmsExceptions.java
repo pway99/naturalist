@@ -18,6 +18,9 @@ public final class RdbmsExceptions {
 
     /** True if {@code t}'s cause chain carries a SQLState {@code 23505} (unique/PK violation). */
     public static boolean isUniqueViolation(Throwable t) {
+        observer.arguments("isUniqueViolation", i -> i
+                .notNull(t, "t"))
+                .throwWhenInvalid();
         for (Throwable c = t; c != null; c = c.getCause()) {
             if (c instanceof SQLException sql && UNIQUE_VIOLATION.equals(sql.getSQLState())) {
                 return true;

@@ -1,16 +1,24 @@
 package com.naturalist.featuresearch;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectFeatureId;   // a concrete EntityId for the test
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class InMemoryFeatureSearchTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static InMemoryFeatureSearch<InsectFeatureId> searchOver(String... values) {
         List<FeatureCorpus.Indexed<InsectFeatureId>> indexed = List.of(values).stream()
@@ -69,5 +77,26 @@ class InMemoryFeatureSearchTest {
         assertThat(hits.get("hardened black elytra")).extracting(FeatureSearch.FeatureMatch::value).containsExactly("hardened elytra");
         assertThat(hits.get("six short legs")).isEmpty();
         assertThat(hits.get(" ")).isEmpty();
+    }
+
+    @Test
+    void findSimilar_aMissingValueOrNegativeLimit_isAnsweredEmpty_andCounted() {
+        InMemoryFeatureSearch<InsectFeatureId> search = searchOver("hardened elytra");
+
+        assertThat(search.findSimilar(null, 5)).isEmpty();
+        assertThat(search.findSimilar("hardened elytra", -1)).isEmpty();
+        assertThat(search.findSimilar("hardened elytra", 0)).isEmpty();
+        assertThat(counts.violations("InMemoryFeatureSearch.findSimilar.value")).hasSize(1);
+        assertThat(counts.violations("InMemoryFeatureSearch.findSimilar.limit")).hasSize(1);
+    }
+
+    @Test
+    void aMissingCorpusOrValue_isRefused() {
+        InMemoryFeatureSearch<InsectFeatureId> search = searchOver("hardened elytra");
+
+        assertThatThrownBy(() -> new InMemoryFeatureSearch<InsectFeatureId>(null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> search.findSimilarToEach(Collections.singletonList(null), 5))
+                .isInstanceOf(InvariantViolationException.class);
     }
 }

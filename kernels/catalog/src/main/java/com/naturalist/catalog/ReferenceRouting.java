@@ -2,6 +2,7 @@ package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.CircuitBreaker;
 import com.naturalist.resilience.Resilience;
@@ -27,6 +28,11 @@ public final class ReferenceRouting {
     private final Resilience resilience;
 
     public ReferenceRouting(List<EntityReferences<?>> providers, Resilience resilience) {
+        observer.arguments("constructor", i -> i
+                .notNull(providers, "providers")
+                .noNullElements(providers, "providers")
+                .notNull(resilience, "resilience"))
+                .throwWhenInvalid();
         Map<Class<? extends EntityName>, List<EntityReferences<?>>> indexed = new LinkedHashMap<>();
         for (EntityReferences<?> p : providers) {
             indexed.computeIfAbsent(p.referenceType(), k -> new ArrayList<>()).add(p);
@@ -38,13 +44,23 @@ public final class ReferenceRouting {
     }
 
     public Set<DomainId> domainsReferencing(Class<? extends EntityName> referenceType) {
-        if (referenceType == null) return Set.of();
+        if (observer.arguments("domainsReferencing", i -> i
+                .notNull(referenceType, "referenceType"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Set.of();
+        }
         return providersByType.getOrDefault(referenceType, List.of()).stream()
                 .map(EntityReferences::domain).collect(Collectors.toUnmodifiableSet());
     }
 
     public Map<DomainId, List<EntityRef>> findReferencesTo(EntityName target) {
-        if (target == null) return Map.of();
+        if (observer.arguments("findReferencesTo", i -> i
+                .entityName(target, "target"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Map.of();
+        }
         List<EntityReferences<?>> handlers = providersByType.getOrDefault(target.getClass(), List.of());
         Timeout timeout = resilience.timeout(CATALOG_FANOUT);
         CircuitBreaker breaker = resilience.circuitBreaker(CATALOG_FANOUT);
