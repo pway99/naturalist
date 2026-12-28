@@ -99,8 +99,13 @@ updates:
       day: monday
     versioning-strategy: increase
     ignore:
+      # Two packages hold the client on TypeScript 6; remove this once both are settled.
       # typescript-eslint does not accept TypeScript 7 yet (its peer range stops below 6.1), so npm ci fails
-      # (PRs #34 and #36). Remove this once it does: typescript-eslint/typescript-eslint#13457.
+      # (PRs #34 and #36): typescript-eslint/typescript-eslint#13457.
+      # openapi-typescript 7.13.0 crashes on TypeScript 7 and gets no more updates, nor does openapi-fetch
+      # (openapi-ts/openapi-typescript#2874). Replace both when typescript-eslint accepts 7, or sooner if either
+      # has a security problem or stops working: with openapi-typesafe if it has a stable 1.0 and a second
+      # maintainer by then, otherwise with Orval (Pat, 2026-12-28).
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
     groups:
