@@ -52,6 +52,7 @@ final class Resilience4jTimeout implements Timeout {
 
     @Override
     public void execute(Runnable runnable) {
+        observer.arguments("execute", i -> i.notNull(runnable, "runnable")).throwWhenInvalid();
         execute(() -> {
             runnable.run();
             return null;

@@ -184,21 +184,21 @@ public final class Resilience4jResilience implements Resilience {
         return rateLimiters.keySet();
     }
 
-    static io.github.resilience4j.retry.RetryConfig toR4j(RetryConfig c) {
+    private static io.github.resilience4j.retry.RetryConfig toR4j(RetryConfig c) {
         return io.github.resilience4j.retry.RetryConfig.custom()
                 .maxAttempts(c.maxAttempts())
                 .waitDuration(c.backoff())
                 .build();
     }
 
-    static TimeLimiterConfig toR4j(TimeoutConfig c) {
+    private static TimeLimiterConfig toR4j(TimeoutConfig c) {
         return TimeLimiterConfig.custom()
                 .timeoutDuration(c.duration())
                 .cancelRunningFuture(true)
                 .build();
     }
 
-    static io.github.resilience4j.circuitbreaker.CircuitBreakerConfig toR4j(CircuitBreakerConfig c) {
+    private static io.github.resilience4j.circuitbreaker.CircuitBreakerConfig toR4j(CircuitBreakerConfig c) {
         return io.github.resilience4j.circuitbreaker.CircuitBreakerConfig.custom()
                 .failureRateThreshold(c.failureRateThreshold())
                 .slowCallDurationThreshold(c.slowCallDurationThreshold())
@@ -208,14 +208,14 @@ public final class Resilience4jResilience implements Resilience {
                 .build();
     }
 
-    static io.github.resilience4j.bulkhead.BulkheadConfig toR4j(BulkheadConfig c) {
+    private static io.github.resilience4j.bulkhead.BulkheadConfig toR4j(BulkheadConfig c) {
         return io.github.resilience4j.bulkhead.BulkheadConfig.custom()
                 .maxConcurrentCalls(c.maxConcurrentCalls())
                 .maxWaitDuration(c.maxWaitDuration())
                 .build();
     }
 
-    static io.github.resilience4j.ratelimiter.RateLimiterConfig toR4j(RateLimiterConfig c) {
+    private static io.github.resilience4j.ratelimiter.RateLimiterConfig toR4j(RateLimiterConfig c) {
         return io.github.resilience4j.ratelimiter.RateLimiterConfig.custom()
                 .limitForPeriod(c.limitForPeriod())
                 .limitRefreshPeriod(c.limitRefreshPeriod())

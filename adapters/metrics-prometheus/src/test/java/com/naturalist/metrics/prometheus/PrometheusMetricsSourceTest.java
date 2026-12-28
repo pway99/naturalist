@@ -223,6 +223,15 @@ class PrometheusMetricsSourceTest {
     }
 
     @Test
+    void missingArgumentIsUnansweredWithoutAsking() {
+        assertThat(source.series(null).isAnswered()).isFalse();
+        assertThat(source.tagValues(null, "class").isAnswered()).isFalse();
+        assertThat(source.tagValues(MetricsCriteria.of(OBSERVATIONS, Window.H1), null).isAnswered()).isFalse();
+        assertThat(source.caches(null).isAnswered()).isFalse();
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
     void timelineWithoutAnEndIsUnansweredWithoutAsking() {
         assertThat(source.timeline(MetricsCriteria.of(OBSERVATIONS, Window.H1), null).isAnswered()).isFalse();
         assertThat(requests).isEmpty();

@@ -4,6 +4,7 @@ import com.naturalist.ddd.EntityId;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValue;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.convert.TypeDescriptor;
 import org.springframework.core.convert.converter.ConverterRegistry;
@@ -24,6 +25,8 @@ import java.util.Set;
  */
 public final class NamedValueConversion implements GenericConverter {
 
+    private static final Observer observer = Observer.forClass(NamedValueConversion.class);
+
     private static final Set<ConvertiblePair> PAIRS = Set.of(
             new ConvertiblePair(String.class, EntityName.class),
             new ConvertiblePair(String.class, EntityId.class),
@@ -34,6 +37,7 @@ public final class NamedValueConversion implements GenericConverter {
      * {@link EnumConversion}, ahead of Spring's enum conversion, which refuses an unknown name with an uncounted 400.
      */
     public static void register(ConverterRegistry registry) {
+        observer.arguments("register", i -> i.notNull(registry, "registry")).throwWhenInvalid();
         registry.addConverter(new NamedValueConversion());
         registry.addConverter(new EnumConversion());
     }
