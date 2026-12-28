@@ -663,7 +663,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             implements LinnaeanOrder, LinnaeanFamily<ArachnidOrderName>, LinnaeanGenus<ArachnidFamilyName>,
             LinnaeanSpecies<ArachnidGenusName> {
 
-        static Names of(List<Rung> rungs) {
+        private static Names of(List<Rung> rungs) {
             return new Names(
                     TaxonomicOrder.of(rungs.get(ORDER).name()),
                     rungs.size() > FAMILY ? TaxonomicFamily.of(rungs.get(FAMILY).name()) : null,
@@ -690,7 +690,7 @@ class ArachnidIdentificationReceiver implements IdentificationReceiver<ArachnidC
             return ArachnidSpeciesName.of(binomialSlug());
         }
 
-        ArachnidRankName rankName(int rung) {
+        private ArachnidRankName rankName(int rung) {
             return switch (rung) {
                 case ORDER -> orderName();
                 case FAMILY -> familyName();

@@ -46,9 +46,12 @@ final class InsectOrdersViews {
         this.trees = trees;
     }
 
-    /** The screen for the page of orders {@code request} names. The caller has checked {@code request}. */
+    /** The screen for the page of orders {@code request} names. */
     InsectOrdersView of(PageRequest request) {
         MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i
+                .criteria(request, "request"))
+                .throwWhenInvalid();
         Page<InsectOrderInfo> page = insectQuery.orders().findPage(request);
         List<InsectOrderInfo> orders = page.content().stream()
                 // an order that breaks its invariants is left off the list: counted, our catalogue to fix

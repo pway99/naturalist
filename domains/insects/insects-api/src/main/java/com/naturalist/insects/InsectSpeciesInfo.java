@@ -10,6 +10,8 @@ import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.habitat.HabitatProfile;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.jspecify.annotations.Nullable;
 
@@ -20,6 +22,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+
+import static com.naturalist.observability.Rules.only;
 
 /**
  * A catalogued insect species (class Insecta) observed or documented in the garden.
@@ -100,6 +104,8 @@ public record InsectSpeciesInfo(
         @Nullable EcologicalSignificance ecologicalSignificance,
         @Nullable EolPageId eolPage
 ) implements NamedEntity<InsectSpeciesName> {
+
+    private static final Observer observer = Observer.forClass(InsectSpeciesInfo.class);
 
     public InsectSpeciesInfo withDescription(Description value) {
         return new InsectSpeciesInfo(
@@ -426,17 +432,31 @@ public record InsectSpeciesInfo(
         return displayName(null);
     }
 
-    /** The alphabetically first common name (ties broken by natural order), else the binomial ({@link #binomial}). */
+    /**
+     * The alphabetically first common name (ties broken by natural order), else the binomial ({@link #binomial}). A
+     * genus without a valid scientific name is counted at WARN and read as not known.
+     */
     public String displayName(@Nullable InsectGenusInfo genus) {
+        InsectGenusInfo known = observer.arguments("displayName", i -> i
+                .namedEntityOrNull(genus, "genus", only(InsectGenusInfo::genus)))
+                .observe(Level.WARN)
+                .whenValid(() -> genus)
+                .otherwise(() -> null);
         Set<CommonName> names = commonNames == null ? Set.of() : commonNames;
         return names.stream().map(CommonName::label).filter(Objects::nonNull)
                 .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
-                .orElseGet(() -> binomial(genus));
+                .orElseGet(() -> binomial(known));
     }
 
-    /** The genus's scientific name plus this species' epithet, or the slug when the genus is not known. */
+    /**
+     * The genus's scientific name plus this species' epithet, or the slug when the genus is not known. A genus without a
+     * valid scientific name is counted at WARN and read as not known.
+     */
     public String binomial(@Nullable InsectGenusInfo genus) {
-        if (genus == null || genus.genus() == null || epithet == null) {
+        if (observer.arguments("binomial", i -> i
+                .namedEntityOrNull(genus, "genus", only(InsectGenusInfo::genus)))
+                .observe(Level.WARN)
+                .isNotValid() || genus == null || epithet == null) {
             return name == null ? "" : NamedValues.value(name);
         }
         return NamedValues.value(genus.genus()) + " " + NamedValues.value(epithet);

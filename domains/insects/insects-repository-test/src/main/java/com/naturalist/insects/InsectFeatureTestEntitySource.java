@@ -3,11 +3,14 @@ package com.naturalist.insects;
 import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.function.Function;
 
 public class InsectFeatureTestEntitySource extends TestEntitySource<InsectFeatureId, InsectFeature> {
+
+    private static final Observer observer = Observer.forClass(InsectFeatureTestEntitySource.class);
 
     public InsectFeatureTestEntitySource(NaturalistDatabase database) {
         super(database);
@@ -40,6 +43,10 @@ public class InsectFeatureTestEntitySource extends TestEntitySource<InsectFeatur
      */
     @Override
     protected InsectFeature withKey(InsectFeature feature, InsectFeatureId key) {
+        observer.arguments("withKey", i -> i
+                .namedEntity(feature, "feature")
+                .entityId(key, "key"))
+                .throwWhenInvalid();
         return new InsectFeature(key, feature.value());
     }
 }

@@ -2,6 +2,7 @@ package com.naturalist.arachnids;
 
 import com.naturalist.ddd.BehavioralCollection;
 import com.naturalist.ddd.BehavioralMap;
+import com.naturalist.observability.Level;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 
@@ -108,9 +109,13 @@ public interface ArachnidEntityCollections {
             return new ImageGallery(Map.of());
         }
 
-        /** The photos grouped under {@code name}, empty when it has none. */
+        /** The photos grouped under {@code name}, empty when it has none; none for an invalid name, counted at WARN. */
         public ImageCollection forEntity(ArachnidRankName name) {
-            return ImageCollection.of(elementsForKey(name));
+            return observer().arguments("forEntity", i -> i
+                    .identifier(name, "name"))
+                    .observe(Level.WARN)
+                    .whenValid(() -> ImageCollection.of(elementsForKey(name)))
+                    .otherwise(ImageCollection::empty);
         }
     }
 

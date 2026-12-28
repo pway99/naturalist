@@ -3,6 +3,7 @@ package com.naturalist.plants.phytochemistry;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantRankName;
 
 /**
@@ -39,6 +40,8 @@ import com.naturalist.plants.PlantRankName;
  */
 public final class PhytochemicalConstituentName extends EntityName {
 
+    private static final Observer observer = Observer.forClass(PhytochemicalConstituentName.class);
+
     private PhytochemicalConstituentName(String value) {
         super(value);
     }
@@ -60,9 +63,13 @@ public final class PhytochemicalConstituentName extends EntityName {
      * signal to choose a tighter alternative slug at the catalog entry,
      * not to extend the limit silently.
      *
-     * @throws NullPointerException if either argument is null
+     * @throws com.naturalist.exception.InvariantViolationException if either name is missing or invalid
      */
     public static PhytochemicalConstituentName of(PlantRankName plantName, CompoundName compoundName) {
+        observer.arguments("of", i -> i
+                .identifier(plantName, "plantName")
+                .entityName(compoundName, "compoundName"))
+                .throwWhenInvalid();
         return new PhytochemicalConstituentName(plantName.value() + "-" + NamedValues.value(compoundName));
     }
 

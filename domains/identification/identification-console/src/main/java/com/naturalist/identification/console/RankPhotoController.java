@@ -192,14 +192,20 @@ public class RankPhotoController {
             return notFound(response);
         }
         Asked asked = read.get();
-        Typed typed = Typed.of(to, search, links, seenOn, where, notes);
+        // a search term longer than the search takes is shown again as it was searched: cut
+        String searched = methodObserver.arguments(i -> i
+                .maxLength(search, SEARCH_TERM_LIMIT, "search"))
+                .observe(Level.INFO)
+                .whenValid(() -> search)
+                .otherwise(() -> StringUtils.left(search, SEARCH_TERM_LIMIT));
+        Typed typed = Typed.of(to, searched, links, seenOn, where, notes);
         MovedPhoto photoToMove = new MovedPhoto(asked);
         Function<String, String> refuse = refusal -> refused(model, response, photoToMove, typed, refusal);
 
         // TARGET -- an organism or an EOL page
         boolean byOrganism = !typed.to().isBlank();
         boolean byPage = !typed.links().isBlank();
-        if (methodObserver.state(s -> s
+        if (methodObserver.arguments(i -> i
                 .isTrue(byOrganism != byPage, "toOrLinks"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -208,8 +214,8 @@ public class RankPhotoController {
         RankPhotoTarget target;
         if (byOrganism) {
             EntityRef chosen = refOf(typed.to());
-            if (methodObserver.state(s -> s
-                    .valueObject(chosen, "chosen"))
+            if (methodObserver.arguments(i -> i
+                    .valueObject(chosen, "to"))
                     .observe(Level.INFO)
                     .isNotValid()) {
                 return refuse.apply(ONE_TARGET);
@@ -218,7 +224,7 @@ public class RankPhotoController {
         } else {
             // a typo in the links is expected traffic: answered here, before parse would refuse it
             Set<String> broken = CorrectionLinks.brokenRules(typed.links());
-            if (methodObserver.state(s -> CorrectionLinks.RULES.forEach(rule -> s
+            if (methodObserver.arguments(i -> CorrectionLinks.RULES.forEach(rule -> i
                     .isTrue(!broken.contains(rule), rule)))
                     .observe(Level.INFO)
                     .isNotValid()) {
@@ -236,20 +242,20 @@ public class RankPhotoController {
             try {
                 seen = LocalDate.parse(seenOn.strip());
             } catch (DateTimeParseException unreadable) {
-                methodObserver.refused("seenOnReadable")
+                methodObserver.refused("seenOn")
                         .observe(Level.INFO);
                 return refuse.apply(BAD_DAY);
             }
         }
         String location = StringUtils.trimToNull(typed.where());
-        if (methodObserver.state(s -> s
+        if (methodObserver.arguments(i -> i
                 .maxLength(location, IdentificationCommand.MAX_LOCATION_LENGTH, "where"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return refuse.apply(LONG_PLACE);
         }
         String newNotes = StringUtils.trimToNull(typed.notes());
-        if (methodObserver.state(s -> s
+        if (methodObserver.arguments(i -> i
                 .maxLength(newNotes, OrganismObservation.MAX_NOTES_LENGTH, "notes"))
                 .observe(Level.INFO)
                 .isNotValid()) {

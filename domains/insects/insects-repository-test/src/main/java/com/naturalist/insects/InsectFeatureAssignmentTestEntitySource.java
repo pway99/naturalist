@@ -113,6 +113,10 @@ public class InsectFeatureAssignmentTestEntitySource
     protected OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> withKey(
             OrganismFeatureAssignment<InsectFeatureAssignmentId, InsectFeatureId, InsectRankName> a,
             InsectFeatureAssignmentId key) {
+        observer.arguments("withKey", i -> i
+                .namedEntity(a, "a")
+                .entityId(key, "key"))
+                .throwWhenInvalid();
         return OrganismFeatureAssignment.of(key, a.featureId(), a.rankName(), a.ordinal());
     }
 }

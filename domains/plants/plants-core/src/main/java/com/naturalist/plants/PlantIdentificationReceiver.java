@@ -636,7 +636,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             implements LinnaeanOrder, LinnaeanFamily<PlantOrderName>, LinnaeanGenus<PlantFamilyName>,
             LinnaeanSpecies<PlantGenusName> {
 
-        static Names of(List<Rung> rungs) {
+        private static Names of(List<Rung> rungs) {
             return new Names(
                     TaxonomicOrder.of(rungs.get(ORDER).name()),
                     rungs.size() > FAMILY ? TaxonomicFamily.of(rungs.get(FAMILY).name()) : null,
@@ -663,7 +663,7 @@ class PlantIdentificationReceiver implements IdentificationReceiver<PlantCatalog
             return PlantSpeciesName.of(binomialSlug());
         }
 
-        PlantRankName rankName(int rung) {
+        private PlantRankName rankName(int rung) {
             return switch (rung) {
                 case ORDER -> orderName();
                 case FAMILY -> familyName();

@@ -4,6 +4,10 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.lifestage.AdultStage;
 import com.naturalist.insects.lifestage.LifeStage;
 import com.naturalist.insects.lifestage.StageChemistryRole;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.OrganismFeatureView;
@@ -17,24 +21,50 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Words a {@link InsectViews.RankPage}, and the tree rows {@link InsectTreeBuilder} built for it, into the naturalist app's {@link InsectSpeciesView}. It reads nothing: every
- * fact comes from the page {@link InsectViewFactory} built, so the card answers what the console's species page
- * answers.
+ * Builds the naturalist app's {@link InsectSpeciesView}: a species' {@link InsectViews.RankPage} and the tree rows
+ * {@link InsectTreeBuilder} builds for it, in words. Every fact comes from the page {@link InsectViewFactory} builds, so
+ * the card answers what the console's species page answers.
  */
 final class InsectSpeciesViews {
 
-    private InsectSpeciesViews() {
+    private static final Observer observer = Observer.forClass(InsectSpeciesViews.class);
+
+    private final InsectViewFactory viewFactory;
+    private final InsectTreeBuilder trees;
+
+    InsectSpeciesViews(InsectViewFactory viewFactory, InsectTreeBuilder trees) {
+        this.viewFactory = viewFactory;
+        this.trees = trees;
+    }
+
+    /** The card of {@code species} as {@code viewer} sees it; empty when the catalogue does not hold it. */
+    Optional<InsectSpeciesView> of(InsectSpeciesName species, @Nullable NaturalistName viewer) {
+        MethodObserver methodObserver = observer.forMethod("of");
+        methodObserver.arguments(i -> i
+                .entityName(species, "species")
+                .entityNameOrNull(viewer, "viewer"))
+                .throwWhenInvalid();
+        Optional<InsectViews.RankPage> page = viewFactory.buildRankPage(species, viewer);
+        // a species page always carries its species; one that does not is a defect of the factory, not of the caller
+        if (page.isPresent() && methodObserver.state(s -> s
+                .notNull(page.get().insect().species(), "speciesPresent"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return Optional.empty();
+        }
+        return page.map(found -> card(found, viewer != null, trees.forSpecies(found.insect())));
     }
 
     /**
      * The card for a page whose insect has a species, with the tree rows {@code trees} built for it; {@code signedIn}
      * tells an anonymous viewer from one who has collected nothing.
      */
-    static InsectSpeciesView of(InsectViews.RankPage page, boolean signedIn, InsectTrees trees) {
+    private static InsectSpeciesView card(InsectViews.RankPage page, boolean signedIn, InsectTrees trees) {
         Insect insect = page.insect();
         InsectSpeciesInfo species = insect.species().info();
         List<LifeStage> stages = stagesOf(insect);

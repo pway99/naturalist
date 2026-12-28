@@ -56,6 +56,13 @@ class CladeCommandImplTest {
     }
 
     @Test
+    void save_noClade_isRefusedUnderItsOwnName() {
+        assertThatThrownBy(() -> command.save(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("CladeCommandImpl.save.clade");
+    }
+
+    @Test
     void save_refused_publishesNothing() {
         List<CladesChanged> heard = new ArrayList<>();
         events.subscribe(CladesChanged.class, heard::add);
