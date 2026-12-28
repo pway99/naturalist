@@ -10,7 +10,9 @@ Two texts need no check of what they are read into (Pat, 2026-12-28):
 - one whose parse throws, when the catch counts it under the argument's name at INFO and carries on.
 
 Nor does an argument of a yes/no question that has an answer for null (Pat, 2026-12-28): the method is a boolean, does
-nothing but answer, and asks whether the argument is null before it reads it.
+nothing but answer, and asks whether the argument is null before it reads it. Nor does a @Nullable text, number, time or
+constant of an enum, when null has an answer of its own (Pat, 2026-12-28): the method returns it before it reads the argument
+for anything else. A value of our own types has rules, so it is still checked, and so is one the text is converted to.
 
 It reads the method's syntax tree. What it cannot follow counts as not checked, so that it is reported.
 """
@@ -26,21 +28,23 @@ WRITTEN = re.compile(r'(@\w+(\([^()]*\))?\s+|final\s+)*(List<)?(String|Multipart
 TEXT = re.compile(r'(@\w+(\([^()]*\))?\s+|final\s+)*String\b')
 ASKS_FOR_A_TEXT = {'isNotBlank', 'isBlank', 'isNotEmpty', 'isEmpty'}
 LOOKS_UP = re.compile(r'(Query|Command|Repository|Transaction|Source|Service)$')
+NO_RULES = re.compile(r'java\.(lang\.(String|Integer|Long|Short|Double|Float|Boolean|Character)|time\.\w+|math\.\w+)$')
 NESTS = {'whenNotNull', 'when'}
 
 
 class CheckedArguments:
     """methods: {name: [syntax tree]} of the private methods of the class; enums: the names of our enums, whose constants
-    have no rules, so that being there is all one can be asked."""
+    have no rules, so that being there is all one can be asked; kinds: the types that are of a framework kind, and have
+    rules."""
 
-    def __init__(self, methods, enums=()):
-        self.methods, self.enums = methods, enums
+    def __init__(self, methods, enums=(), kinds=()):
+        self.methods, self.enums, self.kinds = methods, enums, kinds
 
     def checked(self, tree, argument):
         declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
         if TEXT.match(declaration['text']) and (self.answers_null(tree, argument) or counted_by_the_catch(tree, argument)):
             return True
-        if self.answers_yes_or_no(tree, argument):
+        if self.answers_yes_or_no(tree, argument) or self.answers_a_missing(tree, argument, ()):
             return True
         return self.by(tree, argument, bool(WRITTEN.match(declaration['text'])), None, ())
 
@@ -80,6 +84,46 @@ class CheckedArguments:
         null = {'||': '==', '&&': '!='}.get(operator)
         first = next((o for o in operands(value, operator) if reads(o, argument)), None) if null else None
         return first is not None and re.fullmatch(rf'{re.escape(argument)}\s*{null}\s*null', first['text']) is not None
+
+    def answers_a_missing(self, tree, argument, busy):
+        """Whether the argument is declared @Nullable, its type has no rules, and null has an answer of its own: the first
+        statement that reads it is if (x == null) { return ...; }, or return x == null ? ... : ..., or returns what a
+        private method that does so answers. A text converted to a value that has rules is not covered, nor is one
+        something is found with."""
+        declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
+        types = [t['typeFqn'] for c in declaration['children'] if c['kind'] not in ('Annotation', 'Modifier', 'NamedVariable')
+                 for t in within(c) if 'typeFqn' in t]
+        if id(tree) in busy or not may_be_null(declaration) or len(types) != 1 \
+                or not (NO_RULES.match(types[0]) or types[0] in self.enums) or self.gives_it_rules(tree, argument):
+            return False
+        first = next((s for s in tree['children'][-1]['children'] if reads(s, argument)), None)
+        if not first:
+            return False
+        answer = answer_without(first, argument)
+        if answer:
+            return not reads(answer, argument) and (answer['text'] != 'null' or may_be_null(tree))
+        c = call(first['children'][0]) if first['kind'] == 'Return' and first['children'] else None
+        if not c or c[2] is not None and c[2]['text'] != 'this' or sum(reads(a, argument) for a in c[3]) != 1:
+            return False
+        there = [t for t in self.methods.get(c[1], ()) if len(Method(t).parameters) == len(c[3])]
+        handed = [i for i, a in enumerate(c[3]) if plain(a) and a['text'] == argument]
+        return len(there) == len(handed) == 1 and \
+            self.answers_a_missing(there[0], Method(there[0]).parameters[handed[0]], busy + (id(tree),))
+
+    def gives_it_rules(self, tree, argument):
+        """Whether a value that has rules is made of the argument, or one is found with it."""
+        names = {argument, *self.read_from(tree, argument)}
+        for n in within(tree['children'][-1]):
+            c = call(n)
+            if c:
+                owner, handed = c[0], c[3]
+            elif n['kind'] == 'NewClass':
+                owner, handed = next((t['typeFqn'] for t in within(n) if 'typeFqn' in t), ''), n['children'][1:]
+            else:
+                continue
+            if (owner in self.kinds or LOOKS_UP.search(re.split(r'[.$]', owner)[-1])) and any(reads(a, x) for a in handed for x in names):
+                return True
+        return False
 
     def converted_from(self, tree, argument, variable):
         """Whether the variable is a text or an uploaded file, the method's own argument, converted: it is reported under
@@ -209,13 +253,26 @@ def returns_null_without(statement, name):
 
 def answers_without(statement, name, answers):
     """Whether the statement is if (name == null) { return ...; } with one of the answers."""
-    if statement['kind'] != 'If' or len(statement['children']) != 2:
-        return False
-    test, then = statement['children']
-    test = test['children'][0] if test['kind'] == 'Parenthesized' else test
+    answer = answer_without(statement, name) if statement['kind'] == 'If' else None
+    return answer is not None and answer['text'] in answers
+
+
+def answer_without(statement, name):
+    """What if (name == null) { return ...; } returns, or return name == null ? ... : ... for a missing one; None for any
+    other statement."""
+    if statement['kind'] == 'Return' and statement['children'] and statement['children'][0]['kind'] == 'ConditionalExpression':
+        test, one, other = statement['children'][0]['children']
+        return one if tests_null(test, name, '==') else other if tests_null(test, name, '!=') else None
+    if statement['kind'] != 'If' or len(statement['children']) != 2 or not tests_null(statement['children'][0], name, '=='):
+        return None
+    then = statement['children'][1]
     then = then['children'][0] if then['kind'] == 'Block' and len(then['children']) == 1 else then
-    return test['kind'] == 'Binary' and re.fullmatch(rf'{re.escape(name)}\s*==\s*null', test['text']) is not None \
-        and then['kind'] == 'Return' and len(then['children']) == 1 and then['children'][0]['text'] in answers
+    return then['children'][0] if then['kind'] == 'Return' and then['children'] else None
+
+
+def tests_null(test, name, operator):
+    test = test['children'][0] if test['kind'] == 'Parenthesized' else test
+    return test['kind'] == 'Binary' and re.fullmatch(rf'{re.escape(name)}\s*{operator}\s*null', test['text']) is not None
 
 
 def counted_by_the_catch(tree, text):

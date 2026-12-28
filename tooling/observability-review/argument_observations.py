@@ -15,7 +15,8 @@ Step 3  among the same methods, list every argument that none of the method's ch
         An argument passes when a private method of the class checks it through the MethodObserver it is handed, and a text
         or an upload when what the method converts it to is checked with arguments(...). So does a text it
         cannot read and answers null for, and one whose parse throws when the catch counts it under its name.
-        So does an argument of a yes/no question that has an answer for null.
+        So does an argument of a yes/no question that has an answer for null, and a @Nullable text, number, time or
+        constant of an enum when null has an answer of its own.
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
@@ -220,7 +221,7 @@ def leaves_nulls(engine, row):
 def checked_elsewhere(engine, row, arguments):
     """Which of a method's arguments are checked though it hands them to no arguments(...) call itself (rule 4)."""
     tree = syntax(engine, row)
-    checked = CheckedArguments(private_trees(engine.trees[row['owner']].values()), engine.enums)
+    checked = CheckedArguments(private_trees(engine.trees[row['owner']].values()), engine.enums, engine.kinds)
     return {a for a in arguments if checked.checked(tree, a)}
 
 
@@ -381,6 +382,7 @@ def unobserved_arguments(engine):
     raised = [r for r in in_doubt if r['method'] == '<init>' and r['owner'] in exceptions]
     recording = {r['id'] for r, only in zip(raised, pool.map(lambda r: only_records(engine, r), raised)) if only}
     kinds, _ = kinds_and_constraints(engine)
+    engine.kinds = kinds
     engine.needs_no_check = lambda r: needs_no_check(engine, {**r, 'types': typed[r['id']]}, kinds)
     rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in recording]
     by_their_use = {r['id'] for r, free in zip(rest, pool.map(engine.needs_no_check, rest)) if free == set(r['arguments'])}

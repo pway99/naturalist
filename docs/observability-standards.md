@@ -175,6 +175,27 @@ boolean covers(String host) {
 }
 ```
 
+Nor is null wrong for an argument declared `@Nullable` when null has an answer of its own, such as an empty text or list, a
+default or null: the method returns it before it reads the argument for anything else (Pat, 2026-12-28). A text, a number, a
+time or a constant of an enum then needs no check. A value of our own types does, with the `...OrNull` constraint of its
+kind, since it may be there and invalid. So does a value the text is converted to. Putting something in a null's place and
+working on that is no answer.
+
+```java
+// right: no check, since a missing text has no parts
+static List<String> split(@Nullable String aggregated) {
+    return aggregated == null ? List.of() : Arrays.asList(aggregated.split(SEPARATOR, -1));
+}
+
+// right: a missing uri has no label, and an invalid one is counted
+public String label(@Nullable EolTermUri uri) {
+    if (observer.arguments("label", i -> i.namedValueOrNull(uri, "uri")).observe(Level.WARN).isNotValid() || uri == null) {
+        return "";
+    }
+    ...
+}
+```
+
 Two checks count, here and in rule 1, though the method hands no `arguments(...)` call the argument itself:
 
 - A private method checks it for its caller, through the `MethodObserver` the caller hands it (rule 2).

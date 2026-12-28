@@ -285,4 +285,7 @@ of these are Pat's:
   Pat, 2026-12-28.
 - A yes/no question that has an answer for null needs no check of that argument (1, 4): a `boolean` method that does nothing
   but answer, and asks whether the argument is null before it reads it, as `EntityId.isValid(EntityId)` does. A method that
-  answers null with a text, an empty list or anything else is not covered. Pat, 2026-12-28.
+  answers null with anything else is covered by the next entry only. Pat, 2026-12-28.
+- An argument declared `@Nullable` needs no check when null has an answer of its own, an empty or default value, which the
+  method returns before it reads the argument for anything else (1, 4). This holds for a text, a number, a time and a constant
+  of an enum. A value of our own types is checked with its kind's `...OrNull` constraint. Pat, 2026-12-28.

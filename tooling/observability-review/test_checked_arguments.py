@@ -7,7 +7,7 @@ engine:
 import unittest
 
 from checked_arguments import CheckedArguments
-from test_checked_values import block, call, check, CONSTRAINTS, declare, do, lam, loop, node, numbered, OBSERVER, OURS, typed, v
+from test_checked_values import block, call, check, CONSTRAINTS, declare, do, lam, loop, new, node, numbered, OBSERVER, OURS, typed, v
 
 RESULT = 'com.naturalist.observability.InvariantObservation'
 EOL_PAGE, STRING, COMMAND = 'com.naturalist.EolPageId', 'java.lang.String', 'com.naturalist.EolCommand'
@@ -224,6 +224,65 @@ class AnswersYesOrNo(unittest.TestCase):
         self.assertFalse(self.asks(do(call(OURS, 'add', v('rows'), v('other'))), self.answer(self.null('!='), self.valid)))
         removed = call(COMMAND, 'remove', v('command'), v('id'))
         self.assertFalse(self.asks(self.answer(self.null('!='), removed)))
+
+
+class AnswersAMissingOne(unittest.TestCase):
+    """EolTraitLists.split answers an empty list for a missing text, and EolTraitTexts.source hands it to a method that does."""
+
+    def setUp(self):
+        self.empty = node('Literal', text='""')
+        self.length = call(STRING, 'strip', v('text'))
+
+    def text(self, name='text', type_=STRING, nullable=True):
+        return node('VariableDeclaration', *([NULLABLE] if nullable else []), typed(type_), node('NamedVariable', v(name), text=name),
+                    text=f'@Nullable String {name}')
+
+    def asks(self, *statements, takes=None, answers=(), kinds=(), **helpers):
+        tree = numbered(node('MethodDeclaration', *answers, takes or self.text(), block(*statements)))
+        return CheckedArguments({n: [t] for n, t in helpers.items()}, kinds=kinds).checked(tree, 'text')
+
+    def choice(self, operator, one, other):
+        test = node('Binary', v('text'), node('Literal', text='null'), text=f'text {operator} null')
+        return node('Return', node('ConditionalExpression', test, one, other))
+
+    def test_a_missing_text_that_has_its_own_answer_passes(self):
+        self.assertTrue(self.asks(without('text', node('Return', self.empty)), node('Return', self.length)))
+        self.assertTrue(self.asks(self.choice('==', self.empty, self.length)))
+        self.assertTrue(self.asks(self.choice('!=', self.length, self.empty)))
+
+    def test_null_is_an_answer_where_the_method_says_so(self):
+        self.assertTrue(self.asks(without('text'), node('Return', self.length), answers=(NULLABLE,)))
+        self.assertFalse(self.asks(without('text'), node('Return', self.length)))
+
+    def test_a_text_that_is_not_declared_nullable_is_reported(self):
+        self.assertFalse(self.asks(self.choice('==', self.empty, self.length), takes=self.text(nullable=False)))
+
+    def test_a_value_of_our_own_type_or_a_collection_is_reported(self):
+        for type_ in (EOL_PAGE, 'java.util.List', 'java.lang.Object'):
+            self.assertFalse(self.asks(self.choice('==', self.empty, self.length), takes=self.text(type_=type_)))
+
+    def test_a_text_that_is_read_first_or_answered_with_itself_or_nothing_is_reported(self):
+        self.assertFalse(self.asks(do(self.length), without('text', node('Return', self.empty))))
+        self.assertFalse(self.asks(self.choice('==', v('text'), self.length)))
+        self.assertFalse(self.asks(without('text', node('Return')), do(self.length)))
+        self.assertFalse(self.asks(self.choice('!=', self.empty, self.length)))
+
+    def test_something_put_in_the_place_of_null_and_worked_on_is_reported(self):
+        self.assertFalse(self.asks(node('Return', call(OURS, 'rules', v('rows'), self.choice('==', self.empty, v('text'))['children'][0]))))
+
+    def test_a_text_converted_to_a_value_with_rules_or_searched_by_is_reported(self):
+        missing = without('text', node('Return', self.empty))
+        self.assertFalse(self.asks(missing, node('Return', READ), kinds=(EOL_PAGE,)))
+        self.assertFalse(self.asks(missing, node('Return', new(EOL_PAGE, v('text'))), kinds=(EOL_PAGE,)))
+        self.assertFalse(self.asks(missing, node('Return', call(COMMAND, 'find', v('command'), v('text')))))
+
+    def test_a_private_method_that_answers_it_passes(self):
+        handed = node('Return', call(OURS, 'insert', None, v('text'), v('mapper')))
+        def there(*statements):
+            return numbered(node('MethodDeclaration', NULLABLE, self.text('t'), declare('mapper'), block(*statements)))
+        self.assertTrue(self.asks(handed, insert=there(without('t'), do(call(STRING, 'strip', v('t'))))))
+        self.assertFalse(self.asks(handed, insert=there(do(call(STRING, 'strip', v('t'))))))
+        self.assertFalse(self.asks(handed))
 
 
 class CountedByTheCatch(unittest.TestCase):
