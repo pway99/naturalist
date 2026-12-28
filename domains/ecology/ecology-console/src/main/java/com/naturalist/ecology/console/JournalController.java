@@ -376,7 +376,7 @@ public class JournalController {
         ImageUpload upload = null;
         if (photo != null && !photo.isEmpty()) {
             // the store's checks run here, before the command: a refused photo shows the request page with a 422
-            Readied readied = ready(methodObserver, photo);
+            Readied readied = ready(methodObserver, photo, "photo");
             if (readied.upload() == null) {
                 return retryPhotoRefused(methodObserver, me.get(), id, request, response, model);
             }
@@ -615,7 +615,8 @@ public class JournalController {
         }
         EntityRef ref = refOf(organism);
         String encoded = ref == null ? null : encode(ref);
-        if (methodObserver.state(i -> i
+        if (methodObserver.arguments(i -> i
+                .valueObject(ref, "organism")
                 .notNull(encoded, "organismKnown"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -717,7 +718,7 @@ public class JournalController {
         // the sighting is kept whatever happens to its photos: each is read only now, after the form was accepted
         List<ImageUpload> usable = new ArrayList<>();
         for (MultipartFile photo : chosen) {
-            Readied readied = ready(methodObserver, photo);
+            Readied readied = ready(methodObserver, photo, "photos");
             if (readied.upload() != null) {
                 usable.add(readied.upload());
             }
@@ -1076,7 +1077,7 @@ public class JournalController {
         if (photo == null) {
             return null;
         }
-        Readied readied = ready(methodObserver, photo);
+        Readied readied = ready(methodObserver, photo, "identifyPhoto");
         if (readied.upload() == null) {
             return null;
         }
@@ -1132,7 +1133,7 @@ public class JournalController {
         }
         EntityRef toRef = to == null || to.isBlank() ? null : refOf(to);
         // the page posts only organisms it wrote; nothing chosen in the picker posts an empty one
-        if (methodObserver.state(s -> s
+        if (methodObserver.arguments(i -> i
                 .valueObject(fromRef, "from")
                 .valueObject(toRef, "to"))
                 .observe(Level.INFO)
@@ -1148,10 +1149,10 @@ public class JournalController {
      * never creates a rank or charges the naturalist.
      */
     private String correctToPage(MethodObserver methodObserver, NaturalistName viewer, SightingId id,
-                                 @Nullable EntityRef fromRef, String links, boolean visionEntitled, String back,
+                                 @Nullable EntityRef from, String links, boolean visionEntitled, String back,
                                  HttpServletResponse response) {
-        if (methodObserver.state(s -> s
-                .valueObject(fromRef, "from"))
+        if (methodObserver.arguments(i -> i
+                .valueObject(from, "from"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return back + "?error=correct";
@@ -1172,15 +1173,15 @@ public class JournalController {
             methodObserver.refused("linksAccepted").observe(Level.WARN);
             return back + "?error=" + CORRECT_LINKS_ERROR;
         }
-        if (methodObserver.state(s -> s
-                .valueObject(parsed, "parsed"))
+        if (methodObserver.arguments(i -> i
+                .valueObject(parsed, "links"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return back + "?error=" + CORRECT_LINKS_ERROR;
         }
         Landing landing = new Landing(viewer, parsed, visionEntitled);
         try {
-            journalCommand.sightings().correctIdentification(viewer, id, fromRef, landing);
+            journalCommand.sightings().correctIdentification(viewer, id, from, landing);
             return back;
         } catch (IdentificationRefused refused) {
             // counted where it was thrown: an unknown page, a rank not identified to, outside the app's organisms,
@@ -1283,7 +1284,7 @@ public class JournalController {
                 .observe(Level.INFO)
                 .whenValid(() -> detail)
                 .otherwise(() -> null);
-        return methodObserver.state(s -> s
+        return methodObserver.arguments(i -> i
                 .isPresent(known, "reason"))
                 .observe(Level.INFO)
                 .whenValid(() -> JournalIdentifyWords.refusal(known.get(), shownDetail, ""))
@@ -1355,7 +1356,7 @@ public class JournalController {
      * how to tell the naturalist. A missing sighting is the command's {@link EntryNotFoundException}, left to the caller.
      */
     private PhotoOutcome addOne(MethodObserver methodObserver, NaturalistName me, SightingId id, MultipartFile imageFile) {
-        Readied readied = ready(methodObserver, imageFile);
+        Readied readied = ready(methodObserver, imageFile, "imageFile");
         if (readied.upload() == null) {
             return readied.outcome();
         }
@@ -1378,8 +1379,8 @@ public class JournalController {
     private record Readied(@Nullable ImageUpload upload, PhotoOutcome outcome) {
     }
 
-    /** Reads and checks one uploaded photo without touching the journal. */
-    private Readied ready(MethodObserver methodObserver, MultipartFile imageFile) {
+    /** Reads and checks one uploaded photo without touching the journal; {@code argument} names it in the endpoint. */
+    private Readied ready(MethodObserver methodObserver, MultipartFile imageFile, String argument) {
         byte[] bytes;
         try {
             bytes = imageFile.getBytes();
@@ -1389,8 +1390,8 @@ public class JournalController {
             return new Readied(null, PhotoOutcome.UNREADABLE);
         }
         ImageUpload upload = ImageUpload.of(bytes);
-        if (methodObserver.state(i -> i
-                .valueObject(upload, "upload"))
+        if (methodObserver.arguments(i -> i
+                .valueObject(upload, argument))
                 .observe(Level.INFO)
                 .isNotValid()) {
             // not a JPEG, PNG or WebP, or oversize: nothing is stored
@@ -1446,7 +1447,7 @@ public class JournalController {
         List<EntityRef> refs = new ArrayList<>();
         for (String encoded : shows == null ? List.<String>of() : shows) {
             EntityRef ref = refOf(encoded);
-            if (methodObserver.state(i -> i.valueObject(ref, "show")).observe(Level.INFO).isNotValid()) {
+            if (methodObserver.arguments(i -> i.valueObject(ref, "shows")).observe(Level.INFO).isNotValid()) {
                 // a value that names no organism: the form posts only values this page wrote
                 return back + "?error=tags";
             }
@@ -1496,8 +1497,8 @@ public class JournalController {
                 .observe(Level.INFO)
                 .isNotValid() ? "/journal" : back;
         EntityRef subjectRef = subject == null ? null : refOf(subject);
-        if (methodObserver.state(s -> s
-                .valueObject(subjectRef, "subjectRef"))
+        if (methodObserver.arguments(i -> i
+                .valueObject(subjectRef, "subject"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return "redirect:" + withShareError(home);
@@ -2254,7 +2255,7 @@ public class JournalController {
         }
         int skippedCount = Integer.parseInt(skipped);
         @Nullable Integer sentCount = sent == null ? null : Integer.valueOf(sent);
-        boolean outOfRange = methodObserver.state(i -> i
+        boolean outOfRange = methodObserver.arguments(i -> i
                 .atLeast(skippedCount, 1, "skipped")
                 .notNull(sentCount, "sent")
                 .whenNotNull(sentCount, c -> c.atMost(skippedCount, sentCount, "skippedWithinSent")))
@@ -2655,19 +2656,20 @@ public class JournalController {
         if (zone == null || zone.isBlank()) {
             return "";
         }
-        Optional<ZoneId> parsed = JournalForms.zoneId(zone);
-        boolean readable = parsed.isPresent();
-        methodObserver.state(i -> i.isTrue(readable, "zoneParamReadable")).observe(Level.INFO);
-        if (!readable) {
+        ZoneId parsed = JournalForms.zoneId(zone).orElse(null);
+        if (methodObserver.arguments(i -> i
+                .entityId(parsed, "zone"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             return "";
         }
         // a stored zone that is not well formed is counted at WARN and treated as not visible
-        boolean visible = zoneInfo(methodObserver, parsed.get())
+        boolean visible = zoneInfo(methodObserver, parsed)
                 .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "zoneInfo")))
                 .filter(info -> info.visibleTo(viewer))
                 .isPresent();
         methodObserver.state(i -> i.isTrue(visible, "zoneParamVisible")).observe(Level.INFO);
-        return visible ? zoneText(parsed.get()) : "";
+        return visible ? zoneText(parsed) : "";
     }
 
     /** A zone as a form value: its id's text, or empty for none. */

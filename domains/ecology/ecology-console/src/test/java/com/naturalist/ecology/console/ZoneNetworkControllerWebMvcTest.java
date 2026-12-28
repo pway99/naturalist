@@ -256,4 +256,17 @@ class ZoneNetworkControllerWebMvcTest {
                 .requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().is(status));
     }
+
+    @Test
+    void pair_anHtmxHeaderHtmxNeverSends_isCountedAndAnsweredWithTheWholePage() throws Exception {
+        String html = mockMvc.perform(get(NETWORK + "/pair")
+                .param("first", "plants/borago-officinalis").param("second", "insects/apis-mellifera")
+                .header("HX-Request", "yes")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("<html");
+        assertThat(database.counts().violations("ZoneNetworkController.pair.htmx")).hasSize(1);
+    }
 }

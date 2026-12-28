@@ -69,7 +69,7 @@ public class ChemistryRelations implements EntityRelations {
             return Optional.empty();
         }
         CompoundName name = CompoundName.of(slug);
-        if (methodObserver.state(s -> s.entityName(name, "name")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(name, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         Optional<EntityRef> compound = compounds.getByName(name).map(found -> new EntityRef(CHEMISTRY, found.name()));
@@ -77,7 +77,7 @@ public class ChemistryRelations implements EntityRelations {
             return compound;
         }
         ProductName productName = ProductName.of(slug);
-        if (methodObserver.state(s -> s.entityName(productName, "productName")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(productName, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return products.getByName(productName).map(found -> new EntityRef(CHEMISTRY, found.name()));
@@ -92,7 +92,7 @@ public class ChemistryRelations implements EntityRelations {
             return Optional.empty();
         }
         CompoundName name = CompoundName.of(slug);
-        if (methodObserver.state(s -> s.entityName(name, "name")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(name, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return Optional.of(new EntityRef(CHEMISTRY, name));

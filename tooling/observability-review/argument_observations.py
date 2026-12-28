@@ -11,6 +11,8 @@ Step 2  among the methods step 1 passes, list every argument check whose result 
         is counted, and nothing throws, filters or branches on it.
           ARGUMENT_RESULT_IGNORED
 Step 3  among the same methods, list every argument that none of the method's checks reads, private methods aside.
+        An argument passes when a private method of the class checks it through the MethodObserver it is handed, and a text
+        or an upload when what the method converts it to is checked with arguments(...).
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
@@ -47,6 +49,7 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
+from checked_arguments import CheckedArguments, private_methods as private_trees
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
@@ -323,7 +326,7 @@ def unobserved_arguments(engine):
     source = {n['fqn']: n['sourcePath'] for n in classes}
     declaring = {(r['module'], source[r['owner']]) for r in methods.values() if r['arguments']}
     hidden = set().union(*pool.map(lambda f: private_methods(engine, *f), sorted(declaring)))
-    enums = {n['fqn'] for n in classes if n['kind'] == 'enum'}  # whose constructors are private without saying so
+    engine.enums = enums = {n['fqn'] for n in classes if n['kind'] == 'enum'}  # whose constructors are private without saying so
     private = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hidden
                or r['method'] == '<init>' and r['owner'] in enums}
 
@@ -426,7 +429,7 @@ def arguments_left_out(engine):
     flow = engine.flow
     engine.given = {(method, name): how for method in engine.filtering
                     for name, how in filtered_collections(syntax(engine, methods[method][0])).items()}
-    findings, unnamed = [], []
+    findings, unnamed, engine.checked_elsewhere = [], [], []
     for method, checks in methods.items():
         spans = [s for c in checks for s in c.get('spans', [])]
         checked = {p['name'] for p in flow[method]['parameters'] for u in p['uses']
@@ -437,11 +440,18 @@ def arguments_left_out(engine):
             free = engine.needs_no_check(row)
             left_out = [a for a in left_out if a not in free]
         if left_out and method not in engine.private:
+            tree = syntax(engine, row)
+            private = private_trees(engine.trees[row['owner']].values())
+            elsewhere = {a for a in left_out if CheckedArguments(private, engine.enums).checked(tree, a)}
+            engine.checked_elsewhere += [(row['owner'], row['method'], a) for a in left_out if a in elsewhere]
+            left_out = [a for a in left_out if a not in elsewhere]
+        if left_out and method not in engine.private:
             findings.append({'rule': 'ARGUMENT_LEFT_OUT', **row, 'leftOut': left_out})
         if row['unnamedArguments']:
             unnamed.append(f'{row["file"]}:{row["line"]}')
     findings.sort(key=lambda r: (r['file'], r['line'], r['id']))
-    return {'counts': {'methods': len(methods), 'withArgumentsLeftOut': len(findings), 'argumentsLeftOut': sum(len(f['leftOut']) for f in findings)},
+    return {'counts': {'methods': len(methods), 'withArgumentsLeftOut': len(findings), 'argumentsLeftOut': sum(len(f['leftOut']) for f in findings),
+                       'argumentsCheckedElsewhere': len(engine.checked_elsewhere)},
             'cannotSee': sorted(unnamed), 'leftOut': findings}
 
 

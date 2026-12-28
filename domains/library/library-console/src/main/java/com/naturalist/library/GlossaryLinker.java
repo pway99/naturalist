@@ -12,7 +12,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Wraps occurrences of glossary terms in free text with an inline definition
@@ -99,8 +98,15 @@ public final class GlossaryLinker {
      * generated popover ids do not collide.
      */
     public String linkHtml(String text, String idSeed) {
-        observer.arguments("linkHtml", i -> i.notBlank(idSeed, "idSeed")).throwWhenInvalid();
-        if (StringUtils.isEmpty(text)) {
+        MethodObserver methodObserver = observer.forMethod("linkHtml");
+        methodObserver.arguments(i -> i
+                .notBlank(idSeed, "idSeed"))
+                .throwWhenInvalid();
+        // a page asked for a text that is not there: counted, and it renders as nothing
+        if (methodObserver.arguments(i -> i
+                .notBlank(text, "text"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return "";
         }
         if (pattern == null) {

@@ -1,5 +1,6 @@
 package com.naturalist.console.account;
 
+import com.naturalist.naturalist.Naturalist;
 import com.naturalist.account.AccountCommand;
 import com.naturalist.account.DuplicateEmailException;
 import com.naturalist.account.InvalidTokenException;
@@ -128,7 +129,8 @@ class RegistrationController {
                         .atMost(password.getBytes(StandardCharsets.UTF_8).length,
                                 RegistrationTransaction.MAX_PASSWORD_BYTES, "password.bytes"))
                 .notBlank(publicHandle, "publicHandle")
-                .notBlank(givenName, "givenName"))
+                .notBlank(givenName, "givenName")
+                .maxLength(familyName, Naturalist.MAX_FAMILY_NAME_LENGTH, "familyName"))
                 .observe(Level.INFO);
         // Before the transaction and its rate limits (ADR-027 D7): no vendor call inside a database
         // transaction, and a failed challenge spends none of the budget honest sign-ups share.
@@ -327,6 +329,8 @@ class RegistrationController {
                 needed.add("an unused handle");
             } else if (field.endsWith(".givenName")) {
                 needed.add("a first name");
+            } else if (field.endsWith(".familyName")) {
+                needed.add("a last name of at most " + Naturalist.MAX_FAMILY_NAME_LENGTH + " characters");
             }
         }
         if (needed.isEmpty()) {

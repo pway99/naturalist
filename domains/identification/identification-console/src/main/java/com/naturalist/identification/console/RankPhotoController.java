@@ -348,7 +348,7 @@ public class RankPhotoController {
             return Optional.empty();
         }
         EntityRef from = codec.resolve(domain, rank, name);
-        return methodObserver.state(s -> s
+        return methodObserver.arguments(i -> i
                 .valueObject(from, "from"))
                 .observe(Level.INFO)
                 .whenValid(() -> Optional.of(new Asked(mover, photo, from, rank)))

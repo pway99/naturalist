@@ -181,10 +181,14 @@ public class ZonesController {
         ZoneId added;
         try {
             ZoneName zoneName = parsedName.value();
-            methodObserver.state(s -> s
-                    .namedValue(zoneName, "zoneName"))
+            ZoneType zoneType = parsedType.value();
+            LocalDate dayTaken = parsedTakenOn.value();
+            methodObserver.arguments(i -> i
+                    .namedValue(zoneName, "name")
+                    .notNull(zoneType, "type")
+                    .notNull(dayTaken, "takenOn"))
                     .throwWhenInvalid();
-            added = zoneCommand.add(me.get(), zoneName, parsedType.value());
+            added = zoneCommand.add(me.get(), zoneName, zoneType);
         } catch (ZoneNameTakenException taken) {
             // counted where it was thrown
             methodObserver.refused("nameFreeForOwner").observe(Level.INFO);
@@ -270,8 +274,8 @@ public class ZonesController {
         }
         try {
             ZoneName zoneName = parsed.value();
-            methodObserver.state(s -> s
-                    .namedValue(zoneName, "zoneName"))
+            methodObserver.arguments(i -> i
+                    .namedValue(zoneName, "name"))
                     .throwWhenInvalid();
             zoneCommand.rename(me.get(), zone, zoneName);
         } catch (NotZoneOwnerException notOwner) {
@@ -472,8 +476,8 @@ public class ZonesController {
             return Optional.empty();
         }
         ImageUpload upload = ImageUpload.of(bytes);
-        if (methodObserver.state(i -> i
-                .valueObject(upload, "upload"))
+        if (methodObserver.arguments(i -> i
+                .valueObject(upload, "photos"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             // not a JPEG, PNG or WebP, or oversize: nothing is stored
@@ -580,7 +584,7 @@ public class ZonesController {
         }
         int skippedCount = Integer.parseInt(skipped);
         @Nullable Integer sentCount = sent == null ? null : Integer.valueOf(sent);
-        boolean outOfRange = methodObserver.state(i -> i
+        boolean outOfRange = methodObserver.arguments(i -> i
                 .atLeast(skippedCount, 1, "skipped")
                 .notNull(sentCount, "sent")
                 .whenNotNull(sentCount, c -> c.atMost(skippedCount, sentCount, "skippedWithinSent")))

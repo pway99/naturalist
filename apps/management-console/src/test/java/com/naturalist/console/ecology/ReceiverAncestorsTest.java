@@ -121,4 +121,22 @@ class ReceiverAncestorsTest {
         assertThat(answer.get(genus)).containsExactly(new EntityRef(INSECTS, APIDAE));
         assertThat(counts.violationsUnder("ReceiverAncestors.constructor.cataloguedName")).isNotEmpty();
     }
+
+    @Test
+    void parent_aParentThatBreaksItsRules_recordsNothingAndCountsIt() {
+        ReceiverAncestors ladder = new ReceiverAncestors(Set.of(APIS));
+        EntityRef bee = new EntityRef(INSECTS, HONEY_BEE);
+
+        ladder.parent(HONEY_BEE, InsectGenusName.of("Not A Slug"));
+
+        assertThat(counts.violations("ReceiverAncestors.parent.parent")).hasSize(1);
+        assertThat(ladder.of(INSECTS, Set.of(bee)).get(bee)).isEmpty();
+    }
+
+    @Test
+    void parent_withoutAParent_isNoFault() {
+        new ReceiverAncestors(Set.of(APIS)).parent(HONEY_BEE, null);
+
+        assertThat(counts.violationsUnder("ReceiverAncestors.parent")).isEmpty();
+    }
 }

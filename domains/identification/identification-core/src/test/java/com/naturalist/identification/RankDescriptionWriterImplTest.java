@@ -134,4 +134,17 @@ class RankDescriptionWriterImplTest {
         assertThat(described.description()).isEqualTo(Description.PLACEHOLDER);
         assertThat(described.features()).isEmpty();
     }
+
+    @Test
+    void describe_aBlankSourceText_isCountedAndDescribedAsWithout() {
+        model().answer(DESCRIBED);
+
+        RankDescription described = writer.describe("Magnolia", "botanist", " ", null);
+
+        assertThat(described.fallback()).isFalse();
+        assertThat(model().receivedCalls()).singleElement()
+                .extracting(TextGenerationServiceMock.ReceivedCall::systemPrompt).asString()
+                .doesNotContain("dataset");
+        assertThat(nte.counts().violations("RankDescriptionWriterImpl.describe.sourceText")).hasSize(1);
+    }
 }

@@ -87,9 +87,15 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     @Override
     public MetricsAnswer<MetricSeries> timeline(MetricsCriteria criteria, Instant end) {
+        if (observer.arguments("timeline", i -> i
+                .criteria(criteria, "criteria")
+                .notNull(end, "end"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
         Optional<String> promQl = PromQl.timeline(criteria);
-        boolean noEnd = observer.arguments("timeline", i -> i.notNull(end, "end")).observe(Level.WARN).isNotValid();
-        if (promQl.isEmpty() || noEnd) {
+        if (promQl.isEmpty()) {
             return MetricsAnswer.unanswered();
         }
         return range(promQl.get(), end.minus(criteria.window().length()), end, criteria.window().step());

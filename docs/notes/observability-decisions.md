@@ -36,7 +36,7 @@ The standards doc is the rubric; this file records when and why each rule was de
 - A redirect or fallback page in answer to bad input is a refusal, noticed at the edge (B1).
   Pat, 2026-11-15.
 - A value a method calculates, even from its parameters alone, is state, not an argument (M2).
-  Pat, 2026-11-15.
+  Pat, 2026-11-15. Superseded 2026-12-28 for an argument that is only converted or parsed.
 - A value of a framework kind (ValueObject, EntityName, …) is observed with its kind's
   constraint, not just null-checked (M14). Pat, 2026-11-15.
 - An interface's static method may build its Observer inline (M8). Pat, 2026-11-15.
@@ -269,3 +269,9 @@ of these are Pat's:
 - A private method that checks the value it hands back checks it for its callers too (9), as a private method relies on
   its callers for its arguments (1). First case: `signedIn` in the journal and zones controllers. Pat, 2026-12-26.
 - A collection built only from checked values is covered by their checks (9). Pat, 2026-12-26.
+- Checking the typed value a text or an upload is read into covers the argument it was read from (4). Only when that value
+  is itself checked: if it is not, the argument is still a finding. First case: `subject` in
+  `JournalController.sharePhoto`. Pat, 2026-12-28.
+- An argument that is converted or parsed is still observed with `arguments(...)`, under the argument's name (4, 28). State
+  is what comes from an upstream or outside source, or what the method computes as part of its process. Supersedes "a value
+  a method calculates, even from its parameters alone, is state" (M2, 2026-11-15). Pat, 2026-12-28.

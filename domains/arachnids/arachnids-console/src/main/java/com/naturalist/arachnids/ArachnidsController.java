@@ -191,7 +191,7 @@ public class ArachnidsController {
         addDescription(model, order.description());
         addRedescribe(model, request, order.description(),
                 "/admin/arachnids/orders/" + NamedValues.value(orderName) + "/redescribe");
-        addYourJournal(request, orderName, journalPage, ORDERS + "/" + NamedValues.value(orderName),
+        addYourJournal(request, orderName, journalPageOrFirst(methodObserver, journalPage), ORDERS + "/" + NamedValues.value(orderName),
                 model);
         return "arachnids/orders/detail";
     }
@@ -239,7 +239,7 @@ public class ArachnidsController {
         addDescription(model, family.description());
         addRedescribe(model, request, family.description(),
                 "/admin/arachnids/families/" + NamedValues.value(familyName) + "/redescribe");
-        addYourJournal(request, familyName, journalPage,
+        addYourJournal(request, familyName, journalPageOrFirst(methodObserver, journalPage),
                 "/arachnids/families/" + NamedValues.value(familyName), model);
         return "arachnids/families/detail";
     }
@@ -289,7 +289,7 @@ public class ArachnidsController {
         addDescription(model, genus.description());
         addRedescribe(model, request, genus.description(),
                 "/admin/arachnids/genera/" + NamedValues.value(genusName) + "/redescribe");
-        addYourJournal(request, genusName, journalPage, "/arachnids/genera/" + NamedValues.value(genusName),
+        addYourJournal(request, genusName, journalPageOrFirst(methodObserver, journalPage), "/arachnids/genera/" + NamedValues.value(genusName),
                 model);
         return "arachnids/genera/detail";
     }
@@ -335,7 +335,7 @@ public class ArachnidsController {
         addDescription(model, species.description());
         addRedescribe(model, request, species.description(),
                 "/admin/arachnids/species/" + NamedValues.value(speciesName) + "/redescribe");
-        addYourJournal(request, speciesName, journalPage, "/arachnids/" + NamedValues.value(speciesName),
+        addYourJournal(request, speciesName, journalPageOrFirst(methodObserver, journalPage), "/arachnids/" + NamedValues.value(speciesName),
                 model);
         return "arachnids/detail";
     }
@@ -345,11 +345,20 @@ public class ArachnidsController {
         return slug instanceof String s && !s.isBlank() ? Optional.of(NaturalistName.of(s)) : Optional.empty();
     }
 
+    /** The page of the journal a request asks for; one that is no page is counted at INFO and read as the first. */
+    private static Integer journalPageOrFirst(MethodObserver methodObserver, Integer journalPage) {
+        return methodObserver.arguments(i -> i
+                .atLeast(journalPage, 0, "journalPage")
+                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : journalPage;
+    }
+
     /**
      * The rank page's private section, "Your journal (only you see this)", for the signed-in naturalist: one page of
      * their own sightings with exactly this rank as a participant, newest first, in one read, and the photos of them
      * tagged with it, in one more. Signed out, nothing is read and the page has no section. A stored sighting or photo
-     * that fails its rules is counted at WARN and left out; a page below the first is read as the first, counted at INFO.
+     * that fails its rules is counted at WARN and left out;
      */
     private void addYourJournal(HttpServletRequest request, EntityName rank, Integer journalPage, String pageUrl,
                                 Model model) {
@@ -363,11 +372,7 @@ public class ArachnidsController {
                 .entityName(me.get(), "naturalist"))
                 .throwWhenInvalid();
         EntityRef subject = new EntityRef(ARACHNIDS, rank);
-        PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
-                .atLeast(journalPage, 0, "journalPage")
-                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
-                .observe(Level.INFO)
-                .isNotValid() ? 0 : journalPage);
+        PageRequest pageRequest = PageRequest.console(journalPage);
         Page<Sighting> sightingRows =
                 journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest);
         Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))

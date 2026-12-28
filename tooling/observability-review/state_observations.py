@@ -21,7 +21,8 @@ Step 3  list the parts an object allows to be null that are passed to a call tha
         was checked: an object is valid without them. A call made only inside if (part != null) is not listed.
           PART_MAY_BE_NULL  nullTests gives the other if statements before the call that name the part
 Step 4  among the checks of the values step 1 passes, list the ones that report the value under another name.
-          REPORTED_UNDER_ANOTHER_NAME  reads is the variable the check reads, reported the name it gives
+          REPORTED_UNDER_ANOTHER_NAME  reads is the variable the check reads, reported the name it gives. An argument
+                                       converted to a variable is reported under the argument's name (rule 4)
 With --base, only the findings in methods the checkout changed since that commit are reported, uncommitted and
 untracked files included.
         Rules: docs/observability-standards.md
@@ -35,6 +36,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from kaname import (AT_ONCE, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONSTRAINTS, CONTAINERS, kinds_and_constraints,
                     LEFT_OUT, listed, METHOD_OBSERVER, observation_calls, ROOT_PACKAGE, run, syntax, test_classes)
+from checked_arguments import CheckedArguments, private_methods
 from checked_values import CheckedValues
 from picked_rules import Accessors, checks_in_entries, passed_only_when_present, reads_its_own_name
 
@@ -485,7 +487,9 @@ def misnamed(engine):
                 continue
             met.add(place)
             named += 1
-            if c['reported'].split('.')[0] != c['reads'] and not reads_its_own_name(syntax(engine, r), c['constraint'], c['reported']):
+            if c['reported'].split('.')[0] != c['reads'] and not reads_its_own_name(syntax(engine, r), c['constraint'], c['reported']) \
+                    and not CheckedArguments(private_methods(engine.trees[r['owner']].values())).converted_from(
+                        syntax(engine, r), c['reported'].split('.')[0], c['reads']):
                 found.append({'rule': 'REPORTED_UNDER_ANOTHER_NAME', **{k: r[k] for k in ('module', 'owner', 'method', 'line', 'file')}, 'check': c})
     return {'counts': {'checksNamed': named, 'REPORTED_UNDER_ANOTHER_NAME': len(found)}, 'found': found}
 

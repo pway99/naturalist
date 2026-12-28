@@ -1,5 +1,6 @@
 package com.naturalist.arachnids;
 
+import org.junit.jupiter.api.Test;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.PageRequest;
@@ -254,5 +255,15 @@ class ArachnidsYourJournalWebMvcTest {
         for (SightingPhoto photo : photosOfIt) {
             database.getNamed(EcologySightingPhotoTestEntitySource.class).insert(photo);
         }
+    }
+
+    @Test
+    void rankPage_aJournalPageBelowTheFirst_isCountedUnderThePageThatWasAsked() throws Exception {
+        mockMvc.perform(get("/arachnids/orders/araneae").param("journalPage", "-1")
+                .requestAttr(CURRENT_NATURALIST, NamedValues.value(ME)))
+                .andExpect(status().isOk());
+
+        assertThat(database.counts().violations("ArachnidsController.orderDetail.journalPage")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 }

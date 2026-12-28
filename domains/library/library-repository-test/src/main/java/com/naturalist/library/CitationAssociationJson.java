@@ -78,8 +78,8 @@ record CitationAssociationJson(
                     MAPPER.readValue(json, new TypeReference<>() {
                     });
             // a file holding "null" reads as no list: the catalog cannot be loaded at all
-            methodObserver.state(i -> i
-                    .notNull(dtos, "dtos"))
+            methodObserver.arguments(i -> i
+                    .notNull(dtos, "json"))
                     .throwWhenInvalid();
             List<CitationAssociation> entities = new ArrayList<>(dtos.size());
             for (CitationAssociationJson dto : dtos) {

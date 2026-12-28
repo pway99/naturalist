@@ -1,5 +1,6 @@
 package com.naturalist.console.account;
 
+import com.naturalist.naturalist.Naturalist;
 import com.naturalist.account.AccountCommand;
 import com.naturalist.account.AccountName;
 import com.naturalist.ddd.EmailAddress;
@@ -138,7 +139,8 @@ class RegistrationTransaction {
                         .atMost(password.getBytes(StandardCharsets.UTF_8).length,
                                 MAX_PASSWORD_BYTES, "password.bytes"))
                 .notBlank(publicHandle, "publicHandle")
-                .notBlank(givenName, "givenName"))
+                .notBlank(givenName, "givenName")
+                .maxLength(familyName, Naturalist.MAX_FAMILY_NAME_LENGTH, "familyName"))
                 .throwWhenInvalid();
 
         AccountCommand.Registration registration =

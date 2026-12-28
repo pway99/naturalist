@@ -166,7 +166,7 @@ public class PlantsController {
             return notInCatalog(response, model, plantName, "/plants/species");
         }
         return found.exact()
-                ? speciesPage(plantName, found.plant(), journalPage, request, model, response)
+                ? speciesPage(plantName, found.plant(), journalPageOrFirst(methodObserver, journalPage), request, model, response)
                 // both slugs in the redirect are validated names, which is why plain concatenation is safe
                 : "redirect:" + pathOf(found.found()) + found.found().value()
                 + "?missing=" + NamedValues.value(plantName);
@@ -526,7 +526,7 @@ public class PlantsController {
                 .isPresent(plant, "plant"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notInCatalog(response, model, orderName, "/plants/orders"))
-                .otherwise(() -> orderPage(orderName, plant.get(), journalPage, request, model, response));
+                .otherwise(() -> orderPage(orderName, plant.get(), journalPageOrFirst(methodObserver, journalPage), request, model, response));
     }
 
     private String orderPage(PlantOrderName orderName, Plant plant, Integer journalPage, HttpServletRequest request,
@@ -666,7 +666,7 @@ public class PlantsController {
                 .isPresent(plant, "plant"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notInCatalog(response, model, familyName, "/plants/families"))
-                .otherwise(() -> familyPage(familyName, plant.get(), journalPage, request, model, response));
+                .otherwise(() -> familyPage(familyName, plant.get(), journalPageOrFirst(methodObserver, journalPage), request, model, response));
     }
 
     private String familyPage(PlantFamilyName familyName, Plant plant, Integer journalPage, HttpServletRequest request,
@@ -728,7 +728,8 @@ public class PlantsController {
                 .isPresent(plant, "plant"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notInCatalog(response, model, genusName, "/plants/orders"))
-                .otherwise(() -> genusPage(genusName, plant.get(), missingOfThisGenus ? missing : null, journalPage,
+                .otherwise(() -> genusPage(genusName, plant.get(), missingOfThisGenus ? missing : null,
+                        journalPageOrFirst(methodObserver, journalPage),
                         request, model, response));
     }
 
@@ -783,11 +784,20 @@ public class PlantsController {
         return slug instanceof String s && !s.isBlank() ? Optional.of(NaturalistName.of(s)) : Optional.empty();
     }
 
+    /** The page of the journal a request asks for; one that is no page is counted at INFO and read as the first. */
+    private static Integer journalPageOrFirst(MethodObserver methodObserver, Integer journalPage) {
+        return methodObserver.arguments(i -> i
+                .atLeast(journalPage, 0, "journalPage")
+                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : journalPage;
+    }
+
     /**
      * The rank page's private section, "Your journal (only you see this)", for the signed-in naturalist: one page of
      * their own sightings with exactly this rank as a participant, newest first, in one read, and the photos of them
      * tagged with it, in one more. Signed out, nothing is read and the page has no section. A stored sighting or photo
-     * that fails its rules is counted at WARN and left out; a page below the first is read as the first, counted at INFO.
+     * that fails its rules is counted at WARN and left out;
      */
     private void addYourJournal(HttpServletRequest request, EntityName rank, Integer journalPage, String pageUrl,
                                 Model model) {
@@ -801,11 +811,7 @@ public class PlantsController {
                 .entityName(me.get(), "naturalist"))
                 .throwWhenInvalid();
         EntityRef subject = new EntityRef(PLANTS, rank);
-        PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
-                .atLeast(journalPage, 0, "journalPage")
-                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
-                .observe(Level.INFO)
-                .isNotValid() ? 0 : journalPage);
+        PageRequest pageRequest = PageRequest.console(journalPage);
         Page<Sighting> sightingRows =
                 journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest);
         Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))

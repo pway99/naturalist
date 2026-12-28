@@ -87,7 +87,9 @@ public class CompositeEntityRefResolver implements EntityRefResolver {
     public @Nullable EntityRef resolve(String domain, String rank, String name) {
         MethodObserver methodObserver = observer.forMethod("resolve");
         if (methodObserver.arguments(i -> i
-                .notBlank(domain, "domain"))
+                .notBlank(domain, "domain")
+                .notBlank(rank, "rank")
+                .notBlank(name, "name"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return null;

@@ -1122,4 +1122,13 @@ class JournalControllerWebMvcTest {
         assertThat(matcher.find()).as("the page links an older page").isTrue();
         return matcher.group(1).replace("&amp;", "&");
     }
+
+    @Test
+    void newSightingForm_anOrganismThatNamesNothing_isCountedAndLeftOut() throws Exception {
+        mockMvc.perform(get("/journal/sightings/new").param("organism", "not-an-organism")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk());
+
+        assertThat(counts.violations("JournalController.newSighting.organism")).hasSize(1);
+    }
 }

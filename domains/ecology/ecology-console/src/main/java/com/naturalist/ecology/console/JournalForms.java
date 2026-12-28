@@ -362,7 +362,7 @@ final class JournalForms {
             return null;
         }
         JournalCursor read = cursor;
-        if (methodObserver.state(i -> i.criteria(read, "cursor")).observe(Level.INFO).isNotValid()) {
+        if (methodObserver.arguments(i -> i.criteria(read, "cursor")).observe(Level.INFO).isNotValid()) {
             return null;
         }
         return cursor;
@@ -405,7 +405,10 @@ final class JournalForms {
 
     /** Whether row {@code row} identifies from a photo; a row that posts no mode searches, as before the toggle. */
     static boolean identifying(List<String> modes, int row) {
-        observer.arguments("identifying", i -> i.notNull(modes, "modes")).throwWhenInvalid();
+        observer.arguments("identifying", i -> i
+                .notNull(modes, "modes")
+                .atLeast(row, 0, "row"))
+                .throwWhenInvalid();
         return JournalViews.ParticipantRow.IDENTIFY.equals(at(modes, row));
     }
 

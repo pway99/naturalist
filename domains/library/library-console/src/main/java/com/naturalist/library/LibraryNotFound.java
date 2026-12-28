@@ -1,5 +1,7 @@
 package com.naturalist.library;
 
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.ui.Model;
@@ -24,7 +26,8 @@ public final class LibraryNotFound {
      * @param back the list page to link back to
      */
     public static String page(HttpServletResponse response, Model model, String kind, String name, String back) {
-        observer.arguments("page", i -> i
+        MethodObserver methodObserver = observer.forMethod("page");
+        methodObserver.arguments(i -> i
                 .notNull(response, "response")
                 .notNull(model, "model")
                 .notBlank(kind, "kind")
@@ -32,7 +35,12 @@ public final class LibraryNotFound {
                 .throwWhenInvalid();
         response.setStatus(HttpServletResponse.SC_NOT_FOUND);
         model.addAttribute("kind", kind);
-        model.addAttribute("name", name == null ? "" : name);
+        // the request named nothing: the page says so without a name
+        model.addAttribute("name", methodObserver.arguments(i -> i
+                .notBlank(name, "name"))
+                .observe(Level.INFO)
+                .whenValid(() -> name)
+                .otherwise(() -> ""));
         model.addAttribute("back", back);
         return "library/not-found";
     }

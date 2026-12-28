@@ -115,7 +115,7 @@ public class InsectsRelations implements EntityRelations {
             return Optional.empty();
         }
         InsectSpeciesName name = InsectSpeciesName.of(slug);
-        if (methodObserver.state(s -> s.entityName(name, "name")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(name, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return species.getByName(name).map(found -> new EntityRef(INSECTS, found.name()));
@@ -130,7 +130,7 @@ public class InsectsRelations implements EntityRelations {
             return Optional.empty();
         }
         InsectSpeciesName name = InsectSpeciesName.of(slug);
-        if (methodObserver.state(s -> s.entityName(name, "name")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(name, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return Optional.of(new EntityRef(INSECTS, name));

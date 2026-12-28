@@ -114,7 +114,8 @@ class ArachnidRankDescriber {
         methodObserver.arguments(i -> i
                 .notNull(ranks, "ranks")
                 .valueObject(lineage, "lineage")
-                .readModelOrNull(placed, "placed"))
+                .readModelOrNull(placed, "placed")
+                .valueObjectOrNull(familyExtras, "familyExtras"))
                 .throwWhenInvalid();
         for (Map.Entry<ArachnidRankName, String> rank : ranks.entrySet()) {
             methodObserver.arguments(i -> i

@@ -114,7 +114,7 @@ public class PlantsRelations implements EntityRelations {
             return Optional.empty();
         }
         PlantSpeciesName speciesName = PlantSpeciesName.of(slug);
-        if (methodObserver.state(s -> s.entityName(speciesName, "speciesName")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(speciesName, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         Optional<EntityRef> found = species.getByName(speciesName).map(plant -> new EntityRef(PLANTS, plant.name()));
@@ -122,7 +122,7 @@ public class PlantsRelations implements EntityRelations {
             return found;
         }
         PlantProgramName programName = PlantProgramName.of(slug);
-        if (methodObserver.state(s -> s.entityName(programName, "programName")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(programName, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return programs.getByName(programName).map(program -> new EntityRef(PLANTS, program.name()));
@@ -137,7 +137,7 @@ public class PlantsRelations implements EntityRelations {
             return Optional.empty();
         }
         PlantSpeciesName name = PlantSpeciesName.of(slug);
-        if (methodObserver.state(s -> s.entityName(name, "name")).observe(Level.WARN).isNotValid()) {
+        if (methodObserver.arguments(i -> i.entityName(name, "slug")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
         return Optional.of(new EntityRef(PLANTS, name));

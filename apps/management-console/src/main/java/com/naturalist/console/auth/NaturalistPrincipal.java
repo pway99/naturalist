@@ -46,6 +46,7 @@ public final class NaturalistPrincipal implements UserDetails {
                                boolean accountNonLocked) {
         observer.arguments("constructor", i -> i
                 .entityName(naturalistName, "naturalistName")
+                .notBlank(givenName, "givenName")
                 .notBlank(email, "email")
                 .notBlank(passwordHash, "passwordHash"))
                 .throwWhenInvalid();
