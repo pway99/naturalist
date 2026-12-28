@@ -4,6 +4,9 @@ import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -25,9 +28,23 @@ public record EolPageTraits(EolPageId page, List<Group> groups, Map<EolTermUri, 
     /** How many entries each group holds; the rest are paged. */
     public static final int FIRST_PER_GROUP = 5;
 
+    private static final Observer observer = Observer.forClass(EolPageTraits.class);
+
+    /** A missing list or map is held as an empty one, and counted at WARN. */
     public EolPageTraits {
-        groups = groups == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(groups));
-        terms = terms == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(terms));
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        List<Group> givenGroups = groups;
+        groups = methodObserver.arguments(i -> i
+                .notNull(givenGroups, "groups"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableList(new ArrayList<>(givenGroups)))
+                .otherwise(List::of);
+        Map<EolTermUri, EolTerm> givenTerms = terms;
+        terms = methodObserver.arguments(i -> i
+                .notNull(givenTerms, "terms"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableMap(new LinkedHashMap<>(givenTerms)))
+                .otherwise(Map::of);
     }
 
     /** True when every term is keyed by its own URI. */
@@ -41,8 +58,16 @@ public record EolPageTraits(EolPageId page, List<Group> groups, Map<EolTermUri, 
     public record Group(EolTerm predicate, Integer ownCount, Integer inheritedCount, List<Entry> first)
             implements ValueObject {
 
+        private static final Observer observer = Observer.forClass(Group.class);
+
+        /** A missing list is held as an empty one, and counted at WARN. */
         public Group {
-            first = first == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(first));
+            List<Entry> given = first;
+            first = observer.arguments("constructor", i -> i
+                    .notNull(given, "first"))
+                    .observe(Level.WARN)
+                    .whenValid(() -> Collections.unmodifiableList(new ArrayList<>(given)))
+                    .otherwise(List::of);
         }
 
         /** True when every entry states this group's predicate. */

@@ -468,8 +468,8 @@ class EolTaxonQueryImpl
          * name's matched taxa is a step of it. Higher names that matched nothing, and ranks the lineage has no
          * step of, are not held against it.
          */
-        static boolean holdsHigherNames(EolLineage lineage, List<List<EolNameMatch>> higher,
-                                        List<Map.Entry<EolRank, String>> deepestFirst) {
+        private static boolean holdsHigherNames(EolLineage lineage, List<List<EolNameMatch>> higher,
+                                                List<Map.Entry<EolRank, String>> deepestFirst) {
             int offset = deepestFirst.size() - higher.size();
             for (int at = 0; at < higher.size(); at++) {
                 EolRank rank = deepestFirst.get(offset + at).getKey();
@@ -482,14 +482,14 @@ class EolTaxonQueryImpl
         }
 
         /** The first match whose accepted taxon is a step of the lineage. */
-        static Optional<EolNameMatch> stepOf(EolLineage lineage, List<EolNameMatch> matches) {
+        private static Optional<EolNameMatch> stepOf(EolLineage lineage, List<EolNameMatch> matches) {
             Set<EolTaxonName> steps = lineage.steps().stream().map(EolLineage.Step::taxon).collect(Collectors.toSet());
             return matches.stream().filter(match -> steps.contains(match.accepted().name())).findFirst();
         }
 
         /** A higher proposed name against the placed lineage: found in it, or disagreeing, or unknown. */
-        static EolFinding againstLineage(Map.Entry<EolRank, String> proposed, List<EolNameMatch> matches,
-                                         EolLineage lineage) {
+        private static EolFinding againstLineage(Map.Entry<EolRank, String> proposed, List<EolNameMatch> matches,
+                                                 EolLineage lineage) {
             Optional<EolNameMatch> inLineage = stepOf(lineage, matches);
             if (inLineage.isPresent()) {
                 return new EolFinding(proposed.getKey(), proposed.getValue(), kindOf(inLineage.get()),
@@ -502,12 +502,12 @@ class EolTaxonQueryImpl
             return new EolFinding(proposed.getKey(), proposed.getValue(), EolFinding.Kind.DISAGREES, resolved);
         }
 
-        static EolFinding.Kind kindOf(EolNameMatch match) {
+        private static EolFinding.Kind kindOf(EolNameMatch match) {
             return match.via() == EolNameMatch.Via.SYNONYM ? EolFinding.Kind.SYNONYM : EolFinding.Kind.ACCEPTED;
         }
 
         /** The findings from the highest rank down, as the proposal reads. */
-        static List<EolFinding> inRankOrder(EolFinding[] deepestFirst) {
+        private static List<EolFinding> inRankOrder(EolFinding[] deepestFirst) {
             List<EolFinding> findings = new ArrayList<>(Arrays.asList(deepestFirst));
             Collections.reverse(findings);
             return List.copyOf(findings);

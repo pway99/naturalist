@@ -2,11 +2,14 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.ddd.ValueObject;
+import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * How an {@link EolTraitValue} is stored: one {@code value_kind} letter and the nullable columns that kind uses.
@@ -15,7 +18,16 @@ import java.util.Set;
  * EOL page ({@code object_page_id}). Terms are carried as URIs and the literal as its text; the mappers join or
  * resolve the ids.
  */
-final class EolTraitValueColumns {
+record EolTraitValueColumns(
+        @Nullable String kind,
+        @Nullable String termUri,
+        @Nullable Long pageId,
+        @Nullable String literal,
+        @Nullable String measurement,
+        @Nullable String unitsUri,
+        @Nullable BigDecimal normal,
+        @Nullable String normalUnitsUri
+) implements ValueObject {
 
     static final String TERM = "T";
     static final String MEASUREMENT = "M";
@@ -26,28 +38,6 @@ final class EolTraitValueColumns {
 
     private static final Set<String> TRAIT_KINDS = Set.of(TERM, MEASUREMENT, LITERAL, PAGE);
     private static final Set<String> METADATA_KINDS = Set.of(TERM, MEASUREMENT, LITERAL);
-
-    final @Nullable String kind;
-    final @Nullable String termUri;
-    final @Nullable Long pageId;
-    final @Nullable String literal;
-    final @Nullable String measurement;
-    final @Nullable String unitsUri;
-    final @Nullable BigDecimal normal;
-    final @Nullable String normalUnitsUri;
-
-    EolTraitValueColumns(@Nullable String kind, @Nullable String termUri, @Nullable Long pageId,
-                         @Nullable String literal, @Nullable String measurement, @Nullable String unitsUri,
-                         @Nullable BigDecimal normal, @Nullable String normalUnitsUri) {
-        this.kind = kind;
-        this.termUri = termUri;
-        this.pageId = pageId;
-        this.literal = literal;
-        this.measurement = measurement;
-        this.unitsUri = unitsUri;
-        this.normal = normal;
-        this.normalUnitsUri = normalUnitsUri;
-    }
 
     /** The columns of a value its record's {@code from} has already observed valid. */
     static EolTraitValueColumns of(EolTraitValue value) {
@@ -106,5 +96,11 @@ final class EolTraitValueColumns {
             case PAGE -> EolTraitValue.PageValue.of(pageId == null ? null : EolPageId.of(String.valueOf(pageId)));
             default -> null;
         };
+    }
+
+    @Override
+    public Consumer<? extends Constraints> invariants() {
+        return i -> i
+                .isTrue(matchesKind(), "matchesKind");
     }
 }

@@ -186,7 +186,7 @@ class EolTaxonRepositoryMock
         private Lineages() {
         }
 
-        static List<EolTaxon> lineageOf(Observer observer, Map<EolTaxonName, EolTaxon> taxa, EolTaxonName name) {
+        private static List<EolTaxon> lineageOf(Observer observer, Map<EolTaxonName, EolTaxon> taxa, EolTaxonName name) {
             List<EolTaxon> lineage = new ArrayList<>();
             EolTaxon current = taxa.get(name);
             while (current != null && lineage.size() < MAX_LINEAGE_STEPS) {

@@ -275,3 +275,25 @@ of these are Pat's:
 - An argument that is converted or parsed is still observed with `arguments(...)`, under the argument's name (4, 28). State
   is what comes from an upstream or outside source, or what the method computes as part of its process. Supersedes "a value
   a method calculates, even from its parameters alone, is state" (M2, 2026-11-15). Pat, 2026-12-28.
+- Two texts need no check of what they are read into (4). `NamedValues.read` answers null for a text it cannot read as the
+  type, and whoever asked checks the answer. `IdentificationController.identify` parses `capturedAt`; when the parse throws,
+  the catch counts it with `refused("capturedAt")` at INFO and carries on with now, and the parsed `Instant` has no rules
+  left to check. The script passes these two forms only: a parse whose catch does not count the text under the argument's
+  name is still reported. Pat, 2026-12-28.
+- A check a private method makes through the `MethodObserver` its caller hands it counts as the caller's own check in rule 1,
+  as it does in rule 4: the metric names the caller. An argument the private method does not check is still a finding.
+  Pat, 2026-12-28.
+- A yes/no question that has an answer for null needs no check of that argument (1, 4): a `boolean` method that does nothing
+  but answer, and asks whether the argument is null before it reads it, as `EntityId.isValid(EntityId)` does. A method that
+  answers null with anything else is covered by the next entry only. Pat, 2026-12-28.
+- An argument declared `@Nullable` needs no check when null has an answer of its own, an empty or default value, which the
+  method returns before it reads the argument for anything else (1, 4). This holds for a text, a number, a time and a constant
+  of an enum. A value of our own types is checked with its kind's `...OrNull` constraint. Pat, 2026-12-28.
+- A factory that does nothing but return a new value whose type declares `invariants()` needs no check of an argument it
+  tidies, as long as it leaves a null for them to see, as `EmailAddress.of(String)` does (1, 4). A factory of a type
+  without `invariants()` still checks. Pat, 2026-12-28.
+- The hooks of `AbstractEntityCommand` (`doInsert`, `doUpdate`, `doSave`) and of `Transaction` (`doExecute`) need no check,
+  like the six of `AbstractEntityRepository`: the base class has checked the argument (1, 4). Hooks of other classes check
+  theirs. Pat, 2026-12-28.
+- An overload that only calls another of its own overloads, and hands it every argument as it is, needs no check when that
+  one checks them, as `SnapshotCache.start` does (1, 4). If that one checks nothing, both are findings. Pat, 2026-12-28.

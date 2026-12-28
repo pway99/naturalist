@@ -8,6 +8,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -24,9 +25,21 @@ public record EolNames(Map<EolTermUri, EolTerm> terms, Map<EolPageId, EolTaxon> 
 
     private static final Observer observer = Observer.forClass(EolNames.class);
 
+    /** A missing map is held as an empty one, and counted at WARN. */
     public EolNames {
-        terms = terms == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(terms));
-        pages = pages == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(pages));
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        Map<EolTermUri, EolTerm> givenTerms = terms;
+        terms = methodObserver.arguments(i -> i
+                .notNull(givenTerms, "terms"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableMap(new LinkedHashMap<>(givenTerms)))
+                .otherwise(Map::of);
+        Map<EolPageId, EolTaxon> givenPages = pages;
+        pages = methodObserver.arguments(i -> i
+                .notNull(givenPages, "pages"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableMap(new LinkedHashMap<>(givenPages)))
+                .otherwise(Map::of);
     }
 
     public static EolNames of(Map<EolTermUri, EolTerm> terms, Map<EolPageId, EolTaxon> pages) {
@@ -37,9 +50,12 @@ public record EolNames(Map<EolTermUri, EolTerm> terms, Map<EolPageId, EolTaxon> 
         return new EolNames(Map.of(), Map.of());
     }
 
-    /** The term's label, else its URI; an empty string for no term. */
+    /** The term's label, else its URI; an empty string for no term, and for a malformed one, which is counted at WARN. */
     public String label(@Nullable EolTermUri uri) {
-        if (uri == null) {
+        if (observer.arguments("label", i -> i
+                .namedValueOrNull(uri, "uri"))
+                .observe(Level.WARN)
+                .isNotValid() || uri == null) {
             return "";
         }
         EolTerm term = terms.get(uri);

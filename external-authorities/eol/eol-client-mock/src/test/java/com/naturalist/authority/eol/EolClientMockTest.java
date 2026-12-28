@@ -27,6 +27,11 @@ class EolClientMockTest {
     }
 
     @Test
+    void aMissingDatabase_isRefused() {
+        assertThatThrownBy(() -> new EolClientMock(null)).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
     void sourceIsEol() {
         assertThat(client.source()).isEqualTo(Eol.SOURCE);
     }

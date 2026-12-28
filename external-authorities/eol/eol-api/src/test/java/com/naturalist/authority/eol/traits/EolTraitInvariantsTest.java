@@ -7,7 +7,9 @@ import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.observability.Constraint;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -29,6 +31,9 @@ class EolTraitInvariantsTest {
     private static final EolTermUri ORCID = EolTermUri.of("https://orcid.org/0000-0002-1825-0097");
     private static final EolTraitName TRAIT = EolTraitName.fromTraitPk("R573-PK211621440");
     private static final EolPageId PAGE = EolPageId.of("1045608");
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static EolTrait trait(EolTermUri predicate) {
         return new EolTrait(TRAIT, PAGE, EolResourceName.forResourceId(573), predicate,
@@ -65,7 +70,7 @@ class EolTraitInvariantsTest {
     }
 
     @Test
-    void trait_nullCollections_becomeEmpty() {
+    void trait_nullCollections_becomeEmpty_andAreCounted() {
         EolTrait trait = new EolTrait(TRAIT, PAGE, EolResourceName.forResourceId(573), HABITAT,
                 EolTraitValue.Literal.of("forest edge"), null, null, null, null, null, null, null, null, null,
                 null, null, null, null);
@@ -74,7 +79,10 @@ class EolTraitInvariantsTest {
         assertThat(trait.contributors()).isEmpty();
         assertThat(trait.determinedBy()).isEmpty();
         assertThat(trait.metadata()).isEmpty();
-        assertThat(violations("trait_nullCollections_becomeEmpty", trait)).isEmpty();
+        assertThat(violations("trait_nullCollections_becomeEmpty_andAreCounted", trait)).isEmpty();
+        for (String name : List.of("compilers", "contributors", "determinedBy", "metadata")) {
+            assertThat(counts.violations("EolTrait.constructor." + name)).as(name).hasSize(1);
+        }
     }
 
     @Test

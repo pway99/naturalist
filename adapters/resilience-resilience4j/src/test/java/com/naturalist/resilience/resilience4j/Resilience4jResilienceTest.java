@@ -1,5 +1,6 @@
 package com.naturalist.resilience.resilience4j;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.resilience.Bulkhead;
 import com.naturalist.resilience.CircuitBreaker;
 import com.naturalist.resilience.RateLimitExceededException;
@@ -24,6 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -318,4 +320,28 @@ class Resilience4jResilienceTest {
         }
     }
 
+    @Test
+    void execute_refusesAMissingCall_countedUnderItsStrategysClass() {
+        Resilience resilience = new Resilience4jResilience(List.of(
+                new RetryConfig("s", 2, Duration.ofMillis(1)),
+                new TimeoutConfig("s", Duration.ofSeconds(1)),
+                new CircuitBreakerConfig("s", 50f, Duration.ofSeconds(1), 50f, Duration.ofSeconds(1), 5)));
+
+        assertThatThrownBy(() -> resilience.retry("s").execute((Supplier<String>) null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> resilience.retry("s").execute((Runnable) null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> resilience.circuitBreaker("s").execute((Supplier<String>) null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> resilience.circuitBreaker("s").execute((Runnable) null))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> resilience.timeout("s").execute((Runnable) null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("Resilience4jRetry.execute.supplier")).hasSize(1);
+        assertThat(counts.violations("Resilience4jRetry.execute.runnable")).hasSize(1);
+        assertThat(counts.violations("Resilience4jCircuitBreaker.execute.supplier")).hasSize(1);
+        assertThat(counts.violations("Resilience4jCircuitBreaker.execute.runnable")).hasSize(1);
+        assertThat(counts.violations("Resilience4jTimeout.execute.runnable")).hasSize(1);
+    }
 }

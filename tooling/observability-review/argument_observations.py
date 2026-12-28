@@ -6,13 +6,18 @@ Step 1  list every non-JUnit method whose arguments are not observed under its o
         constructor need not observe them, and may be handed a MethodObserver. Each finding carries one rule:
           TAKES_METHOD_OBSERVER   it is handed a MethodObserver
           SHARED_METHOD_OBSERVER  it observes its arguments through a MethodObserver it did not create
-          ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them
+          ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them. Where a private method checks some of them for
+                                  it, through the MethodObserver it is handed, only the others are listed
 Step 2  among the methods step 1 passes, list every argument check whose result is ignored: the failure
         is counted, and nothing throws, filters or branches on it.
           ARGUMENT_RESULT_IGNORED
 Step 3  among the same methods, list every argument that none of the method's checks reads, private methods aside.
         An argument passes when a private method of the class checks it through the MethodObserver it is handed, and a text
-        or an upload when what the method converts it to is checked with arguments(...).
+        or an upload when what the method converts it to is checked with arguments(...). So does a text it
+        cannot read and answers null for, and one whose parse throws when the catch counts it under its name.
+        So does an argument of a yes/no question that has an answer for null, and a @Nullable text, number, time or
+        constant of an enum when null has an answer of its own. So does an argument of a factory that only builds a value
+        that has rules, and leaves a null for them to see.
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
@@ -32,9 +37,10 @@ Step 7  list what is wrong with the rules that only(...) and except(...) pick, i
         An argument needs no check in steps 1 and 3 for one of rule 4's three reasons:
           1 someone else answers for it: Spring supplies it to an endpoint (Model, request, response, redirect
             attributes) or when the app starts (a @Bean method, the constructor of a bean class or of a class that only
-            such code creates); a framework passes it to a method of ours that implements one of its own; the final method
-            of AbstractEntityRepository checked it before it called one of its six hooks; the method only hands it, as it
-            is, to a constructor of ours; or a constructor keeps it, as it is, in a type that declares invariants()
+            such code creates); a framework passes it to a method of ours that implements one of its own; AbstractEntityRepository,
+            AbstractEntityCommand or Transaction checked it before it called one of its hooks; the method only hands it,
+            as it is, to a constructor of ours; the method only calls an overload of its own that checks it, or that has no
+            body and leaves it to those that implement it; or a constructor keeps it, as it is, in a type that declares invariants()
           2 the method does not work on it: it never reads it, only compares it to answer true or false, or is an
             exception's constructor that only records it
           3 no value of it is wrong: that of equals(Object), a primitive boolean, or a text that a method looks up in a
@@ -49,7 +55,7 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from checked_arguments import CheckedArguments, private_methods as private_trees
+from checked_arguments import CheckedArguments, overload_called, private_methods as private_trees
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
@@ -63,15 +69,17 @@ SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
 COPIES = re.compile('with[A-Z]')
 PICKED_RULE = 'Lcom/naturalist/observability/Rule;'
-REPOSITORY_HOOKS = {'com.naturalist.data.AbstractEntityRepository#' + n for n in ('doGetByName', 'doGetByNameSet',
-                    'doGetPage', 'doInsert', 'doUpdate', 'doSave')}
+HOOKS = {f'com.naturalist.data.{owner}#{name}' for owner, names in {
+    'AbstractEntityRepository': ('doGetByName', 'doGetByNameSet', 'doGetPage', 'doInsert', 'doUpdate', 'doSave'),
+    'AbstractEntityCommand': ('doInsert', 'doUpdate', 'doSave'),
+    'Transaction': ('doExecute',)}.items() for name in names}
 NULL_SAFE = {('java.lang.String', 'formatted'), ('com.naturalist.ddd.NamedValues', 'value')}
 METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
 
 
 def supplied_by_the_caller(engine, module, path):
     """The methods of a file that implement one a framework declares, so that the framework supplies their arguments,
-    those that implement a repository hook, so that the base class has checked them, and those that are equals(Object)
+    those that implement a hook of ours, so that the base class has checked them, and those that are equals(Object)
     itself, for which no argument is invalid."""
     callbacks, hooks, equality = set(), set(), set()
 
@@ -85,7 +93,7 @@ def supplied_by_the_caller(engine, module, path):
                 method = (module, t['fqn'], m['name'] + m['erasedDescriptor'])
                 if any(not o.startswith((ROOT_PACKAGE, 'java.')) for o in overridden):
                     callbacks.add(method)
-                if any(o.split('(')[0] in REPOSITORY_HOOKS for o in overridden):
+                if any(o.split('(')[0] in HOOKS for o in overridden):
                     hooks.add(method)
                 if any(o.startswith('java.lang.Object#equals(') for o in overridden):
                     equality.add(method)
@@ -212,6 +220,31 @@ def leaves_nulls(engine, row):
         return when_null['text'] == 'null' and n['children'][0]['text'] == null_test(test, '==')
 
     return all(map(keeps_null, syntax(engine, row)['children'][-1]['children']))
+
+
+def checked_elsewhere(engine, row, arguments):
+    """Which of a method's arguments are checked though it hands them to no arguments(...) call itself (rule 4)."""
+    tree = syntax(engine, row)
+    checked = CheckedArguments(private_trees(engine.trees[row['owner']].values()), engine.enums, engine.kinds)
+    return {a for a in arguments if checked.checked(tree, a)}
+
+
+def left_to_an_overload(engine, rows, overloads, observing):
+    """Which of the methods only call an overload of their own that observes the arguments, or that leaves them to the next
+    in the same way (rule 4). One without a body leaves them to the methods that implement it, which are listed themselves
+    when they do not observe them."""
+    def observed(row, seen=()):
+        tree, rows_of = syntax(engine, row), {id(syntax(engine, r)): r for r in overloads(row)}
+        there = overload_called(tree, [t for t in engine.trees[row['owner']].values() if t is not tree
+                                       and any(n.get('methodName') == row['method'] for n in t['children'])])
+        if there is None or id(there) in seen:
+            return False
+        if there['children'][-1]['kind'] != 'Block':
+            return True
+        next_one = rows_of.get(id(there))
+        return next_one is not None and (next_one['id'] in observing or observed(next_one, (*seen, id(tree))))
+
+    return {r['id'] for r in rows if observed(r)}
 
 
 def unobserved_arguments(engine):
@@ -364,19 +397,28 @@ def unobserved_arguments(engine):
     implementing = list(pool.map(lambda f: supplied_by_the_caller(engine, *f), sorted(in_question)))
     callbacks, hooks, equality = (set().union(*(found[kind] for found in implementing)) for kind in range(3))
     called_back = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in callbacks}
-    hooked = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hooks}
+    hooked = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hooks
+              or f'{r["owner"]}#{r["method"]}' in HOOKS}
     comparing = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in equality}
     exceptions = {t['fqn'] for t in engine.call('java_find_subtypes', fqn='java.lang.Throwable', sourceSet='main', maxSubtypes=100_000)['subtypes']}
     in_doubt = [r for i, r in sorted(methods.items()) if r['arguments'] and rule(r)]
     raised = [r for r in in_doubt if r['method'] == '<init>' and r['owner'] in exceptions]
     recording = {r['id'] for r, only in zip(raised, pool.map(lambda r: only_records(engine, r), raised)) if only}
     kinds, _ = kinds_and_constraints(engine)
+    engine.kinds = kinds
     engine.needs_no_check = lambda r: needs_no_check(engine, {**r, 'types': typed[r['id']]}, kinds)
     rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in recording]
     by_their_use = {r['id'] for r, free in zip(rest, pool.map(engine.needs_no_check, rest)) if free == set(r['arguments'])}
+    rest = [r for r in rest if r['id'] not in by_their_use]
+    overloading = left_to_an_overload(engine, rest, lambda r: at[(r['module'], r['owner'], r['method'])], direct | through)
+    rest = [r for r in rest if r['id'] not in overloading]
+    partly = {r['id']: a for r, a in zip(rest, pool.map(lambda r: checked_elsewhere(engine, r, r['arguments']), rest)) if a}
+    for i, checked in partly.items():
+        free = engine.needs_no_check(methods[i])
+        methods[i]['arguments'] = [a for a in methods[i]['arguments'] if a not in checked | free]
     compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
     keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
-    for i in at_startup | keeping | called_back | hooked | comparing | recording | by_their_use:
+    for i in at_startup | keeping | called_back | hooked - direct - through | comparing | recording | by_their_use | overloading:
         methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
@@ -388,7 +430,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'hooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'checkedElsewhere': len(partly), 'leftToAnOverload': len(overloading), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
@@ -440,9 +482,7 @@ def arguments_left_out(engine):
             free = engine.needs_no_check(row)
             left_out = [a for a in left_out if a not in free]
         if left_out and method not in engine.private:
-            tree = syntax(engine, row)
-            private = private_trees(engine.trees[row['owner']].values())
-            elsewhere = {a for a in left_out if CheckedArguments(private, engine.enums).checked(tree, a)}
+            elsewhere = checked_elsewhere(engine, row, left_out)
             engine.checked_elsewhere += [(row['owner'], row['method'], a) for a in left_out if a in elsewhere]
             left_out = [a for a in left_out if a not in elsewhere]
         if left_out and method not in engine.private:

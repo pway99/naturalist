@@ -2,6 +2,7 @@ package com.naturalist.authority.eol;
 
 import com.naturalist.authority.eol.EolRankEntityCollections.RankFactsCollection;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
+import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -12,6 +13,8 @@ import java.util.Set;
  * lineage, how many taxa sit directly under it, and its TraitBank facts, each with the citation it came from.
  */
 public interface EolRankSource {
+
+    Observer observer = Observer.forClass(EolRankSource.class);
 
     /**
      * The facts and citations for each page, in a fixed number of reads however many pages; a page that is not in the
@@ -25,21 +28,22 @@ public interface EolRankSource {
      * again. A page with no step on {@code lineage} has none in the collection.
      */
     default RankFactsCollection factsFor(EolLineage lineage, Set<EolPageId> pages) {
-        // null arguments are handed to the set form, which refuses them
+        observer.arguments("factsFor", i -> i
+                .readModel(lineage, "lineage")
+                .namedValueCollection(pages, "pages"))
+                .throwWhenInvalid();
         Set<EolPageId> onLineage = new LinkedHashSet<>();
-        if (lineage != null && lineage.steps() != null && pages != null) {
-            lineage.steps().stream()
-                    .filter(step -> step != null && step.pageId() != null && pages.contains(step.pageId()))
-                    .forEach(step -> onLineage.add(step.pageId()));
-        }
-        return factsFor(lineage == null || pages == null ? null : onLineage);
+        lineage.steps().stream()
+                .filter(step -> step.pageId() != null && pages.contains(step.pageId()))
+                .forEach(step -> onLineage.add(step.pageId()));
+        return factsFor(onLineage);
     }
 
     /** The facts and citations for the page; empty when the page is not in the Dynamic Hierarchy. */
     default Optional<EolRankFacts> factsFor(EolPageId page) {
-        // a null page is handed to the set form, which refuses it
-        Set<EolPageId> one = new LinkedHashSet<>();
-        one.add(page);
-        return factsFor(one).forPage(page);
+        observer.arguments("factsFor", i -> i
+                .namedValue(page, "page"))
+                .throwWhenInvalid();
+        return factsFor(Set.of(page)).forPage(page);
     }
 }

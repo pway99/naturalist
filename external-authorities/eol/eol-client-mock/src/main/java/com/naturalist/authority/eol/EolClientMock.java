@@ -30,6 +30,9 @@ public class EolClientMock implements ExternalAuthority {
     private final NaturalistDatabase database;
 
     public EolClientMock(NaturalistDatabase database) {
+        observer.arguments("constructor", i -> i
+                .notNull(database, "database"))
+                .throwWhenInvalid();
         this.database = database;
     }
 

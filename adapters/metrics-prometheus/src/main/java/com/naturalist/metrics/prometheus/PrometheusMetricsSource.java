@@ -76,12 +76,20 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     /** A source reading the Prometheus at {@code url}, with {@code timeout} on connect and on each request. */
     public static PrometheusMetricsSource create(URI url, Duration timeout, Resilience resilience) {
+        observer.arguments("create", i -> i
+                .notNull(url, "url")
+                .notNull(timeout, "timeout")
+                .notNull(resilience, "resilience"))
+                .throwWhenInvalid();
         HttpClient http = HttpClient.newBuilder().connectTimeout(timeout).build();
         return new PrometheusMetricsSource(http, url, timeout, resilience);
     }
 
     @Override
     public MetricsAnswer<MetricSample> ranking(MetricsCriteria criteria) {
+        if (observer.arguments("ranking", i -> i.criteria(criteria, "criteria")).observe(Level.WARN).isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
         return PromQl.ranking(criteria).map(this::instant).orElseGet(MetricsAnswer::unanswered);
     }
 
@@ -103,11 +111,21 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     @Override
     public MetricsAnswer<MetricSample> series(MetricsCriteria criteria) {
+        if (observer.arguments("series", i -> i.criteria(criteria, "criteria")).observe(Level.WARN).isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
         return PromQl.series(criteria).map(this::instant).orElseGet(MetricsAnswer::unanswered);
     }
 
     @Override
     public MetricsAnswer<String> tagValues(MetricsCriteria criteria, String tag) {
+        if (observer.arguments("tagValues", i -> i
+                .criteria(criteria, "criteria")
+                .notNull(tag, "tag"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
         return PromQl.tagValues(criteria, tag)
                 .map(q -> labelValues(q.label(), q.match()))
                 .orElseGet(MetricsAnswer::unanswered);
@@ -120,6 +138,9 @@ public class PrometheusMetricsSource implements MetricsSource {
 
     @Override
     public MetricsAnswer<CacheReading> caches(Window window) {
+        if (observer.arguments("caches", i -> i.notNull(window, "window")).observe(Level.WARN).isNotValid()) {
+            return MetricsAnswer.unanswered();
+        }
         return CacheReadings.read(this::instant, window);
     }
 
