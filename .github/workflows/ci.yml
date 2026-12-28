@@ -33,7 +33,7 @@ jobs:
       # java-version '25' resolves to the newest Temurin 25 GA (25.0.5.1+2, the CVE-2026-114938 fix,
       # since 2026-11-18). The deployed runtime is pinned separately, in the Dockerfile.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: '25' }
+        with: { distribution: temurin, java-version: '25', cache: maven }
       - run: mvn -q -DskipTests install
       - run: java -jar apps/test-db-seeder/target/test-db-seeder-1.0.0-SNAPSHOT-jar-with-dependencies.jar
       - run: mvn -q verify
