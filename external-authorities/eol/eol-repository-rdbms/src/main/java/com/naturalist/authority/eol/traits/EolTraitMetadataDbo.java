@@ -57,13 +57,13 @@ final class EolTraitMetadataDbo implements Dbo {
         d.metadataPk = NamedValues.value(m.name());
         d.predicateUri = NamedValues.value(m.predicate());
         EolTraitValueColumns columns = EolTraitValueColumns.of(m.value());
-        d.valueKind = columns.kind;
-        d.valueTermUri = columns.termUri;
-        d.literal = columns.literal;
-        d.measurement = columns.measurement;
-        d.unitsUri = columns.unitsUri;
-        d.normalMeasurement = columns.normal;
-        d.normalUnitsUri = columns.normalUnitsUri;
+        d.valueKind = columns.kind();
+        d.valueTermUri = columns.termUri();
+        d.literal = columns.literal();
+        d.measurement = columns.measurement();
+        d.unitsUri = columns.unitsUri();
+        d.normalMeasurement = columns.normal();
+        d.normalUnitsUri = columns.normalUnitsUri();
         return d;
     }
 

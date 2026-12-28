@@ -3,6 +3,8 @@ package com.naturalist.authority.eol.traits;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 
@@ -20,8 +22,8 @@ import java.util.function.Consumer;
  * {@code determinedBy} are people, as terms whose URI is usually an ORCID. {@code metadata} names the record's
  * extra facts, references above all.
  * <p>
- * Collections are copied unmodifiable on construction, and a null collection becomes empty. A null element is
- * kept, for {@link #invariants()} to count.
+ * Collections are copied unmodifiable on construction, and a null collection becomes empty, counted at WARN. A null
+ * element is kept, for {@link #invariants()} to count.
  */
 public record EolTrait(
         EolTraitName name,
@@ -47,10 +49,16 @@ public record EolTrait(
     private static final Observer observer = Observer.forClass(EolTrait.class);
 
     public EolTrait {
-        compilers = copyOf(compilers);
-        contributors = copyOf(contributors);
-        determinedBy = copyOf(determinedBy);
-        metadata = metadata == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(metadata));
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        compilers = copyOf(methodObserver, compilers, "compilers");
+        contributors = copyOf(methodObserver, contributors, "contributors");
+        determinedBy = copyOf(methodObserver, determinedBy, "determinedBy");
+        List<EolMetadataName> given = metadata;
+        metadata = methodObserver.arguments(i -> i
+                .notNull(given, "metadata"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableList(new ArrayList<>(given)))
+                .otherwise(List::of);
     }
 
     /** EOL's {@code eol_pk} for this record, as its record links spell it. */
@@ -86,8 +94,13 @@ public record EolTrait(
         }
     }
 
-    private static <T> Set<T> copyOf(@Nullable Set<T> set) {
-        return set == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(set));
+    /** An unmodifiable copy; a missing set is counted at WARN and read as empty. */
+    private static <T> Set<T> copyOf(MethodObserver methodObserver, @Nullable Set<T> set, String name) {
+        return methodObserver.arguments(i -> i
+                .notNull(set, name))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableSet(new LinkedHashSet<>(set)))
+                .otherwise(Set::of);
     }
 
     @Override

@@ -67,6 +67,9 @@ public final class Eol {
             @Nullable String author,
             @Nullable Integer year,
             @Nullable Instant lastModified) {
+        observer.arguments("citation", i -> i
+                .namedValue(pageId, "pageId"))
+                .throwWhenInvalid();
         return new OnlineSource(
                 name,
                 new AuthorityReference(SOURCE, deepLink(pageId)),
