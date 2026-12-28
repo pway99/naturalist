@@ -349,6 +349,35 @@ def counts_and_carries_on(block, name):
     return False
 
 
+def overload_called(tree, others):
+    """The overload a method hands all its arguments to, as they are, and does nothing else but add to them; None when it
+    does more, or when it does not show which overload that is. A varargs argument may be handed on as Arrays.asList(it).
+    others: the syntax trees of the class's other methods of that name."""
+    body = tree['children'][-1]
+    if body['kind'] != 'Block' or len(body['children']) != 1 or body['children'][0]['kind'] not in ('Return', 'ExpressionStatement') \
+            or not body['children'][0]['children']:
+        return None
+    c = call(body['children'][0]['children'][0])
+    name = next(n['methodName'] for n in tree['children'] if 'methodName' in n)
+    owner = next(n['methodOwnerFqn'] for n in tree['children'] if 'methodName' in n)
+    if not c or c[:2] != (owner, name) or c[2] is not None and c[2]['text'] != 'this':
+        return None
+
+    def handed(argument, declaration):
+        if plain(argument):
+            return argument['text'] == declared(declaration)
+        listed = call(argument)
+        return '...' in declaration['text'] and bool(listed) and listed[:2] == ('java.util.Arrays', 'asList') \
+            and len(listed[3]) == 1 and plain(listed[3][0]) and listed[3][0]['text'] == declared(declaration)
+
+    for d in (d for d in tree['children'] if d['kind'] == 'VariableDeclaration'):
+        reading = [a for a in c[3] if reads(a, declared(d))]
+        if len(reading) != 1 or not handed(reading[0], d):
+            return None
+    fitting = [t for t in others if len(Method(t).parameters) == len(c[3])]
+    return fitting[0] if len(fitting) == 1 else None
+
+
 def private_methods(trees):
     """{name: [syntax tree]} of the private ones among the methods of a class."""
     private = defaultdict(list)

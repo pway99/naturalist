@@ -154,6 +154,9 @@ An argument needs no check, here and in rule 1, for one of three reasons.
   their arguments.
 - The method only hands it, as it is, to a constructor of ours, `super(...)` and `this(...)` included. That constructor
   answers for it.
+- The method only calls an overload of its own, hands it every argument as it is, and that overload checks them (Pat,
+  2026-12-28). The metric has the same name either way. It may add arguments, and hand a varargs argument on as a list. If
+  the overload has no body, the methods that implement it check them. If the overload checks nothing, both are findings.
 - The method is a factory: it does nothing but return a new value whose type declares `invariants()`, and may tidy the
   argument when it is there, as long as it leaves a null for them to see (Pat, 2026-12-28). A null then makes an invalid
   value, and whoever uses the value checks it.
@@ -164,6 +167,13 @@ An argument needs no check, here and in rule 1, for one of three reasons.
 // right: no check, since a null stays null and makes an invalid address
 public static EmailAddress of(@Nullable String value) {
     return new EmailAddress(value == null ? null : value.strip().toLowerCase(Locale.ROOT));
+}
+```
+
+```java
+// right: the start that takes a retryDelay checks every argument, under the same metric names
+static <T extends Observable> SnapshotCache<T> start(CacheName name, ..., List<Class<? extends DomainEvent>> refreshOn) {
+    return start(name, ..., refreshOn, RETRY_DELAY);
 }
 ```
 

@@ -295,3 +295,5 @@ of these are Pat's:
 - The hooks of `AbstractEntityCommand` (`doInsert`, `doUpdate`, `doSave`) and of `Transaction` (`doExecute`) need no check,
   like the six of `AbstractEntityRepository`: the base class has checked the argument (1, 4). Hooks of other classes check
   theirs. Pat, 2026-12-28.
+- An overload that only calls another of its own overloads, and hands it every argument as it is, needs no check when that
+  one checks them, as `SnapshotCache.start` does (1, 4). If that one checks nothing, both are findings. Pat, 2026-12-28.

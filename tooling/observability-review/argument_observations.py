@@ -39,7 +39,8 @@ Step 7  list what is wrong with the rules that only(...) and except(...) pick, i
             attributes) or when the app starts (a @Bean method, the constructor of a bean class or of a class that only
             such code creates); a framework passes it to a method of ours that implements one of its own; AbstractEntityRepository,
             AbstractEntityCommand or Transaction checked it before it called one of its hooks; the method only hands it,
-            as it is, to a constructor of ours; or a constructor keeps it, as it is, in a type that declares invariants()
+            as it is, to a constructor of ours; the method only calls an overload of its own that checks it, or that has no
+            body and leaves it to those that implement it; or a constructor keeps it, as it is, in a type that declares invariants()
           2 the method does not work on it: it never reads it, only compares it to answer true or false, or is an
             exception's constructor that only records it
           3 no value of it is wrong: that of equals(Object), a primitive boolean, or a text that a method looks up in a
@@ -54,7 +55,7 @@ import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from checked_arguments import CheckedArguments, private_methods as private_trees
+from checked_arguments import CheckedArguments, overload_called, private_methods as private_trees
 from kaname import (annotation_sites, ARGUMENT_CHECKS, AT_ONCE, BEANS, CHECKED_BY, CHECKS_ELEMENTS, CONDITIONS, CONTAINERS,
                     innermost, JUNIT, kinds_and_constraints, LEFT_OUT, METHOD_OBSERVER, observation_calls, OBSERVER,
                     OBSERVING, parameter_types, Refused, ROOT_PACKAGE, run, Startup, statements, syntax)
@@ -228,6 +229,24 @@ def checked_elsewhere(engine, row, arguments):
     return {a for a in arguments if checked.checked(tree, a)}
 
 
+def left_to_an_overload(engine, rows, overloads, observing):
+    """Which of the methods only call an overload of their own that observes the arguments, or that leaves them to the next
+    in the same way (rule 4). One without a body leaves them to the methods that implement it, which are listed themselves
+    when they do not observe them."""
+    def observed(row, seen=()):
+        tree, rows_of = syntax(engine, row), {id(syntax(engine, r)): r for r in overloads(row)}
+        there = overload_called(tree, [t for t in engine.trees[row['owner']].values() if t is not tree
+                                       and any(n.get('methodName') == row['method'] for n in t['children'])])
+        if there is None or id(there) in seen:
+            return False
+        if there['children'][-1]['kind'] != 'Block':
+            return True
+        next_one = rows_of.get(id(there))
+        return next_one is not None and (next_one['id'] in observing or observed(next_one, (*seen, id(tree))))
+
+    return {r['id'] for r in rows if observed(r)}
+
+
 def unobserved_arguments(engine):
     """Step 1."""
     pool = ThreadPoolExecutor(AT_ONCE)
@@ -391,13 +410,15 @@ def unobserved_arguments(engine):
     rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in recording]
     by_their_use = {r['id'] for r, free in zip(rest, pool.map(engine.needs_no_check, rest)) if free == set(r['arguments'])}
     rest = [r for r in rest if r['id'] not in by_their_use]
+    overloading = left_to_an_overload(engine, rest, lambda r: at[(r['module'], r['owner'], r['method'])], direct | through)
+    rest = [r for r in rest if r['id'] not in overloading]
     partly = {r['id']: a for r, a in zip(rest, pool.map(lambda r: checked_elsewhere(engine, r, r['arguments']), rest)) if a}
     for i, checked in partly.items():
         free = engine.needs_no_check(methods[i])
         methods[i]['arguments'] = [a for a in methods[i]['arguments'] if a not in checked | free]
     compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
     keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
-    for i in at_startup | keeping | called_back | hooked - direct - through | comparing | recording | by_their_use:
+    for i in at_startup | keeping | called_back | hooked - direct - through | comparing | recording | by_their_use | overloading:
         methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
@@ -409,7 +430,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'hooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'checkedElsewhere': len(partly), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'hooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'checkedElsewhere': len(partly), 'leftToAnOverload': len(overloading), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 

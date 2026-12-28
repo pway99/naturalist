@@ -6,7 +6,7 @@ engine:
 """
 import unittest
 
-from checked_arguments import CheckedArguments
+from checked_arguments import CheckedArguments, overload_called
 from test_checked_values import block, call, check, CONSTRAINTS, declare, do, lam, loop, new, node, numbered, OBSERVER, OURS, typed, v
 
 RESULT = 'com.naturalist.observability.InvariantObservation'
@@ -335,6 +335,47 @@ class LeavesANull(unittest.TestCase):
     def test_a_value_of_our_own_type_that_only_gives_a_part_is_reported(self):
         page = parameter('text', EOL_PAGE)
         self.assertFalse(self.asks(self.choice(self.asked('=='), self.null, self.tidied), takes=page))
+
+
+class CallsAnOverload(unittest.TestCase):
+    """SnapshotCache.start only adds the retry delay, and calls the start that checks everything."""
+
+    def named(self, *statements, takes, name='start'):
+        own = node('Identifier', text=name, methodName=name, methodOwnerFqn=OURS)
+        return numbered(node('MethodDeclaration', own, *takes, *([block(*statements)] if statements else [])))
+
+    def setUp(self):
+        self.two = self.named(arguments('id'), takes=(ID, parameter('delay', STRING)))
+        self.delay = node('Literal', text='"1 s"')
+
+    def calls(self, *handed, name='start', on=None, takes=(ID,), others=None, before=()):
+        tree = self.named(*before, node('Return', call(OURS, name, on, *handed)), takes=takes)
+        return overload_called(tree, others or [self.two])
+
+    def test_an_overload_handed_the_argument_as_it_is_is_found(self):
+        self.assertIs(self.two, self.calls(v('id'), self.delay))
+        without_body = self.named(takes=(ID, parameter('delay', STRING)))
+        self.assertIs(without_body, self.calls(v('id'), self.delay, others=[without_body]))
+
+    def test_a_varargs_argument_may_be_handed_on_as_a_list(self):
+        listed = call('java.util.Arrays', 'asList', typed('java.util.Arrays'), v('ids'))
+        ids = parameter('ids', EOL_PAGE, 'EolPageId... ids')
+        self.assertIs(self.two, self.calls(listed, self.delay, takes=(ids,)))
+        self.assertIsNone(self.calls(listed, self.delay, takes=(parameter('ids', EOL_PAGE),)))
+
+    def test_a_method_that_works_on_the_argument_or_does_more_is_reported(self):
+        self.assertIsNone(self.calls(call(EOL_PAGE, 'next', v('id')), self.delay))
+        self.assertIsNone(self.calls(v('id'), self.delay, before=(do(call(OURS, 'add', v('rows'), v('id'))),)))
+
+    def test_an_argument_that_is_not_handed_on_is_reported(self):
+        self.assertIsNone(self.calls(v('id'), self.delay, takes=(ID, parameter('title', STRING))))
+
+    def test_another_method_or_another_object_is_reported(self):
+        self.assertIsNone(self.calls(v('id'), self.delay, name='begin'))
+        self.assertIsNone(self.calls(v('id'), self.delay, on=v('delegate')))
+
+    def test_two_overloads_that_fit_are_reported(self):
+        self.assertIsNone(self.calls(v('id'), self.delay, others=[self.two, self.named(arguments('page'), takes=(TEXT, ID))]))
 
 
 class CountedByTheCatch(unittest.TestCase):
