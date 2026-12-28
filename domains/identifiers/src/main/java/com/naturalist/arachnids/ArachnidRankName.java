@@ -45,6 +45,8 @@ import org.jspecify.annotations.Nullable;
 public sealed interface ArachnidRankName extends RankName
         permits ArachnidOrderName, ArachnidFamilyName, ArachnidGenusName, ArachnidSpeciesName {
 
+    Observer observer = Observer.forClass(ArachnidRankName.class);
+
     /**
      * Creates the appropriate permit for the given slug and Linnaean rank. Only the
      * four ranks arachnids catalogues — order, family, genus, species — are supported.
@@ -52,7 +54,7 @@ public sealed interface ArachnidRankName extends RankName
      * refused with an {@link com.naturalist.exception.InvariantViolationException}.
      */
     static ArachnidRankName of(String slug, LinealRank rank) {
-        Observer.forClass(ArachnidRankName.class).arguments("of", i -> i
+        observer.arguments("of", i -> i
                 .kebabFormat(slug, "slug")
                 .notNull(rank, "rank")
                 .isTrue(isArachnidRank(rank), "arachnidRank"))

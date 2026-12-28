@@ -1,7 +1,7 @@
 # Observability standards
 
-How naturalist code observes, and why. Scripts in `tooling/observability-review` check rules 1 to 20 the same way
-everywhere, in seconds; the `observability-reviewer` agent runs them, judges each finding, and judges rules 21 to 28
+How naturalist code observes, and why. Scripts in `tooling/observability-review` check rules 1 to 20 and 29 the same
+way everywhere, in seconds; the `observability-reviewer` agent runs them, judges each finding, and judges rules 21 to 28
 itself. [ADR-017](adr/ADR-017-observability-monitoring-and-validation.md) keeps the mechanics of the meter. Where older
 guidance disagrees, this document wins. Who decided what, and when, is in
 [`notes/observability-decisions.md`](notes/observability-decisions.md). Comments in the code that cite a rule by letter
@@ -14,6 +14,7 @@ guidance disagrees, this document wins. Who decided what, and when, is in
 | `exception_observations.py` | 13 to 16 |
 | `null_checks.py` | 17 |
 | `invariant_definitions.py` | 18 to 20 |
+| `observer_fields.py` | 29 |
 | `review.py` | runs them all, for a checkout, a change (`--base`) or some paths |
 
 ## Why we observe
@@ -733,8 +734,7 @@ result (rule 3), and answer the degraded form: unanswered, empty or `(none)`. On
 - Checks made at one point are one chain, one constraint to a line. They are split when a later one needs what an earlier
   one guarantees, or when their failures lead to different answers.
 - A method that observes once calls the `Observer` directly; one that observes more creates one `MethodObserver`.
-- The fields and variables are named `observer` and `methodObserver`. The field is `static final`; an abstract base that
-  observes for its subclasses holds `Observer.forClass(getClass())` in an instance field.
+- The fields and variables are named `observer` and `methodObserver`. Rule 29 says where the `Observer` is made.
 - `atLeast`, `atMost`, `greaterThan` and `inRange`, never `isTrue(x >= n, ...)`. No `notNull` beside a constraint that
   already fails on null. Inside `invariants()`, the value itself (`notNull(bar, "bar")`).
 - A `catch` calls `noticeError` once for each way it ends, and does not pair it with a constraint for the same exception.
@@ -745,6 +745,35 @@ result (rule 3), and answer the degraded form: unanswered, empty or `(none)`. On
   observe in `MonitoringMode.ALWAYS`: their valid counts are the baseline for an attack. Everything else keeps the default.
 - A test asserts a count only when nothing else shows the behaviour, and reads it through `ObserverCounts`. A missing
   metric test is never a finding.
+
+## Rules for the `Observer` itself
+
+### 29. An `Observer` is made once, in a field
+
+`Observer.forClass(...)` fills a field. It is never called in a method, also not when only one method observes (Pat,
+2026-12-28). A method that observes more than once makes its `MethodObserver` from the field (rule 28).
+
+- A class that names itself holds it in a `private static final` field.
+- An interface holds it in a constant, which is `static final` without saying so. It is public, since an interface has no
+  private fields.
+- An abstract base that observes for its subclasses holds `Observer.forClass(getClass())` in a `final` instance field.
+
+```java
+// wrong: a new Observer at every call
+static @Nullable Bioregion of(String slug) {
+    MethodObserver methodObserver = Observer.forClass(Bioregion.class).forMethod("of");
+
+// right
+public sealed interface Bioregion permits ... {
+
+    Observer observer = Observer.forClass(Bioregion.class);
+
+    static @Nullable Bioregion of(String slug) {
+        MethodObserver methodObserver = observer.forMethod("of");
+```
+
+Script: `OBSERVER_MADE_IN_A_METHOD`. The recipe `ObserverFieldStaticFinal`, part of `EnforceArchitecture`, checks that the
+field is `static final`.
 
 ## Findings the agent passes
 

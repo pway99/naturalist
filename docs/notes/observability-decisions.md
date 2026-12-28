@@ -297,3 +297,5 @@ of these are Pat's:
   theirs. Pat, 2026-12-28.
 - An overload that only calls another of its own overloads, and hands it every argument as it is, needs no check when that
   one checks them, as `SnapshotCache.start` does (1, 4). If that one checks nothing, both are findings. Pat, 2026-12-28.
+- An `Observer` is made once, in a field, and never in a method (29, new). An interface holds it in a constant. Supersedes
+  "an interface's static method may build its Observer inline" (M8, 2026-11-15). Pat, 2026-12-28.

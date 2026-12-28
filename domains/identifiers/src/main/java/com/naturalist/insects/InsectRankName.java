@@ -51,6 +51,8 @@ import org.jspecify.annotations.Nullable;
 public sealed interface InsectRankName extends RankName
         permits InsectOrderName, InsectFamilyName, InsectGenusName, InsectSpeciesName, InsectSubspeciesName {
 
+    Observer observer = Observer.forClass(InsectRankName.class);
+
     /**
      * Creates the appropriate {@code InsectRankName} permit for the given slug
      * and Linnaean rank. Only the five insect-side ranks are supported. A slug that
@@ -59,7 +61,7 @@ public sealed interface InsectRankName extends RankName
      * {@link com.naturalist.exception.InvariantViolationException}.
      */
     static InsectRankName of(String slug, LinealRank rank) {
-        Observer.forClass(InsectRankName.class).arguments("of", i -> i
+        observer.arguments("of", i -> i
                 .kebabFormat(slug, "slug")
                 .notNull(rank, "rank")
                 .isTrue(isInsectRank(rank), "insectRank"))

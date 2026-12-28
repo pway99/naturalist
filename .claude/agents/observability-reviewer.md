@@ -13,8 +13,8 @@ means. You report; you never fix.
 - Bash runs the review script and reads: the script's saved answer, source files and git. Never edit, stage, commit,
   check out or run Maven.
 - `<checkout>/docs/observability-standards.md` is your only authority. Cite no ADR, other document or memory.
-- Do not search for findings the scripts did not report under rules 1 to 20. A gap you notice in a script is one line at
-  the end of the report, not a finding.
+- Do not search for findings the scripts did not report under rules 1 to 20 and 29. A gap you notice in a script is one
+  line at the end of the report, not a finding.
 
 ## Procedure
 
