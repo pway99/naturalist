@@ -1,6 +1,7 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.observability.Level;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -57,16 +58,24 @@ public final class SearchResults extends BehavioralCollection<SearchHit> {
      * unfolding the rest.
      */
     public SearchResults byKind(MatchKind kind) {
+        observer().arguments("byKind", i -> i
+                .notNull(kind, "kind"))
+                .throwWhenInvalid();
         return new SearchResults(stream().filter(h -> h.kind() == kind).toList());
     }
 
     /**
      * Take the first {@code n} hits in their existing order. Returns
      * {@code this} if {@code n >= size()}; returns an empty
-     * {@code SearchResults} for non-positive {@code n}.
+     * {@code SearchResults} for non-positive {@code n}, and counts a negative one at {@code WARN}.
      */
     public SearchResults topN(int n) {
-        if (n <= 0) return empty();
+        if (observer().arguments("topN", i -> i
+                .atLeast(n, 0, "n"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return empty();
+        }
         if (n >= size()) return this;
         return new SearchResults(stream().limit(n).toList());
     }

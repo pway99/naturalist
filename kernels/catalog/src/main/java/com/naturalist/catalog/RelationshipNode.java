@@ -73,7 +73,7 @@ public record RelationshipNode(String id, @Nullable String kind, String kindLabe
     }
 
     /** A slug read as words for an entry no domain describes: hyphens as spaces, the first letter upper-cased. */
-    static String readable(String slug) {
+    private static String readable(String slug) {
         String words = slug.replace('-', ' ');
         return words.isEmpty() ? words : words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
     }

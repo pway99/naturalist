@@ -2,6 +2,8 @@ package com.naturalist.authority;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +18,7 @@ import java.util.function.Consumer;
  * training data.
  *
  * <p>{@code citations} are the sources of the facts {@code content} states, in text order; none when the authority
- * cites nothing. Null becomes empty and the list is copied unmodifiable.
+ * cites nothing. Null becomes empty, counted at WARN, and the list is copied unmodifiable.
  */
 public record AuthorityContent(
         AuthorityReference reference,
@@ -24,8 +26,15 @@ public record AuthorityContent(
         List<OnlineSource> citations
 ) implements ValueObject {
 
+    private static final Observer observer = Observer.forClass(AuthorityContent.class);
+
     public AuthorityContent {
-        citations = citations == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(citations));
+        List<OnlineSource> given = citations;
+        citations = observer.arguments("constructor", i -> i
+                .notNull(given, "citations"))
+                .observe(Level.WARN)
+                .whenValid(() -> Collections.unmodifiableList(new ArrayList<>(given)))
+                .otherwise(List::of);
     }
 
     /** Content that cites nothing. */

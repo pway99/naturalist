@@ -3,6 +3,8 @@ package com.naturalist.observation;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.jspecify.annotations.Nullable;
@@ -41,6 +43,11 @@ public record GridCell(int latIndex, int lonIndex) implements ValueObject {
 
     private static final int MAX_LON_INDEX = 180 * CELLS_PER_DEGREE - 1;
 
+    /** The invalid cell a factory answers for what names no place: beyond the last cell both ways. */
+    private static final GridCell OFF_THE_LATTICE = new GridCell(MAX_LAT_INDEX + 1, MAX_LON_INDEX + 1);
+
+    private static final Observer observer = Observer.forClass(GridCell.class);
+
     /** The edges of a cell in decimal degrees. */
     public record Bounds(double south, double north, double west, double east) implements ValueObject {
 
@@ -58,18 +65,21 @@ public record GridCell(int latIndex, int lonIndex) implements ValueObject {
 
     /**
      * The cell that contains {@code c}. Latitude exactly 90 and longitude exactly 180 have no cell
-     * to open and clamp to the last one. Any other point beyond the globe, and a point whose
-     * latitude or longitude is not a finite number, snaps to a cell whose {@link #isValid()} is
-     * false rather than to a plausible place.
+     * to open and clamp to the last one. No point, a point beyond the globe, and a point whose
+     * latitude or longitude is not a finite number are counted at {@code WARN}, and answered with a
+     * cell whose {@link #isValid()} is false rather than with a plausible place.
      */
     public static GridCell of(Coordinates c) {
-        return new GridCell(
-                indexOf(c.latitude(), 90.0, MAX_LAT_INDEX),
-                indexOf(c.longitude(), 180.0, MAX_LON_INDEX));
+        return observer.arguments("of", i -> i
+                .valueObject(c, "c"))
+                .observe(Level.WARN)
+                .whenValid(() -> new GridCell(
+                        indexOf(c.latitude(), 90.0, MAX_LAT_INDEX),
+                        indexOf(c.longitude(), 180.0, MAX_LON_INDEX)))
+                .otherwise(() -> OFF_THE_LATTICE);
     }
 
     private static int indexOf(double degrees, double edge, int lastIndex) {
-        if (!Double.isFinite(degrees)) return lastIndex + 1;
         if (degrees == edge) return lastIndex;
         return (int) Math.floor(degrees * CELLS_PER_DEGREE);
     }
@@ -89,11 +99,17 @@ public record GridCell(int latIndex, int lonIndex) implements ValueObject {
 
     /**
      * The cell named by two index strings, as a form posts them. Null when neither is given (both
-     * null or blank): no cell was claimed. Only one given, or either not an integer, is a cell
-     * whose {@link #isValid()} is false, like any other cell off the lattice.
+     * null or blank): no cell was claimed. Only one given, which is counted at {@code INFO}, or either
+     * not an integer, is a cell whose {@link #isValid()} is false, like any other cell off the lattice.
      */
     public static @Nullable GridCell of(@Nullable String latIndex, @Nullable String lonIndex) {
-        if (StringUtils.isBlank(latIndex) && StringUtils.isBlank(lonIndex)) return null;
+        if (observer.arguments("of", i -> i
+                .isTrue(StringUtils.isBlank(latIndex) == StringUtils.isBlank(lonIndex), "bothIndices"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return OFF_THE_LATTICE;
+        }
+        if (StringUtils.isBlank(latIndex)) return null;
         return new GridCell(parseIndex(latIndex, MAX_LAT_INDEX), parseIndex(lonIndex, MAX_LON_INDEX));
     }
 
@@ -108,6 +124,10 @@ public record GridCell(int latIndex, int lonIndex) implements ValueObject {
      * never do.
      */
     public static @Nullable GridCell resolve(@Nullable GridCell claimed, ImageUpload upload) {
+        observer.arguments("resolve", i -> i
+                .valueObjectOrNull(claimed, "claimed")
+                .valueObject(upload, "upload"))
+                .throwWhenInvalid();
         return claimed != null ? claimed : upload.gps().map(GridCell::of).orElse(null);
     }
 

@@ -28,7 +28,8 @@ import java.util.stream.Stream;
  * {@link #failDeletes}), until {@link #recover}. One that needs something to happen in the middle of a call, as another
  * request would, hands it over ({@link #afterStore}, {@link #beforeDelete}).
  *
- * <p>The port's own arguments are checked, and counted, by the store it wraps.
+ * <p>It checks the port's arguments as the store it wraps does, before anything is kept: a call with a bad argument is
+ * refused and is not one of {@link #calls}.
  */
 public final class ImageStoreMock implements ImageStore {
 
@@ -155,6 +156,10 @@ public final class ImageStoreMock implements ImageStore {
 
     @Override
     public FileName store(String space, ImageUpload upload) {
+        observer.arguments("store", i -> i
+                .notBlank(space, "space")
+                .valueObject(upload, "upload"))
+                .throwWhenInvalid();
         calls.add("store " + space);
         RuntimeException next = nextStoreFailure.getAndSet(null);
         RuntimeException failure = next != null ? next : storeFailure;
@@ -170,17 +175,29 @@ public final class ImageStoreMock implements ImageStore {
 
     @Override
     public Optional<StoredImage> read(String space, FileName name, ImageVariant variant) {
+        observer.arguments("read", i -> i
+                .notBlank(space, "space")
+                .namedValue(name, "name")
+                .notNull(variant, "variant"))
+                .throwWhenInvalid();
         return delegate.read(space, name, variant);
     }
 
     @Override
     public void requireStorable(ImageUpload upload) {
+        observer.arguments("requireStorable", i -> i
+                .valueObject(upload, "upload"))
+                .throwWhenInvalid();
         calls.add("requireStorable");
         delegate.requireStorable(upload);
     }
 
     @Override
     public void delete(String space, FileName name) {
+        observer.arguments("delete", i -> i
+                .notBlank(space, "space")
+                .namedValue(name, "name"))
+                .throwWhenInvalid();
         calls.add("delete " + space);
         beforeDelete.run();
         RuntimeException failure = deleteFailure;
@@ -193,6 +210,11 @@ public final class ImageStoreMock implements ImageStore {
 
     @Override
     public void move(String fromSpace, String toSpace, FileName name) {
+        observer.arguments("move", i -> i
+                .notBlank(fromSpace, "fromSpace")
+                .notBlank(toSpace, "toSpace")
+                .namedValue(name, "name"))
+                .throwWhenInvalid();
         calls.add("move " + fromSpace + " " + toSpace);
         delegate.move(fromSpace, toSpace, name);
     }
