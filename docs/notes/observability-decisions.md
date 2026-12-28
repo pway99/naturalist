@@ -292,3 +292,6 @@ of these are Pat's:
 - A factory that does nothing but return a new value whose type declares `invariants()` needs no check of an argument it
   tidies, as long as it leaves a null for them to see, as `EmailAddress.of(String)` does (1, 4). A factory of a type
   without `invariants()` still checks. Pat, 2026-12-28.
+- The hooks of `AbstractEntityCommand` (`doInsert`, `doUpdate`, `doSave`) and of `Transaction` (`doExecute`) need no check,
+  like the six of `AbstractEntityRepository`: the base class has checked the argument (1, 4). Hooks of other classes check
+  theirs. Pat, 2026-12-28.

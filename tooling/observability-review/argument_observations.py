@@ -37,9 +37,9 @@ Step 7  list what is wrong with the rules that only(...) and except(...) pick, i
         An argument needs no check in steps 1 and 3 for one of rule 4's three reasons:
           1 someone else answers for it: Spring supplies it to an endpoint (Model, request, response, redirect
             attributes) or when the app starts (a @Bean method, the constructor of a bean class or of a class that only
-            such code creates); a framework passes it to a method of ours that implements one of its own; the final method
-            of AbstractEntityRepository checked it before it called one of its six hooks; the method only hands it, as it
-            is, to a constructor of ours; or a constructor keeps it, as it is, in a type that declares invariants()
+            such code creates); a framework passes it to a method of ours that implements one of its own; AbstractEntityRepository,
+            AbstractEntityCommand or Transaction checked it before it called one of its hooks; the method only hands it,
+            as it is, to a constructor of ours; or a constructor keeps it, as it is, in a type that declares invariants()
           2 the method does not work on it: it never reads it, only compares it to answer true or false, or is an
             exception's constructor that only records it
           3 no value of it is wrong: that of equals(Object), a primitive boolean, or a text that a method looks up in a
@@ -68,15 +68,17 @@ SUPPLIED = {'Lorg/springframework/ui/Model;', 'Lorg/springframework/web/servlet/
 INJECTED = ['org.springframework.context.annotation.Bean', 'org.springframework.beans.factory.annotation.Autowired']
 COPIES = re.compile('with[A-Z]')
 PICKED_RULE = 'Lcom/naturalist/observability/Rule;'
-REPOSITORY_HOOKS = {'com.naturalist.data.AbstractEntityRepository#' + n for n in ('doGetByName', 'doGetByNameSet',
-                    'doGetPage', 'doInsert', 'doUpdate', 'doSave')}
+HOOKS = {f'com.naturalist.data.{owner}#{name}' for owner, names in {
+    'AbstractEntityRepository': ('doGetByName', 'doGetByNameSet', 'doGetPage', 'doInsert', 'doUpdate', 'doSave'),
+    'AbstractEntityCommand': ('doInsert', 'doUpdate', 'doSave'),
+    'Transaction': ('doExecute',)}.items() for name in names}
 NULL_SAFE = {('java.lang.String', 'formatted'), ('com.naturalist.ddd.NamedValues', 'value')}
 METRICS_CAP, PACKED, FLOW_BATCH = 500, 700, 2500
 
 
 def supplied_by_the_caller(engine, module, path):
     """The methods of a file that implement one a framework declares, so that the framework supplies their arguments,
-    those that implement a repository hook, so that the base class has checked them, and those that are equals(Object)
+    those that implement a hook of ours, so that the base class has checked them, and those that are equals(Object)
     itself, for which no argument is invalid."""
     callbacks, hooks, equality = set(), set(), set()
 
@@ -90,7 +92,7 @@ def supplied_by_the_caller(engine, module, path):
                 method = (module, t['fqn'], m['name'] + m['erasedDescriptor'])
                 if any(not o.startswith((ROOT_PACKAGE, 'java.')) for o in overridden):
                     callbacks.add(method)
-                if any(o.split('(')[0] in REPOSITORY_HOOKS for o in overridden):
+                if any(o.split('(')[0] in HOOKS for o in overridden):
                     hooks.add(method)
                 if any(o.startswith('java.lang.Object#equals(') for o in overridden):
                     equality.add(method)
@@ -376,7 +378,8 @@ def unobserved_arguments(engine):
     implementing = list(pool.map(lambda f: supplied_by_the_caller(engine, *f), sorted(in_question)))
     callbacks, hooks, equality = (set().union(*(found[kind] for found in implementing)) for kind in range(3))
     called_back = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in callbacks}
-    hooked = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hooks}
+    hooked = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in hooks
+              or f'{r["owner"]}#{r["method"]}' in HOOKS}
     comparing = {i for i, r in methods.items() if (r['module'], r['owner'], i.split('#', 1)[1]) in equality}
     exceptions = {t['fqn'] for t in engine.call('java_find_subtypes', fqn='java.lang.Throwable', sourceSet='main', maxSubtypes=100_000)['subtypes']}
     in_doubt = [r for i, r in sorted(methods.items()) if r['arguments'] and rule(r)]
@@ -394,7 +397,7 @@ def unobserved_arguments(engine):
         methods[i]['arguments'] = [a for a in methods[i]['arguments'] if a not in checked | free]
     compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
     keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
-    for i in at_startup | keeping | called_back | hooked | comparing | recording | by_their_use:
+    for i in at_startup | keeping | called_back | hooked - direct - through | comparing | recording | by_their_use:
         methods[i].update(arguments=[], unnamedArguments=0)
     tests = {(module, path) for path, module, _, c in testing.result() if c.get('position') != 'import'}
     having = [r for r in methods.values() if r['arguments'] or r['unnamedArguments'] or r['id'] in at_startup & (direct | through)]
@@ -406,7 +409,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'checkedElsewhere': len(partly), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'hooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'checkedElsewhere': len(partly), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 

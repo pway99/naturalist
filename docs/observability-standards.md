@@ -148,6 +148,10 @@ An argument needs no check, here and in rule 1, for one of three reasons.
   What a callback reads out of its arguments is still checked.
 - The base repository's `final` method checked it before it called one of the six hooks `AbstractEntityRepository`
   declares (`doGetByName`, `doGetByNameSet`, `doGetPage`, `doInsert`, `doUpdate`, `doSave`).
+- So it is with the hooks of two more of our base classes (Pat, 2026-12-28): `doInsert`, `doUpdate` and `doSave` of
+  `AbstractEntityCommand`, and `doExecute` of `Transaction`. `Transaction.execute` cannot be `final`, since Spring
+  proxies it; the `NoProxiedBaseOverride` recipe reports a subclass that overrides it. The hooks of any other class check
+  their arguments.
 - The method only hands it, as it is, to a constructor of ours, `super(...)` and `this(...)` included. That constructor
   answers for it.
 - The method is a factory: it does nothing but return a new value whose type declares `invariants()`, and may tidy the
