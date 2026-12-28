@@ -616,6 +616,7 @@ public class JournalController {
         EntityRef ref = refOf(organism);
         String encoded = ref == null ? null : encode(ref);
         if (methodObserver.state(i -> i
+                .valueObject(ref, "organism")
                 .notNull(encoded, "organismKnown"))
                 .observe(Level.INFO)
                 .isNotValid()) {
@@ -2655,19 +2656,20 @@ public class JournalController {
         if (zone == null || zone.isBlank()) {
             return "";
         }
-        Optional<ZoneId> parsed = JournalForms.zoneId(zone);
-        boolean readable = parsed.isPresent();
-        methodObserver.state(i -> i.isTrue(readable, "zoneParamReadable")).observe(Level.INFO);
-        if (!readable) {
+        ZoneId parsed = JournalForms.zoneId(zone).orElse(null);
+        if (methodObserver.state(i -> i
+                .entityId(parsed, "zoneParamReadable"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             return "";
         }
         // a stored zone that is not well formed is counted at WARN and treated as not visible
-        boolean visible = zoneInfo(methodObserver, parsed.get())
+        boolean visible = zoneInfo(methodObserver, parsed)
                 .filter(methodObserver.validState(Level.WARN, (s, info) -> s.namedEntity(info, "zoneInfo")))
                 .filter(info -> info.visibleTo(viewer))
                 .isPresent();
         methodObserver.state(i -> i.isTrue(visible, "zoneParamVisible")).observe(Level.INFO);
-        return visible ? zoneText(parsed.get()) : "";
+        return visible ? zoneText(parsed) : "";
     }
 
     /** A zone as a form value: its id's text, or empty for none. */

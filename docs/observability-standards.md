@@ -141,6 +141,25 @@ exception's constructor that only records it.
 **3. No value of it is wrong.** The argument of `equals(Object)`, a primitive `boolean`, or a text looked up in a fixed
 list by a method that answers empty or null for a text it does not know. Whoever asked checks the answer.
 
+Two checks count though they do not name the argument in `arguments(...)`:
+
+- A private method checks it for its caller, through the `MethodObserver` the caller hands it (rule 2).
+- The method reads a text or an uploaded file into a typed value, and checks that value. The text only says how the
+  value is written, so the value is what can be wrong. If the value is not checked, neither is the argument (Pat,
+  2026-12-28).
+
+```java
+// right: the check of subjectRef covers subject
+String sharePhoto(@Nullable String subject, ...) {
+    EntityRef subjectRef = subject == null ? null : refOf(subject);
+    if (methodObserver.state(s -> s
+            .valueObject(subjectRef, "subjectRef"))
+            .observe(Level.INFO)
+            .isNotValid()) {
+        return "redirect:" + withShareError(home);
+    }
+```
+
 Reading a part of an argument, passing it to another method, searching by it, or putting something in a null's place is
 working on it, so it is checked. So is keeping it in a class without `invariants()`, where nothing would judge it later.
 
@@ -678,9 +697,11 @@ Every class under `src/main`, the repository mocks, test contexts and `-mock` mo
 Methods of anonymous classes and of classes declared inside a method. Each run lists the ones it met under
 `cannotSee`.
 
-For rule 4, two more: the arguments of a record's compact constructor, whose methods are listed under
-`cannotSee.compactConstructors`, and an argument checked only through a copy in a local variable or a helper, which
-is reported as left out.
+For rule 4:
+
+- the arguments of a record's compact constructor, whose methods are listed under `cannotSee.compactConstructors`;
+- a text whose value is found with a query, command or repository, or checked in a way the script does not follow, such as
+  a parse that throws (`Instant.parse(text)`), is reported as left out.
 
 For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
 collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.

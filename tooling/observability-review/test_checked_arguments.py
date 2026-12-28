@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Tests of which arguments rule 4 takes for checked though no arguments(...) call in the method names them. They need no
+engine:
+
+  python3 tooling/observability-review/test_checked_arguments.py
+"""
+import unittest
+
+from checked_arguments import CheckedArguments
+from test_checked_values import block, call, check, CONSTRAINTS, do, lam, loop, node, numbered, OBSERVER, OURS, typed, v
+
+RESULT = 'com.naturalist.observability.InvariantObservation'
+EOL_PAGE, STRING, COMMAND = 'com.naturalist.EolPageId', 'java.lang.String', 'com.naturalist.EolCommand'
+
+
+def parameter(name, type_, text=None):
+    return node('VariableDeclaration', typed(type_), node('NamedVariable', v(name), text=name), text=text or f'{type_.rsplit(".", 1)[-1]} {name}')
+
+
+def local(name, type_, value):
+    return node('VariableDeclaration', typed(type_), node('NamedVariable', v(name), node('Initializer', value), text=name))
+
+
+def method(*statements, takes=()):
+    return numbered(node('MethodDeclaration', *takes, block(*statements)))
+
+
+def helper(*statements, takes):
+    return method(*statements, takes=(parameter('methodObserver', OBSERVER), *takes))
+
+
+def arguments(name, constraint='entityId', on='methodObserver', ending='isNotValid'):
+    asked = call(CONSTRAINTS, constraint, v('i'), v(name), node('Literal'))
+    return do(call(RESULT, ending, call(RESULT, 'observe', call(OBSERVER, 'arguments', v(on), lam('i', asked)))))
+
+
+def checked(name, tree, **helpers):
+    return CheckedArguments({n: [t] for n, t in helpers.items()}).checked(tree, name)
+
+
+ID, TEXT = parameter('id', EOL_PAGE), parameter('text', STRING)
+READ = call(EOL_PAGE, 'of', typed(EOL_PAGE), v('text'))
+
+
+class ByAHelper(unittest.TestCase):
+
+    def asks(self, there, *more, takes=(ID,)):
+        return checked('id', method(do(call(OURS, 'unreadable', None, v('methodObserver'), v('id'), *more)), takes=takes), unreadable=there)
+
+    def test_a_private_method_that_checks_it_through_the_observer_it_is_handed_passes(self):
+        self.assertTrue(self.asks(helper(arguments('page'), takes=(parameter('page', EOL_PAGE),))))
+
+    def test_one_that_does_not_check_it_is_reported(self):
+        self.assertFalse(self.asks(helper(do(call(OURS, 'show', v('model'), v('page'))), takes=(parameter('page', EOL_PAGE),))))
+        self.assertFalse(self.asks(helper(arguments('other'), takes=(parameter('page', EOL_PAGE), parameter('other', EOL_PAGE))), v('other')))
+
+    def test_a_check_whose_result_is_ignored_is_reported(self):
+        self.assertFalse(self.asks(helper(arguments('page', ending='toString'), takes=(parameter('page', EOL_PAGE),))))
+
+    def test_a_check_under_the_helpers_own_name_is_reported(self):
+        self.assertFalse(self.asks(helper(arguments('page', on='own'), takes=(parameter('page', EOL_PAGE),))))
+        self.assertFalse(checked('id', method(do(call(OURS, 'unreadable', None, v('id'))), takes=(ID,)),
+                                 unreadable=method(arguments('page'), takes=(parameter('page', EOL_PAGE),))))
+
+    def test_a_helper_of_another_class_is_reported(self):
+        tree = method(do(call(OURS, 'unreadable', v('pages'), v('methodObserver'), v('id'))), takes=(ID,))
+        self.assertFalse(checked('id', tree, unreadable=helper(arguments('page'), takes=(parameter('page', EOL_PAGE),))))
+
+    def test_a_helper_of_the_helper_passes_and_one_that_calls_itself_ends(self):
+        again = helper(do(call(OURS, 'unreadable', None, v('methodObserver'), v('page'))), takes=(parameter('page', EOL_PAGE),))
+        self.assertFalse(self.asks(again))
+        outer = helper(do(call(OURS, 'inner', None, v('methodObserver'), v('page'))), takes=(parameter('page', EOL_PAGE),))
+        tree = method(do(call(OURS, 'outer', None, v('methodObserver'), v('id'))), takes=(ID,))
+        self.assertTrue(checked('id', tree, outer=outer, inner=helper(arguments('p'), takes=(parameter('p', EOL_PAGE),))))
+
+
+class ReadIntoAValue(unittest.TestCase):
+
+    def test_a_text_whose_value_is_checked_passes(self):
+        self.assertTrue(checked('text', method(local('page', EOL_PAGE, READ), check('page', constraint='namedValue'), takes=(TEXT,))))
+
+    def test_a_text_whose_value_is_not_checked_is_reported(self):
+        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), takes=(TEXT,))))
+        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), check('page', 'observe', 'namedValue'), takes=(TEXT,))))
+
+    def test_a_value_of_ours_has_to_be_asked_whether_it_is_valid(self):
+        self.assertFalse(checked('text', method(local('page', EOL_PAGE, READ), check('page', constraint='notNull'), takes=(TEXT,))))
+
+    def test_a_copy_of_the_text_needs_any_check(self):
+        trimmed = local('typed', STRING, call('org.apache.commons.lang3.StringUtils', 'trimToNull', typed(STRING), v('text')))
+        self.assertTrue(checked('text', method(trimmed, check('typed', constraint='maxLength'), takes=(TEXT,))))
+
+    def test_what_is_found_with_a_text_does_not_check_it(self):
+        found = local('page', EOL_PAGE, call(COMMAND, 'pageOf', v('command'), v('text')))
+        self.assertFalse(checked('text', method(found, check('page', constraint='namedValue'), takes=(TEXT,))))
+        asked = local('page', EOL_PAGE, call(OURS, 'find', None, v('text')))
+        self.assertFalse(checked('text', method(asked, check('page', constraint='namedValue'), takes=(TEXT,)),
+                                 find=method(node('Return', call(COMMAND, 'pageOf', v('command'), v('text'))), takes=(TEXT,))))
+
+    def test_a_value_made_from_an_argument_of_ours_does_not_check_it(self):
+        made = local('page', EOL_PAGE, call(EOL_PAGE, 'next', v('id')))
+        self.assertFalse(checked('id', method(made, check('page', constraint='namedValue'), takes=(ID,))))
+
+    def test_each_text_of_a_list_passes(self):
+        texts = parameter('texts', 'java.util.List', 'List<String> texts')
+        body = local('page', EOL_PAGE, READ), check('page', constraint='namedValue')
+        self.assertTrue(checked('texts', method(loop('text', v('texts'), *body), takes=(texts,))))
+        ids = parameter('texts', 'java.util.List', 'List<EolPageId> texts')
+        self.assertFalse(checked('texts', method(loop('text', v('texts'), *body), takes=(ids,))))
+
+
+if __name__ == '__main__':
+    unittest.main()

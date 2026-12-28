@@ -242,7 +242,13 @@ public class ZoneNetworkController {
                 labelOf(a, summaries), labelOf(b, summaries), kinds, links,
                 page > 0 ? pairHref + "&page=" + (page - 1) : "",
                 sightings.hasNext() ? pairHref + "&page=" + (page + 1) : "", catalogueLines));
-        model.addAttribute("fragment", "true".equals(htmx));
+        // htmx sends "true" or no header at all: anything else is counted, and answered with the whole page
+        boolean fragment = methodObserver.arguments(i -> i
+                .isTrue(htmx == null || "true".equals(htmx), "htmx"))
+                .observe(Level.INFO)
+                .whenValid(() -> htmx != null)
+                .otherwise(() -> false);
+        model.addAttribute("fragment", fragment);
         return "ecology/zoneNetworkPair";
     }
 

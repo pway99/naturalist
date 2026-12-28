@@ -48,7 +48,11 @@ final class TaxonomicSlugs {
     }
 
     static String trinomial(TaxonomicGenus genus, TaxonomicSpecies species, TaxonomicSubspecies subspecies) {
-        observer.arguments("trinomial", i -> i.namedValue(subspecies, "subspecies")).throwWhenInvalid();
+        observer.arguments("trinomial", i -> i
+                .namedValue(genus, "genus")
+                .namedValue(species, "species")
+                .namedValue(subspecies, "subspecies"))
+                .throwWhenInvalid();
         return binomial(genus, species) + "-" + kebab(NamedValues.value(subspecies));
     }
 

@@ -126,4 +126,12 @@ class GlossaryLinkerTest {
         assertThat(counts.violationsUnder("GlossaryLinker.of.term")).isNotEmpty()
                 .allSatisfy(count -> assertThat(count.kind()).isEqualTo("argument"));
     }
+
+    @Test
+    void aTextThatIsNotThere_isCountedAndRendersAsNothing() {
+        assertThat(linker(term("dorsum", "Dorsum")).linkHtml(null, "seed")).isEmpty();
+
+        assertThat(counts.violations("GlossaryLinker.linkHtml.text")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
+    }
 }

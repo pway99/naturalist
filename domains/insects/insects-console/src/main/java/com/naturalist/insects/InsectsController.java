@@ -67,6 +67,8 @@ public class InsectsController {
 
     /** The highest journal page that cannot overflow the read's offset; a larger one is read as the first. */
     private static final int MAX_JOURNAL_PAGE = Integer.MAX_VALUE / PageRequest.DEFAULT_CONSOLE_PAGE_SIZE - 1;
+    /** What {@code ?error=} may name on an insect page. */
+    private static final Set<String> ERRORS = Set.of("name", "notes", "observation", "notes-not-saved");
 
     // Written by the app's NaturalistHeaderInterceptor (same literal, by convention).
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
@@ -524,10 +526,11 @@ public class InsectsController {
     String list(@RequestParam(defaultValue = "0") Integer page,
                 @RequestParam(name = "error", required = false) String error,
                 HttpServletRequest request, Model model) {
+        MethodObserver methodObserver = observer.forMethod("list");
         java.util.Optional<NaturalistName> viewer = currentNaturalist(request);
         boolean mine = collectionLensOn(request) && viewer.isPresent();
         // a page below the first (or none) is read as the first
-        boolean pageRefused = observer.arguments("list", i -> i
+        boolean pageRefused = methodObserver.arguments(i -> i
                 .atLeast(page, 0, "page"))
                 .observe(Level.INFO)
                 .isNotValid();
@@ -537,7 +540,7 @@ public class InsectsController {
                 : insectViewQuery.speciesCards(pageRequest, viewer.orElse(null));
         model.addAttribute("cards", cards);
         model.addAttribute("mine", mine);
-        model.addAttribute("nameError", "name".equals(error));
+        model.addAttribute("nameError", "name".equals(knownError(methodObserver, error)));
         model.addAttribute("ancestorIntros", classOnlyIntros());
         model.addAttribute("breadcrumb", cladePrefix());
         model.addAttribute("cladeTrail", cladeTrail(List.of()));
@@ -575,7 +578,8 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/families"))
-                .otherwise(() -> familyPage(name, rankPage.get(), error, journalPage, request, response, model));
+                .otherwise(() -> familyPage(name, rankPage.get(), knownError(methodObserver, error),
+                        journalPageOrFirst(methodObserver, journalPage), request, response, model));
     }
 
     private String familyPage(InsectFamilyName name, InsectViews.RankPage rankPage, @Nullable String error,
@@ -655,7 +659,8 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/orders"))
-                .otherwise(() -> orderPage(name, rankPage.get(), error, journalPage, request, response, model));
+                .otherwise(() -> orderPage(name, rankPage.get(), knownError(methodObserver, error),
+                        journalPageOrFirst(methodObserver, journalPage), request, response, model));
     }
 
     private String orderPage(InsectOrderName name, InsectViews.RankPage rankPage, @Nullable String error,
@@ -724,7 +729,8 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/genera"))
-                .otherwise(() -> genusPage(name, rankPage.get(), error, journalPage, request, response, model));
+                .otherwise(() -> genusPage(name, rankPage.get(), knownError(methodObserver, error),
+                        journalPageOrFirst(methodObserver, journalPage), request, response, model));
     }
 
     private String genusPage(InsectGenusName name, InsectViews.RankPage rankPage, @Nullable String error,
@@ -823,7 +829,8 @@ public class InsectsController {
                 .isPresent(rankPage, "nameFound"))
                 .observe(Level.INFO)
                 .whenNotValid(() -> notFound(response, model, name, "/insects/species"))
-                .otherwise(() -> speciesPage(name, rankPage.get(), viewer, error, journalPage, request,
+                .otherwise(() -> speciesPage(name, rankPage.get(), viewer, knownError(methodObserver, error),
+                        journalPageOrFirst(methodObserver, journalPage), request,
                         response, model));
     }
 
@@ -904,10 +911,31 @@ public class InsectsController {
     }
 
     /**
+     * The refusal a redirect to an insect page names in {@code ?error=}, or null for none. A link that names one this
+     * console does not have is counted at INFO, and the page shows no refusal.
+     */
+    private static @Nullable String knownError(MethodObserver methodObserver, @Nullable String error) {
+        return methodObserver.arguments(i -> i
+                .isTrue(error == null || ERRORS.contains(error), "error"))
+                .observe(Level.INFO)
+                .whenValid(() -> error)
+                .otherwise(() -> null);
+    }
+
+    /** The page of the journal a request asks for; one that is no page is counted at INFO and read as the first. */
+    private static Integer journalPageOrFirst(MethodObserver methodObserver, Integer journalPage) {
+        return methodObserver.arguments(i -> i
+                .atLeast(journalPage, 0, "journalPage")
+                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : journalPage;
+    }
+
+    /**
      * The rank page's private section, "Your journal (only you see this)", for the signed-in naturalist: one page of
      * their own sightings with exactly this rank as a participant, newest first, in one read, and the photos of them
      * tagged with it, in one more. Signed out, nothing is read and the page has no section. A stored sighting or photo
-     * that fails its rules is counted at WARN and left out; a page below the first is read as the first, counted at INFO.
+     * that fails its rules is counted at WARN and left out;
      */
     private void addYourJournal(HttpServletRequest request, EntityName rank, Integer journalPage, String pageUrl,
                                 Model model) {
@@ -921,11 +949,7 @@ public class InsectsController {
                 .entityName(me.get(), "naturalist"))
                 .throwWhenInvalid();
         EntityRef subject = new EntityRef(INSECTS, rank);
-        PageRequest pageRequest = PageRequest.console(methodObserver.arguments(i -> i
-                .atLeast(journalPage, 0, "journalPage")
-                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
-                .observe(Level.INFO)
-                .isNotValid() ? 0 : journalPage);
+        PageRequest pageRequest = PageRequest.console(journalPage);
         Page<Sighting> sightingRows =
                 journalQuery.sightings().forNaturalistAndParticipant(me.get(), subject, pageRequest);
         Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(sightingRows, "sightingPage"))

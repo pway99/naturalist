@@ -83,8 +83,10 @@ final class ZoneForms {
             methodObserver.refused("takenOnReadable").observe(Level.INFO);
             return new Parsed<>(null, List.of(TAKEN_ON_REFUSAL));
         }
-        if (read.isAfter(today)) {
-            methodObserver.refused("takenOnNotAfterToday").observe(Level.INFO);
+        if (methodObserver.state(s -> s
+                .isTrue(!read.isAfter(today), "takenOnNotAfterToday"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             return new Parsed<>(null, List.of(TAKEN_ON_REFUSAL));
         }
         return new Parsed<>(read, List.of());

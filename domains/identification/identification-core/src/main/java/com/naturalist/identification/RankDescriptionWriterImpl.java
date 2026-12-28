@@ -74,6 +74,13 @@ class RankDescriptionWriterImpl implements RankDescriptionWriter {
                 .notBlank(expertWord, "expertWord")
                 .valueObjectOrNull(extras, "extras"))
                 .throwWhenInvalid();
+        // a blank text is our caller's mistake: counted, and the rank is described as one with no text
+        String source = methodObserver.arguments(i -> i
+                .whenNotNull(sourceText, c -> c
+                        .notBlank(sourceText, "sourceText")))
+                .observe(Level.WARN)
+                .whenValid(() -> sourceText)
+                .otherwise(() -> null);
 
         ObjectNode extrasProperties;
         ToolSchema tool;
@@ -98,8 +105,8 @@ class RankDescriptionWriterImpl implements RankDescriptionWriter {
 
         ToolResult result;
         try {
-            result = textGeneration.generate(tool, systemPrompt(expertWord, sourceText != null, extras != null),
-                    userPrompt(taxonName, sourceText));
+            result = textGeneration.generate(tool, systemPrompt(expertWord, source != null, extras != null),
+                    userPrompt(taxonName, source));
         } catch (Exception e) {
             methodObserver.noticeError("generate", e, Handling.SWALLOWED);
             return fallback();

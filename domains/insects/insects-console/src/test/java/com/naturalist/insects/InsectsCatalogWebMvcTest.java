@@ -198,4 +198,15 @@ class InsectsCatalogWebMvcTest {
         mockMvc.perform(get("/insects/images/tile/pipevine-swallow-tail.jpg"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void rankPage_anErrorItDoesNotHave_isCountedAndShowsNone() throws Exception {
+        mockMvc.perform(get("/insects/families/papilionidae").param("error", "made-up"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/insects/species").param("error", "made-up"))
+                .andExpect(status().isOk());
+
+        assertThat(database.counts().violations("InsectsController.familyDetail.error")).hasSize(1);
+        assertThat(database.counts().violations("InsectsController.list.error")).hasSize(1);
+    }
 }

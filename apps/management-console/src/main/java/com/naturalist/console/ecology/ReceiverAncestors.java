@@ -39,11 +39,15 @@ final class ReceiverAncestors {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    /** Records that {@code child}'s parent is {@code parent}; a missing child is counted, and records nothing. */
+    /**
+     * Records that {@code child}'s parent is {@code parent}. A missing child, or a name that breaks its own rules, is
+     * counted, and records nothing.
+     */
     void parent(EntityName child, EntityName parent) {
         // a parent is optional (a rank the catalogue lists no parent for); a child never is
         if (observer.arguments("parent", i -> i
-                .entityName(child, "child"))
+                .entityName(child, "child")
+                .entityNameOrNull(parent, "parent"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return;

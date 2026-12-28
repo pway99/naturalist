@@ -71,7 +71,10 @@ final class JournalIdentifyWords {
     static String refusal(IdentificationRefused.Reason reason, @Nullable String detail, String target) {
         observer.arguments("refusal", i -> i
                 .notNull(reason, "reason")
-                .notNull(target, "target")).throwWhenInvalid();
+                .whenNotNull(detail, c -> c
+                        .notBlank(detail, "detail"))
+                .notNull(target, "target"))
+                .throwWhenInvalid();
         return switch (reason) {
             case RATE_LIMITED -> "Too many identification requests right now. Please wait a moment and try again.";
             case BUDGET_EXHAUSTED -> PER_USER.equals(detail)

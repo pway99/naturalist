@@ -263,4 +263,18 @@ class RegistrationFlowWebMvcTest {
         assertThat(matcher.find()).as("verification link in email body").isTrue();
         return matcher.group(1);
     }
+
+    @Test
+    void register_aLastNameTooLongToStore_saysSoAndCreatesNothing() throws Exception {
+        mockMvc.perform(post("/register").with(csrf())
+                .param("email", "long@example.com")
+                .param("password", "correct horse battery")
+                .param("publicHandle", "long-name")
+                .param("givenName", "Ada")
+                .param("familyName", "x".repeat(Naturalist.MAX_FAMILY_NAME_LENGTH + 1)))
+                .andExpect(content().string(containsString("a last name of at most 100 characters")));
+
+        assertThat(accountQuery.getByEmail("long@example.com")).isEmpty();
+        assertThat(counts.violations("RegistrationController.submit.familyName")).hasSize(1);
+    }
 }

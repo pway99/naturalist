@@ -57,4 +57,13 @@ class LinnaeanSubspeciesTest {
             TaxonomicSubspecies subspeciesEpithet
     ) implements LinnaeanSubspecies<TestParent> {
     }
+
+    @Test
+    void trinomialSlug_aMissingGenus_isRefusedUnderItsOwnName() {
+        LinnaeanSubspecies<TestParent> broken = new TestSubspecies(new TestParent("battus-philenor"), null,
+                new TaxonomicSpecies("philenor"), new TaxonomicSubspecies("hirsuta"));
+
+        assertThatThrownBy(broken::trinomialSlug).isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("trinomial");
+    }
 }

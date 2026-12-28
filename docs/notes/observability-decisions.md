@@ -269,3 +269,6 @@ of these are Pat's:
 - A private method that checks the value it hands back checks it for its callers too (9), as a private method relies on
   its callers for its arguments (1). First case: `signedIn` in the journal and zones controllers. Pat, 2026-12-26.
 - A collection built only from checked values is covered by their checks (9). Pat, 2026-12-26.
+- Checking the typed value a text or an upload is read into covers the argument it was read from (4). Only when that value
+  is itself checked: if it is not, the argument is still a finding. First case: `subject` in
+  `JournalController.sharePhoto`. Pat, 2026-12-28.
