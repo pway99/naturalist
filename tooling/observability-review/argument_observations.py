@@ -6,13 +6,15 @@ Step 1  list every non-JUnit method whose arguments are not observed under its o
         constructor need not observe them, and may be handed a MethodObserver. Each finding carries one rule:
           TAKES_METHOD_OBSERVER   it is handed a MethodObserver
           SHARED_METHOD_OBSERVER  it observes its arguments through a MethodObserver it did not create
-          ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them
+          ARGUMENTS_NOT_OBSERVED  it has arguments and observes none of them. Where a private method checks some of them for
+                                  it, through the MethodObserver it is handed, only the others are listed
 Step 2  among the methods step 1 passes, list every argument check whose result is ignored: the failure
         is counted, and nothing throws, filters or branches on it.
           ARGUMENT_RESULT_IGNORED
 Step 3  among the same methods, list every argument that none of the method's checks reads, private methods aside.
         An argument passes when a private method of the class checks it through the MethodObserver it is handed, and a text
-        or an upload when what the method converts it to is checked with arguments(...).
+        or an upload when what the method converts it to is checked with arguments(...). So does a text it
+        cannot read and answers null for, and one whose parse throws when the catch counts it under its name.
           ARGUMENT_LEFT_OUT
 Step 4  among the arguments those checks read, list the ones checked with the wrong constraint or under another name.
           CONSTRAINT_TOO_WEAK     the constraint does not ask the argument's type whether it is valid
@@ -214,6 +216,13 @@ def leaves_nulls(engine, row):
     return all(map(keeps_null, syntax(engine, row)['children'][-1]['children']))
 
 
+def checked_elsewhere(engine, row, arguments):
+    """Which of a method's arguments are checked though it hands them to no arguments(...) call itself (rule 4)."""
+    tree = syntax(engine, row)
+    checked = CheckedArguments(private_trees(engine.trees[row['owner']].values()), engine.enums)
+    return {a for a in arguments if checked.checked(tree, a)}
+
+
 def unobserved_arguments(engine):
     """Step 1."""
     pool = ThreadPoolExecutor(AT_ONCE)
@@ -374,6 +383,11 @@ def unobserved_arguments(engine):
     engine.needs_no_check = lambda r: needs_no_check(engine, {**r, 'types': typed[r['id']]}, kinds)
     rest = [r for r in in_doubt if rule(r) == 'ARGUMENTS_NOT_OBSERVED' and r['id'] not in recording]
     by_their_use = {r['id'] for r, free in zip(rest, pool.map(engine.needs_no_check, rest)) if free == set(r['arguments'])}
+    rest = [r for r in rest if r['id'] not in by_their_use]
+    partly = {r['id']: a for r, a in zip(rest, pool.map(lambda r: checked_elsewhere(engine, r, r['arguments']), rest)) if a}
+    for i, checked in partly.items():
+        free = engine.needs_no_check(methods[i])
+        methods[i]['arguments'] = [a for a in methods[i]['arguments'] if a not in checked | free]
     compact = [r for r in methods.values() if r['unnamedArguments'] and r['owner'] in records and rule(r)]
     keeping = {r['id'] for r, only in zip(compact, pool.map(lambda r: leaves_nulls(engine, r), compact)) if only}
     for i in at_startup | keeping | called_back | hooked | comparing | recording | by_their_use:
@@ -388,7 +402,7 @@ def unobserved_arguments(engine):
     passed = {r['id']: r for r in subject if r['id'] not in at_fault}
     engine.checks = [{**passed[i], 'file': f'{passed[i]["module"]}/src/main/java/{source[passed[i]["owner"]]}', 'checkLine': line}
                      for i, line in checks if i in passed]
-    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
+    return {'counts': {'methods': len(methods), 'withArguments': len(having), 'inJUnitClasses': len(having) - len(tested), 'suppliedAtStartup': len(at_startup), 'suppliedByAFramework': len(called_back), 'repositoryHooks': len(hooked), 'equalsObject': len(comparing), 'needNoCheckByTheirUse': len(by_their_use), 'checkedElsewhere': len(partly), 'exceptionsOnlyRecord': len(recording), 'recordsLeaveNulls': len(keeping), 'doTheObserving': len(tested) - len(subject), 'privateNotObserving': sum(r['id'] in private - direct - through for r in subject), 'observed': sum(r['id'] not in at_fault | private - direct - through for r in subject), 'unobserved': len(findings), **Counter(r['rule'] for r in findings)},
             'cannotSee': {'anonymousClassMethods': sorted(anonymous), 'classesNotInRegistry': sorted(set(engine.unknown)), 'observationsNotPlaced': sorted(unplaced)},
             'unobserved': [{**r, 'file': f'{r["module"]}/src/main/java/{source[r["owner"]]}'} for r in findings]}
 
@@ -440,9 +454,7 @@ def arguments_left_out(engine):
             free = engine.needs_no_check(row)
             left_out = [a for a in left_out if a not in free]
         if left_out and method not in engine.private:
-            tree = syntax(engine, row)
-            private = private_trees(engine.trees[row['owner']].values())
-            elsewhere = {a for a in left_out if CheckedArguments(private, engine.enums).checked(tree, a)}
+            elsewhere = checked_elsewhere(engine, row, left_out)
             engine.checked_elsewhere += [(row['owner'], row['method'], a) for a in left_out if a in elsewhere]
             left_out = [a for a in left_out if a not in elsewhere]
         if left_out and method not in engine.private:

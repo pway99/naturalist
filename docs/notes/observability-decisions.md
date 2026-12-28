@@ -275,3 +275,8 @@ of these are Pat's:
 - An argument that is converted or parsed is still observed with `arguments(...)`, under the argument's name (4, 28). State
   is what comes from an upstream or outside source, or what the method computes as part of its process. Supersedes "a value
   a method calculates, even from its parameters alone, is state" (M2, 2026-11-15). Pat, 2026-12-28.
+- Two texts need no check of what they are read into (4). `NamedValues.read` answers null for a text it cannot read as the
+  type, and whoever asked checks the answer. `IdentificationController.identify` parses `capturedAt`; when the parse throws,
+  the catch counts it with `refused("capturedAt")` at INFO and carries on with now, and the parsed `Instant` has no rules
+  left to check. The script passes these two forms only: a parse whose catch does not count the text under the argument's
+  name is still reported. Pat, 2026-12-28.

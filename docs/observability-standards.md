@@ -50,7 +50,8 @@ elements of a collection or stream, on either:
 - the class's `Observer`, naming this method; or
 - a `MethodObserver` this method created with `observer.forMethod("thisMethod")`.
 
-Script: `ARGUMENTS_NOT_OBSERVED`.
+Script: `ARGUMENTS_NOT_OBSERVED`. Where a private method checks some of the arguments through the `MethodObserver` it is
+handed (rule 4), only the others are listed.
 
 ### 2. Only a private method takes a `MethodObserver`
 
@@ -141,7 +142,7 @@ exception's constructor that only records it.
 **3. No value of it is wrong.** The argument of `equals(Object)`, a primitive `boolean`, or a text looked up in a fixed
 list by a method that answers empty or null for a text it does not know. Whoever asked checks the answer.
 
-Two checks count though the method hands no `arguments(...)` call the argument itself:
+Two checks count, here and in rule 1, though the method hands no `arguments(...)` call the argument itself:
 
 - A private method checks it for its caller, through the `MethodObserver` the caller hands it (rule 2).
 - The method converts a text or an uploaded file to a typed value, and checks that value with `arguments(...)`, under the
@@ -158,6 +159,22 @@ String sharePhoto(@Nullable String subject, ...) {
             .isNotValid()) {
         return "redirect:" + withShareError(home);
     }
+```
+
+Two texts need no check of what they are read into (Pat, 2026-12-28):
+
+- One the method answers null for when it cannot read it, as `NamedValues.read` does. Whoever asked checks the answer.
+- One whose parse throws, when the catch counts it with `refused(...)` at `INFO`, under the argument's name, and carries on.
+  A parsed JDK value such as an `Instant` has no rules left to check. If the catch does not count it so, the argument is
+  a finding.
+
+```java
+// right: the catch counts capturedAt, and the sighting is observed now
+try {
+    observedOn = Instant.parse(capturedAt);
+} catch (DateTimeParseException unparsable) {
+    methodObserver.refused("capturedAt").observe(Level.INFO);
+}
 ```
 
 Reading a part of an argument, passing it to another method, searching by it, or putting something in a null's place is
@@ -706,8 +723,8 @@ Methods of anonymous classes and of classes declared inside a method. Each run l
 For rule 4:
 
 - the arguments of a record's compact constructor, whose methods are listed under `cannotSee.compactConstructors`;
-- a text whose value is found with a query, command or repository, or checked in a way the script does not follow, such as
-  a parse that throws (`Instant.parse(text)`), is reported as left out.
+- a text whose value is found with a query, command or repository, or checked in a way the script does not follow, is
+  reported as left out. So is one whose parse throws, unless the catch counts it under the argument's name (rule 4).
 
 For rule 7: an element type that has type arguments or a wildcard of its own (`List<Assignment<?, ID>>`), and the
 collections listed under `cannotSee.elementsNotRead`, whose signatures the engine's answers did not line up with.

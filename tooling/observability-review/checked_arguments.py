@@ -4,6 +4,11 @@ asks; the rule is 4 in docs/observability-standards.md. Two kinds are, and no ot
 - one handed, as it is, to a private method of the same class that checks it through the MethodObserver it was handed;
 - a text or an uploaded file the method converts to another variable, which it checks with arguments(...) too.
 
+Two texts need no check of what they are read into (Pat, 2026-12-28):
+
+- one the method answers null for when it cannot read it: whoever asked checks the answer;
+- one whose parse throws, when the catch counts it under the argument's name at INFO and carries on.
+
 It reads the method's syntax tree. What it cannot follow counts as not checked, so that it is reported.
 """
 import re
@@ -15,6 +20,8 @@ from picked_rules import call, within
 
 # The arguments that only say how a value is written. An id or a name says nothing about what is found with it.
 WRITTEN = re.compile(r'(@\w+(\([^()]*\))?\s+|final\s+)*(List<)?(String|MultipartFile)\b')
+TEXT = re.compile(r'(@\w+(\([^()]*\))?\s+|final\s+)*String\b')
+ASKS_FOR_A_TEXT = {'isNotBlank', 'isBlank', 'isNotEmpty', 'isEmpty'}
 LOOKS_UP = re.compile(r'(Query|Command|Repository|Transaction|Source|Service)$')
 NESTS = {'whenNotNull', 'when'}
 
@@ -28,7 +35,30 @@ class CheckedArguments:
 
     def checked(self, tree, argument):
         declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
+        if TEXT.match(declaration['text']) and (self.answers_null(tree, argument) or counted_by_the_catch(tree, argument)):
+            return True
         return self.by(tree, argument, bool(WRITTEN.match(declaration['text'])), None, ())
+
+    def answers_null(self, tree, text):
+        """Whether the method answers null for a text that is missing or that it cannot read. It does nothing else with the
+        text: it returns null when it is null, and hands it to one private method that may answer null, whose answer it
+        returns null for in the next statement."""
+        if not may_be_null(tree):
+            return False
+        statements, tested, read = tree['children'][-1]['children'], 0, 0
+        for statement, following in zip(statements, [*statements[1:], None]):
+            if not reads(statement, text):
+                continue
+            c = call(first_value(statement) or statement) if statement['kind'] == 'VariableDeclaration' and declared(statement) else None
+            if returns_null_without(statement, text):
+                tested += 1
+            elif c and (c[2] is None or c[2]['text'] == 'this') and all(map(may_be_null, self.methods.get(c[1], [None]))) \
+                    and sum(reads(a, text) for a in c[3]) == 1 and any(plain(a) and a['text'] == text for a in c[3]) \
+                    and following and returns_null_without(following, declared(statement)):
+                read += 1
+            else:
+                return False
+        return tested == read == 1
 
     def converted_from(self, tree, argument, variable):
         """Whether the variable is a text or an uploaded file, the method's own argument, converted: it is reported under
@@ -124,6 +154,63 @@ class CheckedArguments:
                 return True
             last = parent
         return False
+
+
+def reads(tree, name):
+    return any(plain(n) and n['text'] == name for n in within(tree))
+
+
+def may_be_null(method):
+    """Whether a method is declared to answer null."""
+    return method is not None and any(c['kind'] in ('Modifier', 'Annotation', 'AnnotatedType') and c['text'].startswith('@Nullable')
+                                      for c in method['children'])
+
+
+def returns_null_without(statement, name):
+    """Whether the statement is if (name == null) { return null; }."""
+    if statement['kind'] != 'If' or len(statement['children']) != 2:
+        return False
+    test, then = statement['children']
+    test = test['children'][0] if test['kind'] == 'Parenthesized' else test
+    then = then['children'][0] if then['kind'] == 'Block' and len(then['children']) == 1 else then
+    return test['kind'] == 'Binary' and re.fullmatch(rf'{re.escape(name)}\s*==\s*null', test['text']) is not None \
+        and then['kind'] == 'Return' and [c['text'] for c in then['children']] == ['null']
+
+
+def counted_by_the_catch(tree, text):
+    """Whether the text is only parsed into a value of the JDK, which has no rules left to check, in a try whose every catch
+    counts it under its own name, with refused("text").observe(Level.INFO), and carries on. Beside that the method may only
+    ask whether there is a text."""
+    here, parsed = Method(tree), 0
+    for n in (n for n in within(tree['children'][-1]) if plain(n) and n['text'] == text):
+        around = list(here.parents(n))
+        c = call(around[0])
+        if not c or not c[3] or c[3][0] is not n:
+            return False
+        if c[1] in ASKS_FOR_A_TEXT and c[0].endswith('.StringUtils'):
+            continue
+        body = next((i for i, a in enumerate(around) if a['kind'] == 'Try'), None)
+        # the call, the assignment, its statement and the try's block, with nothing else in it
+        if c[1] != 'parse' or not c[0].startswith('java.') or len(c[3]) != 1 or body != 4 or around[1]['kind'] != 'Assignment' \
+                or len(around[3]['children']) != 1 or around[body]['children'][0] is not around[3]:
+            return False
+        catches = around[body]['children'][1:]
+        if not catches or not all(k['kind'] == 'Catch' and counts_and_carries_on(k['children'][-1], text) for k in catches):
+            return False
+        parsed += 1
+    return parsed == 1
+
+
+def counts_and_carries_on(block, name):
+    if any(n['kind'] in ('Throw', 'Return') for n in within(block)):
+        return False
+    for statement in block['children']:
+        observed = call(statement['children'][0]) if statement['kind'] == 'ExpressionStatement' else None
+        refused = call(observed[2]) if observed and observed[1] == 'observe' and observed[2] else None
+        if refused and refused[0] in OBSERVERS and refused[1] == 'refused' and refused[3][-1]['text'] == f'"{name}"' \
+                and [a['text'] for a in observed[3]] == ['Level.INFO']:
+            return True
+    return False
 
 
 def private_methods(trees):

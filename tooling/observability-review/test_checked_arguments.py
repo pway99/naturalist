@@ -7,7 +7,7 @@ engine:
 import unittest
 
 from checked_arguments import CheckedArguments
-from test_checked_values import block, call, check, CONSTRAINTS, do, lam, loop, node, numbered, OBSERVER, OURS, typed, v
+from test_checked_values import block, call, check, CONSTRAINTS, declare, do, lam, loop, node, numbered, OBSERVER, OURS, typed, v
 
 RESULT = 'com.naturalist.observability.InvariantObservation'
 EOL_PAGE, STRING, COMMAND = 'com.naturalist.EolPageId', 'java.lang.String', 'com.naturalist.EolCommand'
@@ -131,6 +131,92 @@ class ReadIntoAValue(unittest.TestCase):
         self.assertTrue(checked('texts', method(loop('text', v('texts'), *body), takes=(texts,))))
         ids = parameter('texts', 'java.util.List', 'List<EolPageId> texts')
         self.assertFalse(checked('texts', method(loop('text', v('texts'), *body), takes=(ids,))))
+
+
+NULLABLE = node('Modifier', text='@Nullable')
+NOTHING = node('Return', node('Literal', text='null'))
+INFO = node('FieldAccess', typed('com.naturalist.observability.Level'), node('Identifier', text='INFO', fieldName='INFO'), text='Level.INFO')
+
+
+def without(name, then=NOTHING):
+    """if (name == null) { return null; }"""
+    test = node('Binary', v(name), node('Literal', text='null'), text=f'{name} == null')
+    return node('If', node('Parenthesized', test), block(then))
+
+
+class AnsweredWithNull(unittest.TestCase):
+    """NamedValues.read answers null for a text it cannot read as the type, and whoever asked checks the answer."""
+
+    def read(self, *statements, answers=(NULLABLE,), helper=(NULLABLE,)):
+        tree = numbered(node('MethodDeclaration', *answers, TEXT, block(*statements)))
+        return checked('text', tree, valueOf=numbered(node('MethodDeclaration', *helper, TEXT, block())))
+
+    def setUp(self):
+        self.value = local('value', 'java.lang.Object', call(OURS, 'valueOf', None, v('text')))
+        self.built = node('Return', call(OURS, 'build', None, v('value')))
+
+    def test_a_text_that_cannot_be_read_and_is_answered_with_null_passes(self):
+        self.assertTrue(self.read(without('text'), self.value, without('value'), self.built))
+
+    def test_a_method_that_does_not_say_it_may_answer_null_is_reported(self):
+        self.assertFalse(self.read(without('text'), self.value, without('value'), self.built, answers=()))
+        self.assertFalse(self.read(without('text'), self.value, without('value'), self.built, helper=()))
+
+    def test_a_value_that_is_used_without_asking_whether_it_was_read_is_reported(self):
+        self.assertFalse(self.read(without('text'), self.value, self.built))
+        self.assertFalse(self.read(without('text'), self.value, self.built, without('value')))
+
+    def test_a_missing_text_that_is_not_answered_with_null_is_reported(self):
+        self.assertFalse(self.read(self.value, without('value'), self.built))
+        other = node('Return', node('Literal', text='""'))
+        self.assertFalse(self.read(without('text', other), self.value, without('value'), self.built))
+
+    def test_a_text_that_is_used_for_something_else_too_is_reported(self):
+        self.assertFalse(self.read(without('text'), self.value, without('value'), do(call(OURS, 'save', v('rows'), v('text'))), self.built))
+
+    def test_a_text_read_by_a_method_of_another_class_is_reported(self):
+        value = local('value', 'java.lang.Object', call(OURS, 'valueOf', v('rows'), v('text')))
+        self.assertFalse(self.read(without('text'), value, without('value'), self.built))
+
+
+class CountedByTheCatch(unittest.TestCase):
+    """IdentificationController.identify counts a capturedAt it cannot parse, and carries on with now."""
+
+    def parsed(self, *caught, beside=(), after=(), owner='java.time.Instant', name='parse'):
+        assigned = node('Assignment', v('observedOn'), call(owner, name, typed(owner), v('text')))
+        tried = node('Try', block(do(assigned), *beside),
+                     *(node('Catch', declare('unparsable'), block(*c)) for c in (caught or [()])))
+        there = node('Parenthesized', call('org.apache.commons.lang3.StringUtils', 'isNotBlank', typed('StringUtils'), v('text')))
+        return checked('text', method(node('If', there, block(tried)), *after, takes=(TEXT,)))
+
+    def refused(self, name='text', level=INFO, ending='observe', check='refused'):
+        return do(call(RESULT, ending, call(OBSERVER, check, v('methodObserver'), node('Literal', text=f'"{name}"')), level))
+
+    def test_a_text_the_catch_counts_under_its_name_passes(self):
+        self.assertTrue(self.parsed((self.refused(),)))
+
+    def test_a_catch_that_does_not_count_it_is_reported(self):
+        self.assertFalse(self.parsed(()))
+        self.assertFalse(self.parsed((self.refused(), ), ()))
+
+    def test_one_counted_under_another_name_is_reported(self):
+        self.assertFalse(self.parsed((self.refused('readable'),)))
+        self.assertFalse(self.parsed((self.refused(check='noticeError'),)))
+
+    def test_one_counted_at_another_level_or_not_at_all_is_reported(self):
+        warn = node('FieldAccess', text='Level.WARN')
+        self.assertFalse(self.parsed((self.refused(level=warn),)))
+        self.assertFalse(self.parsed((self.refused(ending='toString'),)))
+
+    def test_a_catch_that_does_not_carry_on_is_reported(self):
+        self.assertFalse(self.parsed((self.refused(), node('Throw', v('unparsable')))))
+
+    def test_a_value_of_ours_still_has_rules_to_check(self):
+        self.assertFalse(self.parsed((self.refused(),), owner=EOL_PAGE))
+
+    def test_a_text_that_is_used_for_something_else_too_is_reported(self):
+        self.assertFalse(self.parsed((self.refused(),), after=(do(call(OURS, 'save', v('rows'), v('text'))),)))
+        self.assertFalse(self.parsed((self.refused(),), beside=(do(call(OURS, 'save', v('rows'))),)))
 
 
 if __name__ == '__main__':
