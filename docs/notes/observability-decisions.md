@@ -280,3 +280,6 @@ of these are Pat's:
   the catch counts it with `refused("capturedAt")` at INFO and carries on with now, and the parsed `Instant` has no rules
   left to check. The script passes these two forms only: a parse whose catch does not count the text under the argument's
   name is still reported. Pat, 2026-12-28.
+- A check a private method makes through the `MethodObserver` its caller hands it counts as the caller's own check in rule 1,
+  as it does in rule 4: the metric names the caller. An argument the private method does not check is still a finding.
+  Pat, 2026-12-28.

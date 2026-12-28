@@ -50,8 +50,25 @@ elements of a collection or stream, on either:
 - the class's `Observer`, naming this method; or
 - a `MethodObserver` this method created with `observer.forMethod("thisMethod")`.
 
-Script: `ARGUMENTS_NOT_OBSERVED`. Where a private method checks some of the arguments through the `MethodObserver` it is
-handed (rule 4), only the others are listed.
+The call may also be in a private method that this method hands that `MethodObserver` and the argument: the metric still
+names this method (rule 2). An argument the private method does not check is still a finding (Pat, 2026-12-28).
+
+```java
+// right: unreadable checks id for approve, and a bad one is counted as approve.id
+String approve(@Nullable SightingPhotoId id, ...) {
+    MethodObserver methodObserver = observer.forMethod("approve");
+    if (unreadable(methodObserver, id)) {
+        return REDIRECT_TO_QUEUE;
+    }
+    ...
+}
+
+private static boolean unreadable(MethodObserver methodObserver, @Nullable SightingPhotoId id) {
+    return methodObserver.arguments(i -> i.entityId(id, "id")).observe(Level.INFO).isNotValid();
+}
+```
+
+Script: `ARGUMENTS_NOT_OBSERVED`. Where a private method checks only some of the arguments, only the others are listed.
 
 ### 2. Only a private method takes a `MethodObserver`
 
