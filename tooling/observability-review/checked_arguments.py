@@ -14,6 +14,9 @@ nothing but answer, and asks whether the argument is null before it reads it. No
 constant of an enum, when null has an answer of its own (Pat, 2026-12-28): the method returns it before it reads the argument
 for anything else. A value of our own types has rules, so it is still checked, and so is one the text is converted to.
 
+Nor does an argument of a factory that leaves a null for invariants() to see (Pat, 2026-12-28): it does nothing but build a
+value that has rules, and may tidy the argument only when it is there.
+
 It reads the method's syntax tree. What it cannot follow counts as not checked, so that it is reported.
 """
 import re
@@ -44,7 +47,8 @@ class CheckedArguments:
         declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
         if TEXT.match(declaration['text']) and (self.answers_null(tree, argument) or counted_by_the_catch(tree, argument)):
             return True
-        if self.answers_yes_or_no(tree, argument) or self.answers_a_missing(tree, argument, ()):
+        if self.answers_yes_or_no(tree, argument) or self.answers_a_missing(tree, argument, ()) \
+                or self.leaves_a_null(tree, argument):
             return True
         return self.by(tree, argument, bool(WRITTEN.match(declaration['text'])), None, ())
 
@@ -85,16 +89,41 @@ class CheckedArguments:
         first = next((o for o in operands(value, operator) if reads(o, argument)), None) if null else None
         return first is not None and re.fullmatch(rf'{re.escape(argument)}\s*{null}\s*null', first['text']) is not None
 
+    def leaves_a_null(self, tree, argument):
+        """Whether the method only returns a new value that has rules, and each part it makes of the argument is null when
+        the argument is: x == null ? null : ..., or x != null && ... ? ... : null. A part may also be the argument itself;
+        another may then be what a method of ours, which answers for its own arguments, reads out of it."""
+        statements = tree['children'][-1]['children']
+        built = statements[0]['children'][0] if len(statements) == 1 and statements[0]['kind'] == 'Return' and statements[0]['children'] else None
+        if not built or built['kind'] != 'NewClass' or built['children'][0].get('typeFqn') not in self.kinds:
+            return False
+        parts = [p for p in built['children'][1:] if reads(p, argument)]
+        kept = any(plain(p) for p in parts)
+        if not kept and not self.has_no_rules(tree, argument):
+            return False
+
+        def read_out(part):
+            c = call(part)
+            return bool(c) and kept and c[0].startswith(ROOT_PACKAGE) and not LOOKS_UP.search(re.split(r'[.$]', c[0])[-1]) \
+                and not (c[2] and reads(c[2], argument)) and all(plain(a) for a in c[3] if reads(a, argument))
+
+        return bool(parts) and all(plain(p) or read_out(p) or stays_null(p, argument) and self.only_reads(p, ()) for p in parts)
+
+    def has_no_rules(self, tree, argument):
+        """Whether the argument's type has none: it is a text, a number, a time or an enum of ours, and no collection."""
+        declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
+        types = [t['typeFqn'] for c in declaration['children'] if c['kind'] not in ('Annotation', 'Modifier', 'NamedVariable')
+                 for t in within(c) if 'typeFqn' in t]
+        return len(types) == 1 and bool(NO_RULES.match(types[0]) or types[0] in self.enums)
+
     def answers_a_missing(self, tree, argument, busy):
         """Whether the argument is declared @Nullable, its type has no rules, and null has an answer of its own: the first
         statement that reads it is if (x == null) { return ...; }, or return x == null ? ... : ..., or returns what a
         private method that does so answers. A text converted to a value that has rules is not covered, nor is one
         something is found with."""
         declaration = next(d for d in tree['children'] if d['kind'] == 'VariableDeclaration' and declared(d) == argument)
-        types = [t['typeFqn'] for c in declaration['children'] if c['kind'] not in ('Annotation', 'Modifier', 'NamedVariable')
-                 for t in within(c) if 'typeFqn' in t]
-        if id(tree) in busy or not may_be_null(declaration) or len(types) != 1 \
-                or not (NO_RULES.match(types[0]) or types[0] in self.enums) or self.gives_it_rules(tree, argument):
+        if id(tree) in busy or not may_be_null(declaration) or not self.has_no_rules(tree, argument) \
+                or self.gives_it_rules(tree, argument):
             return False
         first = next((s for s in tree['children'][-1]['children'] if reads(s, argument)), None)
         if not first:
@@ -189,7 +218,7 @@ class CheckedArguments:
             c = call(n)
             if not c:
                 continue
-            if LOOKS_UP.search(re.split(r'[.$]', c[0])[-1]) or c[0] in OBSERVERS:
+            if c[0] not in self.enums and LOOKS_UP.search(re.split(r'[.$]', c[0])[-1]) or c[0] in OBSERVERS:
                 return False
             if (c[2] is None or c[2]['text'] == 'this') and c[1] in self.methods and c[1] not in busy \
                     and not all(self.only_reads(t['children'][-1], busy + (c[1],)) for t in self.methods[c[1]]):
@@ -268,6 +297,15 @@ def answer_without(statement, name):
     then = statement['children'][1]
     then = then['children'][0] if then['kind'] == 'Block' and len(then['children']) == 1 else then
     return then['children'][0] if then['kind'] == 'Return' and then['children'] else None
+
+
+def stays_null(part, name):
+    """Whether an expression is null when the name is, and asks that first."""
+    if part['kind'] != 'ConditionalExpression':
+        return False
+    test, one, other = part['children']
+    first = operands(test['children'][0] if test['kind'] == 'Parenthesized' else test, '&&')[0]
+    return one['text'] == 'null' and tests_null(test, name, '==') or other['text'] == 'null' and tests_null(first, name, '!=')
 
 
 def tests_null(test, name, operator):

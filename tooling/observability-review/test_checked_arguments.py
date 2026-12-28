@@ -285,6 +285,58 @@ class AnswersAMissingOne(unittest.TestCase):
         self.assertFalse(self.asks(handed))
 
 
+class LeavesANull(unittest.TestCase):
+    """EmailAddress.of tidies a text and keeps a null, for the address's own rules to refuse."""
+
+    def setUp(self):
+        self.null, self.tidied = node('Literal', text='null'), call(STRING, 'strip', v('text'))
+
+    def asked(self, operator, name='text'):
+        return node('Binary', v(name), node('Literal', text='null'), text=f'{name} {operator} null')
+
+    def choice(self, test, one, other):
+        return node('ConditionalExpression', test, one, other)
+
+    def asks(self, *parts, kinds=(EOL_PAGE,), before=(), takes=TEXT):
+        tree = method(*before, node('Return', new(EOL_PAGE, *parts)), takes=(takes,))
+        return CheckedArguments({}, kinds=kinds).checked(tree, 'text')
+
+    def test_a_factory_that_tidies_a_text_and_keeps_a_null_passes(self):
+        self.assertTrue(self.asks(self.choice(self.asked('=='), self.null, self.tidied)))
+        self.assertTrue(self.asks(self.choice(self.asked('!='), self.tidied, self.null)))
+        both = node('Binary', self.asked('!='), self.tidied, text='text != null && ')
+        self.assertTrue(self.asks(self.choice(both, self.tidied, self.null)))
+
+    def test_an_enum_whose_name_looks_like_a_repositorys_passes(self):
+        source = 'com.naturalist.MetricsCriteria.Source'
+        part = self.choice(self.asked('=='), self.null, call(source, 'defaultBy', v('text')))
+        tree = method(node('Return', new(EOL_PAGE, v('text'), part)), takes=(parameter('text', source),))
+        self.assertTrue(CheckedArguments({}, enums={source}, kinds=(EOL_PAGE,)).checked(tree, 'text'))
+        self.assertFalse(CheckedArguments({}, kinds=(EOL_PAGE,)).checked(tree, 'text'))
+
+    def test_a_part_read_out_of_an_argument_that_is_kept_too_passes(self):
+        part = call(OURS, 'versionIn', typed(OURS), v('text'))
+        self.assertTrue(self.asks(v('text'), part))
+        self.assertFalse(self.asks(part))
+        self.assertFalse(self.asks(v('text'), call(COMMAND, 'find', v('command'), v('text'))))
+
+    def test_something_put_in_the_place_of_null_is_reported(self):
+        self.assertFalse(self.asks(self.choice(self.asked('=='), node('Literal', text='""'), self.tidied)))
+
+    def test_a_text_read_without_asking_whether_it_is_there_is_reported(self):
+        self.assertFalse(self.asks(self.tidied))
+        self.assertFalse(self.asks(self.choice(self.asked('!=', 'other'), self.tidied, self.null)))
+
+    def test_a_type_without_rules_or_a_method_that_does_more_is_reported(self):
+        kept = self.choice(self.asked('=='), self.null, self.tidied)
+        self.assertFalse(self.asks(kept, kinds=()))
+        self.assertFalse(self.asks(kept, before=(do(call(OURS, 'add', v('rows'), v('text'))),)))
+
+    def test_a_value_of_our_own_type_that_only_gives_a_part_is_reported(self):
+        page = parameter('text', EOL_PAGE)
+        self.assertFalse(self.asks(self.choice(self.asked('=='), self.null, self.tidied), takes=page))
+
+
 class CountedByTheCatch(unittest.TestCase):
     """IdentificationController.identify counts a capturedAt it cannot parse, and carries on with now."""
 

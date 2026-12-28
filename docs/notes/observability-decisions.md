@@ -289,3 +289,6 @@ of these are Pat's:
 - An argument declared `@Nullable` needs no check when null has an answer of its own, an empty or default value, which the
   method returns before it reads the argument for anything else (1, 4). This holds for a text, a number, a time and a constant
   of an enum. A value of our own types is checked with its kind's `...OrNull` constraint. Pat, 2026-12-28.
+- A factory that does nothing but return a new value whose type declares `invariants()` needs no check of an argument it
+  tidies, as long as it leaves a null for them to see, as `EmailAddress.of(String)` does (1, 4). A factory of a type
+  without `invariants()` still checks. Pat, 2026-12-28.

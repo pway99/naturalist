@@ -150,8 +150,18 @@ An argument needs no check, here and in rule 1, for one of three reasons.
   declares (`doGetByName`, `doGetByNameSet`, `doGetPage`, `doInsert`, `doUpdate`, `doSave`).
 - The method only hands it, as it is, to a constructor of ours, `super(...)` and `this(...)` included. That constructor
   answers for it.
+- The method is a factory: it does nothing but return a new value whose type declares `invariants()`, and may tidy the
+  argument when it is there, as long as it leaves a null for them to see (Pat, 2026-12-28). A null then makes an invalid
+  value, and whoever uses the value checks it.
 - A constructor keeps it, as it is, in a type that declares `invariants()`. They judge it. A record's compact
   constructor may change a part that is there, as long as it leaves a null for them to see.
+
+```java
+// right: no check, since a null stays null and makes an invalid address
+public static EmailAddress of(@Nullable String value) {
+    return new EmailAddress(value == null ? null : value.strip().toLowerCase(Locale.ROOT));
+}
+```
 
 **2. The method does not work on it.** It never reads it, only compares it to answer `true` or `false`, or is an
 exception's constructor that only records it.
