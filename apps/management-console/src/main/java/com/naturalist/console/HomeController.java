@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.Objects;
 import java.util.Optional;
 
 @Controller
@@ -91,25 +92,17 @@ class HomeController {
     }
 
     @GetMapping("/login")
-    String login(
-            @RequestParam(value = "error", required = false) String error,
-            @RequestParam(value = "logout", required = false) String logout,
-            @RequestParam(value = "challenge", required = false) String challengeFailed,
-            @RequestParam(value = "unavailable", required = false) String challengeUnavailable,
-            @RequestParam(value = "reset", required = false) String passwordReset,
-            HttpServletRequest request,
-            Model model
-    ) {
-        model.addAttribute("error", error != null ? error : "");
-        model.addAttribute("logout", logout != null ? logout : "");
+    String login(HttpServletRequest request, Model model) {
+        model.addAttribute("error", Objects.requireNonNullElse(request.getParameter("error"), ""));
+        model.addAttribute("logout", Objects.requireNonNullElse(request.getParameter("logout"), ""));
         // Fixed text in the template; the parameter's value is never rendered.
-        model.addAttribute("passwordChanged", passwordReset != null);
+        model.addAttribute("passwordChanged", request.getParameter("reset") != null);
         model.addAttribute("challengeSiteKey", challenge.siteKey());
         // Fixed text chosen by which parameter is present: the query value is never rendered.
-        if (challengeUnavailable != null) {
+        if (request.getParameter("unavailable") != null) {
             model.addAttribute("challengeMessage",
                     "We couldn't confirm your browser just now — please try again in a moment.");
-        } else if (challengeFailed != null) {
+        } else if (request.getParameter("challenge") != null) {
             model.addAttribute("challengeMessage", "Please complete the verification and try again.");
         }
         CsrfToken csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());

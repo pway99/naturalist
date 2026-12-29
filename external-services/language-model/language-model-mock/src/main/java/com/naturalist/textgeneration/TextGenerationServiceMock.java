@@ -42,6 +42,10 @@ public final class TextGenerationServiceMock implements TextGenerationService {
 
     /** The text the model writes for {@code field} when asked about {@code subject}, such as a taxon's name. */
     public static String written(String subject, String field) {
+        observer.arguments("written", i -> i
+                .notBlank(subject, "subject")
+                .notBlank(field, "field"))
+                .throwWhenInvalid();
         return WrittenReply.text(subject, field);
     }
 

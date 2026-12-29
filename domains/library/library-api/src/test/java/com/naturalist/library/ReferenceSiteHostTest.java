@@ -33,4 +33,14 @@ class ReferenceSiteHostTest {
         assertThat(ReferenceSiteHost.of("a.".repeat(125) + "org").isValid()).isTrue();
         assertThat(ReferenceSiteHost.of("a.".repeat(126) + "org").isValid()).isFalse();
     }
+
+    @Test
+    void covers_itselfAndHostsUnderIt_andNoHostIsNeither() {
+        ReferenceSiteHost wikipedia = ReferenceSiteHost.of("wikipedia.org");
+
+        assertThat(wikipedia.covers("wikipedia.org")).isTrue();
+        assertThat(wikipedia.covers("en.wikipedia.org")).isTrue();
+        assertThat(wikipedia.covers("notwikipedia.org")).isFalse();
+        assertThat(wikipedia.covers(null)).isFalse();
+    }
 }

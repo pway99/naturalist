@@ -8,6 +8,7 @@ import com.naturalist.chemistry.compound.structure.StructuralType;
 import com.naturalist.chemistry.element.PeriodicElement;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.observability.Observer;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,6 +23,8 @@ import java.util.Set;
  */
 interface CompoundEntityRepositoryTest
         extends EntityRepositoryTest<CompoundName, Compound> {
+
+    Observer observer = Observer.forClass(CompoundEntityRepositoryTest.class);
 
     @Override
     CompoundRepository.CompoundEntityRepository repository();
@@ -75,6 +78,9 @@ interface CompoundEntityRepositoryTest
 
     @Override
     default Compound modifiedEntity(Compound original) {
+        observer.arguments("modifiedEntity", i -> i
+                .namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new Compound(
                 original.name(),
                 RandomValue.string(),

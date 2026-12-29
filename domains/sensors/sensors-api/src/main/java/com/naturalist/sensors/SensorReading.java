@@ -5,6 +5,7 @@ import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.ElectricalConductivity;
 import com.naturalist.measurements.MoisturePercent;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
@@ -67,6 +68,10 @@ public record SensorReading(
         @Nullable String notes
 ) implements Entity<SensorReadingId> {
 
+    private static final Observer observer = Observer.forClass(SensorReading.class);
+
+    private static final BigDecimal MAX_PERCENT = BigDecimal.valueOf(100);
+
     // ── Domain queries ─────────────────────────────────────────────────────────
 
     /**
@@ -99,6 +104,9 @@ public record SensorReading(
      * @return {@code true} if moisture is at or below the trigger threshold
      */
     public boolean isBelowWateringTrigger(BigDecimal triggerThresholdPercent) {
+        observer.arguments("isBelowWateringTrigger", i -> i
+                .inRange(triggerThresholdPercent, BigDecimal.ZERO, MAX_PERCENT, "triggerThresholdPercent"))
+                .throwWhenInvalid();
         return NamedValues.value(moisturePercent).compareTo(triggerThresholdPercent) <= 0;
     }
 
@@ -114,6 +122,9 @@ public record SensorReading(
      * @return {@code true} if moisture is within 5% above the trigger threshold
      */
     public boolean isApproachingWateringTrigger(BigDecimal triggerThresholdPercent) {
+        observer.arguments("isApproachingWateringTrigger", i -> i
+                .inRange(triggerThresholdPercent, BigDecimal.ZERO, MAX_PERCENT, "triggerThresholdPercent"))
+                .throwWhenInvalid();
         return NamedValues.value(moisturePercent).compareTo(triggerThresholdPercent) > 0
                 && NamedValues.value(moisturePercent).compareTo(triggerThresholdPercent.add(new BigDecimal("5.0"))) <= 0;
     }

@@ -79,4 +79,19 @@ class RankKindTest {
     private EolPageBackfill.Candidate candidate(InsectOrderInfo order) {
         return orders.candidates(new Page<>(List.of(order), 0, 10, 0, false)).getFirst();
     }
+
+    @Test
+    void read_withoutARequest_isRefused() {
+        assertThatThrownBy(() -> orders.read(null)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("RankKind.read.request")).hasSize(1);
+    }
+
+    @Test
+    void aKindMissingAPart_isNotBuilt() {
+        assertThatThrownBy(() -> new RankKind<InsectOrderInfo>(" ", null, null, null, null, null))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("RankKind.constructor.write")).hasSize(1);
+    }
 }

@@ -37,12 +37,6 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
 
     private static final Observer observer = Observer.forClass(StackedTimeline.class);
 
-    public StackedTimeline {
-        columns = MetricViewCopies.list(columns);
-        legend = MetricViewCopies.list(legend);
-        summaries = MetricViewCopies.list(summaries);
-    }
-
     /**
      * One bucket.
      *
@@ -51,10 +45,6 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
      * @param segments its non-empty series, bottom first
      */
     public record Column(Instant start, int x, List<Segment> segments) {
-
-        public Column {
-            segments = MetricViewCopies.list(segments);
-        }
 
         public long total() {
             return segments.stream().mapToLong(Segment::count).sum();
@@ -144,7 +134,7 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
                 segments.add(new Segment(s, top, bottom - top, Math.round(value)));
                 below += value;
             }
-            columns.add(new Column(start.plus(step.multipliedBy(b)), b * columnWidth, segments));
+            columns.add(new Column(start.plus(step.multipliedBy(b)), b * columnWidth, List.copyOf(segments)));
         }
         List<Summary> summaries = new ArrayList<>();
         for (int s = 0; s < values.length; s++) {
@@ -157,7 +147,7 @@ public record StackedTimeline(List<Column> columns, List<String> legend, List<Su
             summaries.add(new Summary(s, legend.get(s), Math.round(sum(values[s])),
                     Math.round(values[s][peakBucket]), peakBucket, Math.round(values[s][buckets - 1])));
         }
-        return new StackedTimeline(columns, legend, summaries, columnWidth, width, height);
+        return new StackedTimeline(List.copyOf(columns), legend, List.copyOf(summaries), columnWidth, width, height);
     }
 
     private static double sum(double[] values) {

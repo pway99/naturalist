@@ -19,6 +19,7 @@ import com.anthropic.models.messages.ToolUseBlock;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.observability.Handling;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Resilient;
@@ -163,7 +164,7 @@ public class AnthropicVisionService implements VisionService {
         private final TextBlockParam systemBlock;
         private final ToolUseBlock block;
 
-        AnthropicVisionExchange(
+        private AnthropicVisionExchange(
                 List<MessageParam> messages, TextBlockParam systemBlock, ToolUseBlock block) {
             this.messages = messages;
             this.systemBlock = systemBlock;
@@ -208,6 +209,10 @@ public class AnthropicVisionService implements VisionService {
 
     /** The first turn's message: the image, then the caller's words with none of ours. */
     static MessageParam userMessage(Image image, String userPrompt) {
+        observer.arguments("userMessage", i -> i
+                .valueObject(image, "image")
+                .notBlank(userPrompt, "userPrompt"))
+                .throwWhenInvalid();
         ContentBlockParam imageBlock = ContentBlockParam.ofImage(
                 ImageBlockParam.builder()
                         .source(Base64ImageSource.builder()
@@ -242,6 +247,10 @@ public class AnthropicVisionService implements VisionService {
      */
     @SuppressWarnings("unchecked")
     static Tool buildTool(ToolSchema schema) {
+        MethodObserver methodObserver = observer.forMethod("buildTool");
+        methodObserver.arguments(i -> i
+                .valueObject(schema, "schema"))
+                .throwWhenInvalid();
         try {
             // Parse the full schema JSON into a Map so we can pull out properties
             // and required fields individually.
@@ -277,7 +286,7 @@ public class AnthropicVisionService implements VisionService {
                     .build();
 
         } catch (Exception e) {
-            observer.noticeError("buildTool", "jsonParse", e, Handling.WRAPPED);
+            methodObserver.noticeError("jsonParse", e, Handling.WRAPPED);
             throw new IllegalArgumentException(
                     "Failed to parse ToolSchema.parametersJson for tool '" + schema.name() + "': " + e.getMessage(), e);
         }

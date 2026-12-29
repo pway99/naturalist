@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * The administrator's list of the sites a model's suggested reference page may point to, at
@@ -32,6 +33,12 @@ public class ReferenceSitesController {
     static final String LISTED = "listed";
     static final String NOT_REMOVED = "not-removed";
 
+    /** What the page says for each of them. */
+    private static final Map<String, String> NOTICES = Map.of(
+            MALFORMED, "Nothing was added: enter a site name such as inaturalist.org, without https:// or a path.",
+            LISTED, "Nothing was added: that site is already on the list.",
+            NOT_REMOVED, "Nothing was removed: that is not a site on the list.");
+
     private static final Observer observer = Observer.forClass(ReferenceSitesController.class);
 
     private final ReferenceSiteQuery referenceSiteQuery;
@@ -44,13 +51,20 @@ public class ReferenceSitesController {
 
     @GetMapping(PAGE)
     String list(@RequestParam(name = "error", required = false) String error, Model model) {
+        MethodObserver methodObserver = observer.forMethod("list");
+        // an error value this controller did not write is counted and says nothing
+        String notice = methodObserver.arguments(i -> i
+                .isTrue(error == null || NOTICES.containsKey(error), "error"))
+                .observe(Level.INFO)
+                .whenValid(() -> error == null ? null : NOTICES.get(error))
+                .otherwise(() -> null);
         List<ReferenceSite> sites = referenceSiteQuery.all().stream()
                 // an invalid stored site allows no page: it is counted and left out
-                .filter(observer.validState("list", Level.WARN, (i, site) -> i
+                .filter(methodObserver.validState(Level.WARN, (i, site) -> i
                         .namedEntity(site, "site")))
                 .toList();
         model.addAttribute("sites", sites);
-        model.addAttribute("notice", noticeOf(error));
+        model.addAttribute("notice", notice);
         return "admin/reference-sites";
     }
 
@@ -84,15 +98,5 @@ public class ReferenceSitesController {
         }
         libraryCommand.referenceSites().remove(id);
         return "redirect:" + PAGE;
-    }
-
-    /** The words for an error value this controller wrote; any other text says nothing. */
-    private static String noticeOf(String error) {
-        return switch (error) {
-            case MALFORMED -> "Nothing was added: enter a site name such as inaturalist.org, without https:// or a path.";
-            case LISTED -> "Nothing was added: that site is already on the list.";
-            case NOT_REMOVED -> "Nothing was removed: that is not a site on the list.";
-            case null, default -> null;
-        };
     }
 }

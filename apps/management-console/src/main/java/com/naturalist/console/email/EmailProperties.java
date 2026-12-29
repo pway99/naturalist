@@ -1,5 +1,8 @@
 package com.naturalist.console.email;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.apache.commons.lang3.StringUtils;
 
@@ -30,13 +33,22 @@ import org.apache.commons.lang3.StringUtils;
 @ConfigurationProperties("naturalist.email")
 public record EmailProperties(String from, String publicUrl, boolean logOnly) {
 
+    private static final Observer observer = Observer.forClass(EmailProperties.class);
+
     public EmailProperties {
-        if (StringUtils.isBlank(from)) {
-            from = "no-reply@naturalist.local";
-        }
-        if (StringUtils.isBlank(publicUrl)) {
-            publicUrl = "http://localhost:8080";
-        }
-        publicUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        // unset is normal: it is counted at INFO and the default stands in
+        String givenFrom = from;
+        from = methodObserver.arguments(i -> i
+                .notBlank(givenFrom, "from"))
+                .observe(Level.INFO)
+                .whenValid(() -> givenFrom)
+                .otherwise(() -> "no-reply@naturalist.local");
+        String givenUrl = publicUrl;
+        publicUrl = methodObserver.arguments(i -> i
+                .notBlank(givenUrl, "publicUrl"))
+                .observe(Level.INFO)
+                .whenValid(() -> StringUtils.removeEnd(givenUrl, "/"))
+                .otherwise(() -> "http://localhost:8080");
     }
 }

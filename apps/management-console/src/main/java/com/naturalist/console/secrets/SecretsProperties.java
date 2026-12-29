@@ -2,8 +2,9 @@ package com.naturalist.console.secrets;
 
 import java.util.Locale;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * {@code naturalist.secrets.*}: which source supplies deployment secrets (ADR-028).
@@ -12,7 +13,16 @@ import org.apache.commons.lang3.StringUtils;
  */
 @ConfigurationProperties("naturalist.secrets")
 public record SecretsProperties(String source, String directory) {
+
+    private static final Observer observer = Observer.forClass(SecretsProperties.class);
+
     public SecretsProperties {
-        source = StringUtils.isBlank(source) ? "environment" : source.strip().toLowerCase(Locale.ROOT);
+        // unset is normal: it is counted at INFO and the default stands in
+        String given = source;
+        source = observer.arguments("constructor", i -> i
+                .notBlank(given, "source"))
+                .observe(Level.INFO)
+                .whenValid(() -> given.strip().toLowerCase(Locale.ROOT))
+                .otherwise(() -> "environment");
     }
 }

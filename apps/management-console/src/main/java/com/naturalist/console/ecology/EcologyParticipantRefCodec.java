@@ -43,11 +43,22 @@ class EcologyParticipantRefCodec implements ParticipantRefCodec {
 
     @Override
     public String rankOf(EntityRef ref) {
+        observer.arguments("rankOf", i -> i
+                .valueObject(ref, "ref"))
+                .throwWhenInvalid();
         return resolver.rankOf(ref);
     }
 
     @Override
     public @Nullable EntityRef resolve(String domain, String rank, String name) {
+        if (observer.arguments("resolve", i -> i
+                .notBlank(domain, "domain")
+                .notBlank(rank, "rank")
+                .notBlank(name, "name"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return null;
+        }
         return resolver.resolve(domain, rank, name);
     }
 }

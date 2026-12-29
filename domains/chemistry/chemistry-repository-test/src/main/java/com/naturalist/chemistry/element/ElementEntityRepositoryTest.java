@@ -4,6 +4,7 @@ import com.naturalist.RandomValue;
 import com.naturalist.chemistry.TestChemistryIdentifiers;
 import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 
@@ -16,6 +17,8 @@ import java.util.List;
  */
 interface ElementEntityRepositoryTest
         extends EntityRepositoryTest<ElementName, Element> {
+
+    Observer observer = Observer.forClass(ElementEntityRepositoryTest.class);
 
     @Override
     ElementRepository repository();
@@ -63,6 +66,9 @@ interface ElementEntityRepositoryTest
 
     @Override
     default Element modifiedEntity(Element original) {
+        observer.arguments("modifiedEntity", i -> i
+                .namedEntity(original, "original"))
+                .throwWhenInvalid();
         return new Element(
                 original.name(),
                 RandomValue.string(2),

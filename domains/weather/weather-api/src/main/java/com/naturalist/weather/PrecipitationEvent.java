@@ -4,6 +4,7 @@ import com.naturalist.ddd.Entity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.PrecipitationInches;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
@@ -65,6 +66,8 @@ public record PrecipitationEvent(
         @Nullable String notes
 ) implements Entity<PrecipitationEventId> {
 
+    private static final Observer observer = Observer.forClass(PrecipitationEvent.class);
+
     // ── Domain queries ─────────────────────────────────────────────────────────
 
     /**
@@ -94,6 +97,9 @@ public record PrecipitationEvent(
      * @return approximate gallons delivered
      */
     public BigDecimal estimatedVolumeGallons(BigDecimal targetAreaSqft) {
+        observer.arguments("estimatedVolumeGallons", i -> i
+                .atLeast(targetAreaSqft, BigDecimal.ZERO, "targetAreaSqft"))
+                .throwWhenInvalid();
         // 1 inch of rain over 1 sqft ≈ 0.623 gallons
         return NamedValues.value(totalInches)
                 .multiply(targetAreaSqft)

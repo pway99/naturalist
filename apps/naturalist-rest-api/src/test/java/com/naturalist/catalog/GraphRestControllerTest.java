@@ -1,5 +1,6 @@
 package com.naturalist.catalog;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.restapi.ApiTestApplication;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -103,5 +105,14 @@ class GraphRestControllerTest {
     void graph_post_isNotAnsweredWithTheGraph() throws Exception {
         mockMvc.perform(post("/api/v1/graph"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void around_aFocusNoCallerChecked_isRefused() {
+        AppGraphQuery query = context.getBean(AppGraphQuery.class);
+
+        assertThatThrownBy(() -> query.around("Not A Focus")).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("AppGraphQuery.around.focusShape")).hasSize(1);
     }
 }

@@ -277,4 +277,17 @@ class RegistrationFlowWebMvcTest {
         assertThat(accountQuery.getByEmail("long@example.com")).isEmpty();
         assertThat(counts.violations("RegistrationController.submit.familyName")).hasSize(1);
     }
+
+    @Test
+    void verify_blankToken_isCountedAsBlank_andShowsTheSameFailure() throws Exception {
+        mockMvc.perform(post("/verify").with(csrf()).param("token", " "))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("success", false))
+                .andExpect(model().attribute("message",
+                        "This verification link is invalid or has expired. Request a fresh one from your profile."));
+
+        assertThat(counts.violations("RegistrationController.verify.token")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+        assertThat(counts.violations("RegistrationController.verify.tokenUsable")).isEmpty();
+    }
 }

@@ -6,6 +6,7 @@ import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.InsectCommand;
 import com.naturalist.insects.InsectQuery;
+import com.naturalist.observability.Observer;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,8 @@ import java.util.Set;
  */
 @Component
 class InsectRankPages implements RankPages {
+
+    private static final Observer observer = Observer.forClass(InsectRankPages.class);
 
     private static final String KINGDOM = "Animalia";
     private static final String ANCHOR = "Insecta";
@@ -52,6 +55,9 @@ class InsectRankPages implements RankPages {
 
     @Override
     public Map<EolPageId, ?> ranksOnPages(Set<EolPageId> pages) {
+        observer.arguments("ranksOnPages", i -> i
+                .namedValueCollection(pages, "pages"))
+                .throwWhenInvalid();
         return query.eolPages().ranksOnPages(pages);
     }
 

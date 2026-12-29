@@ -67,17 +67,18 @@ class NutrientPanelTest {
         assertThat(panel.primary().phosphorusP2O5()).isEmpty();
     }
 
-    /** A null slot is a caller slip, not a third state — it normalises to absent. */
+    /** A null slot is a caller slip, not a third state: the invariants count each one by name. */
     @Test
-    void nullSlotNormalisesToEmpty() {
-        MethodObserver methodObserver = observer.forMethod("nullSlotNormalisesToEmpty");
+    void nullSlotIsAViolation() {
+        MethodObserver methodObserver = observer.forMethod("nullSlotIsAViolation");
         PrimaryNutrients primary = new PrimaryNutrients(null, null, null, null);
 
         InvariantObservation result = methodObserver.observable(
                 new NutrientPanel(primary, emptyPanel().secondary(), emptyPanel().micro()), "panel");
 
-        assertThat(result.violations()).isEmpty();
-        assertThat(primary.nitrateN()).isEmpty();
+        assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint())).containsExactlyInAnyOrder(
+                ".panel.primary.nitrateN", ".panel.primary.phosphorusP2O5",
+                ".panel.primary.potassiumExch", ".panel.primary.potassiumSoluble");
     }
 
     private static NutrientPanel emptyPanel() {

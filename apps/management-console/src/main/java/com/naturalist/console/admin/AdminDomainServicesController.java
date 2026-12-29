@@ -58,7 +58,7 @@ public class AdminDomainServicesController {
 
     public record Bean(String domain, String simpleName, String fullyQualifiedName) {
 
-        static Bean from(Class<?> type) {
+        private static Bean from(Class<?> type) {
             return new Bean(domainOf(type), type.getSimpleName(), type.getName());
         }
 

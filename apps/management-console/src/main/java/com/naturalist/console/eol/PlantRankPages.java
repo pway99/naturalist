@@ -4,6 +4,7 @@ import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolProposedLineage;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantCommand;
 import com.naturalist.plants.PlantQuery;
 import org.apache.commons.lang3.StringUtils;
@@ -20,6 +21,8 @@ import java.util.Set;
  */
 @Component
 class PlantRankPages implements RankPages {
+
+    private static final Observer observer = Observer.forClass(PlantRankPages.class);
 
     /** The plants' anchor: EOL files land plants under Archaeplastida, with no class between. */
     private static final String ANCHOR = "Archaeplastida";
@@ -52,6 +55,9 @@ class PlantRankPages implements RankPages {
 
     @Override
     public Map<EolPageId, ?> ranksOnPages(Set<EolPageId> pages) {
+        observer.arguments("ranksOnPages", i -> i
+                .namedValueCollection(pages, "pages"))
+                .throwWhenInvalid();
         return query.eolPages().ranksOnPages(pages);
     }
 

@@ -79,14 +79,6 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
     }
 
     /**
-     * The view of a neighbourhood, as the kernel's {@link RelationshipView} draws it: a broken node or link is counted
-     * there and left out, so the rest still draws.
-     */
-    public static GraphView of(Neighbourhood neighbourhood, EntityRefLinker linker) {
-        return of(RelationshipView.of(neighbourhood, linker));
-    }
-
-    /**
      * The kernel's view in the console's JSON shape, unscoped: the same nodes and links, without the kind words. The
      * kernel left out what was broken, so its nodes and links are valid. Whether the focus comes first is not asked: a
      * broken focus node is left out too, and the rest still draws.
@@ -113,18 +105,13 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
         return null;
     }
 
-    /** A node kind as the legend and the side panel name it. */
-    public static String kindName(@Nullable String kind) {
-        return RelationshipNode.kindLabel(kind);
-    }
-
-    /** {@code domain/slug}, the id a node carries and {@code ?focus=} takes. */
-    public static String idOf(EntityRef ref) {
-        return RelationshipNode.idOf(ref);
-    }
-
     /** The node for {@code ref}: as its domain describes it, or read from its slug when no domain does. */
     static Node nodeOf(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker) {
+        observer.arguments("nodeOf", i -> i
+                .valueObject(ref, "ref")
+                .valueObjectOrNull(summary, "summary")
+                .notNull(linker, "linker"))
+                .throwWhenInvalid();
         return nodeOf(RelationshipNode.of(ref, summary, linker));
     }
 

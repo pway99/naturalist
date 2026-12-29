@@ -2,6 +2,7 @@ package com.naturalist.library;
 
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.naturalist.ddd.NamedValue;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -35,8 +36,8 @@ public record ReferenceSiteHost(String value) implements NamedValue<String> {
         return value != null && value.length() <= MAX_LENGTH && HOST.matcher(value).matches();
     }
 
-    /** Whether {@code host}, in lower case, is this host or one under it ({@code en.wikipedia.org}). */
-    boolean covers(String host) {
-        return host.equals(value) || host.endsWith("." + value);
+    /** Whether {@code host}, in lower case, is this host or one under it ({@code en.wikipedia.org}); no host is neither. */
+    boolean covers(@Nullable String host) {
+        return host != null && (host.equals(value) || host.endsWith("." + value));
     }
 }

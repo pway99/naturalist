@@ -8,6 +8,7 @@ import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.test.context.Wired;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -43,6 +45,8 @@ class CitationAttributionTransactionTest {
     CitationAssociationQuery citationAssociationQuery;
     @Wired
     CitationAttributionTransaction transaction;
+    @Wired
+    LibraryCommand libraryCommand;
 
     private static OnlineSource citation(String slug) {
         return new OnlineSource(
@@ -131,5 +135,12 @@ class CitationAttributionTransactionTest {
         assertThat(associations.size()).isEqualTo(2);
         assertThat(associations.stream().map(CitationAssociation::subject))
                 .containsExactlyInAnyOrder(subjectA, subjectB);
+    }
+
+    @Test
+    void attributeCitation_withoutAnAttribution_isRefusedByTheCommand() {
+        assertThatThrownBy(() -> libraryCommand.attributeCitation(null)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("LibraryCommandImpl.attributeCitation.attribution")).hasSize(1);
     }
 }

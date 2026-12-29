@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.net.URI;
@@ -340,5 +341,13 @@ class MetricsControllerWebMvcTest {
 
     private static MetricSample sample(Map<String, String> labels, double value) {
         return new MetricSample(labels, value);
+    }
+
+    @Test
+    void metrics_withoutParameters_answersTheDefaultQuestion() {
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        assertThat(context.getBean(MetricsController.class).metrics(null, model)).isEqualTo("metrics/page");
+        assertThat(model).containsKey("page");
     }
 }

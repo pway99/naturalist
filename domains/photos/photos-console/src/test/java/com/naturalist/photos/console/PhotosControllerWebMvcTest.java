@@ -78,7 +78,7 @@ class PhotosControllerWebMvcTest {
         assertThat(response.getStatus()).isEqualTo(404);
         assertThat(response.getHeader("Cache-Control")).contains("no-store");
         assertThat(response.getContentAsByteArray()).isEmpty();
-        assertThat(database.counts().violations("PhotosController.serve.visibleToViewer")).hasSize(1);
+        assertThat(database.counts().violations("PhotosController.photo.visibleToViewer")).hasSize(1);
     }
 
     @Test

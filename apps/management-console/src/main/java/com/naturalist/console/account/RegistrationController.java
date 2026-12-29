@@ -17,6 +17,7 @@ import com.naturalist.notification.EmailSender;
 import com.naturalist.observability.Constraint;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.RateLimitExceededException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -68,6 +69,10 @@ class RegistrationController {
     /** The action the widget declares and the vendor echoes back (ADR-027 D6). */
     private static final String CHALLENGE_ACTION = "register";
 
+    /** What the verify page says about a token it cannot redeem, whatever is wrong with it. */
+    private static final String UNUSABLE_LINK =
+            "This verification link is invalid or has expired. Request a fresh one from your profile.";
+
     /** ALWAYS: registration (M11); the valid rows are the baseline a burst of bare links stands out against. */
     private static final Observer observer =
             Observer.forClass(RegistrationController.class, Observer.MonitoringMode.ALWAYS);
@@ -99,9 +104,9 @@ class RegistrationController {
     }
 
     @GetMapping("/register")
-    String form(@RequestParam(value = "registered", required = false) String registered,
-                HttpServletRequest request, Model model) {
-        model.addAttribute("registered", registered != null);
+    String form(HttpServletRequest request, Model model) {
+        // only whether the parameter is there is read, never its value
+        model.addAttribute("registered", request.getParameter("registered") != null);
         model.addAttribute("error", "");
         model.addAttribute("email", "");
         model.addAttribute("publicHandle", "");
@@ -220,15 +225,20 @@ class RegistrationController {
     @PostMapping("/verify")
     String verify(@RequestParam String token,
                   HttpServletRequest request, HttpServletResponse response, Model model) {
+        MethodObserver methodObserver = observer.forMethod("verify");
+        if (methodObserver.arguments(i -> i
+                .notBlank(token, "token"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return verifyResult(model, false, UNUSABLE_LINK);
+        }
         try {
             accountCommand.verifyEmail(token);
             reDeriveAuthorities(request, response);
         } catch (InvariantViolationException | InvalidTokenException invalidOrExpired) {
-            // A blank token fails the command's argument invariant; a wrong one its decision;
-            // the command's counts tell them apart, so here both are one refusal with one message.
-            observer.refused("verify", "tokenUsable").observe(Level.INFO);
-            return verifyResult(model, false, "This verification link is invalid or has expired. "
-                    + "Request a fresh one from your profile.");
+            // the command counts which of its rules refused the token; here every refusal has one message
+            methodObserver.refused("tokenUsable").observe(Level.INFO);
+            return verifyResult(model, false, UNUSABLE_LINK);
         }
         return verifyResult(model, true, "Your email is verified. Vision identification is now available.");
     }

@@ -15,7 +15,7 @@ import java.util.stream.Stream;
  * Every slot is {@link Optional}. The section names the FGL <em>tomato</em> panel's rows, and a
  * panel run for another crop need not report all of them — an empty slot means the lab did not
  * report that nutrient. <b>Absent is not zero</b>, and consumers must render the two differently.
- * A null slot is normalised to {@link Optional#empty()} at construction.
+ * A null slot is a caller's slip, not a third state: the invariants count it.
  */
 public record PrimaryNutrients(
         Optional<NutrientReading> nitrateN,
@@ -23,13 +23,6 @@ public record PrimaryNutrients(
         Optional<NutrientReading> potassiumExch,
         Optional<NutrientReading> potassiumSoluble
 ) implements ReadModel {
-
-    public PrimaryNutrients {
-        nitrateN = NutrientPanel.slot(nitrateN);
-        phosphorusP2O5 = NutrientPanel.slot(phosphorusP2O5);
-        potassiumExch = NutrientPanel.slot(potassiumExch);
-        potassiumSoluble = NutrientPanel.slot(potassiumSoluble);
-    }
 
     /** The readings this section actually carries, in printed order. Absent slots are skipped. */
     public Stream<NutrientReading> present() {
@@ -39,9 +32,13 @@ public record PrimaryNutrients(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .namedEntityOrNull(nitrateN.orElse(null), "nitrateN")
-                .namedEntityOrNull(phosphorusP2O5.orElse(null), "phosphorusP2O5")
-                .namedEntityOrNull(potassiumExch.orElse(null), "potassiumExch")
-                .namedEntityOrNull(potassiumSoluble.orElse(null), "potassiumSoluble");
+                .notNull(nitrateN, "nitrateN")
+                .whenNotNull(nitrateN, c -> c.namedEntityOrNull(nitrateN.orElse(null), "nitrateN"))
+                .notNull(phosphorusP2O5, "phosphorusP2O5")
+                .whenNotNull(phosphorusP2O5, c -> c.namedEntityOrNull(phosphorusP2O5.orElse(null), "phosphorusP2O5"))
+                .notNull(potassiumExch, "potassiumExch")
+                .whenNotNull(potassiumExch, c -> c.namedEntityOrNull(potassiumExch.orElse(null), "potassiumExch"))
+                .notNull(potassiumSoluble, "potassiumSoluble")
+                .whenNotNull(potassiumSoluble, c -> c.namedEntityOrNull(potassiumSoluble.orElse(null), "potassiumSoluble"));
     }
 }

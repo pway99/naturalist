@@ -159,4 +159,21 @@ class AnthropicVisionServiceTest {
         constructor.setAccessible(true);
         return (VisionExchange) constructor.newInstance(service, List.of(), null, null);
     }
+
+    @Test
+    void buildTool_withoutASchema_isRefused_notCountedAsUnreadableJson() {
+        assertThatThrownBy(() -> AnthropicVisionService.buildTool(null)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("AnthropicVisionService.buildTool.schema")).hasSize(1);
+        assertThat(counts.violations("AnthropicVisionService.buildTool.jsonParse")).isEmpty();
+    }
+
+    @Test
+    void userMessage_withoutAnImageOrWords_isRefused() {
+        assertThatThrownBy(() -> AnthropicVisionService.userMessage(null, " "))
+                .isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("AnthropicVisionService.userMessage.image")).hasSize(1);
+        assertThat(counts.violations("AnthropicVisionService.userMessage.userPrompt")).hasSize(1);
+    }
 }

@@ -47,6 +47,11 @@ public class UsageController {
     @GetMapping("/admin/usage")
     String usage(@RequestParam(name = "error", required = false) String error, Model model) {
         MethodObserver methodObserver = observer.forMethod("usage");
+        // the only error this page reads is the one it wrote; any other text is counted and says nothing
+        boolean notAcknowledged = error != null && !methodObserver.arguments(i -> i
+                .isTrue(NOT_ACKNOWLEDGED.equals(error), "error"))
+                .observe(Level.INFO)
+                .isNotValid();
         UsageSnapshot snapshot = usageQuery.snapshot();
         // a warning percent that does not hold is counted and the gauges are left off; the startup check is the gate,
         // this is the guard
@@ -71,7 +76,7 @@ public class UsageController {
                     gauge("Monthly", snapshot.monthlyUsed(), snapshot.monthlyLimit(), warningPercent.value()))
                     : List.of());
         }
-        model.addAttribute("notAcknowledged", NOT_ACKNOWLEDGED.equals(error));
+        model.addAttribute("notAcknowledged", notAcknowledged);
         return "admin/usage";
     }
 

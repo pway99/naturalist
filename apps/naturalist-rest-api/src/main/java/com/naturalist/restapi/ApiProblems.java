@@ -3,6 +3,7 @@ package com.naturalist.restapi;
 import com.naturalist.infrastructure.RestApi;
 import com.naturalist.observability.Handling;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -42,7 +43,14 @@ class ApiProblems {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     ProblemDetail failed(Exception failure) {
-        observer.noticeError("failed", "apiHandle", failure, Handling.SWALLOWED);
+        MethodObserver methodObserver = observer.forMethod("failed");
+        // the answer to a failure never fails itself: without the failure it is counted, and the caller gets the same 500
+        if (!methodObserver.arguments(i -> i
+                .notNull(failure, "failure"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            methodObserver.noticeError("apiHandle", failure, Handling.SWALLOWED);
+        }
         return Problems.of(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side.");
     }
 }

@@ -5,15 +5,22 @@ import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ecology.journal.ParticipantRefCodec;
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.library.EntityRefResolver;
+import com.naturalist.test.observability.ObserverCounts;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EcologyParticipantRefCodecTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private final EntityRefResolver resolver = new EntityRefResolver() {
         @Override
@@ -45,5 +52,20 @@ class EcologyParticipantRefCodecTest {
         EntityRef spider = new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia"));
 
         assertThat(production.supports(spider)).isTrue();
+    }
+
+    @Test
+    void rankOf_nullRef_isRefusedBeforeTheResolver() {
+        assertThatThrownBy(() -> codec.rankOf(null)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("EcologyParticipantRefCodec.rankOf.ref")).hasSize(1);
+    }
+
+    @Test
+    void resolve_aStoredReferenceWithAMissingPart_isCountedAndNamesNothing() {
+        assertThat(codec.resolve("insects", " ", "battus-philenor")).isNull();
+
+        assertThat(counts.violations("EcologyParticipantRefCodec.resolve.rank")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
     }
 }
