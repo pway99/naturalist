@@ -5,6 +5,7 @@ import com.naturalist.data.EntityRepositoryTest;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.MoisturePercent;
+import com.naturalist.measurements.TemperatureCelsius;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -70,7 +71,7 @@ interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorR
                 333,
                 MoisturePercent.of(new BigDecimal("70.1")),
                 null,
-                new BigDecimal("12.5"),
+                TemperatureCelsius.of(new BigDecimal("12.5")),
                 RandomValue.string());
     }
 
@@ -115,7 +116,8 @@ interface SensorReadingEntityRepositoryTest extends EntityRepositoryTest<SensorR
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().id()).isEqualTo(TestSensorsIdentifiers.Readings.BackyardPeak.id);
-        assertThat(result.getFirst().temperatureCelsius()).isEqualByComparingTo("29.3");
+        assertThat(result.getFirst().temperatureCelsius())
+                .isEqualTo(TemperatureCelsius.of(new BigDecimal("29.3")));
         assertThat(result).extracting(SensorReading::zone).containsOnly(BACKYARD);
     }
 

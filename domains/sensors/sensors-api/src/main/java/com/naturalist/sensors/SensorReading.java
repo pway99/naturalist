@@ -4,6 +4,7 @@ import com.naturalist.ddd.Entity;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.ElectricalConductivity;
 import com.naturalist.measurements.MoisturePercent;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import com.naturalist.zone.ZoneId;
@@ -64,7 +65,7 @@ public record SensorReading(
         int adValue,
         MoisturePercent moisturePercent,
         @Nullable ElectricalConductivity ecDsPerMeter,
-        @Nullable BigDecimal temperatureCelsius,
+        @Nullable TemperatureCelsius temperatureCelsius,
         @Nullable String notes
 ) implements Entity<SensorReadingId> {
 
@@ -88,7 +89,8 @@ public record SensorReading(
      * @return {@code true} if temperature is recorded and is ≥ 25.0°C
      */
     public boolean isAboveThiobacillusActivationThreshold() {
-        return temperatureCelsius != null && temperatureCelsius.compareTo(new BigDecimal("25.0")) >= 0;
+        return temperatureCelsius != null
+                && NamedValues.value(temperatureCelsius).compareTo(new BigDecimal("25.0")) >= 0;
     }
 
     /**
@@ -168,6 +170,7 @@ public record SensorReading(
                 .notNull(recordedAt, "recordedAt")
                 .atLeast(adValue, 0, "adValue")
                 .namedValue(moisturePercent, "moisturePercent")
-                .namedValueOrNull(ecDsPerMeter, "ecDsPerMeter");
+                .namedValueOrNull(ecDsPerMeter, "ecDsPerMeter")
+                .namedValueOrNull(temperatureCelsius, "temperatureCelsius");
     }
 }

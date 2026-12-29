@@ -3,6 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.measurements.ElectricalConductivity;
 import com.naturalist.measurements.MoisturePercent;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -52,7 +53,7 @@ final class SensorReadingDbo implements Dbo {
         d.adValue = reading.adValue();
         d.moisturePercent = NamedValues.value(reading.moisturePercent());
         d.ecDsPerMeter = reading.ecDsPerMeter() == null ? null : NamedValues.value(reading.ecDsPerMeter());
-        d.temperatureCelsius = reading.temperatureCelsius();
+        d.temperatureCelsius = NamedValues.value(reading.temperatureCelsius());
         d.notes = reading.notes();
         return d;
     }
@@ -68,7 +69,7 @@ final class SensorReadingDbo implements Dbo {
                 adValue,
                 MoisturePercent.of(moisturePercent),
                 ecDsPerMeter == null ? null : ElectricalConductivity.of(ecDsPerMeter),
-                temperatureCelsius,
+                temperatureCelsius == null ? null : TemperatureCelsius.of(temperatureCelsius),
                 notes);
     }
 

@@ -7,6 +7,7 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.MoisturePercent;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.sensors.SensorName;
 import com.naturalist.sensors.SensorReading;
@@ -428,7 +429,8 @@ class EcologyPatternQueryImplTest {
     private void reading(String at, String celsius) {
         nte.getNamed(SensorReadingTestEntitySource.class).insert(new SensorReading(SensorReadingId.create(),
                 SensorName.of("backyard-ec"), BACKYARD, null, Instant.parse(at), 300,
-                MoisturePercent.of(new BigDecimal("40.0")), null, new BigDecimal(celsius), null));
+                MoisturePercent.of(new BigDecimal("40.0")), null, TemperatureCelsius.of(new BigDecimal(celsius)),
+                null));
     }
 
     private static <T> T counting(Class<T> type, T target, String method, AtomicInteger calls) {

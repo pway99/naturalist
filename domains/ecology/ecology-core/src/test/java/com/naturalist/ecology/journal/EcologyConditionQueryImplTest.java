@@ -8,6 +8,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.DepthInches;
 import com.naturalist.measurements.MoisturePercent;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.sensors.Sensor;
 import com.naturalist.sensors.SensorName;
@@ -97,7 +98,7 @@ class EcologyConditionQueryImplTest {
         Conditions result = conditions.forEntries(List.of(sighting), List.of()).of(sighting.id());
 
         assertThat(result.soilProfile()).isEqualTo(SoilProfileName.of("backyard"));
-        assertThat(result.soilTemperature().celsius()).isEqualByComparingTo("29.3");
+        assertThat(result.soilTemperature().celsius()).isEqualTo(celsius("29.3"));
         assertThat(result.soilTemperature().recordedAt()).isEqualTo(Instant.parse("2026-04-06T20:00:00Z"));
         assertThat(result.soilTemperature().sensor()).isEqualTo(BACKYARD_EC);
         assertThat(NamedValues.value(result.soilTemperature().depth())).isEqualByComparingTo("10");
@@ -113,8 +114,8 @@ class EcologyConditionQueryImplTest {
 
         JournalConditions result = conditions.forEntries(List.of(inside, before, outside), List.of());
 
-        assertThat(result.of(inside.id()).soilTemperature().celsius()).isEqualByComparingTo("18.5");
-        assertThat(result.of(before.id()).soilTemperature().celsius()).isEqualByComparingTo("18.5");
+        assertThat(result.of(inside.id()).soilTemperature().celsius()).isEqualTo(celsius("18.5"));
+        assertThat(result.of(before.id()).soilTemperature().celsius()).isEqualTo(celsius("18.5"));
         assertThat(result.of(outside.id()).soilTemperature()).isNull();
         assertThat(result.of(outside.id()).soilProfile()).isEqualTo(SoilProfileName.of("backyard"));
     }
@@ -127,7 +128,7 @@ class EcologyConditionQueryImplTest {
 
         Conditions result = conditions.forEntries(List.of(sighting), List.of()).of(sighting.id());
 
-        assertThat(result.soilTemperature().celsius()).isEqualByComparingTo("17.0");
+        assertThat(result.soilTemperature().celsius()).isEqualTo(celsius("17.0"));
     }
 
     @Test
@@ -138,7 +139,7 @@ class EcologyConditionQueryImplTest {
 
         Conditions result = conditions.forEntries(List.of(sighting), List.of()).of(sighting.id());
 
-        assertThat(result.soilTemperature().celsius()).isEqualByComparingTo("19.0");
+        assertThat(result.soilTemperature().celsius()).isEqualTo(celsius("19.0"));
     }
 
     @Test
@@ -150,7 +151,7 @@ class EcologyConditionQueryImplTest {
         JournalConditions result = conditions.forEntries(List.of(), List.of(long3h, outOfReach));
 
         // Midpoint 13:00 is one hour from 14:00; the start alone (09:00) is five hours away.
-        assertThat(result.of(long3h.id()).soilTemperature().celsius()).isEqualByComparingTo("21.0");
+        assertThat(result.of(long3h.id()).soilTemperature().celsius()).isEqualTo(celsius("21.0"));
         assertThat(result.of(outOfReach.id()).soilTemperature()).isNull();
     }
 
@@ -339,7 +340,11 @@ class EcologyConditionQueryImplTest {
     private void reading(SensorName sensor, ZoneId zone, SubZoneName subZone, String at, String celsius) {
         nte.getNamed(SensorReadingTestEntitySource.class).insert(new SensorReading(SensorReadingId.create(), sensor,
                 zone, subZone, Instant.parse(at), 300, MoisturePercent.of(new BigDecimal("40.0")), null,
-                new BigDecimal(celsius), null));
+                celsius(celsius), null));
+    }
+
+    private static TemperatureCelsius celsius(String degrees) {
+        return TemperatureCelsius.of(new BigDecimal(degrees));
     }
 
     /** {@code target} behind {@code type}, counting each call to the one named method. */

@@ -18,6 +18,7 @@ mode and an `isValid()` range check:
 | `SlopeDegrees` | degrees | terrain slope and aspect, constrained to 0–90° |
 | `MoisturePercent` | % volumetric | sensor-derived soil moisture, 0–100% |
 | `PrecipitationInches` | inches | precipitation accumulation from a station or gauge |
+| `TemperatureCelsius` | °C | soil and air temperature, not below absolute zero |
 | `ElectricalConductivity` | dS/m | soil soluble-salt concentration, per the FGL reporting standard |
 
 Each type carries its own precision. `ElectricalConductivity`, for example,
