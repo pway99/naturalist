@@ -201,6 +201,22 @@ class ZonesControllerWebMvcTest {
                 .param("name", "Meadow").param("type", "VOLCANO"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(content().string(containsString(ZoneForms.TYPE_REFUSAL)));
+
+        assertThat(database.counts().violations("ZoneForms.type.text")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+    }
+
+    @Test
+    void retypeAndShare_withNothingChosen_showTheFormError_422() throws Exception {
+        mockMvc.perform(post("/zones/" + BACKYARD + "/type").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().string(containsString(ZoneForms.TYPE_REFUSAL)));
+        mockMvc.perform(post("/zones/" + BACKYARD + "/sharing").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().string(containsString(ZoneForms.SHARING_REFUSAL)));
+
+        assertThat(database.counts().violations("ZoneForms.type.text")).hasSize(1);
+        assertThat(database.counts().violations("ZoneForms.sharing.text")).hasSize(1);
     }
 
     @Test

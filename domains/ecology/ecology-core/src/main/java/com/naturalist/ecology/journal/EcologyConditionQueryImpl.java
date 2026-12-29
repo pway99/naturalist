@@ -150,7 +150,7 @@ class EcologyConditionQueryImpl implements ConditionQuery {
     private record Lookup(Map<SubZoneName, SubZone> subZones, Map<ZoneId, SoilProfileName> zoneProfiles,
                           Map<ZoneId, List<Candidate>> candidates) {
 
-        Conditions conditionsOf(Placed entry) {
+        private Conditions conditionsOf(Placed entry) {
             return new Conditions(profileOf(entry), temperatureOf(entry));
         }
 

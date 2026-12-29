@@ -19,7 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * {@link SubZone#withAddedPestPressureRecord} is a wither (C1): it never throws. A missing history is counted and
- * read as empty; every element, null included, is handed on for the consumer's {@code invariants()} to judge.
+ * read as empty, and a missing record leaves the sub-zone as it is; every element of the history, null included, is
+ * handed on for the consumer's {@code invariants()} to judge.
  */
 class SubZoneTest {
 
@@ -75,14 +76,14 @@ class SubZoneTest {
     }
 
     @Test
-    void nullRecord_isHandedOnAndTheSubZoneReportsIt() {
-        MethodObserver methodObserver = observer.forMethod("nullRecord_isHandedOnAndTheSubZoneReportsIt");
+    void nullRecord_isCountedAndTheSubZoneIsUnchanged() {
+        SubZone north = north(List.of());
 
-        SubZone updated = north(List.of()).withAddedPestPressureRecord(null);
+        SubZone updated = north.withAddedPestPressureRecord(null);
 
-        assertThat(updated.pestPressureHistory()).containsExactly((PestPressureRecord) null);
-        assertThat(violations(methodObserver, updated)).containsExactly(".subZone.pestPressureHistory");
-        assertThat(counts.violationsUnder("SubZone.withAddedPestPressureRecord")).isEmpty();
+        assertThat(updated).isSameAs(north);
+        assertThat(counts.violations("SubZone.withAddedPestPressureRecord.record")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
     @Test

@@ -146,16 +146,7 @@ class Accessors:
             return self.known[owner, name]
 
     def components(self, owner):
-        def each(types):
-            for t in types:
-                yield t
-                yield from each(t.get('nestedTypes', []))
-        if owner not in self.parts.source:
-            return ()
-        t = next(t for t in each(self.engine.outline(fqn=owner)['types']) if t['fqn'] == owner)
-        if t['kind'] != 'record':
-            return ()
-        return {p.split()[-1] for p in listed(t['signature'][t['signature'].index('(') + 1:t['signature'].rindex(')')]) if p}
+        return {c.split()[-1] for c in self.parts.components(owner)}
 
     def answers_a_part(self, statements):
         """Whether the body is one return, after no more than checks, of a part."""
@@ -204,6 +195,22 @@ class Parts:
             walk(self.engine.outline(fqn=owner)['types'])
         trees = [(m, syntax(self.engine, {'owner': owner, 'line': m['startLine']})) for m in self.members[owner][name]]
         return [(m, t) for m, t in trees if t['children'][-1]['kind'] == 'Block']
+
+    def components(self, owner):
+        """The components of a record of ours as it declares them, type and name; none for another type."""
+        def each(types):
+            for t in types:
+                yield t
+                yield from each(t.get('nestedTypes', []))
+        if owner not in self.source:
+            return []
+        t = next(t for t in each(self.engine.outline(fqn=owner)['types']) if t['fqn'] == owner)
+        if t['kind'] != 'record':
+            return []
+        return [p for p in listed(t['signature'][t['signature'].index('(') + 1:t['signature'].rindex(')')]) if p]
+
+    def component_types(self, owner):
+        return [c.rsplit(None, 1)[0] for c in self.components(owner)]
 
     def rules(self, fqn):
         """The names of the rules in a type's invariants(), the conditional ones included; those of its subtypes when it

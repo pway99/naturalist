@@ -299,3 +299,9 @@ of these are Pat's:
   one checks them, as `SnapshotCache.start` does (1, 4). If that one checks nothing, both are findings. Pat, 2026-12-28.
 - An `Observer` is made once, in a field, and never in a method (29, new). An interface holds it in a constant. Supersedes
   "an interface's static method may build its Observer inline" (M8, 2026-11-15). Pat, 2026-12-28.
+- A `withX(...)` of a type that holds a collection, and puts its argument into it, does as the collection's own does (5): it
+  keeps an invalid argument and refuses only a missing one. First cases: `Zone.withUpdatedSubZone`,
+  `Zone.withPestPressureRecord` and `SubZone.withAddedPestPressureRecord`. Pat, 2026-12-28.
+- A posted form is a record that implements `Request`: Spring builds it from the posted fields, and the endpoint checks it
+  as any argument, with `request(form, "form")` (4, 5). First cases: `SightingForm`, `StakeoutForm` and `StoryForm` in
+  `JournalForms`. Pat, 2026-12-28.

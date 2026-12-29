@@ -106,7 +106,7 @@ public class ZoneNetworkController {
 
     @GetMapping("/{zone}/network")
     String network(@PathVariable(required = false) ZoneId zone,
-                   @RequestParam(name = "all", required = false) @Nullable Boolean all, HttpServletRequest request,
+                   @RequestParam(name = "all", required = false, defaultValue = "false") boolean all, HttpServletRequest request,
                    HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("network");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -117,12 +117,11 @@ public class ZoneNetworkController {
         if (found.isEmpty()) {
             return notFound(response);
         }
-        boolean showAll = Boolean.TRUE.equals(all);
         ZoneSightings seen = seen(methodObserver, me.get(), zone);
         Set<EntityRef> refs = participantRefs(methodObserver, seen);
         Map<EntityRef, NodeSummary> summaries = graph.describe(refs);
         Surroundings catalogue = graph.touching(refs);
-        ZoneNetwork network = ZoneNetwork.of(seen, catalogue, summaries, linker, showAll);
+        ZoneNetwork network = ZoneNetwork.of(seen, catalogue, summaries, linker, all);
 
         String zoneText = NamedValues.value(zone).toString();
         String networkHref = "/journal/zones/" + zoneText + "/network";
