@@ -1,5 +1,7 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.identification.RankPhotoQuery;
+import com.naturalist.identification.MovableRankPhotos;
 import jakarta.servlet.http.HttpServletRequest;
 import com.naturalist.vertebrates.VertebrateEntityCollections.ImageGallery;
 import com.naturalist.observation.OrganismImage;
@@ -73,6 +75,9 @@ public class VertebratesController {
     /** The request attribute the app names the signed-in naturalist by. */
     private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
 
+    /** The request attribute the app says an admin is signed in by. */
+    private static final String ADMIN_ATTRIBUTE = "naturalistAdmin";
+
     /** The highest journal page that cannot overflow the read's offset; a larger one is read as the first. */
     private static final int MAX_JOURNAL_PAGE = Integer.MAX_VALUE / PageRequest.DEFAULT_CONSOLE_PAGE_SIZE - 1;
 
@@ -81,16 +86,18 @@ public class VertebratesController {
     private final CitationAssociationQuery citationAssociationQuery;
     private final CitationQuery citationQuery;
     private final JournalQuery journalQuery;
+    private final MovableRankPhotos movableRankPhotos;
     private final DescriptionRenderer descriptionRenderer = new DescriptionRenderer(List.of());
 
     VertebratesController(VertebrateQuery vertebrateQuery, TreeOfLifeQuery treeOfLifeQuery,
                           CitationAssociationQuery citationAssociationQuery, CitationQuery citationQuery,
-                          JournalQuery journalQuery) {
+                          JournalQuery journalQuery, RankPhotoQuery rankPhotoQuery) {
         this.vertebrateQuery = vertebrateQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.citationAssociationQuery = citationAssociationQuery;
         this.citationQuery = citationQuery;
         this.journalQuery = journalQuery;
+        this.movableRankPhotos = new MovableRankPhotos(rankPhotoQuery);
     }
 
     // ── Lists ────────────────────────────────────────────────────────────
@@ -277,7 +284,8 @@ public class VertebratesController {
         model.addAttribute("children", children.stream()
                 .sorted(Comparator.comparing(RankView::title, String.CASE_INSENSITIVE_ORDER))
                 .toList());
-        addPhotos(subject, children, model);
+        addPhotos(subject, children, request, model);
+        addRedescribe(subject, request, model);
         // a sighting is of a kind of animal: only a species page offers to start one
         model.addAttribute("observable", subject.name() instanceof VertebrateSpeciesName);
         addYourJournal(subject, journalPage, request, model);
@@ -285,14 +293,20 @@ public class VertebratesController {
         return "vertebrates/rank";
     }
 
-    /** The photos of the page's own rank, and for each card those of its rank and every rank under it. */
-    private void addPhotos(RankView subject, List<RankView> children, Model model) {
+    /**
+     * The photos of the page's own rank, those the viewer may move to the organism they really show, which get the "Wrong
+     * organism?" link, and for each card the photos of its rank and every rank under it.
+     */
+    private void addPhotos(RankView subject, List<RankView> children, HttpServletRequest request, Model model) {
         MethodObserver methodObserver = observer.forMethod("addPhotos");
-        model.addAttribute("photos", vertebrateQuery.images().forParentName(subject.name()).stream()
-                // a stored image that fails its invariants is counted to fix and left out; the rest still show
-                .filter(methodObserver.validState(Level.WARN, (s, image) -> s.namedEntity(image, "image")))
-                .map(OrganismImage::photo)
-                .toList());
+        List<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> images =
+                vertebrateQuery.images().forParentName(subject.name()).stream()
+                        // a stored image that fails its invariants is counted to fix and left out; the rest still show
+                        .filter(methodObserver.validState(Level.WARN, (s, image) -> s.namedEntity(image, "image")))
+                        .toList();
+        model.addAttribute("photos", images.stream().map(OrganismImage::photo).toList());
+        model.addAttribute("movable", movableRankPhotos.among(images, isAdmin(request), currentNaturalist(request),
+                ids -> vertebrateQuery.observations().findByNameSet(ids).stream()));
         if (children.isEmpty()) {
             return;
         }
@@ -306,16 +320,35 @@ public class VertebratesController {
     }
 
     /**
+     * Offers an admin the Redescribe button while the rank's description is still the placeholder. The notice a redescribe
+     * leaves arrives as a flash attribute the template reads by name.
+     */
+    private static void addRedescribe(RankView subject, HttpServletRequest request, Model model) {
+        model.addAttribute("canRedescribe", isAdmin(request) && subject.description().isPlaceholderText());
+        model.addAttribute("redescribeAction", VertebratePages.redescribe(subject.name()));
+    }
+
+    private static boolean isAdmin(HttpServletRequest request) {
+        return Boolean.TRUE.equals(request.getAttribute(ADMIN_ATTRIBUTE));
+    }
+
+    /** The viewer as a naturalist, or null for a visitor and for an account that is not one. */
+    private static @Nullable NaturalistName currentNaturalist(HttpServletRequest request) {
+        return request.getAttribute(CURRENT_NATURALIST_ATTRIBUTE) instanceof String signedIn && !signedIn.isBlank()
+                ? NaturalistName.of(signedIn)
+                : null;
+    }
+
+    /**
      * The page's private section, "Your journal (only you see this)": one page of the signed-in naturalist's own sightings
      * with exactly this rank as a participant, and the photos of them tagged with it. Signed out, nothing is read.
      */
     private void addYourJournal(RankView subject, Integer journalPage, HttpServletRequest request, Model model) {
-        Object slug = request.getAttribute(CURRENT_NATURALIST_ATTRIBUTE);
-        if (!(slug instanceof String signedIn) || signedIn.isBlank()) {
+        NaturalistName me = currentNaturalist(request);
+        if (me == null) {
             return;
         }
         MethodObserver methodObserver = observer.forMethod("addYourJournal");
-        NaturalistName me = NaturalistName.of(signedIn);
         methodObserver.state(s -> s
                 .entityName(me, "naturalist"))
                 .throwWhenInvalid();

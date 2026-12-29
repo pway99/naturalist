@@ -1,5 +1,6 @@
 package com.naturalist.vertebrates;
 
+import java.util.UUID;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observation.OrganismImage;
@@ -28,6 +29,9 @@ class VertebratesPhotosWebMvcTest {
 
     @RegisterExtension
     static final NaturalistTestExtension database = VertebratesControllerTestConfig.DATABASE;
+
+    /** A photo of the catalogue's own, which nobody's account owns: photos.json's pipevine. */
+    private static final PhotoId CATALOGUE_PHOTO = PhotoId.of(UUID.fromString("019b2a00-0003-7000-8000-000000000003"));
 
     @Autowired
     MockMvc mockMvc;
@@ -86,8 +90,40 @@ class VertebratesPhotosWebMvcTest {
                 .andExpect(content().string(not(containsString(address(photo)))));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("rankPages")
+    void wrongOrganism_isOfferedToAnAdmin(String url, VertebrateRankName rank) throws Exception {
+        putOn(rank, CATALOGUE_PHOTO);
+
+        mockMvc.perform(get(url).requestAttr("naturalistAdmin", true))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/rank-photos/" + NamedValues.value(CATALOGUE_PHOTO)
+                        + "/move?domain=vertebrates&amp;rank=" + rank.rank().name() + "&amp;name=" + rank.value() + "\"")));
+    }
+
+    @Test
+    void wrongOrganism_isNotOfferedToAVisitor() throws Exception {
+        putOn(VertebrateSpeciesName.of("sceloporus-occidentalis"), CATALOGUE_PHOTO);
+
+        mockMvc.perform(get("/vertebrates/sceloporus-occidentalis"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(address(CATALOGUE_PHOTO))))
+                .andExpect(content().string(not(containsString("Wrong organism?"))));
+    }
+
+    /** Moving away the only photo lands on a page without any, which still says it was moved. */
+    @Test
+    void theNoticeAMoveLeaves_isShownWithoutPhotos() throws Exception {
+        mockMvc.perform(get("/vertebrates/sceloporus-occidentalis").flashAttr("photoNotice", "Photo moved."))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("role=\"status\">Photo moved.</p>")));
+    }
+
     private static PhotoId putOn(VertebrateRankName rank) {
-        PhotoId photo = PhotoId.create();
+        return putOn(rank, PhotoId.create());
+    }
+
+    private static PhotoId putOn(VertebrateRankName rank, PhotoId photo) {
         database.getNamed(VertebrateImageTestEntitySource.class).insert(new OrganismImage<>(
                 VertebrateImageId.create(), rank, Instant.parse("2026-12-25T10:00:00Z"), photo, null));
         return photo;

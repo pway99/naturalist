@@ -16,6 +16,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.observability.metrics.MetricsCriteria;
 import com.naturalist.plants.PlantRedescribeController;
 import com.naturalist.usage.UsageController;
+import com.naturalist.vertebrates.VertebrateRedescribeController;
 
 import java.util.List;
 
@@ -47,7 +48,8 @@ final class AdminOnlyMetrics {
             PhotoReviewController.class,
             PlantRedescribeController.class,
             ReferenceSitesController.class,
-            UsageController.class);
+            UsageController.class,
+            VertebrateRedescribeController.class);
 
     private static final Observer observer = Observer.forClass(AdminOnlyMetrics.class);
 
