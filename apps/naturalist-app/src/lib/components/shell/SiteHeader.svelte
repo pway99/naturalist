@@ -1,20 +1,21 @@
 <script lang="ts">
 	import { currentEntry, ENTRIES } from '#lib/nav.ts';
 	import { SITE_NAME } from '#lib/site.ts';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
 	/** The page's path inside the app: `/`, `/insects/battus-philenor`. */
 	let { path }: { path: string } = $props();
 
-	// View state only: whether the phone's menu is open. It belongs to one page, so a change of page closes it.
-	let openedAt: string | null = $state(null);
-	const open = $derived(openedAt === path);
+	// View state only: whether the phone's menu is open. Any navigation closes it, one to the same page too.
+	let open = $state(false);
+	afterNavigate(() => (open = false));
 	const current = $derived(currentEntry(path));
 	let button: HTMLButtonElement | undefined = $state();
 
 	function closeOnEscape(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || !open) return;
-		openedAt = null;
+		open = false;
 		button?.focus();
 	}
 </script>
@@ -29,7 +30,7 @@
 			type="button"
 			aria-expanded={open}
 			aria-controls="site-menu"
-			onclick={() => (openedAt = open ? null : path)}
+			onclick={() => (open = !open)}
 		>
 			Menu
 		</button>
@@ -40,8 +41,7 @@
 						{#if 'route' in entry}
 							<a
 								href={resolve(entry.route)}
-								aria-current={entry === current ? 'page' : undefined}
-								onclick={() => (openedAt = null)}>{entry.label}</a
+								aria-current={entry === current ? 'page' : undefined}>{entry.label}</a
 							>
 						{:else}
 							<!-- A console page, outside the client: a full page load. -->

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 const css = import.meta.glob<string>('./app.css', { query: '?raw', import: 'default', eager: true })['./app.css'] ?? '';
-const components = import.meta.glob<string>(['./components/**/*.svelte', '../routes/**/*.svelte'], {
+const sources = import.meta.glob<string>(['./**/*.svelte', './**/*.ts', '../routes/**/*.svelte', '!./**/*.test.ts', '!./api/**'], {
 	query: '?raw',
 	import: 'default',
 	eager: true
@@ -43,7 +43,8 @@ const SHAPES: [string, string[]][] = [
 	['--focus', LIGHT],
 	['--line', ['--page', '--card']],
 	['--defence', ['--card', '--defence-soft']],
-	['--kind-on-panel', ['--panel']]
+	['--kind-on-panel', ['--panel']],
+	['--dot-\\w+', ['--header', '--card', '--pill-bar']]
 ];
 
 function weakest(foreground: string, background: string): number {
@@ -64,10 +65,10 @@ describe('the palette', () => {
 	);
 
 	it('is the only place a colour is written', () => {
-		const literal = Object.entries(components)
-			.filter(([, source]) => /#[0-9a-fA-F]{3,8}\b(?=\s*[;,)])/.test(source.split('<style>')[1] ?? ''))
+		const literal = Object.entries(sources)
+			.filter(([, source]) => /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgb|hsl|oklch)a?\(/i.test(source))
 			.map(([file]) => file);
-		expect(Object.keys(components).length).toBeGreaterThan(10);
+		expect(Object.keys(sources).length).toBeGreaterThan(10);
 		expect(literal).toEqual([]);
 	});
 });

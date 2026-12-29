@@ -1,9 +1,28 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { tick } from 'svelte';
+import { describe, expect, it, vi } from 'vitest';
 import SiteHeader from './SiteHeader.svelte';
 
+const navigation = vi.hoisted(() => ({ arrived: () => {} }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: (callback: () => void) => {
+		navigation.arrived = callback;
+	}
+}));
+
+/** The router's word that a navigation has finished. */
+async function arrive() {
+	navigation.arrived();
+	await tick();
+}
+
 const menuButton = () => screen.getByRole('button', { name: 'Menu' });
-const open = () => menuButton().getAttribute('aria-expanded');
+/** What the button says, once the list it controls is seen to agree. */
+const open = () => {
+	const expanded = menuButton().getAttribute('aria-expanded');
+	expect(String(document.getElementById('site-menu')?.classList.contains('open'))).toBe(expanded);
+	return expanded;
+};
 
 describe('SiteHeader', () => {
 	it('names the site and links it home', () => {
@@ -51,12 +70,15 @@ describe('SiteHeader', () => {
 		expect(document.activeElement).toBe(menuButton());
 	});
 
-	it('closes when the page changes', async () => {
+	it('closes after every navigation, and stays closed on the way back', async () => {
 		const { rerender } = render(SiteHeader, { path: '/' });
 		await fireEvent.click(menuButton());
 
 		await rerender({ path: '/insects' });
-
+		await arrive();
+		expect(open()).toBe('false');
+		await rerender({ path: '/' });
+		await arrive();
 		expect(open()).toBe('false');
 	});
 });

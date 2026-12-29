@@ -27,17 +27,17 @@
 	--defence-soft: #fbeee6;
 	--collected: #1f4e79;
 	/* the menu's dots */
-	--dot-home: #8a9a5b;
+	--dot-home: #6d7d3f;
 	--dot-identify: #a3441f;
 	--dot-garden: #5b6b7a;
 	--dot-soil: #6b4a2f;
-	--dot-plants: #4f8a3c;
-	--dot-insects: #c9822b;
+	--dot-plants: #4a8238;
+	--dot-insects: #a86512;
 	--dot-arachnids: #a8475a;
 	--dot-chemistry: #7b5ea7;
 	--dot-zones: #2f7f86;
 	--dot-journal: #1f4e79;
-	--dot-library: #857a62;
+	--dot-library: #6f654f;
 	/* what the molecule viewer draws on */
 	--molecule: #ffffff;
 	--shadow: rgb(0 0 0 / 25%);

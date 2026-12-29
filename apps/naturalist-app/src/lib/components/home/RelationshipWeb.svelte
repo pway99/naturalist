@@ -99,13 +99,6 @@
 		stroke: var(--ink);
 		stroke-width: 4;
 	}
-	.node:focus-visible {
-		outline: none;
-	}
-	.node:focus-visible circle {
-		stroke: var(--focus);
-		stroke-width: 5;
-	}
 	.node text {
 		text-anchor: middle;
 		font-size: 13px;
