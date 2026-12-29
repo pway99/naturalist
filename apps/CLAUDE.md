@@ -68,9 +68,9 @@ public reads), session handling and the `Catalog` and `GraphQuery` beans.
   (`com.naturalist.catalog.GraphRestController`, whose `AppGraphQuery` links an entry to the
   app's page for it when a domain rest-api's `AppRefLinker` names one, and to the console page
   otherwise), every `<domain>-rest-api` it composes (`insects-rest-api` so far), the problem shape
-  (`com.naturalist.restapi`), and the OpenAPI document, which
-  `OpenApiDocumentTest` writes to `naturalist-app/openapi/naturalist-api.json`
-  (`-Dnaturalist.openapi.write=true`) and fails on when it is stale. The
+  (`com.naturalist.restapi`), and the OpenAPI document and the client's TypeScript types, which
+  `OpenApiDocumentTest` writes to `naturalist-app/openapi/naturalist-api.json` and
+  `naturalist-app/src/lib/api/schema.ts` (`-Dnaturalist.openapi.write=true`) and fails on when either is stale. The
   running app serves no document (`springdoc.api-docs.enabled: false`).
 - `management-console/` — Spring Boot fat jar. Domain catalog UI for
   insects, plants, chemistry. Composes every active domain plus the

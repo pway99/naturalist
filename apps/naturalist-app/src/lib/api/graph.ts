@@ -1,4 +1,4 @@
-import { apiClient } from './client';
+import { failed, get } from './client';
 import type { Problem, RelationshipView } from './index';
 
 /** What the home page can be handed: the web, no entry by that name, or a call that failed. */
@@ -13,12 +13,10 @@ export type GraphAnswer =
  */
 export async function loadGraph(focus?: string, fetchFn?: typeof fetch): Promise<GraphAnswer> {
 	try {
-		const { data, error, response } = await apiClient(fetchFn).GET('/api/v1/graph', {
-			params: { query: focus === undefined ? {} : { focus } }
-		});
-		if (data) return { kind: 'view', view: data };
-		if (response.status === 404) return { kind: 'not-found' };
-		return { kind: 'failed', problem: error };
+		const answer = await get('/api/v1/graph', { query: focus === undefined ? {} : { focus } }, fetchFn);
+		if (answer.data) return { kind: 'view', view: answer.data };
+		if (answer.status === 404) return { kind: 'not-found' };
+		return failed(answer.problem);
 	} catch {
 		return { kind: 'failed' };
 	}

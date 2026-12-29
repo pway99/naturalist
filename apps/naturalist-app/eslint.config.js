@@ -4,7 +4,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 
 export default ts.config(
-	{ ignores: ['build/', '.svelte-kit/', 'node_modules/', 'src/lib/api/schema.d.ts'] },
+	{ ignores: ['build/', '.svelte-kit/', 'node_modules/'] },
 	js.configs.recommended,
 	...ts.configs.strict,
 	...svelte.configs.recommended,
@@ -30,7 +30,7 @@ export default ts.config(
 				{
 					patterns: [
 						{
-							group: ['**/api/schema', '**/api/schema.d.ts', '#lib/api/schema*'],
+							group: ['**/api/schema', '**/api/schema.ts', '#lib/api/schema*'],
 							message: 'Import API types from #lib/api.'
 						}
 					]
