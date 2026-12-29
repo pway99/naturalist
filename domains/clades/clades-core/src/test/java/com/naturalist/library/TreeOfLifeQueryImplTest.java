@@ -89,6 +89,27 @@ class TreeOfLifeQueryImplTest {
     }
 
     @Test
+    void ancestry_ofBirds_runsThroughTheReptilesAndTheDinosaurs() {
+        List<CladeStep> bookmarks = query.ancestry(CladeName.of("aves")).stream()
+                .filter(step -> step.kind() == CladeStep.Kind.BOOKMARK)
+                .toList();
+
+        assertThat(shown(bookmarks)).containsExactly("BOOKMARK Eukaryota", "BOOKMARK Animalia", "BOOKMARK Vertebrata",
+                "BOOKMARK Reptilia", "BOOKMARK Dinosauria", "BOOKMARK Aves");
+        assertThat(bookmarks).extracting(CladeStep::region).containsExactly(CladeRegion.ROOT, CladeRegion.ANIMAL,
+                CladeRegion.VERTEBRATE, CladeRegion.VERTEBRATE, CladeRegion.VERTEBRATE, CladeRegion.VERTEBRATE);
+    }
+
+    @Test
+    void ancestry_ofSnakes_runsThroughTheOrderTheyShareWithTheLizards() {
+        List<CladeStep> trail = query.ancestry(CladeName.of("serpentes"));
+
+        assertThat(shown(trail.subList(trail.size() - 2, trail.size())))
+                .containsExactly("EOL_NODE Squamata", "BOOKMARK Serpentes");
+        assertThat(trail.getLast().region()).isEqualTo(CladeRegion.VERTEBRATE);
+    }
+
+    @Test
     void ancestry_aBookmarkCarriesEolsNameForItsNode() {
         CladeStep holometabola = named(query.ancestry(CladeName.of("anthophila")), "holometabola");
 
@@ -385,7 +406,7 @@ class TreeOfLifeQueryImplTest {
         List<String> all = new ArrayList<>();
         collect(query.tree(), all);
 
-        assertThat(all).hasSize(32).doesNotHaveDuplicates().contains("fabids", "sophophora", "troidini");
+        assertThat(all).hasSize(37).doesNotHaveDuplicates().contains("fabids", "sophophora", "troidini");
     }
 
     @Test

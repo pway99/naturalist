@@ -334,6 +334,24 @@ docker compose up --build -d
 investigate. The clade pages and trails read EOL's tree, so they show each clade on its own until the
 EOL importer has filled `eol_hierarchy` (above).
 
+## Adding the vertebrate clades (one-off)
+
+A database initialized before 2026-12-29 lacks the clades `vertebrata`, `reptilia`, `dinosauria`, `aves` and
+`serpentes`, which the birds and reptiles are placed by. The app starts without them, since no table changes, but their
+clade pages answer "not found". Run the migration once, with the same `-f` files you start the stack with. It adds the
+five rows or, when one of them is already there, refuses with `Refusing to add the vertebrate clades` and changes nothing.
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-29-add-vertebrate-clades.sql
+```
+
+A successful run prints `NOTICE: added 5 vertebrate clades` and ends with `DO`. Restart the app, since it reads the
+clades when it starts:
+
+```bash
+docker compose restart app
+```
+
 ## Adding the life-stage compounds (one-off)
 
 A database initialized before the relationship graph has no `insect_life_stage_chemistry_compound`

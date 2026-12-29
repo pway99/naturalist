@@ -1455,6 +1455,21 @@
     }
   },
   {
+    "name": "eol-000000642287",
+    "parent": "eol-000000642286",
+    "scientificName": "Lepidosauromorpha",
+    "canonicalName": "Lepidosauromorpha",
+    "authorship": null,
+    "rank": null,
+    "pageId": "42336479",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000642287",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
     "name": "eol-000000658714",
     "parent": "eol-000000642286",
     "scientificName": "Archosauromorpha",
@@ -1541,6 +1556,21 @@
     "provenance": {
       "datasetId": "patch3.2",
       "source": "patch3:000002009247",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000642289",
+    "parent": "eol-000000642287",
+    "scientificName": "Lepidosauria",
+    "canonicalName": "Lepidosauria",
+    "authorship": null,
+    "rank": null,
+    "pageId": "52570102",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000642289",
       "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
     }
   },
@@ -1635,6 +1665,21 @@
     }
   },
   {
+    "name": "eol-000000642290",
+    "parent": "eol-000000642289",
+    "scientificName": "Squamata",
+    "canonicalName": "Squamata",
+    "authorship": null,
+    "rank": "order",
+    "pageId": "1704",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000642290",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
     "name": "eol-000000659240",
     "parent": "eol-000000658762",
     "scientificName": "Dinosauria",
@@ -1722,6 +1767,21 @@
       "datasetId": "COL",
       "source": "COL:f792f79687bc307ff1d7d58d5bbcae77",
       "furtherInformation": "https://www.catalogueoflife.org/data/taxon/8NKQ8"
+    }
+  },
+  {
+    "name": "eol-000000648665",
+    "parent": "eol-000000642290",
+    "scientificName": "Serpentes",
+    "canonicalName": "Serpentes",
+    "authorship": null,
+    "rank": "suborder",
+    "pageId": "46559499",
+    "landmark": 1,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000648665",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
     }
   },
   {

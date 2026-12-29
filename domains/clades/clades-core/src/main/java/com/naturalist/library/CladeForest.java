@@ -54,6 +54,7 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
     private static final EolPageId METAZOA = EolPageId.of("1");
     private static final EolPageId ARCHAEPLASTIDA = EolPageId.of("42430800");
     private static final EolPageId ARACHNIDA = EolPageId.of("165");
+    private static final EolPageId VERTEBRATA = EolPageId.of("2774383");
 
     /** EOL's rank terms that name a Linnaean rung; every other term (subphylum, superfamily, tribe) has none. */
     private static final Map<String, LinealRank> LINEAL_RANKS = Map.of(
@@ -349,13 +350,16 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
             boolean animal = false;
             boolean plant = false;
             boolean arachnid = false;
+            boolean vertebrate = false;
             for (int i = 0; i < nodes.size(); i++) {
                 EolLineage.Step node = nodes.get(i);
                 EolPageId pageId = node.pageId();
                 animal = animal || METAZOA.equals(pageId);
                 plant = plant || ARCHAEPLASTIDA.equals(pageId);
                 arachnid = arachnid || ARACHNIDA.equals(pageId);
+                vertebrate = vertebrate || VERTEBRATA.equals(pageId);
                 CladeRegion region = arachnid ? CladeRegion.ARACHNID
+                        : vertebrate ? CladeRegion.VERTEBRATE
                         : plant ? CladeRegion.PLANT
                         : animal ? CladeRegion.ANIMAL
                         : CladeRegion.ROOT;

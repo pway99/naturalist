@@ -90,7 +90,7 @@ public record EolContextBar(CladeView tree) implements ReadModel {
         return switch (step.region()) {
             case ARACHNID -> "/arachnids/clades/" + slug;
             case PLANT -> "/plants/clades/" + slug;
-            case ANIMAL, ROOT -> "/insects/clades/" + slug;
+            case ANIMAL, VERTEBRATE, ROOT -> "/insects/clades/" + slug;
         };
     }
 

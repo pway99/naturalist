@@ -20,6 +20,7 @@ import java.sql.Savepoint;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,6 +38,8 @@ class AddCladesMigrationIT {
     private static final String SCRATCH = "add_clades_scratch";
 
     private static final String EXPECTED = "add_clades_expected";
+
+    private static final Set<String> ADDED_LATER = Set.of("vertebrata", "reptilia", "dinosauria", "aves", "serpentes");
 
     private static final Path SCRIPT = Path.of("../../deploy/migrations/2026-12-08-add-clades.sql");
 
@@ -59,6 +62,10 @@ class AddCladesMigrationIT {
         List<String> expectedClades = new ArrayList<>();
         List<String> expectedBoundaries = new ArrayList<>();
         for (JsonNode clade : clades) {
+            // added later, by 2026-12-29-add-vertebrate-clades.sql
+            if (ADDED_LATER.contains(clade.get("name").asText())) {
+                continue;
+            }
             JsonNode placement = clade.get("placement");
             boolean onEol = placement.get("kind").asText().equals("ON_EOL");
             expectedClades.add(clade.get("name").asText() + " " + clade.get("displayName").asText() + " "

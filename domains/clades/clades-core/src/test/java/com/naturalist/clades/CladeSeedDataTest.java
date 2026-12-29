@@ -31,7 +31,7 @@ class CladeSeedDataTest {
     @Test
     void everySeedClade_passesTheCommandsRules() {
         List<CladeInfo> seed = Pages.stream(100, query.infos()::findPage).toList();
-        assertThat(seed).hasSize(32);
+        assertThat(seed).hasSize(37);
 
         for (CladeInfo info : seed) {
             Clade clade = query.getByName(info.name()).orElseThrow();
