@@ -26,10 +26,10 @@ interface CompoundMapper {
             solubility_grams_per_liter_at_20c, solubility_category, solubility_ec_contribution_factor, solubility_notes,
             bioavailability_primary_pathway, bioavailability_relative_absorption_rate, bioavailability_cuticular,
             bioavailability_stomatal, bioavailability_chelate_enhanced, bioavailability_mechanism,
-            volatilization_min_effective_temp_f, volatilization_max_safe_temp_f, volatilization_optimal_temp_f,
+            volatilization_min_effective_temp_c, volatilization_max_safe_temp_c, volatilization_optimal_temp_c,
             volatilization_vapor_pressure_at_20c, volatilization_efficacy_notes, volatilization_safety_notes,
-            safety_hazard_level, safety_max_safe_concentration_ppm, safety_min_application_temp_f,
-            safety_max_application_temp_f, safety_requires_protective_equipment, safety_hazardous_to_bees_when_wet,
+            safety_hazard_level, safety_max_safe_concentration_ppm, safety_min_application_temp_c,
+            safety_max_application_temp_c, safety_requires_protective_equipment, safety_hazardous_to_bees_when_wet,
             safety_requires_evening_application, safety_application_constraints
             """;
 
@@ -44,10 +44,10 @@ interface CompoundMapper {
                    solubility_grams_per_liter_at_20c, solubility_category, solubility_ec_contribution_factor, solubility_notes,
                    bioavailability_primary_pathway, bioavailability_relative_absorption_rate, bioavailability_cuticular,
                    bioavailability_stomatal, bioavailability_chelate_enhanced, bioavailability_mechanism,
-                   volatilization_min_effective_temp_f, volatilization_max_safe_temp_f, volatilization_optimal_temp_f,
+                   volatilization_min_effective_temp_c, volatilization_max_safe_temp_c, volatilization_optimal_temp_c,
                    volatilization_vapor_pressure_at_20c, volatilization_efficacy_notes, volatilization_safety_notes,
-                   safety_hazard_level, safety_max_safe_concentration_ppm, safety_min_application_temp_f,
-                   safety_max_application_temp_f, safety_requires_protective_equipment, safety_hazardous_to_bees_when_wet,
+                   safety_hazard_level, safety_max_safe_concentration_ppm, safety_min_application_temp_c,
+                   safety_max_application_temp_c, safety_requires_protective_equipment, safety_hazardous_to_bees_when_wet,
                    safety_requires_evening_application, safety_application_constraints
             FROM compound WHERE name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -104,10 +104,10 @@ interface CompoundMapper {
                 solubility_grams_per_liter_at_20c, solubility_category, solubility_ec_contribution_factor, solubility_notes,
                 bioavailability_primary_pathway, bioavailability_relative_absorption_rate, bioavailability_cuticular,
                 bioavailability_stomatal, bioavailability_chelate_enhanced, bioavailability_mechanism,
-                volatilization_min_effective_temp_f, volatilization_max_safe_temp_f, volatilization_optimal_temp_f,
+                volatilization_min_effective_temp_c, volatilization_max_safe_temp_c, volatilization_optimal_temp_c,
                 volatilization_vapor_pressure_at_20c, volatilization_efficacy_notes, volatilization_safety_notes,
-                safety_hazard_level, safety_max_safe_concentration_ppm, safety_min_application_temp_f,
-                safety_max_application_temp_f, safety_requires_protective_equipment, safety_hazardous_to_bees_when_wet,
+                safety_hazard_level, safety_max_safe_concentration_ppm, safety_min_application_temp_c,
+                safety_max_application_temp_c, safety_requires_protective_equipment, safety_hazardous_to_bees_when_wet,
                 safety_requires_evening_application, safety_application_constraints)
             VALUES (
                 #{name}, #{commonName}, #{omriListed}, #{cdfaRegistered},
@@ -115,10 +115,10 @@ interface CompoundMapper {
                 #{solubilityGramsPerLiterAt20c}, #{solubilityCategory}, #{solubilityEcContributionFactor}, #{solubilityNotes},
                 #{bioavailabilityPrimaryPathway}, #{bioavailabilityRelativeAbsorptionRate}, #{bioavailabilityCuticular},
                 #{bioavailabilityStomatal}, #{bioavailabilityChelateEnhanced}, #{bioavailabilityMechanism},
-                #{volatilizationMinEffectiveTempF}, #{volatilizationMaxSafeTempF}, #{volatilizationOptimalTempF},
+                #{volatilizationMinEffectiveTempC}, #{volatilizationMaxSafeTempC}, #{volatilizationOptimalTempC},
                 #{volatilizationVaporPressureAt20c}, #{volatilizationEfficacyNotes}, #{volatilizationSafetyNotes},
-                #{safetyHazardLevel}, #{safetyMaxSafeConcentrationPpm}, #{safetyMinApplicationTempF},
-                #{safetyMaxApplicationTempF}, #{safetyRequiresProtectiveEquipment}, #{safetyHazardousToBeesWhenWet},
+                #{safetyHazardLevel}, #{safetyMaxSafeConcentrationPpm}, #{safetyMinApplicationTempC},
+                #{safetyMaxApplicationTempC}, #{safetyRequiresProtectiveEquipment}, #{safetyHazardousToBeesWhenWet},
                 #{safetyRequiresEveningApplication}, #{safetyApplicationConstraints})
             """)
     void insertCompound(CompoundDbo dbo);
@@ -136,16 +136,16 @@ interface CompoundMapper {
                 bioavailability_cuticular = #{bioavailabilityCuticular}, bioavailability_stomatal = #{bioavailabilityStomatal},
                 bioavailability_chelate_enhanced = #{bioavailabilityChelateEnhanced},
                 bioavailability_mechanism = #{bioavailabilityMechanism},
-                volatilization_min_effective_temp_f = #{volatilizationMinEffectiveTempF},
-                volatilization_max_safe_temp_f = #{volatilizationMaxSafeTempF},
-                volatilization_optimal_temp_f = #{volatilizationOptimalTempF},
+                volatilization_min_effective_temp_c = #{volatilizationMinEffectiveTempC},
+                volatilization_max_safe_temp_c = #{volatilizationMaxSafeTempC},
+                volatilization_optimal_temp_c = #{volatilizationOptimalTempC},
                 volatilization_vapor_pressure_at_20c = #{volatilizationVaporPressureAt20c},
                 volatilization_efficacy_notes = #{volatilizationEfficacyNotes},
                 volatilization_safety_notes = #{volatilizationSafetyNotes},
                 safety_hazard_level = #{safetyHazardLevel},
                 safety_max_safe_concentration_ppm = #{safetyMaxSafeConcentrationPpm},
-                safety_min_application_temp_f = #{safetyMinApplicationTempF},
-                safety_max_application_temp_f = #{safetyMaxApplicationTempF},
+                safety_min_application_temp_c = #{safetyMinApplicationTempC},
+                safety_max_application_temp_c = #{safetyMaxApplicationTempC},
                 safety_requires_protective_equipment = #{safetyRequiresProtectiveEquipment},
                 safety_hazardous_to_bees_when_wet = #{safetyHazardousToBeesWhenWet},
                 safety_requires_evening_application = #{safetyRequiresEveningApplication},

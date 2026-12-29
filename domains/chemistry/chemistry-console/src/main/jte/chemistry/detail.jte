@@ -1,5 +1,6 @@
 @import com.naturalist.chemistry.compound.Compound
 @import com.naturalist.chemistry.catalog.BackReferencesViewModel
+@import com.naturalist.measurements.TemperatureFahrenheit
 
 @param Compound compound
 @param boolean hasDepiction = false
@@ -169,13 +170,13 @@
             <h2>Volatilization</h2>
             <ul>
                 <li><strong>Min effective temp:</strong>
-                    ${compound.volatilization().minEffectiveTempF().value().toPlainString()}&deg;F
+                    ${TemperatureFahrenheit.from(compound.volatilization().minEffectiveTempC()).withUnit()}
                 </li>
                 <li><strong>Optimal temp:</strong>
-                    ${compound.volatilization().optimalTempF().value().toPlainString()}&deg;F
+                    ${TemperatureFahrenheit.from(compound.volatilization().optimalTempC()).withUnit()}
                 </li>
                 <li><strong>Max safe temp:</strong>
-                    ${compound.volatilization().maxSafeTempF().value().toPlainString()}&deg;F
+                    ${TemperatureFahrenheit.from(compound.volatilization().maxSafeTempC()).withUnit()}
                 </li>
                 <li><strong>Vapor pressure at
                         20&deg;C:</strong> ${compound.volatilization().vaporPressureAt20C().toPlainString()}</li>
@@ -192,14 +193,14 @@
                 <li><strong>Hazard level:</strong> ${compound.safety().hazardLevel().name()}</li>
                 <li><strong>Max safe concentration
                         (ppm):</strong> ${compound.safety().maxSafeConcentrationPpm().toPlainString()}</li>
-                @if(compound.safety().minApplicationTempF() != null)
+                @if(compound.safety().minApplicationTempC() != null)
                     <li><strong>Min application temp:</strong>
-                        ${compound.safety().minApplicationTempF().value().toPlainString()}&deg;F
+                        ${TemperatureFahrenheit.from(compound.safety().minApplicationTempC()).withUnit()}
                     </li>
                 @endif
-                @if(compound.safety().maxApplicationTempF() != null)
+                @if(compound.safety().maxApplicationTempC() != null)
                     <li><strong>Max application temp:</strong>
-                        ${compound.safety().maxApplicationTempF().value().toPlainString()}&deg;F
+                        ${TemperatureFahrenheit.from(compound.safety().maxApplicationTempC()).withUnit()}
                     </li>
                 @endif
                 <li><strong>Requires PPE:</strong> ${String.valueOf(compound.safety().requiresProtectiveEquipment())}

@@ -2418,7 +2418,7 @@ public class JournalController {
         }
         String depth = NamedValues.value(reading.depth()).stripTrailingZeros().toPlainString();
         return new JournalViews.ConditionsBox(soil, "soil temperature at " + depth + " in",
-                NamedValues.value(reading.celsius()).stripTrailingZeros().toPlainString() + " °C",
+                reading.celsius().withUnit(),
                 "read by " + NamedValues.value(reading.sensor()) + " at " + when(reading.recordedAt()));
     }
 

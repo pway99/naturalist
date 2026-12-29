@@ -1,11 +1,11 @@
 package com.naturalist.chemistry.compound;
 
-import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.chemistry.compound.structure.StructuralType;
 import com.naturalist.ddd.AggregateRoot;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.UniqueValue;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -221,7 +221,7 @@ public record Compound(
      * Delegates to SafetyProfile if present.
      * If no safety profile defined, compound is considered safe.
      */
-    public boolean isSafeAtTemperature(TemperatureFahrenheit temperature) {
+    public boolean isSafeAtTemperature(TemperatureCelsius temperature) {
         observer.arguments("isSafeAtTemperature", i -> i
                 .namedValue(temperature, "temperature"))
                 .throwWhenInvalid();
@@ -233,7 +233,7 @@ public record Compound(
      * Relevant for fumigants (thymol, formic acid).
      * Non-fumigants are always effective (temperature-independent).
      */
-    public boolean isEffectiveAtTemperature(TemperatureFahrenheit temperature) {
+    public boolean isEffectiveAtTemperature(TemperatureCelsius temperature) {
         observer.arguments("isEffectiveAtTemperature", i -> i
                 .namedValue(temperature, "temperature"))
                 .throwWhenInvalid();

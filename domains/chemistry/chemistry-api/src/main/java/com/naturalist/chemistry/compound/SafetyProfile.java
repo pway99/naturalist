@@ -1,8 +1,8 @@
 package com.naturalist.chemistry.compound;
 
-import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
@@ -24,8 +24,8 @@ import java.util.function.Consumer;
 public record SafetyProfile(
         HazardLevel hazardLevel,
         BigDecimal maxSafeConcentrationPpm,
-        @Nullable TemperatureFahrenheit minApplicationTempF,
-        @Nullable TemperatureFahrenheit maxApplicationTempF,
+        @Nullable TemperatureCelsius minApplicationTempC,
+        @Nullable TemperatureCelsius maxApplicationTempC,
         Boolean requiresProtectiveEquipment,
         Boolean hazardousToBeesWhenWet,
         Boolean requiresEveningApplication,
@@ -34,12 +34,12 @@ public record SafetyProfile(
 
     private static final Observer observer = Observer.forClass(SafetyProfile.class);
 
-    public boolean isWithinTemperatureWindow(TemperatureFahrenheit temp) {
+    public boolean isWithinTemperatureWindow(TemperatureCelsius temp) {
         observer.arguments("isWithinTemperatureWindow", i -> i
                 .namedValue(temp, "temp"))
                 .throwWhenInvalid();
-        boolean aboveMin = minApplicationTempF == null || !temp.isBelow(minApplicationTempF);
-        boolean belowMax = maxApplicationTempF == null || !temp.isAbove(maxApplicationTempF);
+        boolean aboveMin = minApplicationTempC == null || !temp.isBelow(minApplicationTempC);
+        boolean belowMax = maxApplicationTempC == null || !temp.isAbove(maxApplicationTempC);
         return aboveMin && belowMax;
     }
 
@@ -48,8 +48,8 @@ public record SafetyProfile(
         return i -> i
                 .notNull(hazardLevel, "hazardLevel")
                 .atLeast(maxSafeConcentrationPpm, BigDecimal.ZERO, "maxSafeConcentrationPpm")
-                .namedValueOrNull(minApplicationTempF, "minApplicationTempF")
-                .namedValueOrNull(maxApplicationTempF, "maxApplicationTempF")
+                .namedValueOrNull(minApplicationTempC, "minApplicationTempC")
+                .namedValueOrNull(maxApplicationTempC, "maxApplicationTempC")
                 .isTrue(minTempNotAboveMax(), "minTempNotAboveMax")
                 .notNull(requiresProtectiveEquipment, "requiresProtectiveEquipment")
                 .notNull(hazardousToBeesWhenWet, "hazardousToBeesWhenWet")
@@ -59,11 +59,11 @@ public record SafetyProfile(
 
     /** True unless both window ends are present, valid, and the minimum lies above the maximum. */
     private boolean minTempNotAboveMax() {
-        if (minApplicationTempF == null || maxApplicationTempF == null
-                || !minApplicationTempF.isValid() || !maxApplicationTempF.isValid()) {
+        if (minApplicationTempC == null || maxApplicationTempC == null
+                || !minApplicationTempC.isValid() || !maxApplicationTempC.isValid()) {
             return true;
         }
-        return NamedValues.value(minApplicationTempF).compareTo(NamedValues.value(maxApplicationTempF)) <= 0;
+        return NamedValues.value(minApplicationTempC).compareTo(NamedValues.value(maxApplicationTempC)) <= 0;
     }
 
     public enum HazardLevel {

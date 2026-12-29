@@ -242,8 +242,8 @@ Rules:
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, ecology, identification, insects, library, microbes, plants and worms; `observation` in
    arachnids, ecology, identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in
-   plants; `measurements` in ecology, sensors, soil, weather and zone; `catalog` in arachnids, chemistry, ecology,
-   identification, insects, library and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in
+   plants; `measurements` in chemistry, ecology, microbes, sensors, soil, weather and zone; `catalog` in arachnids,
+   chemistry, ecology, identification, insects, library and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in
    clades, identification and library. The organism apis (insects, plants, arachnids) never depend on `eol-api`: what
    they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly (Pat, 2026-12-17).
 2. core may import another domain's **api** only — never its core, repository-test, or

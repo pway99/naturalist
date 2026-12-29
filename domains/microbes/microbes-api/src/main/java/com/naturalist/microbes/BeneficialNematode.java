@@ -2,7 +2,9 @@ package com.naturalist.microbes;
 
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.fieldnotes.Description;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.TaxonomicClassification;
 import org.jspecify.annotations.Nullable;
 
@@ -29,7 +31,7 @@ import java.util.function.Consumer;
  *       ambush-strategy Steinernema.</li>
  * </ul>
  * <p>
- * {@code minApplicationTempF} and {@code maxApplicationTempF} define the soil
+ * {@code minApplicationTempC} and {@code maxApplicationTempC} define the soil
  * temperature window for effective application. Outside this range the nematodes
  * are immobile or killed. These bounds are checked by the VarroaManagement and
  * PestManagement application modules before recommending application.
@@ -42,21 +44,26 @@ public record BeneficialNematode(
         TaxonomicClassification taxonomy,
         Description description,
         String primaryTargetPest,
-        int minApplicationTempF,
-        int maxApplicationTempF,
+        TemperatureCelsius minApplicationTempC,
+        TemperatureCelsius maxApplicationTempC,
         boolean applicationAfterSunset,
         ForagingStrategy foragingStrategy,
         @Nullable String applicationNotes
 ) implements NamedEntity<NematodeName> {
 
+    private static final Observer observer = Observer.forClass(BeneficialNematode.class);
+
     /**
      * Whether the given soil temperature is within the effective application range.
      *
-     * @param soilTempF current soil temperature in °F
+     * @param soilTemp current soil temperature
      * @return true if application is likely to be effective
      */
-    public boolean isEffectiveAtTemperature(int soilTempF) {
-        return soilTempF >= minApplicationTempF && soilTempF <= maxApplicationTempF;
+    public boolean isEffectiveAtTemperature(TemperatureCelsius soilTemp) {
+        observer.arguments("isEffectiveAtTemperature", i -> i
+                .namedValue(soilTemp, "soilTemp"))
+                .throwWhenInvalid();
+        return !soilTemp.isBelow(minApplicationTempC) && !soilTemp.isAbove(maxApplicationTempC);
     }
 
     @Override
@@ -66,7 +73,18 @@ public record BeneficialNematode(
                 .valueObject(taxonomy, "taxonomy")
                 .valueObject(description, "description")
                 .notNull(primaryTargetPest, "primaryTargetPest")
-                .atMost(minApplicationTempF, maxApplicationTempF, "minApplicationTempF")
+                .namedValue(minApplicationTempC, "minApplicationTempC")
+                .namedValue(maxApplicationTempC, "maxApplicationTempC")
+                .isTrue(minTempNotAboveMax(), "minTempNotAboveMax")
                 .notNull(foragingStrategy, "foragingStrategy");
+    }
+
+    /** True unless both window ends are present, valid, and the minimum lies above the maximum. */
+    private boolean minTempNotAboveMax() {
+        if (minApplicationTempC == null || maxApplicationTempC == null
+                || !minApplicationTempC.isValid() || !maxApplicationTempC.isValid()) {
+            return true;
+        }
+        return !minApplicationTempC.isAbove(maxApplicationTempC);
     }
 }

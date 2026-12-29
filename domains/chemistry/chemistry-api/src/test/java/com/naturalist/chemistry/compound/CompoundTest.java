@@ -1,10 +1,10 @@
 package com.naturalist.chemistry.compound;
 
 import com.naturalist.RandomValue;
-import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.chemistry.compound.structure.StructuralType;
 import com.naturalist.chemistry.element.PeriodicElement;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -141,9 +141,9 @@ class CompoundTest {
 
     private static VolatilizationProfile volatilizationProfile() {
         return new VolatilizationProfile(
-                TemperatureFahrenheit.of(BigDecimal.valueOf(50)),
-                TemperatureFahrenheit.of(BigDecimal.valueOf(85)),
-                TemperatureFahrenheit.of(BigDecimal.valueOf(65)),
+                TemperatureCelsius.of(new BigDecimal("10.0")),
+                TemperatureCelsius.of(new BigDecimal("29.4")),
+                TemperatureCelsius.of(new BigDecimal("18.3")),
                 RandomValue.bigDecimal(),
                 RandomValue.string(),
                 RandomValue.string());

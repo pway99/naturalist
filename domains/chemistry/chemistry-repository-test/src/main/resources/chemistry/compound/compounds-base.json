@@ -389,9 +389,9 @@
       "mechanism": "Vapor phase penetrates capped brood cells — kills Varroa mites on contact with vapor. Efficacy driven by vapor pressure which increases nonlinearly with temperature."
     },
     "volatilization": {
-      "minEffectiveTempF": 50.0,
-      "maxSafeTempF": 85.0,
-      "optimalTempF": 65.0,
+      "minEffectiveTempC": 10.0,
+      "maxSafeTempC": 29.4,
+      "optimalTempC": 18.3,
       "vaporPressureAt20C": 4.75,
       "efficacyNotes": "Below 50°F insufficient vapor for mite kill. 50-85°F effective range. Vapor pressure increases rapidly above 70°F.",
       "safetyNotes": "Above 85°F dangerous vapor concentration in hive. Sacramento Valley summer peak 105°F makes formic acid HIGH RISK June-September. Consider Apiguard (thymol) for August treatment."
@@ -399,8 +399,8 @@
     "safety": {
       "hazardLevel": "HIGH",
       "maxSafeConcentrationPpm": 5.0,
-      "minApplicationTempF": 50.0,
-      "maxApplicationTempF": 85.0,
+      "minApplicationTempC": 10.0,
+      "maxApplicationTempC": 29.4,
       "requiresProtectiveEquipment": true,
       "hazardousToBeesWhenWet": true,
       "requiresEveningApplication": false,
@@ -449,9 +449,9 @@
       "mechanism": "Contact kill of phoretic Varroa mites on adult bees. Dribble method: saturated bees groom each other spreading treatment. Vapor method: oxalic acid vapor condenses on mites. Most effective when no capped brood present."
     },
     "volatilization": {
-      "minEffectiveTempF": 32.0,
-      "maxSafeTempF": 105.0,
-      "optimalTempF": 65.0,
+      "minEffectiveTempC": 0.0,
+      "maxSafeTempC": 40.6,
+      "optimalTempC": 18.3,
       "vaporPressureAt20C": 0.001,
       "efficacyNotes": "Low vapor pressure — sublimation requires heating equipment. Effective across wide temperature range unlike formic acid.",
       "safetyNotes": "Irritant — respiratory protection required for vaporization method. Safer temperature profile than formic acid for the Sacramento Valley summers."
@@ -459,8 +459,8 @@
     "safety": {
       "hazardLevel": "MODERATE",
       "maxSafeConcentrationPpm": 1.0,
-      "minApplicationTempF": null,
-      "maxApplicationTempF": null,
+      "minApplicationTempC": null,
+      "maxApplicationTempC": null,
       "requiresProtectiveEquipment": true,
       "hazardousToBeesWhenWet": false,
       "requiresEveningApplication": false,
@@ -509,9 +509,9 @@
       "mechanism": "Thymol vapor fills hive cavity and contacts Varroa mites. Efficacy directly proportional to volatilization rate which depends on temperature. Gel carrier moderates release rate."
     },
     "volatilization": {
-      "minEffectiveTempF": 59.0,
-      "maxSafeTempF": 105.0,
-      "optimalTempF": 80.0,
+      "minEffectiveTempC": 15.0,
+      "maxSafeTempC": 40.6,
+      "optimalTempC": 26.7,
       "vaporPressureAt20C": 0.023,
       "efficacyNotes": "Below 59°F insufficient volatilization — treatment fails. Most effective 65-95°F. Sacramento Valley late August/early September is optimal application window.",
       "safetyNotes": "Natural compound — safer than formic acid. Bees tolerate well within temperature range. Some colony agitation possible at high concentrations."
@@ -519,8 +519,8 @@
     "safety": {
       "hazardLevel": "LOW",
       "maxSafeConcentrationPpm": 100.0,
-      "minApplicationTempF": 59.0,
-      "maxApplicationTempF": 105.0,
+      "minApplicationTempC": 15.0,
+      "maxApplicationTempC": 40.6,
       "requiresProtectiveEquipment": false,
       "hazardousToBeesWhenWet": false,
       "requiresEveningApplication": false,
@@ -569,8 +569,8 @@
     "safety": {
       "hazardLevel": "LOW",
       "maxSafeConcentrationPpm": 999.0,
-      "minApplicationTempF": null,
-      "maxApplicationTempF": null,
+      "minApplicationTempC": null,
+      "maxApplicationTempC": null,
       "requiresProtectiveEquipment": false,
       "hazardousToBeesWhenWet": true,
       "requiresEveningApplication": true,
@@ -621,8 +621,8 @@
     "safety": {
       "hazardLevel": "NONE",
       "maxSafeConcentrationPpm": 999.0,
-      "minApplicationTempF": null,
-      "maxApplicationTempF": null,
+      "minApplicationTempC": null,
+      "maxApplicationTempC": null,
       "requiresProtectiveEquipment": false,
       "hazardousToBeesWhenWet": true,
       "requiresEveningApplication": true,
