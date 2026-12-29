@@ -361,6 +361,10 @@ creates the tables, loads the 26 birds and reptiles with their sources, and adds
 `Refusing to add the vertebrates` and changes nothing when the tables or a citation already exist, or when the clades are
 missing.
 
+Once it has run, a version without the vertebrates no longer starts: it refuses a search view holding a domain it does not
+know (`RdbmsCatalog.refuseUnregisteredTypes`). One that is already running keeps working until it restarts, so start the
+new version straight after.
+
 ```bash
 docker compose up -d db
 ```
