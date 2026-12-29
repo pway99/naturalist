@@ -36,6 +36,10 @@ public interface VertebrateQuery {
 
     ActivityQuery activities();
 
+    ObservationQuery observations();
+
+    ImageQuery images();
+
     /**
      * Every fact known of {@code rank}: its own where it has one, else the nearest recorded above it, within the
      * inheritance rules of each kind. Empty when the catalogue does not hold {@code rank}, or cannot walk it up to its

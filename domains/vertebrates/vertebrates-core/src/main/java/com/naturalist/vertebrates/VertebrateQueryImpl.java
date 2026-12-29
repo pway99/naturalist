@@ -14,6 +14,8 @@ class VertebrateQueryImpl implements VertebrateQuery {
     private final SpeciesQuery speciesQuery;
     private final DietQuery dietQuery;
     private final ActivityQuery activityQuery;
+    private final ObservationQuery observationQuery;
+    private final ImageQuery imageQuery;
     private final VertebrateFactsFactory factsFactory;
 
     VertebrateQueryImpl(OrderQuery orderQuery,
@@ -22,6 +24,8 @@ class VertebrateQueryImpl implements VertebrateQuery {
                         SpeciesQuery speciesQuery,
                         DietQuery dietQuery,
                         ActivityQuery activityQuery,
+                        ObservationQuery observationQuery,
+                        ImageQuery imageQuery,
                         VertebrateFactsFactory factsFactory) {
         this.orderQuery = orderQuery;
         this.familyQuery = familyQuery;
@@ -29,6 +33,8 @@ class VertebrateQueryImpl implements VertebrateQuery {
         this.speciesQuery = speciesQuery;
         this.dietQuery = dietQuery;
         this.activityQuery = activityQuery;
+        this.observationQuery = observationQuery;
+        this.imageQuery = imageQuery;
         this.factsFactory = factsFactory;
     }
 
@@ -60,6 +66,16 @@ class VertebrateQueryImpl implements VertebrateQuery {
     @Override
     public ActivityQuery activities() {
         return activityQuery;
+    }
+
+    @Override
+    public ObservationQuery observations() {
+        return observationQuery;
+    }
+
+    @Override
+    public ImageQuery images() {
+        return imageQuery;
     }
 
     @Override
