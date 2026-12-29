@@ -1,5 +1,6 @@
 package com.naturalist.console.ecology;
 
+import com.naturalist.vertebrates.VertebratesDomain;
 import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.ecology.journal.ParticipantRefCodec;
 import com.naturalist.insects.InsectsDomain;
@@ -19,7 +20,7 @@ import java.util.Set;
  *
  * <p><b>The trap.</b> The switch is the classpath, not the profile: with the {@code ecology-repository-test} jar
  * on the classpath, outside the {@code mock-data} profile too, no production codec loads, and the log's pages
- * run on the mock codec, which knows only insects, plants and arachnids. A test or tool that adds that jar to a real
+ * run on the mock codec, which knows only insects, plants, arachnids and vertebrates. A test or tool that adds that jar to a real
  * deployment's classpath changes what the app can store and read.
  */
 @Configuration
@@ -30,6 +31,6 @@ class EcologyConfiguration {
     ParticipantRefCodec participantRefCodec(EntityRefResolver resolver) {
         return new EcologyParticipantRefCodec(resolver,
                 Set.of(new InsectsDomain().value(), new PlantsDomain().value(),
-                        new ArachnidsDomain().value()));
+                        new ArachnidsDomain().value(), new VertebratesDomain().value()));
     }
 }

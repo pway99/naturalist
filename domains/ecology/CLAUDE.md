@@ -80,7 +80,7 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   implementation per organism domain, answering for its `domain()`; `share(subject, photo, naturalist, observedOn)` has
   that domain record an observation and an image under it with the same `PhotoId`. The organism domains never read
   ecology: the implementations are app adapters (`apps/management-console/.../console/ecology/`
-  `{Insect,Plant,Arachnid}SharedPhotoReceiver`) that turn the `EntityRef` into the domain's rank name, refuse a
+  `{Insect,Plant,Arachnid,Vertebrate}SharedPhotoReceiver`) that turn the `EntityRef` into the domain's rank name, refuse a
   reference from another domain (counted), and call the domain's `photos().share`.
 - **The review queue.** `PhotoReviewQuery.pending(page)` is one paged read across naturalists of the SUBMITTED photos,
   oldest submitted first then by id (`SightingPhotoRepository.getByShareStatus`, `LIMIT n+1`, index

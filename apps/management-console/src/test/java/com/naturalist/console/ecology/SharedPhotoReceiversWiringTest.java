@@ -1,5 +1,7 @@
 package com.naturalist.console.ecology;
 
+import com.naturalist.vertebrates.VertebratesDomain;
+import com.naturalist.vertebrates.VertebrateSpeciesName;
 import java.util.Arrays;
 import java.util.HashSet;
 import com.naturalist.arachnids.ArachnidSpeciesName;
@@ -35,7 +37,8 @@ class SharedPhotoReceiversWiringTest {
         assertThat(receivers)
                 .extracting(receiver -> receiver.domain().value())
                 .containsExactlyInAnyOrder(
-                        new InsectsDomain().value(), new PlantsDomain().value(), new ArachnidsDomain().value());
+                        new InsectsDomain().value(), new PlantsDomain().value(), new ArachnidsDomain().value(),
+                        new VertebratesDomain().value());
     }
 
     @Test
@@ -43,7 +46,8 @@ class SharedPhotoReceiversWiringTest {
         Map<String, List<EntityName>> soundThenBroken = Map.of(
                 new InsectsDomain().value(), List.of(InsectSpeciesName.of("apis-mellifera"), InsectSpeciesName.of("Not A Slug")),
                 new PlantsDomain().value(), List.of(PlantSpeciesName.of("borago-officinalis"), PlantSpeciesName.of("Not A Slug")),
-                new ArachnidsDomain().value(), List.of(ArachnidSpeciesName.of("araneus-diadematus"), ArachnidSpeciesName.of("Not A Slug")));
+                new ArachnidsDomain().value(), List.of(ArachnidSpeciesName.of("araneus-diadematus"), ArachnidSpeciesName.of("Not A Slug")),
+                new VertebratesDomain().value(), List.of(VertebrateSpeciesName.of("sceloporus-occidentalis"), VertebrateSpeciesName.of("Not A Slug")));
 
         assertThat(receivers).allSatisfy(receiver -> {
             List<EntityName> names = soundThenBroken.get(receiver.domain().value());
