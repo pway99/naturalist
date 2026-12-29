@@ -2,6 +2,8 @@ package com.naturalist.observability.metrics;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -17,8 +19,12 @@ import java.util.function.Consumer;
  */
 public record MetricsAnswer<T>(List<T> rows, Boolean answered) implements ValueObject {
 
+    private static final Observer observer = Observer.forClass(MetricsAnswer.class);
+
     public MetricsAnswer {
-        rows = MetricRecordCopies.list(rows);
+        rows = observer
+                .validArguments("constructor", rows, "rows", Level.WARN, (i, row) -> i.notNull(row, "row"))
+                .toList();
     }
 
     public static <T> MetricsAnswer<T> of(List<T> rows) {

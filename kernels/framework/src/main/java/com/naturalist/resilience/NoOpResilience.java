@@ -1,5 +1,7 @@
 package com.naturalist.resilience;
 
+import com.naturalist.observability.Observer;
+
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -22,27 +24,27 @@ final class NoOpResilience implements Resilience {
 
     @Override
     public Retry retry(String name) {
-        return RetryDelegate.INSTANCE;
+        return Unprotected.INSTANCE;
     }
 
     @Override
     public Timeout timeout(String name) {
-        return TimeoutDelegate.INSTANCE;
+        return Unprotected.INSTANCE;
     }
 
     @Override
     public CircuitBreaker circuitBreaker(String name) {
-        return CircuitBreakerDelegate.INSTANCE;
+        return Unprotected.INSTANCE;
     }
 
     @Override
     public Bulkhead bulkhead(String name) {
-        return BulkheadDelegate.INSTANCE;
+        return Unprotected.INSTANCE;
     }
 
     @Override
     public RateLimiter rateLimiter(String name) {
-        return RateLimiterDelegate.INSTANCE;
+        return Unprotected.INSTANCE;
     }
 
     @Override
@@ -70,72 +72,21 @@ final class NoOpResilience implements Resilience {
         return Set.of();
     }
 
-    private enum RetryDelegate implements Retry {
+    /** Every strategy at once: each runs what it is given, unprotected. */
+    private enum Unprotected implements Retry, Timeout, CircuitBreaker, Bulkhead, RateLimiter {
         INSTANCE;
+
+        private static final Observer observer = Observer.forClass(Unprotected.class);
 
         @Override
         public <T> T execute(Supplier<T> supplier) {
+            observer.arguments("execute", i -> i.notNull(supplier, "supplier")).throwWhenInvalid();
             return supplier.get();
         }
 
         @Override
         public void execute(Runnable runnable) {
-            runnable.run();
-        }
-    }
-
-    private enum TimeoutDelegate implements Timeout {
-        INSTANCE;
-
-        @Override
-        public <T> T execute(Supplier<T> supplier) {
-            return supplier.get();
-        }
-
-        @Override
-        public void execute(Runnable runnable) {
-            runnable.run();
-        }
-    }
-
-    private enum CircuitBreakerDelegate implements CircuitBreaker {
-        INSTANCE;
-
-        @Override
-        public <T> T execute(Supplier<T> supplier) {
-            return supplier.get();
-        }
-
-        @Override
-        public void execute(Runnable runnable) {
-            runnable.run();
-        }
-    }
-
-    private enum BulkheadDelegate implements Bulkhead {
-        INSTANCE;
-
-        @Override
-        public <T> T execute(Supplier<T> supplier) {
-            return supplier.get();
-        }
-
-        @Override
-        public void execute(Runnable runnable) {
-            runnable.run();
-        }
-    }
-
-    private enum RateLimiterDelegate implements RateLimiter {
-        INSTANCE;
-
-        @Override
-        public <T> T execute(Supplier<T> supplier) {
-            return supplier.get();
-        }
-
-        @Override
-        public void execute(Runnable runnable) {
+            observer.arguments("execute", i -> i.notNull(runnable, "runnable")).throwWhenInvalid();
             runnable.run();
         }
 

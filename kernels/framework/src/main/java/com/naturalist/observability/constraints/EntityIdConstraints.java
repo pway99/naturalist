@@ -23,7 +23,7 @@ public interface EntityIdConstraints {
 
         @Override
         public String errorMessage() {
-            return EntityId.errorMessageFor(value);
+            return IdentifierConstraints.errorMessageFor(value);
         }
     }
 
@@ -43,7 +43,7 @@ public interface EntityIdConstraints {
 
         @Override
         public String errorMessage() {
-            return value == null ? "" : EntityId.errorMessageFor(value);
+            return value == null ? "" : IdentifierConstraints.errorMessageFor(value);
         }
     }
 

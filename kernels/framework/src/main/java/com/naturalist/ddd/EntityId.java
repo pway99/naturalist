@@ -68,16 +68,6 @@ public abstract class EntityId {
     }
 
     /**
-     * Null-safe accessor for {@link #errorMessage()} — returns {@code "null value"}
-     * when {@code id} itself is null, otherwise delegates to the instance method.
-     * Use this from constraint code that must render a message regardless of
-     * whether the EntityId reference is present.
-     */
-    public static String errorMessageFor(@Nullable EntityId id) {
-        return id == null ? "null value" : id.errorMessage();
-    }
-
-    /**
      * Null-safe validity check — {@code false} when {@code id} is null, otherwise
      * delegates to {@link #isValid()}.
      */

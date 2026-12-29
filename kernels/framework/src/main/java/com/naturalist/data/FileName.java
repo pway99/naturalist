@@ -2,7 +2,6 @@ package com.naturalist.data;
 
 import com.fasterxml.jackson.annotation.JsonValue;
 import com.naturalist.ddd.NamedValue;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.regex.Pattern;
 
@@ -18,9 +17,6 @@ import java.util.regex.Pattern;
  *
  * <h2>Behaviours</h2>
  * <ul>
- *   <li>{@link #path(String)} — compose this filename with a base directory to produce
- *       the full resource path. The directory separator is handled correctly whether or
- *       not the directory argument carries a trailing slash.</li>
  *   <li>{@link #nameType()} — the file's type token, derived from the extension.
  *       Normalised to upper-case so call sites can match against constants without
  *       case-sensitivity concerns: {@code "HEIC"}, {@code "JPG"}, {@code "PNG"}.
@@ -38,8 +34,7 @@ import java.util.regex.Pattern;
  * <h2>Conventions</h2>
  * The stored value is the filename only — never a full path. The directory context is
  * a stable convention of the owning bounded context (e.g. {@code insects/images/} for
- * the insects module) and is not persisted in the catalog. Use {@link #path(String)}
- * to compose at the point of use.
+ * the insects module) and is not persisted in the catalog.
  */
 public record FileName(String value) implements NamedValue<String> {
 
@@ -62,27 +57,6 @@ public record FileName(String value) implements NamedValue<String> {
     @Override
     public boolean isValid() {
         return value != null && BASE_NAME.matcher(value).matches();
-    }
-
-    /**
-     * Compose this filename with a base directory to produce the full resource path.
-     *
-     * <pre>{@code
-     * FileName.of("IMG_9047.HEIC").path("insects/images/")
-     *     // → "insects/images/IMG_9047.HEIC"
-     *
-     * FileName.of("IMG_9047.HEIC").path("insects/images")
-     *     // → "insects/images/IMG_9047.HEIC"
-     * }</pre>
-     *
-     * @param directory the base directory; neither null nor blank
-     * @return the composed path string
-     */
-    public String path(String directory) {
-        if (StringUtils.isBlank(directory)) {
-            return value;
-        }
-        return directory.endsWith("/") ? directory + value : directory + "/" + value;
     }
 
     /**

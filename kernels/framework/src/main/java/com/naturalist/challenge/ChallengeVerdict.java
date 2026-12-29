@@ -2,7 +2,9 @@ package com.naturalist.challenge;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Observer;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -14,6 +16,9 @@ import java.util.function.Consumer;
  * own, for observation, and are never shown to the user.
  */
 public record ChallengeVerdict(Outcome outcome, List<String> reasons) implements ValueObject {
+
+    private static final Observer observer = Observer.forClass(ChallengeVerdict.class);
+
     public enum Outcome {
         PASSED,
         FAILED,
@@ -25,10 +30,18 @@ public record ChallengeVerdict(Outcome outcome, List<String> reasons) implements
     }
 
     public static ChallengeVerdict failed(String... reasons) {
+        observer.arguments("failed", i -> i
+                .notNull(reasons, "reasons")
+                .noNullElements(reasons, Arrays::asList, "reasons"))
+                .throwWhenInvalid();
         return new ChallengeVerdict(Outcome.FAILED, List.of(reasons));
     }
 
     public static ChallengeVerdict unavailable(String... reasons) {
+        observer.arguments("unavailable", i -> i
+                .notNull(reasons, "reasons")
+                .noNullElements(reasons, Arrays::asList, "reasons"))
+                .throwWhenInvalid();
         return new ChallengeVerdict(Outcome.UNAVAILABLE, List.of(reasons));
     }
 
