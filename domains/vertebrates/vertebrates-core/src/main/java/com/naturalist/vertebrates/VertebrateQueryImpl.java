@@ -1,0 +1,68 @@
+package com.naturalist.vertebrates;
+
+import com.naturalist.infrastructure.DomainService;
+
+import java.util.Optional;
+
+@DomainService
+class VertebrateQueryImpl implements VertebrateQuery {
+
+    private final OrderQuery orderQuery;
+    private final FamilyQuery familyQuery;
+    private final GenusQuery genusQuery;
+    private final SpeciesQuery speciesQuery;
+    private final DietQuery dietQuery;
+    private final ActivityQuery activityQuery;
+    private final VertebrateFactsFactory factsFactory;
+
+    VertebrateQueryImpl(OrderQuery orderQuery,
+                        FamilyQuery familyQuery,
+                        GenusQuery genusQuery,
+                        SpeciesQuery speciesQuery,
+                        DietQuery dietQuery,
+                        ActivityQuery activityQuery,
+                        VertebrateFactsFactory factsFactory) {
+        this.orderQuery = orderQuery;
+        this.familyQuery = familyQuery;
+        this.genusQuery = genusQuery;
+        this.speciesQuery = speciesQuery;
+        this.dietQuery = dietQuery;
+        this.activityQuery = activityQuery;
+        this.factsFactory = factsFactory;
+    }
+
+    @Override
+    public OrderQuery orders() {
+        return orderQuery;
+    }
+
+    @Override
+    public FamilyQuery families() {
+        return familyQuery;
+    }
+
+    @Override
+    public GenusQuery genera() {
+        return genusQuery;
+    }
+
+    @Override
+    public SpeciesQuery species() {
+        return speciesQuery;
+    }
+
+    @Override
+    public DietQuery diets() {
+        return dietQuery;
+    }
+
+    @Override
+    public ActivityQuery activities() {
+        return activityQuery;
+    }
+
+    @Override
+    public Optional<VertebrateFacts> factsOf(VertebrateRankName rank) {
+        return factsFactory.factsOf(rank);
+    }
+}

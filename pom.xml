@@ -935,6 +935,11 @@
                 <artifactId>vertebrates-repository-test</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>vertebrates-test-context</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- WEATHER -->
             <dependency>
                 <groupId>com.naturalist</groupId>
