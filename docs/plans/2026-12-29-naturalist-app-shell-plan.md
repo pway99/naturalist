@@ -1,6 +1,9 @@
 # The naturalist app: the shell
 
-Status: all eleven decisions accepted by Pat on 2026-12-29. PR 1 is built; PRs 2 to 5 are not. Design:
+Status: all eleven decisions accepted by Pat on 2026-12-29. PR 1 is built; PRs 2 to 5 are not.
+**PRs 3 and 4 are paused** (Pat, 2026-12-29): the app shows a great deal and gives a reader no path through it, so a
+redesign around the relationships between organisms and their environment comes first, and decides what home, the species
+card and the orders page are for. PRs 2 and 5 do not depend on it. Design:
 [`2026-12-20-naturalist-app-design.md`](2026-12-20-naturalist-app-design.md); decisions:
 [ADR-030](../adr/ADR-030-naturalist-app-static-client.md). Pat chose on 2026-12-29 to do this before slice 5 (the key),
 because the app has no navigation and no slice in the design covers it. It is called "the shell", not a number, so
