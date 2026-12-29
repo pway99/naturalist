@@ -37,6 +37,15 @@ public record VertebrateOrder(
     /** The longest taxonomic order the store holds (the {@code vertebrate_order.taxonomic_order} column). */
     public static final Integer MAX_ORDER_LENGTH = 128;
 
+    public VertebrateOrder withDescription(Description value) {
+        return new VertebrateOrder(name, group, order, value, commonNames, placedIn, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public VertebrateOrder withEolPage(@Nullable EolPageId value) {
+        return new VertebrateOrder(name, group, order, description, commonNames, placedIn, value);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

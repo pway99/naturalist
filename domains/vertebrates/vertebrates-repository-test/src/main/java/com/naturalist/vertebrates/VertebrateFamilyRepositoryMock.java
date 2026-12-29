@@ -1,5 +1,6 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
@@ -33,6 +34,16 @@ class VertebrateFamilyRepositoryMock
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(rank -> orderNames.contains(rank.orderName()))
+                .toList();
+    }
+
+    @Override
+    public List<VertebrateFamily> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .namedValueCollection(pages, "pages"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(r -> r.eolPage() != null && pages.contains(r.eolPage()))
                 .toList();
     }
 }

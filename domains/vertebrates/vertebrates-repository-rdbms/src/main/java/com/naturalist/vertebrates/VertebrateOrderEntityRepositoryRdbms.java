@@ -1,5 +1,6 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
@@ -107,5 +108,17 @@ class VertebrateOrderEntityRepositoryRdbms
         return parents.stream()
                 .map(p -> p.toEntity(commonNames.getOrDefault(p.name, Set.of())))
                 .toList();
+    }
+
+    @Override
+    public List<VertebrateOrder> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .namedValueCollection(pages, "pages"))
+                .throwWhenInvalid();
+        if (pages.isEmpty()) return List.of();
+        Set<String> ids = pages.stream().map(p -> NamedValues.value(p)).collect(Collectors.toSet());
+        List<VertebrateOrderDbo> parents = mapper.selectByEolPages(ids);
+        Set<String> names = parents.stream().map(p -> p.name).collect(Collectors.toSet());
+        return assemble(parents, names);
     }
 }

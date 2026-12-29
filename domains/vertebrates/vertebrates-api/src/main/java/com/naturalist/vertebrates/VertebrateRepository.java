@@ -1,5 +1,6 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.data.EntityRepository;
@@ -11,11 +12,17 @@ class VertebrateRepository {
 
     protected interface OrderRepository extends EntityRepository<VertebrateOrderName, VertebrateOrder> {
 
+        /** The orders whose EOL page is one of {@code pages}, in one read; a page no order holds is skipped. */
+        List<VertebrateOrder> getByEolPages(Set<EolPageId> pages);
+
         /** The orders of one group. */
         List<VertebrateOrder> getByGroup(VertebrateGroup group);
     }
 
     protected interface FamilyRepository extends EntityRepository<VertebrateFamilyName, VertebrateFamily> {
+
+        /** The families whose EOL page is one of {@code pages}, in one read; a page no family holds is skipped. */
+        List<VertebrateFamily> getByEolPages(Set<EolPageId> pages);
 
         List<VertebrateFamily> getByOrderName(VertebrateOrderName orderName);
 
@@ -25,6 +32,9 @@ class VertebrateRepository {
 
     protected interface GenusRepository extends EntityRepository<VertebrateGenusName, VertebrateGenus> {
 
+        /** The genera whose EOL page is one of {@code pages}, in one read; a page no genus holds is skipped. */
+        List<VertebrateGenus> getByEolPages(Set<EolPageId> pages);
+
         List<VertebrateGenus> getByFamilyName(VertebrateFamilyName familyName);
 
         /** Batched sibling of {@link #getByFamilyName} across a set. */
@@ -32,6 +42,9 @@ class VertebrateRepository {
     }
 
     protected interface SpeciesRepository extends EntityRepository<VertebrateSpeciesName, VertebrateSpecies> {
+
+        /** The species whose EOL page is one of {@code pages}, in one read; a page no species holds is skipped. */
+        List<VertebrateSpecies> getByEolPages(Set<EolPageId> pages);
 
         List<VertebrateSpecies> getByGenusName(VertebrateGenusName genusName);
 

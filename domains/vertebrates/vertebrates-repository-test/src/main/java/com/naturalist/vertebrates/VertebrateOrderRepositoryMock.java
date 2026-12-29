@@ -1,5 +1,7 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.authority.eol.EolPageId;
+import java.util.Set;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
 import com.naturalist.data.NaturalistDatabase;
@@ -22,6 +24,16 @@ class VertebrateOrderRepositoryMock
                 .throwWhenInvalid();
         return testEntitySource().entityStream()
                 .filter(order -> group == order.group())
+                .toList();
+    }
+
+    @Override
+    public List<VertebrateOrder> getByEolPages(Set<EolPageId> pages) {
+        observer().arguments("getByEolPages", i -> i
+                .namedValueCollection(pages, "pages"))
+                .throwWhenInvalid();
+        return testEntitySource().entityStream()
+                .filter(r -> r.eolPage() != null && pages.contains(r.eolPage()))
                 .toList();
     }
 }
