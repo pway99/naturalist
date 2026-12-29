@@ -41,7 +41,8 @@ public final class CitationAssociationSeeder {
                     session.getMapper(CitationAssociationMapper.class),
                     new CompositeEntityRefResolverMock(List.of(
                             new InsectsEntityRefResolverMock(),
-                            new PlantsEntityRefResolverMock())));
+                            new PlantsEntityRefResolverMock(),
+                            new VertebratesEntityRefResolverMock())));
             associations.forEach(repo::insert);
             session.commit();
         }

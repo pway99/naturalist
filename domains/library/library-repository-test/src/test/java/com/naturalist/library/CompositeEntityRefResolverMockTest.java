@@ -11,6 +11,8 @@ import com.naturalist.observability.Level;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantsDomain;
+import com.naturalist.vertebrates.VertebrateSpeciesName;
+import com.naturalist.vertebrates.VertebratesDomain;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -26,7 +28,8 @@ class CompositeEntityRefResolverMockTest {
     final ObserverCounts counts = ObserverCounts.create();
 
     private final CompositeEntityRefResolverMock composite = new CompositeEntityRefResolverMock(
-            List.of(new InsectsEntityRefResolverMock(), new PlantsEntityRefResolverMock()));
+            List.of(new InsectsEntityRefResolverMock(), new PlantsEntityRefResolverMock(),
+                    new VertebratesEntityRefResolverMock()));
 
     @Test
     void resolveDispatchesOnTheDomainSlug() {
@@ -49,10 +52,11 @@ class CompositeEntityRefResolverMockTest {
     }
 
     @Test
-    void bothDirectionsRoundTripForEitherDomain() {
+    void bothDirectionsRoundTripForEveryDomain() {
         for (EntityRef original : List.of(
                 new EntityRef(new InsectsDomain(), InsectOrderName.of("lepidoptera")),
-                new EntityRef(new PlantsDomain(), (EntityName) PlantGenusName.of("thymus")))) {
+                new EntityRef(new PlantsDomain(), (EntityName) PlantGenusName.of("thymus")),
+                new EntityRef(new VertebratesDomain(), VertebrateSpeciesName.of("crotalus-oreganus")))) {
 
             EntityRef roundTripped = composite.resolve(
                     original.domain().value(),
@@ -71,6 +75,7 @@ class CompositeEntityRefResolverMockTest {
     @Test
     void resolveAnswersNullForARankTheDomainDoesNotCatalogue() {
         assertThat(composite.resolve("plants", "SUBSPECIES", "anything")).isNull();
+        assertThat(composite.resolve("vertebrates", "SUBSPECIES", "anything")).isNull();
         assertThat(composite.resolve("insects", "NOT_A_RANK", "lepidoptera")).isNull();
     }
 
