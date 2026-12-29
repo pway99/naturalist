@@ -24,6 +24,10 @@
             <groupId>com.naturalist</groupId>
             <artifactId>identifiers</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>measurements</artifactId>
+        </dependency>
 
         <!-- TEST DEPENDENCIES -->
         <dependency>

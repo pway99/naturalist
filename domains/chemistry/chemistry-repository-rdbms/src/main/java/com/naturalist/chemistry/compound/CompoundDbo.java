@@ -1,11 +1,11 @@
 package com.naturalist.chemistry.compound;
 
-import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.chemistry.compound.role.FunctionalRole;
 import com.naturalist.chemistry.compound.structure.StructuralType;
 import com.naturalist.chemistry.element.PeriodicElement;
 import com.naturalist.ddd.Enums;
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
@@ -64,9 +64,9 @@ final class CompoundDbo implements Dbo {
     String bioavailabilityMechanism;
 
     // ── VolatilizationProfile (nullable group) ───────────────────────────────
-    BigDecimal volatilizationMinEffectiveTempF;
-    BigDecimal volatilizationMaxSafeTempF;
-    BigDecimal volatilizationOptimalTempF;
+    BigDecimal volatilizationMinEffectiveTempC;
+    BigDecimal volatilizationMaxSafeTempC;
+    BigDecimal volatilizationOptimalTempC;
     BigDecimal volatilizationVaporPressureAt20c;
     String volatilizationEfficacyNotes;
     String volatilizationSafetyNotes;
@@ -74,8 +74,8 @@ final class CompoundDbo implements Dbo {
     // ── SafetyProfile (nullable group) ───────────────────────────────────────
     String safetyHazardLevel;
     BigDecimal safetyMaxSafeConcentrationPpm;
-    BigDecimal safetyMinApplicationTempF;   // nullable within the group
-    BigDecimal safetyMaxApplicationTempF;   // nullable within the group
+    BigDecimal safetyMinApplicationTempC;   // nullable within the group
+    BigDecimal safetyMaxApplicationTempC;   // nullable within the group
     Boolean safetyRequiresProtectiveEquipment;
     Boolean safetyHazardousToBeesWhenWet;
     Boolean safetyRequiresEveningApplication;
@@ -117,9 +117,9 @@ final class CompoundDbo implements Dbo {
 
         VolatilizationProfile vol = c.volatilization();
         if (vol != null) {
-            d.volatilizationMinEffectiveTempF = NamedValues.value(vol.minEffectiveTempF());
-            d.volatilizationMaxSafeTempF = NamedValues.value(vol.maxSafeTempF());
-            d.volatilizationOptimalTempF = NamedValues.value(vol.optimalTempF());
+            d.volatilizationMinEffectiveTempC = NamedValues.value(vol.minEffectiveTempC());
+            d.volatilizationMaxSafeTempC = NamedValues.value(vol.maxSafeTempC());
+            d.volatilizationOptimalTempC = NamedValues.value(vol.optimalTempC());
             d.volatilizationVaporPressureAt20c = vol.vaporPressureAt20C();
             d.volatilizationEfficacyNotes = vol.efficacyNotes();
             d.volatilizationSafetyNotes = vol.safetyNotes();
@@ -129,10 +129,10 @@ final class CompoundDbo implements Dbo {
         if (safety != null) {
             d.safetyHazardLevel = safety.hazardLevel().name();
             d.safetyMaxSafeConcentrationPpm = safety.maxSafeConcentrationPpm();
-            d.safetyMinApplicationTempF =
-                    safety.minApplicationTempF() == null ? null : NamedValues.value(safety.minApplicationTempF());
-            d.safetyMaxApplicationTempF =
-                    safety.maxApplicationTempF() == null ? null : NamedValues.value(safety.maxApplicationTempF());
+            d.safetyMinApplicationTempC =
+                    safety.minApplicationTempC() == null ? null : NamedValues.value(safety.minApplicationTempC());
+            d.safetyMaxApplicationTempC =
+                    safety.maxApplicationTempC() == null ? null : NamedValues.value(safety.maxApplicationTempC());
             d.safetyRequiresProtectiveEquipment = safety.requiresProtectiveEquipment();
             d.safetyHazardousToBeesWhenWet = safety.hazardousToBeesWhenWet();
             d.safetyRequiresEveningApplication = safety.requiresEveningApplication();
@@ -191,11 +191,11 @@ final class CompoundDbo implements Dbo {
                 bioavailabilityChelateEnhanced,
                 bioavailabilityMechanism);
 
-        VolatilizationProfile volatilization = volatilizationMinEffectiveTempF == null ? null
+        VolatilizationProfile volatilization = volatilizationMinEffectiveTempC == null ? null
                 : new VolatilizationProfile(
-                TemperatureFahrenheit.of(volatilizationMinEffectiveTempF),
-                TemperatureFahrenheit.of(volatilizationMaxSafeTempF),
-                TemperatureFahrenheit.of(volatilizationOptimalTempF),
+                TemperatureCelsius.of(volatilizationMinEffectiveTempC),
+                TemperatureCelsius.of(volatilizationMaxSafeTempC),
+                TemperatureCelsius.of(volatilizationOptimalTempC),
                 volatilizationVaporPressureAt20c,
                 volatilizationEfficacyNotes,
                 volatilizationSafetyNotes);
@@ -204,8 +204,8 @@ final class CompoundDbo implements Dbo {
                 : new SafetyProfile(
                 Enums.named(SafetyProfile.HazardLevel.class, safetyHazardLevel),
                 safetyMaxSafeConcentrationPpm,
-                safetyMinApplicationTempF == null ? null : TemperatureFahrenheit.of(safetyMinApplicationTempF),
-                safetyMaxApplicationTempF == null ? null : TemperatureFahrenheit.of(safetyMaxApplicationTempF),
+                safetyMinApplicationTempC == null ? null : TemperatureCelsius.of(safetyMinApplicationTempC),
+                safetyMaxApplicationTempC == null ? null : TemperatureCelsius.of(safetyMaxApplicationTempC),
                 safetyRequiresProtectiveEquipment,
                 safetyHazardousToBeesWhenWet,
                 safetyRequiresEveningApplication,

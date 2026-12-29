@@ -41,8 +41,8 @@
     "safety": {
       "hazardLevel": "EXTREME",
       "maxSafeConcentrationPpm": 0.0,
-      "minApplicationTempF": null,
-      "maxApplicationTempF": null,
+      "minApplicationTempC": null,
+      "maxApplicationTempC": null,
       "requiresProtectiveEquipment": true,
       "hazardousToBeesWhenWet": true,
       "requiresEveningApplication": false,
@@ -106,8 +106,8 @@
     "safety": {
       "hazardLevel": "EXTREME",
       "maxSafeConcentrationPpm": 0.0,
-      "minApplicationTempF": null,
-      "maxApplicationTempF": null,
+      "minApplicationTempC": null,
+      "maxApplicationTempC": null,
       "requiresProtectiveEquipment": true,
       "hazardousToBeesWhenWet": true,
       "requiresEveningApplication": false,

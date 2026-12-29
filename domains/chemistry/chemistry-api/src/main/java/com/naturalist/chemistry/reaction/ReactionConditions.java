@@ -1,8 +1,8 @@
 package com.naturalist.chemistry.reaction;
 
-import com.naturalist.chemistry.TemperatureFahrenheit;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ValueObject;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
@@ -21,16 +21,16 @@ import java.util.function.Consumer;
  * <p>
  * Examples from garden context:
  * - Sulfur oxidation: requires Thiobacillus bacteria (biological catalyst),
- * accelerates above 77°F, requires moist aerobic soil
+ * accelerates above 25 °C, requires moist aerobic soil
  * - Gypsum dissolution: moisture required, temperature-moderate effect,
  * no biological catalyst needed
  * - Formic acid fumigation: temperature-driven vapor pressure,
- * dangerous above 85°F
+ * dangerous above 29.4 °C
  */
 public record ReactionConditions(
-        @Nullable TemperatureFahrenheit minTempF,
-        @Nullable TemperatureFahrenheit maxTempF,
-        @Nullable TemperatureFahrenheit optimalTempF,
+        @Nullable TemperatureCelsius minTempC,
+        @Nullable TemperatureCelsius maxTempC,
+        @Nullable TemperatureCelsius optimalTempC,
         Boolean requiresMoisture,
         Boolean requiresAerobicConditions,
         Boolean requiresBiologicalCatalyst,
@@ -53,19 +53,19 @@ public record ReactionConditions(
     }
 
     public boolean isTemperatureDependent() {
-        return minTempF != null || maxTempF != null || optimalTempF != null;
+        return minTempC != null || maxTempC != null || optimalTempC != null;
     }
 
     /**
      * Is the reaction likely occurring at the given temperature?
      * Returns false if temperature is outside the defined range.
      */
-    public boolean isActiveAt(TemperatureFahrenheit temp) {
+    public boolean isActiveAt(TemperatureCelsius temp) {
         observer.arguments("isActiveAt", i -> i
                 .namedValue(temp, "temp"))
                 .throwWhenInvalid();
-        if (minTempF != null && temp.isBelow(minTempF)) return false;
-        if (maxTempF != null && temp.isAbove(maxTempF)) return false;
+        if (minTempC != null && temp.isBelow(minTempC)) return false;
+        if (maxTempC != null && temp.isAbove(maxTempC)) return false;
         return true;
     }
 
@@ -74,24 +74,24 @@ public record ReactionConditions(
      * {@code BigDecimal.ZERO} = not occurring. {@code BigDecimal.ONE} = optimal rate.
      * Linear approximation between min, optimal, and max.
      */
-    public BigDecimal relativeRateAt(TemperatureFahrenheit temp) {
+    public BigDecimal relativeRateAt(TemperatureCelsius temp) {
         observer.arguments("relativeRateAt", i -> i
                 .namedValue(temp, "temp"))
                 .throwWhenInvalid();
         if (!isActiveAt(temp)) return BigDecimal.ZERO;
-        if (optimalTempF == null) return BigDecimal.ONE;
+        if (optimalTempC == null) return BigDecimal.ONE;
         BigDecimal t = NamedValues.value(temp);
-        BigDecimal opt = NamedValues.value(optimalTempF);
+        BigDecimal opt = NamedValues.value(optimalTempC);
         int cmp = t.compareTo(opt);
         if (cmp == 0) return BigDecimal.ONE;
-        if (cmp < 0 && minTempF != null) {
-            BigDecimal numerator = t.subtract(NamedValues.value(minTempF));
-            BigDecimal denominator = opt.subtract(NamedValues.value(minTempF));
+        if (cmp < 0 && minTempC != null) {
+            BigDecimal numerator = t.subtract(NamedValues.value(minTempC));
+            BigDecimal denominator = opt.subtract(NamedValues.value(minTempC));
             return numerator.divide(denominator, RATE_PRECISION);
         }
-        if (cmp > 0 && maxTempF != null) {
-            BigDecimal numerator = NamedValues.value(maxTempF).subtract(t);
-            BigDecimal denominator = NamedValues.value(maxTempF).subtract(opt);
+        if (cmp > 0 && maxTempC != null) {
+            BigDecimal numerator = NamedValues.value(maxTempC).subtract(t);
+            BigDecimal denominator = NamedValues.value(maxTempC).subtract(opt);
             return numerator.divide(denominator, RATE_PRECISION);
         }
         return new BigDecimal("0.5");
@@ -100,12 +100,12 @@ public record ReactionConditions(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .namedValueOrNull(minTempF, "minTempF")
-                .namedValueOrNull(maxTempF, "maxTempF")
-                .namedValueOrNull(optimalTempF, "optimalTempF")
-                .isTrue(notAbove(minTempF, optimalTempF), "minNotAboveOptimal")
-                .isTrue(notAbove(optimalTempF, maxTempF), "optimalNotAboveMax")
-                .isTrue(notAbove(minTempF, maxTempF), "minNotAboveMax")
+                .namedValueOrNull(minTempC, "minTempC")
+                .namedValueOrNull(maxTempC, "maxTempC")
+                .namedValueOrNull(optimalTempC, "optimalTempC")
+                .isTrue(notAbove(minTempC, optimalTempC), "minNotAboveOptimal")
+                .isTrue(notAbove(optimalTempC, maxTempC), "optimalNotAboveMax")
+                .isTrue(notAbove(minTempC, maxTempC), "minNotAboveMax")
                 .notNull(requiresMoisture, "requiresMoisture")
                 .notNull(requiresAerobicConditions, "requiresAerobicConditions")
                 .notNull(requiresBiologicalCatalyst, "requiresBiologicalCatalyst")
@@ -117,7 +117,7 @@ public record ReactionConditions(
     }
 
     /** True unless both temperatures are present, valid, and {@code lower} lies above {@code upper}. */
-    private static boolean notAbove(@Nullable TemperatureFahrenheit lower, @Nullable TemperatureFahrenheit upper) {
+    private static boolean notAbove(@Nullable TemperatureCelsius lower, @Nullable TemperatureCelsius upper) {
         if (lower == null || upper == null || !lower.isValid() || !upper.isValid()) {
             return true;
         }

@@ -37,6 +37,22 @@ class ChemistryDetailTemplateTest {
         }
     }
 
+    /** Formic acid was catalogued in Fahrenheit: effective from 50, best at 65, safe up to 85. */
+    @Test
+    void detail_showsTemperaturesInFahrenheit() {
+        Compound formicAcid = nte.getNamed(CompoundTestEntitySource.class).entityStream()
+                .filter(c -> NamedValues.value(c.name()).equals("formic-acid"))
+                .findFirst().orElseThrow();
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("chemistry/detail.jte", Map.of("compound", formicAcid), output);
+
+        assertThat(output.toString().replaceAll("\\s+", " "))
+                .contains("Min effective temp:</strong> 50 °F", "Optimal temp:</strong> 65 °F",
+                        "Max safe temp:</strong> 85 °F", "Min application temp:</strong> 50 °F",
+                        "Max application temp:</strong> 85 °F");
+    }
+
     @Test
     void detail_withoutADepiction_hasNeitherADrawingNorTabs() {
         // every catalogued compound has a stored depiction, so the controller never renders this branch from the
