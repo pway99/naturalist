@@ -26,6 +26,7 @@ public final class NetworkSides {
             "plants", NetworkSide.PLANT,
             "insects", NetworkSide.VISITOR,
             "arachnids", NetworkSide.VISITOR,
+            "vertebrates", NetworkSide.VISITOR,
             "chemistry", NetworkSide.ALSO_RECORDED,
             "soil", NetworkSide.ALSO_RECORDED);
 
@@ -36,7 +37,8 @@ public final class NetworkSides {
     private static final Map<String, NetworkSide> ORGANISM_KINDS = Map.of(
             "plant", NetworkSide.PLANT,
             "insect", NetworkSide.VISITOR,
-            "arachnid", NetworkSide.VISITOR);
+            "arachnid", NetworkSide.VISITOR,
+            "vertebrate", NetworkSide.VISITOR);
 
     private NetworkSides() {
     }

@@ -153,6 +153,7 @@ class ZoneNetworkTest {
         assertThat(NetworkSides.sideOf(PLANTS)).isEqualTo(NetworkSide.PLANT);
         assertThat(NetworkSides.sideOf(INSECTS)).isEqualTo(NetworkSide.VISITOR);
         assertThat(NetworkSides.sideOf(ARACHNIDS)).isEqualTo(NetworkSide.VISITOR);
+        assertThat(NetworkSides.sideOf(new Domain("vertebrates"))).isEqualTo(NetworkSide.VISITOR);
         assertThat(NetworkSides.sideOf(new Domain("chemistry"))).isEqualTo(NetworkSide.ALSO_RECORDED);
         assertThat(NetworkSides.sideOf(SOIL)).isEqualTo(NetworkSide.ALSO_RECORDED);
         assertThat(NetworkSides.sideOf(new Domain("microbes"))).isEqualTo(NetworkSide.ALSO_RECORDED);
@@ -356,6 +357,7 @@ class ZoneNetworkTest {
         assertThat(NetworkSides.organismSideOf("plant")).contains(NetworkSide.PLANT);
         assertThat(NetworkSides.organismSideOf("insect")).contains(NetworkSide.VISITOR);
         assertThat(NetworkSides.organismSideOf("arachnid")).contains(NetworkSide.VISITOR);
+        assertThat(NetworkSides.organismSideOf("vertebrate")).contains(NetworkSide.VISITOR);
         assertThat(NetworkSides.organismSideOf("garden-program")).isEmpty();
         assertThat(NetworkSides.organismSideOf("compound")).isEmpty();
     }
