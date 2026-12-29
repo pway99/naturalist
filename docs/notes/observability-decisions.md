@@ -305,3 +305,5 @@ of these are Pat's:
 - A posted form is a record that implements `Request`: Spring builds it from the posted fields, and the endpoint checks it
   as any argument, with `request(form, "form")` (4, 5). First cases: `SightingForm`, `StakeoutForm` and `StoryForm` in
   `JournalForms`. Pat, 2026-12-28.
+- `SnapshotCache.rebuild` and `SecretProvider.require` pass rule 29: each observes for a class known only at run time, and
+  its metrics keep saying which owner or source failed. Pat, 2026-12-28.
