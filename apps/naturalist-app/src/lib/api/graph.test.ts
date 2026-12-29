@@ -10,7 +10,7 @@ function answering(status: number, body: unknown, contentType = 'application/jso
 	});
 }
 
-/** The URL of the first call: openapi-fetch hands `fetch` a Request. */
+/** The URL of the first call: `get` hands `fetch` a Request. */
 function calledUrl(fetch: ReturnType<typeof answering>): URL {
 	const input = fetch.mock.calls[0]?.[0];
 	if (!(input instanceof Request)) throw new Error('fetch was not called with a Request');

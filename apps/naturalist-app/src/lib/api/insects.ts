@@ -1,4 +1,4 @@
-import { apiClient } from './client';
+import { failed, get } from './client';
 import type { InsectOrdersView, InsectSpeciesView, Problem } from './index';
 
 /** What the species card can be handed: the card, no species by that name, or a call that failed. */
@@ -10,12 +10,10 @@ export type SpeciesAnswer =
 /** The species card for `slug`, as whoever is signed in sees it (the session cookie goes with the call). */
 export async function loadInsectSpecies(slug: string, fetchFn?: typeof fetch): Promise<SpeciesAnswer> {
 	try {
-		const { data, error, response } = await apiClient(fetchFn).GET('/api/v1/insects/species/{slug}', {
-			params: { path: { slug } }
-		});
-		if (data) return { kind: 'card', card: data };
-		if (response.status === 404) return { kind: 'not-found' };
-		return { kind: 'failed', problem: error };
+		const answer = await get('/api/v1/insects/species/{slug}', { path: { slug } }, fetchFn);
+		if (answer.data) return { kind: 'card', card: answer.data };
+		if (answer.status === 404) return { kind: 'not-found' };
+		return failed(answer.problem);
 	} catch {
 		return { kind: 'failed' };
 	}
@@ -27,11 +25,9 @@ export type OrdersAnswer = { kind: 'orders'; view: InsectOrdersView } | { kind: 
 /** The page `page` of the insect orders (the first is 0), with the tree rows down to Class Insecta. */
 export async function loadInsectOrders(page: number, fetchFn?: typeof fetch): Promise<OrdersAnswer> {
 	try {
-		const { data, error } = await apiClient(fetchFn).GET('/api/v1/insects/orders', {
-			params: { query: { page } }
-		});
-		if (data) return { kind: 'orders', view: data };
-		return { kind: 'failed', problem: error };
+		const answer = await get('/api/v1/insects/orders', { query: { page } }, fetchFn);
+		if (answer.data) return { kind: 'orders', view: answer.data };
+		return failed(answer.problem);
 	} catch {
 		return { kind: 'failed' };
 	}

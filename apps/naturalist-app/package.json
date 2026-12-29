@@ -10,13 +10,12 @@
     "node": "^26.0.0"
   },
   "scripts": {
-    "api": "openapi-typescript openapi/naturalist-api.json -o src/lib/api/schema.d.ts",
-    "dev": "npm run api && vite dev",
-    "build": "npm run api && vite build",
+    "dev": "vite dev",
+    "build": "vite build",
     "preview": "vite preview",
-    "check": "npm run api && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "lint": "npm run api && eslint .",
-    "test": "npm run api && vitest run"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "lint": "eslint .",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -28,7 +27,6 @@
     "eslint-plugin-svelte": "3.24.1",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
-    "openapi-typescript": "7.13.0",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",
     "typescript": "6.0.3",
@@ -38,12 +36,6 @@
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "6.0.0",
-    "@fontsource-variable/source-sans-3": "6.0.0",
-    "openapi-fetch": "0.17.0"
-  },
-  "overrides": {
-    "openapi-typescript": {
-      "typescript": "$typescript"
-    }
+    "@fontsource-variable/source-sans-3": "6.0.0"
   }
 }

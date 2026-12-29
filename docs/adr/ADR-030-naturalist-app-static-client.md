@@ -79,8 +79,15 @@ types are generated from it. A change to a `ReadModel` that breaks the client fa
 build in the same PR. *Decided (Pat, 2026-12-20, design Q2):* springdoc-openapi derives the
 document from the controllers. A test in `apps/naturalist-rest-api` (`OpenApiDocumentTest`) writes
 it to the committed `apps/naturalist-app/openapi/naturalist-api.json` and fails when that file is
-stale. The running app serves no document. The client generates its types from the file with
-`openapi-typescript`, and does not commit them.
+stale. The running app serves no document.
+
+*Amended (Pat, 2026-12-29):* no npm package generates the types or makes the calls. The same test
+writes them from the document to `apps/naturalist-app/src/lib/api/schema.ts`, which is committed and
+fails the build when stale, and `src/lib/api/client.ts` makes the calls with the browser's `fetch`.
+`TypeScriptTypes` refuses a schema or a route it does not know instead of guessing, so a new shape is
+taught there first. This replaces `openapi-typescript` and `openapi-fetch`, whose author ended all
+updates in September 2026. Orval, the strongest maintained generator, was set aside: every npm package
+is a supply-chain risk, and three `GET` routes do not earn one.
 
 ### D6. Source lives in `apps/naturalist-app/`; Maven does not know about it
 
