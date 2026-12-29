@@ -1,5 +1,48 @@
 /* Bundled fonts, imported in the root layout (ADR-030 D8: nothing from a font host). */
 :root {
+	/* The palette (docs/plans/2026-12-29-naturalist-app-shell-plan.md). Components name these and write no colour of
+	   their own; palette.test.ts holds the pairs to 4.5:1 for text and 3:1 for shapes and focus rings. */
+	--page: #f4eddd;
+	--header: #f0e2c7;
+	--card: #fffdf1;
+	--ink: #2a2118;
+	--ink-soft: #5a4f40;
+	--accent-text: #8a4b12;
+	--link: #2f5d2a;
+	--focus: #8a4b12;
+	--pill-bar: #e5d8b6;
+	--rule: #e6dfcc;
+	--line: #857a62;
+	--panel: #1e2b24;
+	--panel-raised: #2b3b31;
+	--panel-text: #f4efe2;
+	--panel-soft: #d9d3c2;
+	--amber: #fec983;
+	--apricot: #fbe1c4;
+	--green: #ddeccd;
+	--lilac: #e9ddf3;
+	--sky: #d6e6f2;
+	--rose: #f6d9d6;
+	--defence: #a3441f;
+	--defence-soft: #fbeee6;
+	--collected: #1f4e79;
+	/* the menu's dots */
+	--dot-home: #6d7d3f;
+	--dot-identify: #a3441f;
+	--dot-garden: #5b6b7a;
+	--dot-soil: #6b4a2f;
+	--dot-plants: #4a8238;
+	--dot-insects: #a86512;
+	--dot-arachnids: #a8475a;
+	--dot-chemistry: #7b5ea7;
+	--dot-zones: #2f7f86;
+	--dot-journal: #1f4e79;
+	--dot-library: #6f654f;
+	/* what the molecule viewer draws on */
+	--molecule: #ffffff;
+	--shadow: rgb(0 0 0 / 25%);
+	--scrim: rgb(30 43 36 / 80%);
+
 	--display-font: 'Fraunces Variable', Georgia, serif;
 	font-family:
 		'Source Sans 3 Variable',
@@ -8,38 +51,50 @@
 		'Segoe UI',
 		Roboto,
 		sans-serif;
-	color: #1f2a1d;
-	background: #f7f5ee;
+	color: var(--ink);
+	background: var(--page);
 }
 
 a {
-	color: #2f5d2a;
+	color: var(--link);
 }
 
-/* The console's domain colours; the dark shade carries white text at 4.5:1 or better. */
+:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+/* The console's domain colours; the dark shade carries light text at 4.5:1 or better, and the third shows on the dark
+   panel at 3:1. */
 .kind-insect {
 	--kind-colour: #c9822b;
 	--kind-colour-dark: #8a5414;
+	--kind-on-panel: #ec9353;
 }
 .kind-plant {
 	--kind-colour: #4f8a3c;
 	--kind-colour-dark: #3a6a2b;
+	--kind-on-panel: #7abc58;
 }
 .kind-compound {
 	--kind-colour: #7b5ea7;
 	--kind-colour-dark: #634a8c;
+	--kind-on-panel: #ae8ee4;
 }
 .kind-product {
 	--kind-colour: #a8475a;
 	--kind-colour-dark: #86303f;
+	--kind-on-panel: #e0808f;
 }
 .kind-garden-program {
 	--kind-colour: #5b6b7a;
 	--kind-colour-dark: #4a5866;
+	--kind-on-panel: #9fb3c4;
 }
 .kind-other {
 	--kind-colour: #8a8a8a;
 	--kind-colour-dark: #5c5c5c;
+	--kind-on-panel: #b5b5b5;
 }
 
 body {

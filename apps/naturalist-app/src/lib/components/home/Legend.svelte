@@ -37,6 +37,6 @@
 	}
 	.swatch.unknown {
 		background: transparent;
-		border: 2px dashed #5b6b7a;
+		border: 2px dashed var(--line);
 	}
 </style>

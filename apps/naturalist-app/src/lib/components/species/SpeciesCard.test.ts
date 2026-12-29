@@ -96,12 +96,12 @@ describe('StageArmour', () => {
 		const egg = battus.stages[0];
 		const adult = battus.stages[3];
 		if (!egg?.defence?.note || !adult?.defence?.note) throw new Error('the fixture lost its stages');
-		expect(screen.getByRole('tab', { name: 'Egg' }).getAttribute('aria-selected')).toBe('true');
+		expect(screen.getByRole('radio', { name: 'Egg', checked: true })).toBeTruthy();
 		expect(screen.getByText(egg.defence.note)).toBeTruthy();
 
-		await fireEvent.click(screen.getByRole('tab', { name: 'Adult' }));
+		await fireEvent.click(screen.getByRole('radio', { name: 'Adult' }));
 
-		expect(screen.getByRole('tab', { name: 'Adult' }).getAttribute('aria-selected')).toBe('true');
+		expect(screen.getByRole('radio', { name: 'Adult', checked: true })).toBeTruthy();
 		expect(screen.getByText(adult.defence.note)).toBeTruthy();
 		expect(screen.queryByText(egg.defence.note)).toBeNull();
 	});

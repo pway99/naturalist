@@ -47,7 +47,15 @@ subpath imports); the `$lib` alias is deprecated.
 - **Links the API hands over.** A `url` under `/app/` is a page of this client and opens in place
   (`#lib/web.ts` reads its route back, then `resolve`); any other is a console page, a full page load with
   `rel="external"`. Which entries the client has a page for is the API's call (`AppRefLinker`), never the client's.
-- **Motion stops under `prefers-reduced-motion`.** Text contrast at least 4.5:1.
+- **One palette.** Colours are tokens in `src/lib/app.css`; a component writes none of its own. `palette.test.ts` checks
+  that, and holds each text pair to 4.5:1 and each shape and focus ring to 3:1. A new pair of colours gets a row there.
+  The focus ring is drawn once, in `app.css`, from `--focus`; `Panel` turns it amber.
+- **Shared pieces** are in `src/lib/components/shell/`: `SiteHeader`, `PageHeading`, `Panel` (the dark panel) and
+  `PillSwitch`. A choice of one from a few is always a `PillSwitch`: native radios, so the keyboard works by itself.
+- **The menu is `src/lib/nav.ts`.** When the app gains a screen, its entry goes from `console` to `route` there. A console
+  entry loads as a whole page and is marked ↗. `src/lib/site.ts` holds the site's name and `pageTitle`.
+- **An animation never decides whether content can be read.** It may move or emphasise what is already visible; no
+  keyframe hides text (`motion.test.ts`). Motion stops under `prefers-reduced-motion`.
 
 ## Commands
 
@@ -61,5 +69,5 @@ npm ci --ignore-scripts
 npm run check && npm run lint && npm test && npm run build
 ```
 
-`npm run dev` serves the client on Vite's port and proxies `/api`, `/photos`, `/chemistry`, `/js`, `/login` and `/logout`
-to the Spring app on 8080, so start that first (`spring-boot:run` in `apps/management-console`).
+`npm run dev` serves the client on Vite's port and proxies the API, photos, login and the console pages of the menu
+(`vite.config.ts`) to the Spring app on 8080, so start that first (`spring-boot:run` in `apps/management-console`).

@@ -104,13 +104,13 @@ describe('DepthPills', () => {
 		render(DepthPills, { depth: 'elementary' });
 
 		const pills = screen.getAllByRole('radio');
-		expect(pills.map((pill) => pill.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+		expect(pills.map((pill) => pill.closest('label')?.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
 			'Wonder under 6',
 			'Relationships 6 to 11',
 			'How it works 12 to 18',
 			'Science 18 and up'
 		]);
-		expect(screen.getByRole('radio', { checked: true }).textContent).toContain('Relationships');
+		expect(screen.getByRole('radio', { name: /Relationships/, checked: true })).toBeTruthy();
 	});
 
 	it('re-words the card when a pill is pressed', async () => {

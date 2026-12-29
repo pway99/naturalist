@@ -52,7 +52,7 @@
 		position: relative;
 		overflow: hidden;
 		border-radius: 12px;
-		background: #1f2a1d;
+		background: var(--panel);
 		aspect-ratio: 4 / 3;
 	}
 	.backdrop {
@@ -75,15 +75,15 @@
 		position: absolute;
 		right: 0.75rem;
 		bottom: 0.75rem;
-		background: rgb(31 42 29 / 80%);
-		color: #fffdf7;
+		background: var(--scrim);
+		color: var(--card);
 		border-radius: 999px;
 		padding: 0.1rem 0.6rem;
 		font-size: 0.85rem;
 	}
 	figcaption {
 		margin-top: 0.4rem;
-		color: #4a5547;
+		color: var(--ink-soft);
 		font-size: 0.9rem;
 	}
 	.thumbs {
@@ -100,7 +100,7 @@
 		cursor: pointer;
 	}
 	.thumbs button.current {
-		border-color: #2f5d2a;
+		border-color: var(--link);
 	}
 	.thumbs img {
 		display: block;
@@ -109,12 +109,8 @@
 		object-fit: cover;
 		border-radius: 6px;
 	}
-	button:focus-visible {
-		outline: 3px solid #c9822b;
-		outline-offset: 2px;
-	}
 	.none {
-		color: #4a5547;
+		color: var(--ink-soft);
 		font-style: italic;
 	}
 </style>

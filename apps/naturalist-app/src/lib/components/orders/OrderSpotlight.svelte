@@ -35,8 +35,8 @@
 		grid-template-columns: 9rem minmax(0, 1fr);
 		gap: 2rem;
 		align-items: center;
-		background: #fffdf7;
-		border: 1px solid #e6dfcc;
+		background: var(--card);
+		border: 1px solid var(--rule);
 		border-radius: 18px;
 		padding: 1.5rem 2rem;
 	}
@@ -60,8 +60,8 @@
 	.eyebrow {
 		display: inline-block;
 		border-radius: 999px;
-		background: #f6e2cc;
-		color: #6b3d12;
+		background: var(--apricot);
+		color: var(--accent-text);
 		padding: 0.15rem 0.6rem;
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -79,13 +79,13 @@
 	}
 	.growth {
 		display: inline-block;
-		background: #f4efe2;
+		background: var(--pill-bar);
 		border-radius: 8px;
 		padding: 0.35rem 0.75rem;
 		margin: 0;
 	}
 	.missing {
-		color: #5a5446;
+		color: var(--ink-soft);
 		font-style: italic;
 	}
 	.actions {
@@ -93,14 +93,10 @@
 	}
 	.primary {
 		display: inline-block;
-		background: #1f2a1d;
-		color: #fffdf7;
+		background: var(--ink);
+		color: var(--card);
 		border-radius: 999px;
 		padding: 0.5rem 1rem;
 		text-decoration: none;
-	}
-	a:focus-visible {
-		outline: 3px solid #c9822b;
-		outline-offset: 2px;
 	}
 </style>

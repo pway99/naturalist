@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { loadInsectOrders } from '#lib/api/index.ts';
 	import Orders from '#lib/components/orders/Orders.svelte';
+	import { SITE_NAME } from '#lib/site.ts';
 	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -15,7 +16,7 @@
 </script>
 
 <svelte:head>
-	<title>The amateur Naturalist</title>
+	<title>{SITE_NAME}</title>
 </svelte:head>
 
 {#await data.orders}
