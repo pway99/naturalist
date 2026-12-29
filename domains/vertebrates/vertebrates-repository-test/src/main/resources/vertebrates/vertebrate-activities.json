@@ -1,0 +1,195 @@
+[
+  {
+    "id": "019b6a00-0021-7d63-9607-d3797ac999b2",
+    "subject": "calypte-anna",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-002b-7040-845c-9be8ba33f37b",
+    "subject": "aphelocoma-californica",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0027-7ef1-b499-1c442e95a625",
+    "subject": "turdus-migratorius",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0029-70d0-b11b-f74539eef51f",
+    "subject": "haemorhous-mexicanus",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0025-7272-8e4d-445d6b37d346",
+    "subject": "zenaida-macroura",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0026-7505-acb2-759989a59959",
+    "subject": "mimus-polyglottos",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0027-7f8b-9fea-b0ca476774ec",
+    "subject": "sayornis-nigricans",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0025-7a71-9638-9191b78b59e9",
+    "subject": "bubo-virginianus",
+    "subjectRank": "SPECIES",
+    "times": [
+      "NIGHT",
+      "TWILIGHT"
+    ]
+  },
+  {
+    "id": "019b6a00-0026-7047-a200-9ed8fddaba8e",
+    "subject": "buteo-jamaicensis",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0023-7f49-8369-50afdf4dd1b0",
+    "subject": "cathartes-aura",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0029-7182-9afa-9680b963920a",
+    "subject": "charadrius-vociferus",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY",
+      "NIGHT"
+    ]
+  },
+  {
+    "id": "019b6a00-0028-7b6a-aa6e-b4f7c357e1b4",
+    "subject": "meleagris-gallopavo",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0027-7ee4-b73f-c3ebd5b86c12",
+    "subject": "anas-platyrhynchos",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-002c-7be6-b0b1-f5d70d229c71",
+    "subject": "sceloporus-occidentalis",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-002a-73e7-a269-6ea4b6dd144d",
+    "subject": "elgaria-multicarinata",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY",
+      "NIGHT",
+      "TWILIGHT"
+    ]
+  },
+  {
+    "id": "019b6a00-002c-7314-8896-eb525ea7fb8f",
+    "subject": "plestiodon-skiltonianus",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0028-72b4-9fea-60ebcf4d83dc",
+    "subject": "pituophis-catenifer",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY",
+      "NIGHT"
+    ]
+  },
+  {
+    "id": "019b6a00-0026-70a7-94fe-d64cbe21377f",
+    "subject": "crotalus-oreganus",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY",
+      "NIGHT",
+      "TWILIGHT"
+    ]
+  },
+  {
+    "id": "019b6a00-0022-7abd-a562-5ad44e2cb0a6",
+    "subject": "contia-tenuis",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-002d-7b2f-8fd7-d7b92972a646",
+    "subject": "lampropeltis-californiae",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY",
+      "NIGHT",
+      "TWILIGHT"
+    ]
+  },
+  {
+    "id": "019b6a00-0028-7ee1-990a-71206e85cfda",
+    "subject": "thamnophis-sirtalis",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0026-7551-bfad-74ffb57d234f",
+    "subject": "trachemys-scripta",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  },
+  {
+    "id": "019b6a00-0028-7528-bc84-6fc3ad6c54c9",
+    "subject": "actinemys-marmorata",
+    "subjectRank": "SPECIES",
+    "times": [
+      "DAY"
+    ]
+  }
+]

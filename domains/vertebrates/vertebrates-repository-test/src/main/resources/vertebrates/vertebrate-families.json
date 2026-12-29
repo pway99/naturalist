@@ -1,0 +1,382 @@
+[
+  {
+    "name": "trochilidae",
+    "orderName": "apodiformes",
+    "family": "Trochilidae",
+    "description": {
+      "preschool": "Hummingbirds are the tiniest birds. Their wings beat so fast that you hear a hum. They sip sweet nectar from flowers with a long, thin tongue.",
+      "elementary": "Trochilidae is the hummingbird family. Hummingbirds live only in the Americas. They can hover, and they can even fly backward. They drink nectar for energy and catch tiny insects for protein. Their throats flash with colour when the light hits them.",
+      "secondary": "Trochilidae holds over three hundred species, all in the Americas. Hovering costs a great deal of energy, so they feed often and may cool down into torpor at night to save fuel. The bright throat colours come from structure in the feathers, not pigment, and so they change with the angle of the light. As they feed they carry pollen from flower to flower.",
+      "university": "Trochilidae shows convergence with sunbirds and other nectar feeders in bill and tongue, though the hummingbird tongue traps fluid by opening and closing along its length. Metabolic rates in hovering flight are among the highest measured in vertebrates. Bill shapes and flower shapes have shaped one another in many lineages."
+    },
+    "commonNames": [
+      {
+        "label": "hummingbirds",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8021"
+  },
+  {
+    "name": "corvidae",
+    "orderName": "passeriformes",
+    "family": "Corvidae",
+    "description": {
+      "preschool": "Jays, crows and ravens are very clever birds. They hide food and remember where they put it. They can be noisy too!",
+      "elementary": "Corvidae is the family of crows, ravens, jays, magpies and nutcrackers. They are some of the cleverest birds. Many hide acorns or seeds to eat later. The ones they forget can grow into new trees, so jays help to plant forests.",
+      "secondary": "Corvidae holds about 130 species found almost worldwide. They eat many kinds of food, and many store it. Experiments show strong memory for hiding places, and some species use tools. Many live in family groups. West Nile virus, which arrived in North America in 1999, killed large numbers of crows, jays and magpies.",
+      "university": "Corvidae is an oscine family near the shrikes. Work on scrub-jays and nutcrackers has made it central to research on spatial memory and on planning in animals, including the finding that scrub-jays track what they stored, where and how long ago. Forebrain size relative to body size is high, comparable to that of parrots."
+    },
+    "commonNames": [
+      {
+        "label": "jays, crows and their relatives",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "7557"
+  },
+  {
+    "name": "turdidae",
+    "orderName": "passeriformes",
+    "family": "Turdidae",
+    "description": {
+      "preschool": "Thrushes hop on the grass and stop to look for worms. Many of them sing beautiful songs in the morning.",
+      "elementary": "Turdidae is the thrush family. It holds the American robin and the bluebirds. Most eat insects and worms in spring and summer, and berries in autumn and winter. Many are fine singers.",
+      "secondary": "Turdidae holds well over a hundred species of medium-sized songbirds. Young birds usually have spotted breasts, even where the adults do not. By eating berries and dropping the seeds elsewhere, thrushes spread many shrubs. Some species migrate long distances at night.",
+      "university": "Turdidae in its current sense is narrower than it once was: many small chat-like birds were moved to the Old World flycatchers (Muscicapidae) on molecular evidence. The genus Turdus is one of the most widespread among songbirds and shows repeated dispersal across oceans."
+    },
+    "commonNames": [
+      {
+        "label": "thrushes",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "1603"
+  },
+  {
+    "name": "fringillidae",
+    "orderName": "passeriformes",
+    "family": "Fringillidae",
+    "description": {
+      "preschool": "Finches have short, strong beaks for cracking open seeds. Crunch! Many of them are red or yellow.",
+      "elementary": "Fringillidae is the finch family. Finches have thick, cone-shaped beaks that crack seeds. Most eat seeds for much of the year, and many visit garden feeders. Many males have red or yellow feathers.",
+      "secondary": "Fringillidae holds more than two hundred species, among them goldfinches, crossbills and the Hawaiian honeycreepers. The red and yellow colours of many finches come from carotenoids in food, so how bright a male is can depend on what he ate. Some species wander far in winters when seed crops fail.",
+      "university": "Fringillidae includes the Hawaiian honeycreepers, a radiation from one finch-like colonist into forms with sickle, parrot and warbler bills. Darwin's finches are not members: they belong with the tanagers. Carotenoid colouring has made the family a study system for honest signals and mate choice."
+    },
+    "commonNames": [
+      {
+        "label": "true finches",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "7548"
+  },
+  {
+    "name": "columbidae",
+    "orderName": "columbiformes",
+    "family": "Columbidae",
+    "description": {
+      "preschool": "Doves and pigeons walk along bobbing their heads. When they fly up, their wings can clap or whistle.",
+      "elementary": "Columbidae is the family of pigeons and doves. There is no strict difference: we tend to call the small ones doves and the big ones pigeons. They eat seeds and fruit and build thin, loose nests of twigs. Both parents make crop milk for the chicks.",
+      "secondary": "Columbidae holds over three hundred species. Many swallow seeds whole and grind them in the gizzard with the help of grit. The passenger pigeon, once among the most abundant birds in North America, was hunted to extinction; the last one died in 1914. The rock pigeon has lived beside people for thousands of years.",
+      "university": "Columbidae is the only living family of its order. Fruit doves of the Indo-Pacific form one of its largest radiations and are major seed dispersers on islands. Homing in domestic pigeons has been used to study sun-compass, magnetic and odour cues. Selective breeding of the rock pigeon gave Darwin his opening example in On the Origin of Species."
+    },
+    "commonNames": [
+      {
+        "label": "pigeons and doves",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "7978"
+  },
+  {
+    "name": "mimidae",
+    "orderName": "passeriformes",
+    "family": "Mimidae",
+    "description": {
+      "preschool": "Mockingbirds are copycats! They listen to other birds and sing their songs back again.",
+      "elementary": "Mimidae is the family of mockingbirds, thrashers and catbirds. They live only in the Americas. Many copy the songs of other birds. They have long tails, and thrashers have long curved beaks for digging in fallen leaves.",
+      "secondary": "Mimidae holds about thirty-five species. Many learn sounds throughout life and string them into long songs. Larger song collections may help a male win a mate or hold a territory. Mockingbirds on the Galápagos differ from island to island, and Darwin noticed this before he understood the finches.",
+      "university": "Mimidae is sister to the starlings (Sturnidae), another family of mimics. Vocal copying is prominent in Mimus and weaker in Toxostoma. The Galápagos mockingbirds, once placed in Nesomimus, nest within Mimus and record a colonisation from the mainland."
+    },
+    "commonNames": [
+      {
+        "label": "mockingbirds and thrashers",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "7535"
+  },
+  {
+    "name": "tyrannidae",
+    "orderName": "passeriformes",
+    "family": "Tyrannidae",
+    "description": {
+      "preschool": "Flycatchers sit very still, then zoom out to catch a fly and come straight back to their perch. Snap!",
+      "elementary": "Tyrannidae is the family of tyrant flycatchers. A flycatcher waits on a perch, darts out to snatch an insect from the air, and often returns to the same spot. Many look alike, so people tell them apart by their calls.",
+      "secondary": "Tyrannidae is one of the largest bird families, with around four hundred species, all in the Americas. Most take insects on the wing in short flights from a perch, called hawking or sallying. Stiff bristles grow around the bill of many species. Songs are mostly inborn, not learned.",
+      "university": "Tyrannidae belongs to the suboscines (Tyranni). Its greatest variety is in South America, where members fill niches held by warblers, shrikes and pipits elsewhere. Family limits are disputed, and some authors raise several of its lineages to family rank. Cryptic species told apart by voice are frequent, as in Empidonax."
+    },
+    "commonNames": [
+      {
+        "label": "tyrant flycatchers",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "1601"
+  },
+  {
+    "name": "picidae",
+    "orderName": "piciformes",
+    "family": "Picidae",
+    "description": {
+      "preschool": "A woodpecker's beak is like a little hammer. Its tail props it up while it works, like the leg of a stool.",
+      "elementary": "Picidae is the woodpecker family. Woodpeckers climb trunks with strong claws and lean on their stiff tail feathers. They drill to find insects, to make nest holes, and to drum messages. The tongue is very long and often sticky or barbed, for pulling insects out of cracks.",
+      "secondary": "Picidae holds more than two hundred species. The tongue is supported by long bones and muscle that wrap around the back of the skull. A strong neck, a chisel-shaped bill and a skull that fits closely around the brain go with a life of pecking. Old nest holes are used by many animals, so woodpeckers shape the life of a whole wood.",
+      "university": "Picidae includes the true woodpeckers, the piculets and the wrynecks. The hyoid apparatus is greatly extended and in some species reaches the nostril. The once popular idea that the skull works as a shock absorber has been challenged by measurements showing a stiff head, which suits efficient hammering; small brain size limits the danger."
+    },
+    "commonNames": [
+      {
+        "label": "woodpeckers",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "1595"
+  },
+  {
+    "name": "strigidae",
+    "orderName": "strigiformes",
+    "family": "Strigidae",
+    "description": {
+      "preschool": "Hoo, hoo! Owls have round faces that help them hear. They can hear a mouse moving in the grass in the dark.",
+      "elementary": "Strigidae is the family of typical owls. It holds nearly every owl except the barn owls. They range from owls the size of a sparrow to great big ones. Some have tufts of feathers on their heads that look like ears or horns. The real ears are hidden at the sides of the face.",
+      "secondary": "Strigidae holds about two hundred species. The tufts on some heads are only feathers and may help with hiding or signalling. Most species hunt at night, though a few are active by day. Owls swallow prey whole and bring up pellets of bones and fur, which let scientists learn exactly what they have eaten.",
+      "university": "Strigidae is sister to Tytonidae. The genera Strix, Bubo and Asio hold many of the familiar large owls, and molecular work placed the snowy owl inside Bubo. Ear asymmetry has arisen several times within the family. Pellets give a record of small mammal communities that is used in ecology and in the study of cave deposits."
+    },
+    "commonNames": [
+      {
+        "label": "typical owls",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8660"
+  },
+  {
+    "name": "accipitridae",
+    "orderName": "accipitriformes",
+    "family": "Accipitridae",
+    "description": {
+      "preschool": "Hawks and eagles can see much, much better than you can. They hold their food with big sharp claws called talons.",
+      "elementary": "Accipitridae is the family of hawks, eagles, kites and the Old World vultures. They have hooked beaks and strong talons. Most catch live prey with their feet. Some soar in circles on warm rising air, and others dash through the trees.",
+      "secondary": "Accipitridae holds about 250 species on every continent except Antarctica. Wing shape goes with the way of life: broad wings for soaring over open land, short rounded wings and a long tail for chasing through woods. Many species suffered when the pesticide DDT thinned their eggshells, and recovered after it was banned in many countries in the 1970s.",
+      "university": "Accipitridae contains several lineages once kept apart by habit, such as two separate groups of Old World vultures. The genus Accipiter in its older sense is not monophyletic and has been divided. Reversed size dimorphism, with larger females, is strongest in species that hunt agile prey such as birds."
+    },
+    "commonNames": [
+      {
+        "label": "hawks, eagles and kites",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8016"
+  },
+  {
+    "name": "cathartidae",
+    "orderName": "accipitriformes",
+    "family": "Cathartidae",
+    "description": {
+      "preschool": "Vultures are the clean-up crew. They eat animals that have already died. Their heads have no feathers, so they stay clean at dinner time!",
+      "elementary": "Cathartidae is the family of New World vultures and condors. They live only in the Americas. They glide for hours with hardly a flap, looking for dead animals to eat. By cleaning up, they help stop germs from spreading.",
+      "secondary": "Cathartidae holds seven living species, among them the turkey vulture and the California condor. Their feet are weak and suited to walking, not grabbing. Old World vultures look much like them, but the likeness comes from living the same way. The California condor fell to about two dozen birds in the 1980s and was brought back by breeding in captivity.",
+      "university": "Cathartidae was once linked to storks, a view not supported by genomic data, which place it beside Accipitriformes. It is ranked as its own order, Cathartiformes, in several lists. Members of the genus Cathartes find carrion by smell with enlarged olfactory bulbs, a rare ability among birds of prey."
+    },
+    "commonNames": [
+      {
+        "label": "New World vultures",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "2922049"
+  },
+  {
+    "name": "charadriidae",
+    "orderName": "charadriiformes",
+    "family": "Charadriidae",
+    "description": {
+      "preschool": "Plovers run, stop, look, and run again. Their babies look like little balls of fluff on legs.",
+      "elementary": "Charadriidae is the family of plovers and lapwings. They have short beaks and big eyes. They feed by running a few steps, stopping to look, and pecking. Many lay their eggs on bare ground, where the eggs match the stones.",
+      "secondary": "Charadriidae holds nearly seventy species. They hunt by sight, with a run, stop and peck pattern that differs from the probing of sandpipers. Nests are simple scrapes. Many adults lead predators away from eggs and chicks by pretending to have a broken wing. Beach-nesting species are easily disturbed by people and dogs.",
+      "university": "Charadriidae includes the plovers and the lapwings (Vanellinae). Recent molecular work found the old genus Charadrius not to be monophyletic, and several lists now divide it. Distraction displays are well studied here and depend on nest stage and on the kind of predator."
+    },
+    "commonNames": [
+      {
+        "label": "plovers and lapwings",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8011"
+  },
+  {
+    "name": "phasianidae",
+    "orderName": "galliformes",
+    "family": "Phasianidae",
+    "description": {
+      "preschool": "Turkeys and pheasants belong to this family. So does the chicken! The boys often have fancy feathers to show off.",
+      "elementary": "Phasianidae is the family of pheasants, partridges, grouse, turkeys, peafowl and chickens. They feed mostly on the ground. Males are often larger and much more colourful, and they dance or strut for the females. All farm chickens come from the red junglefowl of Asia.",
+      "secondary": "Phasianidae holds around 180 species. Many males have spurs on the legs, bright skin or long display feathers, and give no help with the young. Females are usually patterned to hide on the nest. The family has great importance for people through the chicken, the turkey and several game birds.",
+      "university": "Phasianidae includes the grouse and turkeys, which were once given families of their own. Lekking in grouse and elaborate trains in peafowl make it a classic group for research on sexual selection. The domestic chicken descends mainly from Gallus gallus, and its genome was the first of any bird to be sequenced."
+    },
+    "commonNames": [
+      {
+        "label": "pheasants, grouse and turkeys",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "7591"
+  },
+  {
+    "name": "anatidae",
+    "orderName": "anseriformes",
+    "family": "Anatidae",
+    "description": {
+      "preschool": "Quack! Ducks, geese and swans all swim. Some tip upside down to eat, with their tails in the air.",
+      "elementary": "Anatidae is the family of ducks, geese and swans. They have webbed feet and flat beaks. Some ducks tip up to reach plants in shallow water, and others dive. Many fly long distances in flocks each spring and autumn.",
+      "secondary": "Anatidae holds about 170 species. Dabbling ducks feed at the surface or by tipping up, diving ducks swim down, and geese graze on land. In many ducks the bright males lose their colours for a time after breeding, in what is called eclipse plumage. Large numbers spend the winter in wetlands and flooded fields.",
+      "university": "Anatidae shows frequent hybridisation between species and even genera, which blurs species limits in groups such as the mallard complex. The usual division sets the whistling ducks apart from the geese and swans and from the true ducks. Filter-feeding plates (lamellae) vary in spacing with diet across the family."
+    },
+    "commonNames": [
+      {
+        "label": "ducks, geese and swans",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8027"
+  },
+  {
+    "name": "phrynosomatidae",
+    "orderName": "squamata",
+    "family": "Phrynosomatidae",
+    "description": {
+      "preschool": "These lizards love the sun. Some do push-ups on a rock to say, \"This is my spot!\"",
+      "elementary": "Phrynosomatidae is a family of North American lizards. It holds the fence lizards, the horned lizards and the side-blotched lizards. Many bask on rocks, logs and fences. Males often show coloured patches and bob up and down to warn other males.",
+      "secondary": "Phrynosomatidae holds well over a hundred species, from Canada to Panama. Males use head bobs and push-ups, often with a flash of colour on the belly, to hold a territory. Horned lizards eat many ants and rely on hiding; some can squirt blood from the corners of their eyes at a predator.",
+      "university": "Phrynosomatidae belongs to Pleurodonta within Iguania and is most varied in the deserts of the south-west and Mexico. Sceloporus, its largest genus, shows wide variation in chromosome number and includes many live-bearing species at high altitude. Uta stansburiana is known for a three-way mating strategy with frequency-dependent success."
+    },
+    "commonNames": [
+      {
+        "label": "spiny lizards and their relatives",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8105"
+  },
+  {
+    "name": "anguidae",
+    "orderName": "squamata",
+    "family": "Anguidae",
+    "description": {
+      "preschool": "These lizards are long, with little legs or no legs at all. A lizard with no legs can look just like a snake!",
+      "elementary": "Anguidae is a family of long-bodied lizards with hard scales. Alligator lizards have small legs. Glass lizards have none and are often taken for snakes, but they can blink, and snakes cannot. Many can drop their tails to escape.",
+      "secondary": "Anguidae lizards carry small plates of bone, called osteoderms, under their scales, which makes the body stiff. A soft fold along each side lets the body stretch for breathing, food or eggs. Many species lose the tail when grabbed and grow a new one. Limbs have been reduced or lost more than once.",
+      "university": "Anguidae falls within Anguimorpha, close to the lineage of beaded lizards and monitors. It includes Gerrhonotinae (alligator lizards), Anguinae (glass lizards and slow worms) and Diploglossinae, which some authors treat as a separate family. Repeated limb reduction makes it a useful group for studying the evolution of snake-like bodies."
+    },
+    "commonNames": [
+      {
+        "label": "alligator lizards and glass lizards",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "1731"
+  },
+  {
+    "name": "scincidae",
+    "orderName": "squamata",
+    "family": "Scincidae",
+    "description": {
+      "preschool": "Skinks are smooth, shiny lizards. They wiggle through the leaves almost like little fish.",
+      "elementary": "Scincidae is the skink family, one of the largest families of lizards. Skinks have smooth, glossy scales and short legs. Many hide under leaves, logs and stones. If something grabs a skink's tail, the tail can break off and keep wriggling while the skink runs away.",
+      "secondary": "Scincidae holds more than 1,600 species around the world. The smooth, overlapping scales are backed by bone. Many species can drop the tail, and in some the young have bright tails that may draw an attack away from the head. Some lay eggs and some bear live young. Legs have become smaller or vanished in many separate lines.",
+      "university": "Scincidae is the richest family of lizards, with its greatest variety in Australia and south-east Asia. Independent transitions to limblessness and to live birth are numerous, including populations of single species that differ in birth mode. Some species, such as Tiliqua rugosa, form lasting pairs, and several Egernia live in family groups."
+    },
+    "commonNames": [
+      {
+        "label": "skinks",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8109"
+  },
+  {
+    "name": "colubridae",
+    "orderName": "squamata",
+    "family": "Colubridae",
+    "description": {
+      "preschool": "This is a big family of snakes. Most are gentle, but some look like dangerous ones. We watch every snake from far away.",
+      "elementary": "Colubridae is the largest family of snakes. It holds garter snakes, kingsnakes and gopher snakes. Most are not dangerous to people, but a few are. It is hard to be sure which snake you are seeing, so the rule is the same for all of them: stay back and leave it alone.",
+      "secondary": "Colubridae holds well over half of the world's snake species in the broad sense used here. Many have a gland behind the eye, Duvernoy's gland, that makes a mild toxin, and in a few species, such as the African boomslang, the bite can kill a person. So belonging to this family does not show that a snake is harmless. Members eat almost every kind of prey.",
+      "university": "Colubridae is used here broadly, as in EOL's tree. Many recent authors raise its subfamilies (Natricinae, Dipsadinae and others) to families, which would move the garter snakes to Natricidae and the sharp-tailed snakes to Dipsadidae. Oral glands with toxic secretions are widespread among rear-fanged lineages, and the word \"venomous\" is applied to them unevenly in the literature."
+    },
+    "commonNames": [
+      {
+        "label": "colubrid snakes",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "serpentes",
+    "eolPage": "1722"
+  },
+  {
+    "name": "viperidae",
+    "orderName": "squamata",
+    "family": "Viperidae",
+    "description": {
+      "preschool": "These snakes have venom, and their bite can hurt you very badly. If you see one, stop. Walk away slowly and tell a grown-up.",
+      "elementary": "Viperidae is the family of vipers. It holds the rattlesnakes. Vipers have long, hollow fangs that fold back against the roof of the mouth and swing forward to bite. All of them are venomous, and a bite is an emergency. They would much rather hide than bite, so give them plenty of room.",
+      "secondary": "Viperidae holds nearly four hundred species of venomous snakes. The long front fangs are hinged and work like hypodermic needles. Pit vipers, which include all the vipers of the Americas, have a heat-sensing pit on each side of the head that lets them aim at warm prey in the dark. Many bear live young.",
+      "university": "Viperidae comprises Viperinae, Crotalinae and Azemiopinae. The rotating maxilla (solenoglyphy) permits long fangs in a short jaw. Crotaline facial pits detect infrared through TRPA1 channels in a thin, richly supplied membrane. Venom is a mixture of metalloproteinases, phospholipases and other proteins that varies between and within species, which matters for treating bites."
+    },
+    "commonNames": [
+      {
+        "label": "vipers and pit vipers",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "serpentes",
+    "eolPage": "8116"
+  },
+  {
+    "name": "emydidae",
+    "orderName": "testudines",
+    "family": "Emydidae",
+    "description": {
+      "preschool": "Pond turtles climb onto logs to lie in the sun. If you come too close, plop! They slide back into the water.",
+      "elementary": "Emydidae is a family of pond, marsh and box turtles. Most live in fresh water and climb out on logs or banks to bask. Basking warms them and dries their shells. Females leave the water to dig nests and lay their eggs on land.",
+      "secondary": "Emydidae holds around fifty species, nearly all in the Americas, with one line in Europe and its neighbours. Most are active by day and bask in groups. The food of some species shifts from mostly animals when young to more plants when grown. Nest temperature sets the sex of the young in many species.",
+      "university": "Emydidae splits into Emydinae (pond, wood and box turtles) and Deirochelyinae (sliders, cooters, map and painted turtles). Hybrids occur among sliders where people have moved them. Trachemys scripta elegans, spread through the pet trade, is now found on most continents and is listed among the world's worst invasive species."
+    },
+    "commonNames": [
+      {
+        "label": "pond and box turtles",
+        "locale": "en"
+      }
+    ],
+    "placedIn": null,
+    "eolPage": "8127"
+  }
+]

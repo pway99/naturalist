@@ -1,0 +1,62 @@
+[
+  {
+    "id": "019b6a00-0025-7575-8508-3dce7799e154",
+    "subject": "sceloporus-occidentalis",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  },
+  {
+    "id": "019b6a00-0023-7e34-aa0c-d1210e4fb2ce",
+    "subject": "elgaria-multicarinata",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  },
+  {
+    "id": "019b6a00-0025-7c9e-9e60-0013f82d0040",
+    "subject": "plestiodon-skiltonianus",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  },
+  {
+    "id": "019b6a00-0021-76d5-99f3-3b97c8f149f7",
+    "subject": "pituophis-catenifer",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  },
+  {
+    "id": "019b6a00-001f-7cd0-9980-8b52eec015b6",
+    "subject": "crotalus-oreganus",
+    "subjectRank": "SPECIES",
+    "mode": "LIVE_YOUNG"
+  },
+  {
+    "id": "019b6a00-001b-7487-aa15-8b22c215955f",
+    "subject": "contia-tenuis",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  },
+  {
+    "id": "019b6a00-0026-7d99-bb57-388a44ce5c0e",
+    "subject": "lampropeltis-californiae",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  },
+  {
+    "id": "019b6a00-0021-77a9-b7f3-c5fbdb7added",
+    "subject": "thamnophis-sirtalis",
+    "subjectRank": "SPECIES",
+    "mode": "LIVE_YOUNG"
+  },
+  {
+    "id": "019b6a00-001f-754f-8271-f2d2230f96fd",
+    "subject": "trachemys-scripta",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  },
+  {
+    "id": "019b6a00-0021-7be5-9bee-6d8db65cdf40",
+    "subject": "actinemys-marmorata",
+    "subjectRank": "SPECIES",
+    "mode": "EGGS"
+  }
+]
