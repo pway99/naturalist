@@ -216,7 +216,7 @@
       "preschool": "Some flowering plants are a very old kind, like the pipevine that climbs in shady spots. These old-fashioned flowering plants are called magnoliids.",
       "elementary": "Magnoliids are one of the oldest branches of the flowering-plant family. They include magnolias, bay laurel, black pepper, and the pipevine. Their flowers often have parts in threes and follow an older plan than the flowers of daisies or roses.",
       "secondary": "Magnoliids are a lineage of about 10,000 flowering-plant species that branched off before the split between monocots and eudicots. Members — magnolias, laurels, the peppers and pipevines of Piperales — typically have floral parts in multiples of three and pollen with a single furrow, features they share with monocots but not with eudicots.",
-      "university": "Magnoliidae (magnoliids sensu APG IV) — a clade of four orders (Canellales, Piperales, Laurales, Magnoliales) recovered outside the monocot + eudicot node. Plesiomorphically trimerous, often spirally arranged floral organs and monosulcate pollen. In the Oak Vista catalog this node places Piperales — Aristolochia californica, the California pipevine and larval host of Battus philenor. The placement is the correct current answer even though magnoliids and angiosperms above it carry no Linnaean rank."
+      "university": "Magnoliidae (magnoliids sensu APG IV) — a clade of four orders (Canellales, Piperales, Laurales, Magnoliales) recovered outside the monocot + eudicot node. Plesiomorphically trimerous, often spirally arranged floral organs and monosulcate pollen. In this catalog this node places Piperales — Aristolochia californica, the California pipevine and larval host of Battus philenor. The placement is the correct current answer even though magnoliids and angiosperms above it carry no Linnaean rank."
     },
     "placement": {
       "kind": "ON_EOL",
@@ -389,7 +389,7 @@
       "preschool": "Grasses like the ones in a lawn belong to a group of monocots called commelinids.",
       "elementary": "Commelinids are a group of monocots that includes the grasses, sedges, palms, gingers, and bananas. Grasses — which feed much of the world as wheat, rice, and corn — are the biggest part of this group.",
       "secondary": "Commelinids are the clade of monocots whose cell walls hold distinctive ferulic-acid compounds that glow under ultraviolet light. The group unites the grasses and sedges (Poales), the palms (Arecales), the gingers and bananas (Zingiberales), and Commelinales. Poales, and the grasses in particular, is its ecologically and economically dominant order.",
-      "university": "Commelinidae (commelinids) — a monocot clade marked by UV-fluorescent ferulic and coumaric acids cross-linking the primary cell wall, and largely by starchy rather than oily endosperm. Comprises Poales, Arecales, Zingiberales, Commelinales, and Dasypogonaceae. The Oak Vista catalog places Poales here — Festuca, the tall fescue turf grass. Its parent is Monocots."
+      "university": "Commelinidae (commelinids) — a monocot clade marked by UV-fluorescent ferulic and coumaric acids cross-linking the primary cell wall, and largely by starchy rather than oily endosperm. Comprises Poales, Arecales, Zingiberales, Commelinales, and Dasypogonaceae. This catalog places Poales here — Festuca, the tall fescue turf grass. Its parent is Monocots."
     },
     "placement": {
       "kind": "BETWEEN_RUNGS",
