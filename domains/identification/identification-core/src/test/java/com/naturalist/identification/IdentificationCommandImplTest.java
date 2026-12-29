@@ -1351,8 +1351,8 @@ class IdentificationCommandImplTest {
 
     @Test
     void pageOutsideReceivers_refused() {
-        assertThat(refusal(() -> command().catalogue(PAT, links("45509064"), true)))
-                .as("Morus the gannet is a bird")
+        assertThat(refusal(() -> command().catalogue(PAT, links("2911477"), true)))
+                .as("Corallomyxa is an amoeba")
                 .isEqualTo(IdentificationRefused.Reason.NO_RECEIVER);
         assertThat(cataloguerViolations("find.pageRoutable", Level.ERROR)).hasSize(1);
         assertThat(insects.asked()).isEmpty();

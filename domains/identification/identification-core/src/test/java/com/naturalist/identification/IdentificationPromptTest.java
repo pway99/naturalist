@@ -109,6 +109,7 @@ class IdentificationPromptTest {
                 .contains("mailbox")
                 .contains("licence plate")
                 .contains("an entomologist, an arachnologist and a botanist")
+                .contains("feathers, bill, scales")
                 .contains("routingNote")
                 .contains("replyNote")
                 .contains("<naturalist_input>")

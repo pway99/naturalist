@@ -26,18 +26,21 @@ public class IdentificationTestContext {
     private final RankPhotoKeeperMock insectPhotos = RankPhotoKeeperMock.insects();
     private final RankPhotoKeeperMock arachnidPhotos = RankPhotoKeeperMock.arachnids();
     private final RankPhotoKeeperMock plantPhotos = RankPhotoKeeperMock.plants();
+    private final RankPhotoKeeperMock vertebratePhotos = RankPhotoKeeperMock.vertebrates();
     private final IdentificationReceiverMock insectReceiver = IdentificationReceiverMock.insects();
     private final IdentificationReceiverMock arachnidReceiver = IdentificationReceiverMock.arachnids();
     private final IdentificationReceiverMock plantReceiver = IdentificationReceiverMock.plants();
+    private final IdentificationReceiverMock vertebrateReceiver = IdentificationReceiverMock.vertebrates();
 
     private IdentificationTestContext(TestGraph graph) {
         this.graph = graph;
         IdentificationTestContextInternal context = graph.context(IdentificationTestContextInternal.class);
-        context.keepers(List.of(insectPhotos, arachnidPhotos, plantPhotos));
-        context.receivers(List.of(insectReceiver, arachnidReceiver, plantReceiver));
+        context.keepers(List.of(insectPhotos, arachnidPhotos, plantPhotos, vertebratePhotos));
+        context.receivers(List.of(insectReceiver, arachnidReceiver, plantReceiver, vertebrateReceiver));
         insectReceiver.whenCommitted(() -> insectPhotos.catalogue(insectReceiver.ref()));
         arachnidReceiver.whenCommitted(() -> arachnidPhotos.catalogue(arachnidReceiver.ref()));
         plantReceiver.whenCommitted(() -> plantPhotos.catalogue(plantReceiver.ref()));
+        vertebrateReceiver.whenCommitted(() -> vertebratePhotos.catalogue(vertebrateReceiver.ref()));
         // beside another domain's test context, two contexts on one classpath provide a clock
         context.fake(Clock.class, Clock.systemUTC());
     }
@@ -87,6 +90,11 @@ public class IdentificationTestContext {
         return plantPhotos;
     }
 
+    /** The vertebrate ranks' photos: birds and reptiles. */
+    public RankPhotoKeeperMock vertebratePhotos() {
+        return vertebratePhotos;
+    }
+
     /** The insects domain's receiver: an EOL page of an insect lands on its {@code ref()}. */
     public IdentificationReceiverMock insectReceiver() {
         return insectReceiver;
@@ -102,9 +110,15 @@ public class IdentificationTestContext {
         return plantReceiver;
     }
 
+    /** The vertebrates domain's receiver. */
+    public IdentificationReceiverMock vertebrateReceiver() {
+        return vertebrateReceiver;
+    }
+
     /** Empties every mock, for a slice whose tests share one context; call it before each test. */
     public void forget() {
-        List.of(insectPhotos, arachnidPhotos, plantPhotos).forEach(RankPhotoKeeperMock::forget);
-        List.of(insectReceiver, arachnidReceiver, plantReceiver).forEach(IdentificationReceiverMock::forget);
+        List.of(insectPhotos, arachnidPhotos, plantPhotos, vertebratePhotos).forEach(RankPhotoKeeperMock::forget);
+        List.of(insectReceiver, arachnidReceiver, plantReceiver, vertebrateReceiver)
+                .forEach(IdentificationReceiverMock::forget);
     }
 }

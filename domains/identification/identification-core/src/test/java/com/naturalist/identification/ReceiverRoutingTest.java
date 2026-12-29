@@ -1,5 +1,7 @@
 package com.naturalist.identification;
 
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolFinding;
 import com.naturalist.authority.eol.hierarchy.EolLineage;
@@ -27,7 +29,8 @@ class ReceiverRoutingTest {
     private static final IdentificationReceiver<?> INSECTS = IdentificationReceiverMock.insects();
     private static final IdentificationReceiver<?> ARACHNIDS = IdentificationReceiverMock.arachnids();
     private static final IdentificationReceiver<?> PLANTS = IdentificationReceiverMock.plants();
-    private static final List<IdentificationReceiver<?>> RECEIVERS = List.of(INSECTS, ARACHNIDS, PLANTS);
+    private static final IdentificationReceiver<?> VERTEBRATES = IdentificationReceiverMock.vertebrates();
+    private static final List<IdentificationReceiver<?>> RECEIVERS = List.of(INSECTS, ARACHNIDS, PLANTS, VERTEBRATES);
 
     private static EolTaxon taxon(int id, String canonicalName) {
         return new EolTaxon(EolTaxonName.fromTaxonId("EOL-%012d".formatted(id)), null, canonicalName,
@@ -56,10 +59,34 @@ class ReceiverRoutingTest {
     }
 
     @Test
-    void route_birdLineage_toNone() {
-        EolPlacement placement = placementThrough("Animalia", "Aves", "Passeriformes");
+    void route_birdLineage_toVertebrates() {
+        EolPlacement placement = placementThrough("Animalia", "Chordata", "Vertebrata", "Reptilia", "Aves", "Passeriformes");
 
-        assertThat(ReceiverRouting.route(proposing("Animalia", "Aves"), placement, RECEIVERS)).isEmpty();
+        assertThat(ReceiverRouting.route(proposing("Animalia", "Aves"), placement, RECEIVERS)).containsSame(VERTEBRATES);
+    }
+
+    @Test
+    void route_snakeLineage_toVertebrates() {
+        EolPlacement placement = placementThrough("Animalia", "Chordata", "Vertebrata", "Reptilia", "Squamata", "Serpentes");
+
+        assertThat(ReceiverRouting.route(proposing("Animalia", "Reptilia"), placement, RECEIVERS))
+                .containsSame(VERTEBRATES);
+    }
+
+    /** Vertebrates all, but the domain keeps only its birds and reptiles: a person in a photo is never catalogued. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Mammalia", "Amphibia", "Actinopterygii"})
+    void route_otherVertebrates_toNone(String className) {
+        EolPlacement placement = placementThrough("Animalia", "Chordata", "Vertebrata", className);
+
+        assertThat(ReceiverRouting.route(proposing("Animalia", className), placement, RECEIVERS)).isEmpty();
+        assertThat(ReceiverRouting.route(proposing("Animalia", className), null, RECEIVERS)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Aves", "Reptilia", "Sauropsida"})
+    void route_noPlacement_byEitherVertebrateClass(String className) {
+        assertThat(ReceiverRouting.route(proposing("Animalia", className), null, RECEIVERS)).containsSame(VERTEBRATES);
     }
 
     @Test
