@@ -15,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The shared identification pipeline is wired into the console: the one {@link IdentificationCommand} is the core's
  * {@code IdentificationCommandImpl}, and Spring hands it every {@link IdentificationReceiver} on the classpath -- the
- * insects receiver, anchored at Insecta, the arachnids receiver, anchored at Arachnida, and the plants receiver, anchored
- * at Archaeplastida. Moving a rank photo takes the same receivers and, for every domain one of them writes into, the
+ * insects receiver, anchored at Insecta, the arachnids receiver, anchored at Arachnida, the plants receiver, anchored at
+ * Archaeplastida, and the vertebrates receiver, anchored at Reptilia. Moving a rank photo takes the same receivers and, for every domain one of them writes into, the
  * {@link RankPhotoKeeper} that holds its photos.
  */
 @SpringBootTest
@@ -32,14 +32,14 @@ class IdentificationWiringTest {
     List<RankPhotoKeeper<?>> keepers;
 
     @Test
-    void theCommandIsTheSharedPipeline_holdingTheInsectsArachnidsAndPlantsReceivers() {
+    void theCommandIsTheSharedPipeline_holdingEveryDomainsReceiver() {
         Object pipeline = AopTestUtils.getUltimateTargetObject(command);
         assertThat(pipeline.getClass().getSimpleName()).isEqualTo("IdentificationCommandImpl");
 
         assertThat(receivers)
                 .as("the context holds every receiver on the classpath, which Spring hands the pipeline")
                 .extracting(IdentificationReceiver::anchor)
-                .contains("Insecta", "Arachnida", "Archaeplastida");
+                .contains("Insecta", "Arachnida", "Archaeplastida", "Reptilia");
     }
 
     /** A receiver without a keeper would refuse every move to an EOL page of its domain. */

@@ -30,7 +30,7 @@
         </form>
 
         <h2>EOL pages</h2>
-        <p>Gives every catalogued insect, plant and arachnid rank without an EOL page the page the imported EOL
+        <p>Gives every catalogued insect, plant, arachnid, bird and reptile rank without an EOL page the page the imported EOL
             hierarchy places it on. A rank EOL does not place keeps none.</p>
         @if(backfill != null)
             <p>${backfill}</p>

@@ -7,7 +7,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * {@code POST /admin/eol/pages/backfill}, admin only (as all of {@code /admin/**}): gives every catalogued insect,
- * plant and arachnid rank without an EOL page the page EOL places it on, then returns to {@code /admin/catalog}, whose
+ * plant, arachnid and vertebrate rank without an EOL page the page EOL places it on, then returns to {@code /admin/catalog}, whose
  * button starts it, with what it did.
  */
 @Controller
