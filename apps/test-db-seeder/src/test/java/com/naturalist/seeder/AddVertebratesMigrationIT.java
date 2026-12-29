@@ -79,6 +79,7 @@ class AddVertebratesMigrationIT {
     void givesTheSchemaTheFilesDeclare() throws Exception {
         assertThat(run("2026-12-29-add-vertebrate-clades.sql")).isNull();
         assertThat(run("2026-12-29-add-vertebrates.sql")).isNull();
+        assertThat(run("2026-12-29-add-vertebrate-photos.sql")).isNull();
 
         execute("CREATE SCHEMA " + DECLARED);
         execute("SET LOCAL search_path TO " + DECLARED);
@@ -120,6 +121,16 @@ class AddVertebratesMigrationIT {
                 .contains("run 2026-12-29-add-vertebrate-clades.sql first");
 
         assertThat(strings("SELECT to_regclass('" + BEFORE + ".vertebrate_order')::text")).containsExactly((String) null);
+    }
+
+    @Test
+    void thePhotos_refuseADatabaseWithoutTheVertebrates_andASecondRun() throws Exception {
+        assertThat(run("2026-12-29-add-vertebrate-photos.sql")).contains("run 2026-12-29-add-vertebrates.sql first");
+
+        assertThat(run("2026-12-29-add-vertebrate-clades.sql")).isNull();
+        assertThat(run("2026-12-29-add-vertebrates.sql")).isNull();
+        assertThat(run("2026-12-29-add-vertebrate-photos.sql")).isNull();
+        assertThat(run("2026-12-29-add-vertebrate-photos.sql")).contains("their tables already exist");
     }
 
     /** The script under a savepoint; the failure's message, or null when it ran. */

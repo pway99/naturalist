@@ -63,6 +63,7 @@ class VertebratesRdbmsTransactionProxyTest {
                 "com.naturalist.vertebrates.VertebrateDietTransaction",
                 "com.naturalist.vertebrates.VertebrateFamilyTransaction",
                 "com.naturalist.vertebrates.VertebrateGenusTransaction",
+                "com.naturalist.vertebrates.VertebrateObservationTransaction",
                 "com.naturalist.vertebrates.VertebrateOrderTransaction",
                 "com.naturalist.vertebrates.VertebrateSpeciesTransaction");
     }

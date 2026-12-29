@@ -369,11 +369,25 @@ docker compose up -d db
 docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-29-add-vertebrates.sql
 ```
 
-A successful run prints `NOTICE: added 26 vertebrate species` and ends with `DO`. Then start the new version:
+A successful run prints `NOTICE: added 26 vertebrate species` and ends with `DO`. If the new version also shares
+vertebrate photos (it has `deploy/migrations/2026-12-29-add-vertebrate-photos.sql`), run the next section's migration too
+before starting it. Then start the new version:
 
 ```bash
 docker compose up --build -d
 ```
+
+## Adding the vertebrates' photos (one-off)
+
+A database with the vertebrates but without their sightings and photos makes `db-init` refuse, reporting the tables as
+missing. Run this once, after the vertebrates' own migration and before the first start of the version that needs it. It
+creates three empty tables, or refuses with `Refusing to add the vertebrate photos` and changes nothing.
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-29-add-vertebrate-photos.sql
+```
+
+A successful run prints `NOTICE: added the vertebrate sightings and photos tables` and ends with `DO`.
 
 ## Adding the life-stage compounds (one-off)
 
