@@ -66,12 +66,12 @@
 		display: block;
 	}
 	.link {
-		stroke: #8a9a83;
+		stroke: var(--line);
 		stroke-width: 1.5;
 		stroke-dasharray: 6 5;
 	}
 	.link.active {
-		stroke: #2f5d2a;
+		stroke: var(--link);
 		stroke-width: 2.5;
 	}
 	.link.animated {
@@ -87,28 +87,28 @@
 	}
 	.node circle {
 		fill: var(--kind-colour);
-		stroke: #fffdf7;
+		stroke: var(--card);
 		stroke-width: 3;
 	}
 	.node.unknown circle {
-		fill: #f7f5ee;
-		stroke: #5b6b7a;
+		fill: var(--page);
+		stroke: var(--line);
 		stroke-dasharray: 5 4;
 	}
 	.node.selected circle {
-		stroke: #1f2a1d;
+		stroke: var(--ink);
 		stroke-width: 4;
 	}
 	.node:focus-visible {
 		outline: none;
 	}
 	.node:focus-visible circle {
-		stroke: #c9822b;
+		stroke: var(--focus);
 		stroke-width: 5;
 	}
 	.node text {
 		text-anchor: middle;
 		font-size: 13px;
-		fill: #1f2a1d;
+		fill: var(--ink);
 	}
 </style>

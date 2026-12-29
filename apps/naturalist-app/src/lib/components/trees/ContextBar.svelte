@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { InsectTrees } from '#lib/api/index.ts';
+	import Panel from '#lib/components/shell/Panel.svelte';
+	import PillSwitch from '#lib/components/shell/PillSwitch.svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import CladeRow from './CladeRow.svelte';
 	import LineageRow from './LineageRow.svelte';
@@ -52,43 +54,33 @@
 </script>
 
 {#if view}
-	<section class="context-bar" aria-label={title}>
-		<div class="head">
-			<h2>{title}</h2>
-			<div class="switch" role="radiogroup" aria-label="How to show the way">
-				{#each available as option (option.key)}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={view === option.key}
-						class={{ active: view === option.key }}
-						onclick={() => (chosen = option.key)}
-					>
-						{option.label}
-					</button>
-				{/each}
+	<Panel label={title}>
+		<div class="context-bar">
+			<div class="head">
+				<h2>{title}</h2>
+				<PillSwitch
+					legend="How to show the way"
+					options={available.map((option) => ({ value: option.key, label: option.label }))}
+					value={view}
+					onpick={(picked) => (chosen = picked)}
+					onPanel
+				/>
 			</div>
+			{#key view}
+				{#if view === 'lineage'}
+					<LineageRow steps={trees.lineage} {animated} />
+				{:else if view === 'clades'}
+					<CladeRow steps={trees.clades} gap={trees.gap} {animated} />
+				{:else}
+					<RankRow steps={trees.ranks} {linkCatalogue} {animated} />
+				{/if}
+			{/key}
+			<p class="about">{VIEWS.find((option) => option.key === view)?.about}</p>
 		</div>
-		{#key view}
-			{#if view === 'lineage'}
-				<LineageRow steps={trees.lineage} {animated} />
-			{:else if view === 'clades'}
-				<CladeRow steps={trees.clades} gap={trees.gap} {animated} />
-			{:else}
-				<RankRow steps={trees.ranks} {linkCatalogue} {animated} />
-			{/if}
-		{/key}
-		<p class="about">{VIEWS.find((option) => option.key === view)?.about}</p>
-	</section>
+	</Panel>
 {/if}
 
 <style>
-	.context-bar {
-		background: #1f2a1d;
-		color: #f4efe2;
-		border-radius: 18px;
-		padding: 1.25rem 1.5rem;
-	}
 	.head {
 		display: flex;
 		flex-wrap: wrap;
@@ -103,33 +95,10 @@
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
 	}
-	.switch {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem;
-		background: #2c3a29;
-		border-radius: 999px;
-		padding: 0.25rem;
-	}
-	.switch button {
-		border: 0;
-		border-radius: 999px;
-		background: transparent;
-		color: #f4efe2;
-		padding: 0.4rem 0.9rem;
-		font: inherit;
-		font-size: 0.85rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.switch button.active {
-		background: #f2c27b;
-		color: #1f2a1d;
-	}
 	.about {
 		margin: 0.5rem 0 0;
 		font-size: 0.85rem;
-		color: #d9d3c2;
+		color: var(--panel-soft);
 	}
 	.context-bar :global(.row) {
 		display: flex;
@@ -153,7 +122,7 @@
 		position: absolute;
 		left: -0.2rem;
 		bottom: 0.45rem;
-		color: #f2c27b;
+		color: var(--amber);
 	}
 	.context-bar :global(.node + .node),
 	.context-bar :global(.fold + .node) {
@@ -163,7 +132,7 @@
 		font-size: 0.7rem;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: #d9d3c2;
+		color: var(--panel-soft);
 	}
 	.context-bar :global(.rank.unranked) {
 		font-style: italic;
@@ -171,8 +140,8 @@
 	}
 	.context-bar :global(.box) {
 		display: inline-block;
-		background: #2c3a29;
-		color: #f4efe2;
+		background: var(--panel-raised);
+		color: var(--panel-text);
 		border-radius: 10px;
 		padding: 0.4rem 0.75rem;
 		font-family: var(--display-font);
@@ -181,8 +150,8 @@
 		text-decoration: none;
 	}
 	.context-bar :global(.box.current) {
-		background: #f2c27b;
-		color: #1f2a1d;
+		background: var(--amber);
+		color: var(--ink);
 	}
 	.context-bar :global(a.box) {
 		text-decoration: underline;
@@ -190,7 +159,7 @@
 	}
 	.context-bar :global(.gap .box) {
 		background: transparent;
-		border: 1px dashed #d9d3c2;
+		border: 1px dashed var(--panel-soft);
 		font-style: normal;
 	}
 	.context-bar :global(.flag) {
@@ -198,10 +167,10 @@
 		font-size: 0.8rem;
 	}
 	.context-bar :global(.fold button) {
-		border: 1px dashed #d9d3c2;
+		border: 1px dashed var(--panel-soft);
 		border-radius: 10px;
 		background: transparent;
-		color: #f4efe2;
+		color: var(--panel-text);
 		padding: 0.35rem 0.6rem;
 		font: inherit;
 		cursor: pointer;
@@ -214,7 +183,7 @@
 	.context-bar :global(.menu summary) {
 		list-style: none;
 		cursor: pointer;
-		color: #f2c27b;
+		color: var(--amber);
 		padding: 0 0.2rem;
 	}
 	.context-bar :global(.menu summary::-webkit-details-marker) {
@@ -229,10 +198,10 @@
 		margin: 0;
 		padding: 0.5rem 0.75rem;
 		list-style: none;
-		background: #fffdf7;
-		color: #1f2a1d;
+		background: var(--card);
+		color: var(--ink);
 		border-radius: 10px;
-		box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
+		box-shadow: 0 6px 18px var(--shadow);
 	}
 	.context-bar :global(.menu li) {
 		padding: 0.15rem 0;
@@ -243,11 +212,9 @@
 	}
 	@keyframes -global-step-in {
 		from {
-			opacity: 0;
 			transform: translateX(-0.5rem);
 		}
 		to {
-			opacity: 1;
 			transform: none;
 		}
 	}
@@ -255,12 +222,5 @@
 		.context-bar :global(.step-in) {
 			animation: none;
 		}
-	}
-	button:focus-visible,
-	.context-bar :global(summary:focus-visible),
-	.context-bar :global(a:focus-visible),
-	.context-bar :global(.fold button:focus-visible) {
-		outline: 3px solid #f2c27b;
-		outline-offset: 2px;
 	}
 </style>

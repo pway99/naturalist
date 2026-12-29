@@ -4,6 +4,7 @@
 	import { kindClass } from '#lib/components/home/kinds.ts';
 	import ContextBar from '#lib/components/trees/ContextBar.svelte';
 	import { DEFAULT_DEPTH, type Depth } from '#lib/depth.ts';
+	import { pageTitle } from '#lib/site.ts';
 	import { resolve } from '$app/paths';
 	import PhotoViewer from './PhotoViewer.svelte';
 	import StageArmour from './StageArmour.svelte';
@@ -15,7 +16,7 @@
 </script>
 
 <svelte:head>
-	<title>{card.commonName} · The amateur Naturalist</title>
+	<title>{pageTitle(card.commonName)}</title>
 </svelte:head>
 
 <article class="species">
@@ -122,20 +123,20 @@
 		font-weight: 600;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
-		color: #fffdf7;
-		background: #4a5547;
+		color: var(--card);
+		background: var(--ink-soft);
 	}
 	.chip.kind-insect {
 		background: var(--kind-colour-dark);
 	}
 	.chip.guild {
-		background: #2f5d2a;
+		background: var(--link);
 	}
 	.chip.beneficial {
-		background: #3a6a2b;
+		background: var(--link);
 	}
 	.chip.collected {
-		background: #1f4e79;
+		background: var(--collected);
 	}
 	h1 {
 		font-family: var(--display-font);
@@ -152,15 +153,15 @@
 	}
 	.scientific {
 		margin: 0.25rem 0 1rem;
-		color: #4a5547;
+		color: var(--ink-soft);
 	}
 	.description {
 		line-height: 1.55;
 		white-space: pre-line;
 	}
 	.sighting {
-		border: 1px solid #d8d3c4;
-		background: #fffdf7;
+		border: 1px solid var(--rule);
+		background: var(--card);
 		border-radius: 12px;
 		padding: 0.75rem 1rem;
 	}
@@ -176,8 +177,8 @@
 	}
 	.primary {
 		display: inline-block;
-		background: #2f5d2a;
-		color: #fffdf7;
+		background: var(--link);
+		color: var(--card);
 		border-radius: 8px;
 		padding: 0.5rem 1rem;
 		text-decoration: none;
@@ -195,18 +196,14 @@
 	}
 	.plants a {
 		display: inline-block;
-		border: 1px solid #8a9a83;
+		border: 1px solid var(--line);
 		border-radius: 999px;
 		padding: 0.25rem 0.8rem;
-		color: #1f2a1d;
+		color: var(--ink);
 		text-decoration: none;
 	}
 	.marks {
 		margin: 0;
 		padding-left: 1.25rem;
-	}
-	a:focus-visible {
-		outline: 3px solid #c9822b;
-		outline-offset: 2px;
 	}
 </style>

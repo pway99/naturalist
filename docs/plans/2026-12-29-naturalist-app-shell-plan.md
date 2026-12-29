@@ -1,6 +1,6 @@
 # The naturalist app: the shell
 
-Status: all eleven decisions accepted by Pat on 2026-12-29. Nothing is built. Design:
+Status: all eleven decisions accepted by Pat on 2026-12-29. PR 1 is built; PRs 2 to 5 are not. Design:
 [`2026-12-20-naturalist-app-design.md`](2026-12-20-naturalist-app-design.md); decisions:
 [ADR-030](../adr/ADR-030-naturalist-app-static-client.md). Pat chose on 2026-12-29 to do this before slice 5 (the key),
 because the app has no navigation and no slice in the design covers it. It is called "the shell", not a number, so

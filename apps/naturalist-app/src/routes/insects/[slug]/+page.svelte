@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SpeciesCard from '#lib/components/species/SpeciesCard.svelte';
+	import { SITE_NAME } from '#lib/site.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
@@ -7,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>The amateur Naturalist</title>
+	<title>{SITE_NAME}</title>
 </svelte:head>
 
 {#await data.species}

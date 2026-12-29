@@ -62,8 +62,8 @@
 
 <style>
 	.card {
-		background: #fffdf7;
-		border: 1px solid #d8d3c4;
+		background: var(--card);
+		border: 1px solid var(--rule);
 		border-radius: 12px;
 		padding: 1.25rem;
 	}
@@ -73,7 +73,7 @@
 		padding: 0.15rem 0.6rem;
 		font-size: 0.8rem;
 		font-weight: 600;
-		color: #fffdf7;
+		color: var(--card);
 		background: var(--kind-colour-dark);
 	}
 	h2 {
@@ -82,7 +82,7 @@
 	}
 	.scientific {
 		margin: 0.25rem 0 0;
-		color: #4a5547;
+		color: var(--ink-soft);
 	}
 	.photo {
 		display: block;
@@ -104,7 +104,7 @@
 	.inherited,
 	.unknown {
 		font-style: italic;
-		color: #4a5547;
+		color: var(--ink-soft);
 	}
 	.actions {
 		display: flex;
@@ -113,8 +113,8 @@
 		margin-top: 1rem;
 	}
 	.follow {
-		background: #2f5d2a;
-		color: #fffdf7;
+		background: var(--link);
+		color: var(--card);
 		border-radius: 8px;
 		padding: 0.4rem 0.9rem;
 		text-decoration: none;

@@ -15,20 +15,20 @@ export default defineConfig({
 		}),
 		svelteTesting()
 	],
-	// `npm run dev` beside the Spring app on 8080 (start it first): the API, photos, molecules and the login pages are its,
-	// on one origin, so the session cookie and the CSRF check see the page's own (ADR-030 D8). No changeOrigin.
+	// `npm run dev` beside the Spring app on 8080 (start it first): the API, photos, molecules, the login pages and the
+	// console pages the menu leads to are its, on one origin, so the session cookie and the CSRF check see the page's own (ADR-030 D8). No changeOrigin.
 	server: {
-		proxy: {
-			'/api': 'http://localhost:8080',
-			'/photos': 'http://localhost:8080',
-			'/chemistry': 'http://localhost:8080',
-			'/js': 'http://localhost:8080',
-			'/login': 'http://localhost:8080',
-			'/logout': 'http://localhost:8080'
-		}
+		proxy: Object.fromEntries(
+			[
+				...['/api', '/photos', '/js', '/css', '/images', '/login', '/logout', '/sign-in'],
+				...['/identify', '/garden', '/soil', '/plants', '/arachnids', '/chemistry', '/zones', '/journal', '/clades']
+			].map((path) => [path, 'http://localhost:8080'])
+		)
 	},
 	test: {
 		environment: 'jsdom',
-		include: ['src/**/*.test.ts']
+		include: ['src/**/*.test.ts'],
+		// Vitest empties stylesheets unless told not to; palette.test.ts reads this one
+		css: { include: /app\.css/ }
 	}
 });

@@ -31,7 +31,7 @@ describe('ContextBar', () => {
 		const boxes = [...container.querySelectorAll('.box')].map((box) => box.textContent?.trim());
 		expect(boxes).toEqual(trees.clades.map((step) => step.label));
 		expect(container.querySelector('.box.current')?.textContent?.trim()).toBe('Insecta');
-		expect(screen.getByRole('radio', { name: 'Field-guide clades' }).getAttribute('aria-checked')).toBe('true');
+		expect(screen.getByRole('radio', { name: 'Field-guide clades', checked: true })).toBeTruthy();
 	});
 
 	it('offers the narrower clades of a step', () => {
@@ -86,6 +86,6 @@ describe('ContextBar', () => {
 	it('offers only the rows it has', () => {
 		render(ContextBar, { trees: { ...trees, lineage: [], clades: [] }, title: 'How do we get to insects?' });
 
-		expect(screen.getAllByRole('radio').map((radio) => radio.textContent?.trim())).toEqual(['Linnaean ranks']);
+		expect(screen.getAllByRole('radio')).toEqual([screen.getByRole('radio', { name: 'Linnaean ranks' })]);
 	});
 });

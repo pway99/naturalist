@@ -88,8 +88,8 @@
 		position: relative;
 		height: 16rem;
 		overflow: hidden;
-		background: #ffffff;
-		border: 1px solid #d8d3c4;
+		background: var(--molecule);
+		border: 1px solid var(--rule);
 		border-radius: 8px;
 	}
 	.model {
@@ -102,12 +102,12 @@
 		display: grid;
 		place-items: center;
 		margin: 0;
-		background: #ffffff;
-		color: #4a5547;
+		background: var(--molecule);
+		color: var(--ink-soft);
 	}
 	figcaption {
 		margin-top: 0.3rem;
 		font-size: 0.85rem;
-		color: #4a5547;
+		color: var(--ink-soft);
 	}
 </style>

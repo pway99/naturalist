@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { InsectOrderCard } from '#lib/api/index.ts';
+	import PillSwitch from '#lib/components/shell/PillSwitch.svelte';
 	import { colourAt } from './colours.ts';
 
 	let {
@@ -9,40 +10,28 @@
 	}: { orders: InsectOrderCard[]; selected: string | undefined; onpick: (slug: string) => void } = $props();
 
 	// View state only: which growth the reader is looking for. The kinds and their words come with the orders.
-	let filter: string | null = $state(null);
+	const ALL = '';
+	let filter: string = $state(ALL);
 	const kinds = $derived(
 		[...new Map(orders.flatMap((order) => (order.growth ? [[order.growth.kind, order.growth.label]] : [])))].map(
 			([kind, label]) => ({ kind, label, count: orders.filter((order) => order.growth?.kind === kind).length })
 		)
 	);
-	const dimmed = (order: InsectOrderCard) => filter !== null && order.growth?.kind !== filter;
+	const dimmed = (order: InsectOrderCard) => filter !== ALL && order.growth?.kind !== filter;
 </script>
 
 <section class="grid-section" aria-labelledby="orders-heading">
 	<div class="head">
 		<h2 id="orders-heading">The orders</h2>
-		<div class="filter" role="radiogroup" aria-label="How they grow up">
-			<button
-				type="button"
-				role="radio"
-				aria-checked={filter === null}
-				class={{ active: filter === null }}
-				onclick={() => (filter = null)}
-			>
-				All {orders.length}
-			</button>
-			{#each kinds as option (option.kind)}
-				<button
-					type="button"
-					role="radio"
-					aria-checked={filter === option.kind}
-					class={{ active: filter === option.kind }}
-					onclick={() => (filter = option.kind)}
-				>
-					{option.label} ({option.count})
-				</button>
-			{/each}
-		</div>
+		<PillSwitch
+			legend="How they grow up"
+			options={[
+				{ value: ALL, label: `All ${orders.length}` },
+				...kinds.map(({ kind, label, count }) => ({ value: kind, label: `${label} (${count})` }))
+			]}
+			value={filter}
+			onpick={(kind) => (filter = kind)}
+		/>
 	</div>
 	<ul class="grid">
 		{#each orders as order, index (order.slug)}
@@ -79,29 +68,6 @@
 		font-size: 1.6rem;
 		margin: 0;
 	}
-	.filter {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem;
-		background: #ebe3cf;
-		border-radius: 999px;
-		padding: 0.25rem;
-	}
-	.filter button {
-		border: 0;
-		border-radius: 999px;
-		background: transparent;
-		color: #1f2a1d;
-		padding: 0.4rem 0.9rem;
-		font: inherit;
-		font-size: 0.85rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.filter button.active {
-		background: #1f2a1d;
-		color: #fffdf7;
-	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
@@ -120,7 +86,7 @@
 		border: 2px solid transparent;
 		border-radius: 14px;
 		background: var(--colour);
-		color: #1f2a1d;
+		color: var(--ink);
 		padding: 1rem;
 		font: inherit;
 		text-align: left;
@@ -128,7 +94,7 @@
 		transition: opacity 200ms ease-out;
 	}
 	.card.picked {
-		border-color: #1f2a1d;
+		border-color: var(--ink);
 	}
 	.card.dimmed {
 		opacity: 0.35;
@@ -148,15 +114,11 @@
 	.scientific {
 		font-style: italic;
 		font-size: 0.85rem;
-		color: #3d3a30;
+		color: var(--ink-soft);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.card {
 			transition: none;
 		}
-	}
-	button:focus-visible {
-		outline: 3px solid #c9822b;
-		outline-offset: 2px;
 	}
 </style>

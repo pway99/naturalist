@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { InsectOrderCard, InsectOrdersView, OrdersAnswer } from '#lib/api/index.ts';
+	import PageHeading from '#lib/components/shell/PageHeading.svelte';
 	import ContextBar from '#lib/components/trees/ContextBar.svelte';
+	import { pageTitle } from '#lib/site.ts';
 	import OrderGrid from './OrderGrid.svelte';
 	import OrderSpotlight from './OrderSpotlight.svelte';
 	import { colourAt } from './colours.ts';
@@ -50,15 +52,15 @@
 </script>
 
 <svelte:head>
-	<title>Insect orders · The amateur Naturalist</title>
+	<title>{pageTitle('Insect orders')}</title>
 </svelte:head>
 
 <article class="orders">
-	<header>
-		<span class="eyebrow">Class Insecta</span>
-		<h1>Insect orders</h1>
-		<p class="lead">The big families of six-legged animals in our catalogue. Pick one to meet it.</p>
-	</header>
+	<PageHeading
+		eyebrow="Class Insecta"
+		title="Insect orders"
+		lead="The big families of six-legged animals in our catalogue. Pick one to meet it."
+	/>
 
 	<ContextBar trees={first.trees} title="How do we get to insects?" />
 
@@ -84,36 +86,14 @@
 		flex-direction: column;
 		gap: 1.75rem;
 	}
-	.eyebrow {
-		font-size: 0.8rem;
-		font-weight: 600;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: #8a4b12;
-	}
-	h1 {
-		font-family: var(--display-font);
-		font-style: italic;
-		font-size: 2.75rem;
-		margin: 0.25rem 0;
-	}
-	.lead {
-		max-width: 36rem;
-		margin: 0;
-		line-height: 1.5;
-	}
 	.more {
 		align-self: center;
-		border: 1px solid #1f2a1d;
+		border: 1px solid var(--ink);
 		border-radius: 999px;
-		background: #fffdf7;
-		color: #1f2a1d;
+		background: var(--card);
+		color: var(--ink);
 		padding: 0.5rem 1.25rem;
 		font: inherit;
 		cursor: pointer;
-	}
-	.more:focus-visible {
-		outline: 3px solid #c9822b;
-		outline-offset: 2px;
 	}
 </style>
