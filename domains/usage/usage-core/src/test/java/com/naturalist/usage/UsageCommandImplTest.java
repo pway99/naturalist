@@ -282,4 +282,13 @@ class UsageCommandImplTest {
         assertThat(events.findByCounterSince(UsageCounterName.of("identification-refused"), pat, Instant.EPOCH))
                 .hasSize(1);
     }
+
+    @Test
+    void budgetReserveAndRefused_nullNaturalist_areRefusedBeforeTheCommand() {
+        assertThatThrownBy(() -> identificationBudget.reserve(null)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> identificationBudget.refused(null)).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(nte.counts().violations("IdentificationBudgetImpl.reserve.naturalist")).hasSize(1);
+        assertThat(nte.counts().violations("IdentificationBudgetImpl.refused.naturalist")).hasSize(1);
+    }
 }

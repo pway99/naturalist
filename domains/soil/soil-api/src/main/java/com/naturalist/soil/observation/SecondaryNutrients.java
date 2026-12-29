@@ -13,7 +13,7 @@ import java.util.stream.Stream;
  * A {@link ReadModel} (it composes {@link NutrientReading} entities).
  * <p>
  * Every slot is {@link Optional}; an empty slot means the lab did not report that nutrient, which
- * is not the same as reporting zero. See {@link NutrientPanel#slot}.
+ * is not the same as reporting zero. See {@link NutrientPanel}.
  */
 public record SecondaryNutrients(
         Optional<NutrientReading> calciumExch,
@@ -25,16 +25,6 @@ public record SecondaryNutrients(
         Optional<NutrientReading> sulfate
 ) implements ReadModel {
 
-    public SecondaryNutrients {
-        calciumExch = NutrientPanel.slot(calciumExch);
-        calciumSoluble = NutrientPanel.slot(calciumSoluble);
-        magnesiumExch = NutrientPanel.slot(magnesiumExch);
-        magnesiumSoluble = NutrientPanel.slot(magnesiumSoluble);
-        sodiumExch = NutrientPanel.slot(sodiumExch);
-        sodiumSoluble = NutrientPanel.slot(sodiumSoluble);
-        sulfate = NutrientPanel.slot(sulfate);
-    }
-
     /** The readings this section actually carries, in printed order. Absent slots are skipped. */
     public Stream<NutrientReading> present() {
         return Stream.of(calciumExch, calciumSoluble, magnesiumExch, magnesiumSoluble,
@@ -44,12 +34,19 @@ public record SecondaryNutrients(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .namedEntityOrNull(calciumExch.orElse(null), "calciumExch")
-                .namedEntityOrNull(calciumSoluble.orElse(null), "calciumSoluble")
-                .namedEntityOrNull(magnesiumExch.orElse(null), "magnesiumExch")
-                .namedEntityOrNull(magnesiumSoluble.orElse(null), "magnesiumSoluble")
-                .namedEntityOrNull(sodiumExch.orElse(null), "sodiumExch")
-                .namedEntityOrNull(sodiumSoluble.orElse(null), "sodiumSoluble")
-                .namedEntityOrNull(sulfate.orElse(null), "sulfate");
+                .notNull(calciumExch, "calciumExch")
+                .whenNotNull(calciumExch, c -> c.namedEntityOrNull(calciumExch.orElse(null), "calciumExch"))
+                .notNull(calciumSoluble, "calciumSoluble")
+                .whenNotNull(calciumSoluble, c -> c.namedEntityOrNull(calciumSoluble.orElse(null), "calciumSoluble"))
+                .notNull(magnesiumExch, "magnesiumExch")
+                .whenNotNull(magnesiumExch, c -> c.namedEntityOrNull(magnesiumExch.orElse(null), "magnesiumExch"))
+                .notNull(magnesiumSoluble, "magnesiumSoluble")
+                .whenNotNull(magnesiumSoluble, c -> c.namedEntityOrNull(magnesiumSoluble.orElse(null), "magnesiumSoluble"))
+                .notNull(sodiumExch, "sodiumExch")
+                .whenNotNull(sodiumExch, c -> c.namedEntityOrNull(sodiumExch.orElse(null), "sodiumExch"))
+                .notNull(sodiumSoluble, "sodiumSoluble")
+                .whenNotNull(sodiumSoluble, c -> c.namedEntityOrNull(sodiumSoluble.orElse(null), "sodiumSoluble"))
+                .notNull(sulfate, "sulfate")
+                .whenNotNull(sulfate, c -> c.namedEntityOrNull(sulfate.orElse(null), "sulfate"));
     }
 }

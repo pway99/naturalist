@@ -3,6 +3,7 @@ package com.naturalist.console.graph;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.NodeSummary;
+import com.naturalist.catalog.RelationshipNode;
 import com.naturalist.ecology.journal.InteractionKind;
 import com.naturalist.ecology.journal.PairSeen;
 import com.naturalist.ecology.journal.ParticipantSeen;
@@ -69,7 +70,7 @@ public final class ZoneOverlay {
         Set<EntityRef> partners = new LinkedHashSet<>();
         for (PairSeen pair : seen.pairs()) {
             EntityRef far = farEnd(pair, view.focus());
-            if (far != null && !drawn.contains(GraphView.idOf(far))) partners.add(far);
+            if (far != null && !drawn.contains(RelationshipNode.idOf(far))) partners.add(far);
         }
         return partners;
     }
@@ -94,10 +95,10 @@ public final class ZoneOverlay {
                         .valueObject(partner.getValue(), "partner.summary")))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         Map<String, Integer> seenHere = new HashMap<>();
-        seen.participants().forEach(p -> seenHere.put(GraphView.idOf(p.ref()), p.sightings()));
+        seen.participants().forEach(p -> seenHere.put(RelationshipNode.idOf(p.ref()), p.sightings()));
         Map<List<String>, Integer> pairSightings = new HashMap<>();
         seen.pairs().forEach(pair -> pairSightings.put(
-                key(GraphView.idOf(pair.first()), GraphView.idOf(pair.second())), pair.sightings()));
+                key(RelationshipNode.idOf(pair.first()), RelationshipNode.idOf(pair.second())), pair.sightings()));
 
         Set<String> drawn = new HashSet<>();
         List<GraphView.Node> nodes = new ArrayList<>();
@@ -116,7 +117,7 @@ public final class ZoneOverlay {
         for (PairSeen pair : seen.pairs()) {
             EntityRef far = farEnd(pair, view.focus());
             if (far == null) continue;
-            String farId = GraphView.idOf(far);
+            String farId = RelationshipNode.idOf(far);
             if (drawn.add(farId)) {
                 nodes.add(GraphView.nodeOf(far, described.get(far), linker)
                         .withSeenHere(seenHere.getOrDefault(farId, pair.sightings())));
@@ -156,8 +157,8 @@ public final class ZoneOverlay {
 
     /** The pair's other end when one end is the focus, else null. */
     private static @Nullable EntityRef farEnd(PairSeen pair, String focus) {
-        if (GraphView.idOf(pair.first()).equals(focus)) return pair.second();
-        if (GraphView.idOf(pair.second()).equals(focus)) return pair.first();
+        if (RelationshipNode.idOf(pair.first()).equals(focus)) return pair.second();
+        if (RelationshipNode.idOf(pair.second()).equals(focus)) return pair.first();
         return null;
     }
 

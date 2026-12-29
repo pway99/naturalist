@@ -1,7 +1,8 @@
 package com.naturalist.console.admin;
 
+import com.naturalist.observability.MethodObserver;
+import com.naturalist.observability.Observer;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Property-bound credentials for the {@code /admin/**} surface.
@@ -16,14 +17,17 @@ import org.apache.commons.lang3.StringUtils;
 @ConfigurationProperties("naturalist.admin")
 public record AdminProperties(String username, String password) {
 
+    private static final Observer observer = Observer.forClass(AdminProperties.class);
+
     public AdminProperties {
-        if (StringUtils.isBlank(username)) {
-            throw new IllegalArgumentException(
-                    "naturalist.admin.username must be set and non-blank");
-        }
-        if (StringUtils.isBlank(password)) {
-            throw new IllegalArgumentException(
-                    "naturalist.admin.password must be set and non-blank");
-        }
+        MethodObserver methodObserver = observer.forMethod("constructor");
+        methodObserver.arguments(i -> i
+                .notBlank(username, "username"))
+                .throwWhenInvalid(() -> new IllegalArgumentException(
+                        "naturalist.admin.username must be set and non-blank"));
+        methodObserver.arguments(i -> i
+                .notBlank(password, "password"))
+                .throwWhenInvalid(() -> new IllegalArgumentException(
+                        "naturalist.admin.password must be set and non-blank"));
     }
 }

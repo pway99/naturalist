@@ -23,10 +23,6 @@ public record SeriesTree(List<Node> roots) {
 
     private static final Observer observer = Observer.forClass(SeriesTree.class);
 
-    public SeriesTree {
-        roots = MetricViewCopies.list(roots);
-    }
-
     /**
      * One node.
      *
@@ -36,11 +32,6 @@ public record SeriesTree(List<Node> roots) {
      * @param series   the series ending here, largest count first
      */
     public record Node(String label, long total, List<Node> children, List<Series> series) {
-
-        public Node {
-            children = MetricViewCopies.list(children);
-            series = MetricViewCopies.list(series);
-        }
     }
 
     /**
@@ -50,10 +41,6 @@ public record SeriesTree(List<Node> roots) {
      * @param tags  the shown tags with a value, in the order asked for
      */
     public record Series(long count, List<Tag> tags) {
-
-        public Series {
-            tags = MetricViewCopies.list(tags);
-        }
     }
 
     /** A tag name and its value. */
@@ -82,7 +69,7 @@ public record SeriesTree(List<Node> roots) {
             roots.add(build(compress(child, separator)));
         }
         roots.sort(NODE_ORDER);
-        return new SeriesTree(roots);
+        return new SeriesTree(List.copyOf(roots));
     }
 
     private static final Comparator<Node> NODE_ORDER =
@@ -114,7 +101,7 @@ public record SeriesTree(List<Node> roots) {
                 tags.add(new Tag(name, value));
             }
         }
-        node.series.add(new Series(Math.round(sample.value()), tags));
+        node.series.add(new Series(Math.round(sample.value()), List.copyOf(tags)));
     }
 
     private static List<String> segments(String key, String separator) {
@@ -152,6 +139,6 @@ public record SeriesTree(List<Node> roots) {
         series.sort(Comparator.comparingLong(Series::count).reversed());
         long total = series.stream().mapToLong(Series::count).sum()
                 + children.stream().mapToLong(Node::total).sum();
-        return new Node(node.label, total, children, series);
+        return new Node(node.label, total, List.copyOf(children), List.copyOf(series));
     }
 }

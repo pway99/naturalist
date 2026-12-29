@@ -1,7 +1,9 @@
 package com.naturalist.console;
 
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,6 +25,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 class SearchControllerWebMvcTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Autowired
     WebApplicationContext context;
@@ -99,5 +104,17 @@ class SearchControllerWebMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(result ->
                         assertThat(result.getResponse().getRedirectedUrl()).contains("/login"));
+    }
+
+    @Test
+    void search_forAnOverlongText_isCountedAndCut() throws Exception {
+        mockMvc.perform(get("/search").param("q", "q".repeat(101))
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("q".repeat(100))))
+                .andExpect(content().string(not(containsString("q".repeat(101)))));
+
+        assertThat(counts.violations("SearchController.search.q")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 }

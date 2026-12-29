@@ -66,6 +66,9 @@ public class CitationAssociationTestEntitySource
 
     @Override
     protected Object writable(CitationAssociation entity) {
+        observer.arguments("writable", i -> i
+                .namedEntity(entity, "entity"))
+                .throwWhenInvalid();
         return CitationAssociationJson.fromEntity(entity, SUBJECT_RESOLVER);
     }
 

@@ -10,6 +10,8 @@ import com.naturalist.catalog.SearchResults;
 import com.naturalist.chemistry.ChemistryDomain;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import com.naturalist.plants.PlantsDomain;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,6 +25,11 @@ import java.util.Map;
 
 @Controller
 public class SearchController {
+
+    /** The longest search text the page asks the catalog; a longer one is cut to it. */
+    static final int SEARCH_TERM_LIMIT = 100;
+
+    private static final Observer observer = Observer.forClass(SearchController.class);
 
     private final Catalog catalog;
     private final EntityRefLinker linker;
@@ -41,7 +48,13 @@ public class SearchController {
 
     @GetMapping("/search")
     String search(@RequestParam(value = "q", required = false) String q, Model model) {
-        String query = q == null ? "" : q.trim();
+        String typed = q == null ? "" : q.trim();
+        // a search term is a few words: a longer one is counted and cut
+        String query = observer.arguments("search", i -> i
+                .maxLength(typed, SEARCH_TERM_LIMIT, "q"))
+                .observe(Level.INFO)
+                .whenValid(() -> typed)
+                .otherwise(() -> typed.substring(0, SEARCH_TERM_LIMIT));
         SearchResults results = catalog.search(query);
         model.addAttribute("query", query);
         model.addAttribute("groups", buildGroups(results));

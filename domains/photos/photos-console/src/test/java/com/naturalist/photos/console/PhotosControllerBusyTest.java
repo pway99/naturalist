@@ -129,7 +129,7 @@ class PhotosControllerBusyTest {
         assertThat(response.getHeaders().getFirst("Retry-After")).isEqualTo("1");
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
         assertThat(response.getBody()).isNull();
-        assertThat(nte.counts().violations("PhotosController.serve.notBusy")).as("busy count").hasSize(1);
+        assertThat(nte.counts().violations("PhotosController.photo.notBusy")).as("busy count").hasSize(1);
     }
 
     @Test
@@ -141,6 +141,6 @@ class PhotosControllerBusyTest {
         assertThat(response.getHeaders().getFirst("Retry-After")).isEqualTo("1");
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
         assertThat(response.getBody()).isNull();
-        assertThat(nte.counts().violations("PhotosController.serve.notBusy")).as("busy count").hasSize(1);
+        assertThat(nte.counts().violations("PhotosController.tile.notBusy")).as("busy count").hasSize(1);
     }
 }

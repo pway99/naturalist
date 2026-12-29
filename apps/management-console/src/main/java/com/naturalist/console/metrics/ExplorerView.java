@@ -29,10 +29,6 @@ public record ExplorerView(MetricsCriteria criteria,
                            Instant start,
                            List<String> messages) implements ReadModel {
 
-    public ExplorerView {
-        messages = MetricViewCopies.list(messages);
-    }
-
     @Override
     public Consumer<? extends Constraints> invariants() {
         return (Constraints c) -> c

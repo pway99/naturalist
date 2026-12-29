@@ -1,14 +1,20 @@
 package com.naturalist.console.auth;
 
+import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.naturalist.NaturalistQuery;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CurrentNaturalistTest {
+
+    @RegisterExtension
+    final NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     @AfterEach
     void clear() {
@@ -43,7 +49,7 @@ class CurrentNaturalistTest {
                 NaturalistName.of("patrick-way"), "Patrick", "gerald.durrell@naturalist.example",
                 "{bcrypt}x", false, true, true));
 
-        CurrentNaturalist seam = new SecurityContextCurrentNaturalist(name -> java.util.Optional.empty());
+        CurrentNaturalist seam = new SecurityContextCurrentNaturalist(nte.get(NaturalistQuery.class));
         assertThat(seam.name()).contains(NaturalistName.of("patrick-way"));
     }
 }

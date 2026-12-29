@@ -61,7 +61,13 @@ public class MetricsController {
 
     @GetMapping("/metrics")
     String metrics(@RequestParam Map<String, String> params, Model model) {
-        ExplorerView view = explorer.explore(params, CurrentNaturalistView.isAdmin());
+        // the metrics page degrades rather than fails: without parameters it answers the default question
+        Map<String, String> asked = observer.arguments("metrics", i -> i
+                .notNull(params, "params"))
+                .observe(Level.WARN)
+                .whenValid(() -> params)
+                .otherwise(Map::of);
+        ExplorerView view = explorer.explore(asked, CurrentNaturalistView.isAdmin());
         model.addAttribute("page", page(view, metrics.health(), metrics::caches));
         return "metrics/page";
     }
@@ -144,7 +150,11 @@ public class MetricsController {
                 .filter(methodObserver.validState(Level.WARN, (s, x) -> s.valueObject(x, "cache")))
                 .toList();
 
-        return new MetricsPage(criteria, shown.messages(), sources, windows, byOptions, carried, severities, chips, carry,
+        List<String> messages = methodObserver
+                .validState(shown.messages(), "messages", Level.WARN, (s, message) -> s.notBlank(message, "message"))
+                .toList();
+
+        return new MetricsPage(criteria, messages, sources, windows, byOptions, carried, severities, chips, carry,
                 ranking.isAnswered(), ranked, bars,
                 timelineAnswer.isAnswered(), timeline, times,
                 seriesAnswer.isAnswered(), tree,

@@ -33,6 +33,10 @@ public final class Problems {
      * because a route that {@code produces} JSON would otherwise label its problem plain JSON.
      */
     public static <T> ResponseEntity<T> answer(HttpStatus status, String detail) {
+        observer.arguments("answer", i -> i
+                .notNull(status, "status")
+                .notBlank(detail, "detail"))
+                .throwWhenInvalid();
         return ResponseEntity.of(of(status, detail))
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PROBLEM_JSON_VALUE)
                 .build();

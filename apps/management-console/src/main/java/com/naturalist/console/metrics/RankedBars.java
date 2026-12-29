@@ -26,10 +26,6 @@ public record RankedBars(List<Bar> bars, int width, int height) {
 
     private static final Observer observer = Observer.forClass(RankedBars.class);
 
-    public RankedBars {
-        bars = MetricViewCopies.list(bars);
-    }
-
     /**
      * One bar.
      *
@@ -64,6 +60,6 @@ public record RankedBars(List<Bar> bars, int width, int height) {
             int length = max <= 0 ? 0 : (int) Math.round(sample.value() / max * span);
             bars.add(new Bar(sample.label(by), Math.round(sample.value()), i * ROW, length));
         }
-        return new RankedBars(bars, width, bars.size() * ROW);
+        return new RankedBars(List.copyOf(bars), width, bars.size() * ROW);
     }
 }

@@ -7,6 +7,7 @@ import com.naturalist.catalog.GraphNodeCollection;
 import com.naturalist.catalog.Neighbourhood;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.RelationCollection;
+import com.naturalist.catalog.RelationshipView;
 import com.naturalist.ecology.journal.InteractionKind;
 import com.naturalist.ecology.journal.PairSeen;
 import com.naturalist.ecology.journal.ParticipantSeen;
@@ -39,10 +40,10 @@ class ZoneOverlayTest {
 
     @Test
     void apply_aPartnerWithABrokenSummary_isDrawnFromItsSlug_andTheOthersAsDescribed() {
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail,
+        GraphView view = GraphView.of(RelationshipView.of(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(new GraphNode(swallowtail,
                         new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, null)))),
-                RelationCollection.of(List.of())), LINKER);
+                RelationCollection.of(List.of())), LINKER));
         ZoneSightings seen = new ZoneSightings(ZoneId.create(),
                 List.of(new ParticipantSeen(swallowtail, 2), new ParticipantSeen(pipevine, 1), new ParticipantSeen(buckeye, 1)),
                 List.of(new PairSeen(swallowtail, pipevine, Map.of(InteractionKind.NECTAR_FROM, 1), 1),

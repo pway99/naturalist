@@ -9,7 +9,6 @@ import com.naturalist.console.auth.AccountSessions;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
-import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -135,18 +134,18 @@ public class AdminAccountsController {
                 .observe(Level.INFO)
                 .isNotValid() ? 0 : page;
         String back = "redirect:/admin/accounts?page=" + backPage;
-        InvariantObservation wellFormed = methodObserver
-                .arguments(i -> i.entityName(account, "account"))
-                .observe(Level.INFO);
-        if (!wellFormed.violations().isEmpty()) {
+        if (methodObserver.arguments(i -> i
+                .entityName(account, "account"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             redirect.addFlashAttribute("notice", "That is not a valid account name.");
             return back;
         }
         Optional<Account> found = accountQuery.getByName(account);
-        InvariantObservation known = methodObserver
-                .state(i -> i.isPresent(found, "accountKnown"))
-                .observe(Level.INFO);
-        if (!known.violations().isEmpty()) {
+        if (methodObserver.state(i -> i
+                .isPresent(found, "accountKnown"))
+                .observe(Level.INFO)
+                .isNotValid()) {
             redirect.addFlashAttribute("notice", "No account is named " + NamedValues.value(account) + ".");
             return back;
         }

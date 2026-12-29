@@ -1,7 +1,8 @@
 package com.naturalist.console.account;
 
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Property-bound deployment policy under {@code naturalist.access.*} for how vision access is
@@ -13,9 +14,15 @@ import org.apache.commons.lang3.StringUtils;
 @ConfigurationProperties("naturalist.access")
 public record AccountProperties(String grantPolicy) {
 
+    private static final Observer observer = Observer.forClass(AccountProperties.class);
+
     public AccountProperties {
-        if (StringUtils.isBlank(grantPolicy)) {
-            grantPolicy = "self-serve";
-        }
+        // unset is normal: it is counted at INFO and the default stands in
+        String given = grantPolicy;
+        grantPolicy = observer.arguments("constructor", i -> i
+                .notBlank(given, "grantPolicy"))
+                .observe(Level.INFO)
+                .whenValid(() -> given)
+                .otherwise(() -> "self-serve");
     }
 }

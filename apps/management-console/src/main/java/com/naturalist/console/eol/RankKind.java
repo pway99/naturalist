@@ -42,6 +42,14 @@ final class RankKind<R extends Named<? extends EntityName>> {
     RankKind(String kind, Function<PageRequest, Page<R>> page, Function<R, @Nullable EolPageId> eolPage,
              Function<R, EolProposedLineage> lineage, BiFunction<R, EolPageId, R> withPage,
              Consumer<R> write) {
+        observer.arguments("constructor", i -> i
+                .notBlank(kind, "kind")
+                .notNull(page, "page")
+                .notNull(eolPage, "eolPage")
+                .notNull(lineage, "lineage")
+                .notNull(withPage, "withPage")
+                .notNull(write, "write"))
+                .throwWhenInvalid();
         this.kind = kind;
         this.page = page;
         this.eolPage = eolPage;
@@ -52,6 +60,9 @@ final class RankKind<R extends Named<? extends EntityName>> {
 
     /** One page of this kind's catalogue. */
     Page<R> read(PageRequest request) {
+        observer.arguments("read", i -> i
+                .criteria(request, "request"))
+                .throwWhenInvalid();
         return page.apply(request);
     }
 

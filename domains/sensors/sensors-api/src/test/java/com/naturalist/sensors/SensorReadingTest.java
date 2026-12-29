@@ -1,5 +1,6 @@
 package com.naturalist.sensors;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.measurements.ElectricalConductivity;
 import com.naturalist.measurements.MoisturePercent;
 import com.naturalist.zone.ZoneId;
@@ -7,10 +8,14 @@ import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Only some sensors measure conductivity; one that is given is a valid conductivity. */
@@ -50,5 +55,23 @@ class SensorReadingTest {
         return new SensorReading(SensorReadingId.create(), SensorName.of("backyard-ec"), ZoneId.create(), null,
                 Instant.parse("2026-04-15T08:00:00Z"), 277, MoisturePercent.of(new BigDecimal("59.0")),
                 ecDsPerMeter == null ? null : ElectricalConductivity.of(new BigDecimal(ecDsPerMeter)), null, null);
+    }
+
+    @Test
+    void wateringTrigger_isComparedAsAPercentage() {
+        assertThat(reading(null).isBelowWateringTrigger(new BigDecimal("59.0"))).isTrue();
+        assertThat(reading(null).isBelowWateringTrigger(new BigDecimal("55.0"))).isFalse();
+        assertThat(reading(null).isApproachingWateringTrigger(new BigDecimal("55.0"))).isTrue();
+        assertThat(reading(null).isApproachingWateringTrigger(new BigDecimal("40.0"))).isFalse();
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"-0.1", "100.1"})
+    void wateringTrigger_thatIsNoPercentage_isRefused(BigDecimal trigger) {
+        assertThatThrownBy(() -> reading(null).isBelowWateringTrigger(trigger))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> reading(null).isApproachingWateringTrigger(trigger))
+                .isInstanceOf(InvariantViolationException.class);
     }
 }

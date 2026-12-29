@@ -13,7 +13,7 @@ import java.util.stream.Stream;
  * {@link NutrientReading} entities).
  * <p>
  * Every slot is {@link Optional}; an empty slot means the lab did not report that nutrient, which
- * is not the same as reporting zero. See {@link NutrientPanel#slot}. Micros are the likeliest
+ * is not the same as reporting zero. See {@link NutrientPanel}. Micros are the likeliest
  * section to come back short — labs vary most in which trace elements they run.
  */
 public record MicroNutrients(
@@ -25,15 +25,6 @@ public record MicroNutrients(
         Optional<NutrientReading> chloride
 ) implements ReadModel {
 
-    public MicroNutrients {
-        zinc = NutrientPanel.slot(zinc);
-        manganese = NutrientPanel.slot(manganese);
-        iron = NutrientPanel.slot(iron);
-        copper = NutrientPanel.slot(copper);
-        boron = NutrientPanel.slot(boron);
-        chloride = NutrientPanel.slot(chloride);
-    }
-
     /** The readings this section actually carries, in printed order. Absent slots are skipped. */
     public Stream<NutrientReading> present() {
         return Stream.of(zinc, manganese, iron, copper, boron, chloride).flatMap(Optional::stream);
@@ -42,11 +33,17 @@ public record MicroNutrients(
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .namedEntityOrNull(zinc.orElse(null), "zinc")
-                .namedEntityOrNull(manganese.orElse(null), "manganese")
-                .namedEntityOrNull(iron.orElse(null), "iron")
-                .namedEntityOrNull(copper.orElse(null), "copper")
-                .namedEntityOrNull(boron.orElse(null), "boron")
-                .namedEntityOrNull(chloride.orElse(null), "chloride");
+                .notNull(zinc, "zinc")
+                .whenNotNull(zinc, c -> c.namedEntityOrNull(zinc.orElse(null), "zinc"))
+                .notNull(manganese, "manganese")
+                .whenNotNull(manganese, c -> c.namedEntityOrNull(manganese.orElse(null), "manganese"))
+                .notNull(iron, "iron")
+                .whenNotNull(iron, c -> c.namedEntityOrNull(iron.orElse(null), "iron"))
+                .notNull(copper, "copper")
+                .whenNotNull(copper, c -> c.namedEntityOrNull(copper.orElse(null), "copper"))
+                .notNull(boron, "boron")
+                .whenNotNull(boron, c -> c.namedEntityOrNull(boron.orElse(null), "boron"))
+                .notNull(chloride, "chloride")
+                .whenNotNull(chloride, c -> c.namedEntityOrNull(chloride.orElse(null), "chloride"));
     }
 }

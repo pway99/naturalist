@@ -1,5 +1,6 @@
 package com.naturalist.restapi;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.infrastructure.RestApi;
 import com.naturalist.test.observability.ObserverCounts;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -85,5 +88,22 @@ class ApiProblemsTest {
     void unansweredMethod_isAProblem() throws Exception {
         mockMvc.perform(post("/api/v1/probe"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void failed_withoutAFailure_stillAnswersThe500() {
+        ProblemDetail problem = new ApiProblems().failed(null);
+
+        assertThat(problem.getStatus()).isEqualTo(500);
+        assertThat(counts.violations("ApiProblems.failed.failure")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("warn"));
+    }
+
+    @Test
+    void answer_withoutAStatusOrADetail_isRefused() {
+        assertThatThrownBy(() -> Problems.answer(null, " ")).isInstanceOf(InvariantViolationException.class);
+
+        assertThat(counts.violations("Problems.answer.status")).hasSize(1);
+        assertThat(counts.violations("Problems.answer.detail")).hasSize(1);
     }
 }

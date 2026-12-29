@@ -8,7 +8,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
-import java.util.function.Function;
 
 /**
  * Reads the {@link NaturalistPrincipal} off the {@link SecurityContextHolder}.
@@ -17,16 +16,10 @@ import java.util.function.Function;
 @Component
 class SecurityContextCurrentNaturalist implements CurrentNaturalist {
 
-    private final Function<NaturalistName, Optional<Naturalist>> byName;
+    private final NaturalistQuery naturalistQuery;
 
-    @org.springframework.beans.factory.annotation.Autowired
     SecurityContextCurrentNaturalist(NaturalistQuery naturalistQuery) {
-        this(naturalistQuery::getByName);
-    }
-
-    // Test-friendly constructor: inject the lookup directly.
-    SecurityContextCurrentNaturalist(Function<NaturalistName, Optional<Naturalist>> byName) {
-        this.byName = byName;
+        this.naturalistQuery = naturalistQuery;
     }
 
     @Override
@@ -40,6 +33,6 @@ class SecurityContextCurrentNaturalist implements CurrentNaturalist {
 
     @Override
     public Optional<Naturalist> naturalist() {
-        return name().flatMap(byName);
+        return name().flatMap(naturalistQuery::getByName);
     }
 }

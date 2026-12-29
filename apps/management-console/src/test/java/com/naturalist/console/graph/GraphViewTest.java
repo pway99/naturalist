@@ -1,5 +1,6 @@
 package com.naturalist.console.graph;
 
+import com.naturalist.catalog.RelationshipNode;
 import com.naturalist.catalog.RelationshipView;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
@@ -39,7 +40,7 @@ class GraphViewTest {
 
     @Test
     void of_anUncataloguedNode_readsItsSlugAsWords() {
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode, new GraphNode(buckeye, null))),
+        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode, new GraphNode(buckeye, null))),
                 RelationCollection.of(List.of(new Relation(swallowtail, "adult drinks nectar", buckeye, null, null)))), LINKER);
 
         GraphView.Node node = view.node("plants/aesculus-californica");
@@ -60,7 +61,7 @@ class GraphViewTest {
     @Test
     void of_anUncataloguedNodeOfANaturalKind_isFocusable() {
         EntityRef nowhere = new EntityRef(() -> "fungi", PlantSpeciesName.of("amanita-muscaria"));
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail,
+        GraphView view = view(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(focusNode, new GraphNode(buckeye, null), new GraphNode(nowhere, null))),
                 RelationCollection.of(List.of(new Relation(swallowtail, "adult drinks nectar", buckeye, null, null),
                         new Relation(swallowtail, "meets", nowhere, null, null)))), LINKER);
@@ -75,7 +76,7 @@ class GraphViewTest {
         Relation dangling = new Relation(swallowtail, "adult drinks nectar", buckeye, null, null);
         Relation unlabelled = new Relation(swallowtail, null, pipevine, null, null);
 
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail,
+        GraphView view = view(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(focusNode, new GraphNode(pipevine, null))), RelationCollection.of(List.of(drawn, dangling, unlabelled))), LINKER);
 
         assertThat(view.links()).extracting(GraphView.Link::label).containsExactly("larva eats");
@@ -83,15 +84,15 @@ class GraphViewTest {
     }
 
     @Test
-    void of_withoutANeighbourhood_orIdOfABrokenRef_throws() {
-        assertThatThrownBy(() -> GraphView.of(null, LINKER)).isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> GraphView.idOf(new EntityRef(null, InsectSpeciesName.of("battus-philenor"))))
+    void of_withoutAView_orIdOfABrokenRef_throws() {
+        assertThatThrownBy(() -> GraphView.of(null)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> RelationshipNode.idOf(new EntityRef(null, InsectSpeciesName.of("battus-philenor"))))
                 .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test
     void node_null_isNoNode() {
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode)), RelationCollection.empty()), LINKER);
+        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode)), RelationCollection.empty()), LINKER);
 
         assertThat(view.node(null)).isNull();
     }
@@ -101,7 +102,7 @@ class GraphViewTest {
         PhotoId photo = PhotoId.create();
         GraphNode pictured = new GraphNode(swallowtail,
                 new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, photo));
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(pictured)), RelationCollection.empty()), LINKER);
+        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(pictured)), RelationCollection.empty()), LINKER);
 
         assertThat(view.nodes().getFirst().photo()).isEqualTo(photo);
         assertThat(view.nodes().getFirst().withSeenHere(2).photo()).isEqualTo(photo);
@@ -114,7 +115,7 @@ class GraphViewTest {
         Relation eats = new Relation(swallowtail, "larva eats", pipevine,
                 new Description("p", "e", "s", "u"), null);
         Relation nectar = new Relation(swallowtail, "adult drinks nectar", buckeye, null, pipevine);
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode,
+        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode,
                 new GraphNode(pipevine, new NodeSummary(pipevine, "plant", "Pipevine", "Aristolochia californica",
                         null, true, null)),
                 new GraphNode(buckeye, null))), RelationCollection.of(List.of(eats, nectar))), LINKER);
@@ -146,7 +147,7 @@ class GraphViewTest {
         GraphNode brokenFocus = new GraphNode(swallowtail,
                 new NodeSummary(swallowtail, "insect", null, null, null, true, null));
 
-        GraphView view = GraphView.of(new Neighbourhood(swallowtail,
+        GraphView view = view(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(brokenFocus, new GraphNode(buckeye, null))), RelationCollection.empty()), LINKER);
 
         assertThat(view.focus()).isEqualTo("insects/battus-philenor");
@@ -157,5 +158,9 @@ class GraphViewTest {
     void of_aViewWithoutItsLinks_isRefused() {
         assertThatThrownBy(() -> GraphView.of(new RelationshipView("insects/battus-philenor", List.of(), null)))
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("view.links");
+    }
+
+    private static GraphView view(Neighbourhood neighbourhood, EntityRefLinker linker) {
+        return GraphView.of(RelationshipView.of(neighbourhood, linker));
     }
 }

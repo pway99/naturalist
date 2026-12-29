@@ -88,7 +88,7 @@ public class MetricsExplorer {
                 metrics.timeline(criteria, end),
                 metrics.series(criteria),
                 start,
-                messages);
+                List.copyOf(messages));
     }
 
     private MetricsCriteria filtered(MetricsCriteria criteria, String tag, String value, List<String> messages) {

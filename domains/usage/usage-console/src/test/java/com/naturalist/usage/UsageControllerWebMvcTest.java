@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -110,5 +111,18 @@ class UsageControllerWebMvcTest {
         mockMvc.perform(post("/admin/usage/alerts/{id}/ack", unknownButValidUuid))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/usage?error=alert-not-acknowledged"));
+    }
+
+    @Test
+    void usage_saysAnAlertWasNotAcknowledged_onlyForTheErrorItWrote() throws Exception {
+        mockMvc.perform(get("/admin/usage").param("error", UsageController.NOT_ACKNOWLEDGED))
+                .andExpect(model().attribute("notAcknowledged", true));
+        assertThat(database.counts().violations("UsageController.usage.error")).isEmpty();
+
+        mockMvc.perform(get("/admin/usage").param("error", "call-this-number"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("notAcknowledged", false));
+        assertThat(database.counts().violations("UsageController.usage.error")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 }

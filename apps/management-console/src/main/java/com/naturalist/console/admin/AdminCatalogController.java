@@ -149,7 +149,7 @@ public class AdminCatalogController {
 
     public record Bean(String simpleName, String fullyQualifiedName) {
 
-        static Bean from(Class<?> type) {
+        private static Bean from(Class<?> type) {
             return new Bean(type.getSimpleName(), type.getName());
         }
     }
@@ -159,7 +159,7 @@ public class AdminCatalogController {
                            String referenceTypeSimpleName,
                            String referenceTypeFullyQualifiedName) {
 
-        static Provider from(Class<?> type, Class<?> referenceType) {
+        private static Provider from(Class<?> type, Class<?> referenceType) {
             return new Provider(
                     type.getSimpleName(),
                     type.getName(),

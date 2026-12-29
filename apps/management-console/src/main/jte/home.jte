@@ -1,3 +1,4 @@
+@import com.naturalist.catalog.RelationshipNode
 @import com.naturalist.console.graph.GraphView
 @param GraphView graphView = null
 @param String graphJson = ""
@@ -58,7 +59,7 @@
             <%-- The focus at the default depth; relationship-graph.js redraws it on every click. --%>
             <aside id="graph-panel" class="graph-panel" aria-live="polite">
                 @if(_focusNode != null)
-                    <div class="graph-kind">${GraphView.kindName(_focusNode.kind())}</div>
+                    <div class="graph-kind">${RelationshipNode.kindLabel(_focusNode.kind())}</div>
                     <h2>${_focusNode.label()}</h2>
                     @if(_focusNode.scientificName() != null)
                         <div class="graph-latin">${_focusNode.scientificName()}</div>

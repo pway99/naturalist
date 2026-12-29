@@ -1,10 +1,13 @@
 package com.naturalist.library;
 
 import com.naturalist.infrastructure.DomainService;
+import com.naturalist.observability.Observer;
 
 
 @DomainService
 class LibraryCommandImpl implements LibraryCommand {
+
+    private static final Observer observer = Observer.forClass(LibraryCommandImpl.class);
 
     private final CitationCommand citationCommand;
     private final CitationAssociationCommand citationAssociationCommand;
@@ -38,6 +41,9 @@ class LibraryCommandImpl implements LibraryCommand {
 
     @Override
     public void attributeCitation(CitationAttribution attribution) {
+        observer.arguments("attributeCitation", i -> i
+                .aggregate(attribution, "attribution"))
+                .throwWhenInvalid();
         citationAttributionTransaction.execute(attribution);
     }
 }

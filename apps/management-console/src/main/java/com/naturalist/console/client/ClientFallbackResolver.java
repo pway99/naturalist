@@ -42,7 +42,7 @@ final class ClientFallbackResolver implements ResourceResolver {
     }
 
     /** A route's last segment has no extension: {@code insects/papilio-troilus} is a route, {@code favicon.png} a file. */
-    static boolean isRoute(String requestPath) {
+    private static boolean isRoute(String requestPath) {
         if (requestPath.startsWith(APP_DIRECTORY)) {
             return false;
         }

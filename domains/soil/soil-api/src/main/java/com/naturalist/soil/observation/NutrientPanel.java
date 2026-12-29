@@ -3,7 +3,6 @@ package com.naturalist.soil.observation;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -21,7 +20,10 @@ import java.util.stream.Stream;
  * <p>
  * <b>The three groups are a shape, not a guarantee.</b> Their slots name the rows of the FGL
  * tomato panel; every slot is {@link Optional} because another lab or another crop's panel may
- * not report all of them. A panel missing a nutrient is a valid panel — see {@link #slot}.
+ * not report all of them. A panel missing a nutrient is a valid panel.
+ * <p>
+ * Absent is <b>not</b> zero. A zero reading is a measurement the lab made; an empty slot is a
+ * measurement it never made, and no interpretation may treat the two alike.
  */
 public record NutrientPanel(
         PrimaryNutrients primary,
@@ -30,18 +32,6 @@ public record NutrientPanel(
 ) implements ReadModel {
 
     private static final Observer observer = Observer.forClass(NutrientPanel.class);
-
-    /**
-     * Normalises a panel slot: a null {@link Optional} becomes {@link Optional#empty()}. Both mean
-     * "this lab did not report that nutrient", and collapsing them at construction keeps every
-     * consumer — invariants, templates, interpretation — on a single absent representation.
-     * <p>
-     * Absent is <b>not</b> zero. A zero reading is a measurement the lab made; an empty slot is a
-     * measurement it never made, and no interpretation may treat the two alike.
-     */
-    static Optional<NutrientReading> slot(@Nullable Optional<NutrientReading> reading) {
-        return reading == null ? Optional.empty() : reading;
-    }
 
     /** Every reading this panel carries, across all three sections, in printed order. */
     public Stream<NutrientReading> readings() {

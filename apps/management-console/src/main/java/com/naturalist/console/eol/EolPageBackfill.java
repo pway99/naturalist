@@ -57,7 +57,7 @@ class EolPageBackfill {
     /** What a backfill did: pages written, ranks EOL did not place, pages held elsewhere, writes that failed. */
     record Report(int written, int unplaced, int held, int failed) {
 
-        Report plus(Report other) {
+        private Report plus(Report other) {
             return new Report(written + other.written, unplaced + other.unplaced, held + other.held,
                     failed + other.failed);
         }

@@ -1,5 +1,6 @@
 package com.naturalist.textgeneration;
 
+import com.naturalist.observability.Observer;
 import com.naturalist.test.context.Provisions;
 import com.naturalist.test.context.TestContext;
 
@@ -10,11 +11,16 @@ import com.naturalist.test.context.TestContext;
  */
 public class TextGenerationTestContextInternal extends TestContext {
 
+    private static final Observer observer = Observer.forClass(TextGenerationTestContextInternal.class);
+
     public TextGenerationTestContextInternal() {
     }
 
     @Override
     protected void provisions(Provisions p) {
+        observer.arguments("provisions", i -> i
+                .notNull(p, "p"))
+                .throwWhenInvalid();
         p.provide(TextGenerationServiceMock.class, g -> new TextGenerationServiceMock());
         p.provide(TextGenerationService.class, g -> g.get(TextGenerationServiceMock.class));
     }

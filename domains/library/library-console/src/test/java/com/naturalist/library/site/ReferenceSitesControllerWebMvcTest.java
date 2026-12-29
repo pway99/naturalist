@@ -98,6 +98,8 @@ class ReferenceSitesControllerWebMvcTest {
     void list_anUnknownErrorValue_isNotShown() throws Exception {
         assertThat(page("/admin/reference-sites?error=call-this-number"))
                 .doesNotContain("call-this-number", "role=\"alert\"");
+        assertThat(database.counts().violations("ReferenceSitesController.list.error")).singleElement()
+                .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
     }
 
     private String page(String url) throws Exception {

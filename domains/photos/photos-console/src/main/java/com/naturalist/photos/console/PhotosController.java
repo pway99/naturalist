@@ -68,20 +68,20 @@ public class PhotosController {
 
     @GetMapping("/{id}")
     ResponseEntity<Resource> photo(@PathVariable(required = false) PhotoId id, HttpServletRequest request) {
-        return serve(id, ImageVariant.PHOTO, request);
+        return serve(observer.forMethod("photo"), id, ImageVariant.PHOTO, request);
     }
 
     @GetMapping("/{id}/tile")
     ResponseEntity<Resource> tile(@PathVariable(required = false) PhotoId id, HttpServletRequest request) {
-        return serve(id, ImageVariant.TILE, request);
+        return serve(observer.forMethod("tile"), id, ImageVariant.TILE, request);
     }
 
     /**
      * Streams one variant of a photo the viewer may see. A malformed id, a missing photo, a private photo of someone
      * else's and a missing file are the same uncached 404; a full read cap is a 503 the browser retries.
      */
-    private ResponseEntity<Resource> serve(@Nullable PhotoId id, ImageVariant variant, HttpServletRequest request) {
-        MethodObserver methodObserver = observer.forMethod("serve");
+    private ResponseEntity<Resource> serve(MethodObserver methodObserver, @Nullable PhotoId id, ImageVariant variant,
+                                           HttpServletRequest request) {
         if (unreadable(methodObserver, id)) {
             return notFound();
         }

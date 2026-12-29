@@ -24,6 +24,7 @@ class IdentificationBudgetImpl implements IdentificationBudget {
 
     @Override
     public void reserve(NaturalistName naturalist) {
+        observer.arguments("reserve", i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
         usageCommand.reserve(naturalist);
     }
 
@@ -35,6 +36,7 @@ class IdentificationBudgetImpl implements IdentificationBudget {
 
     @Override
     public void refused(NaturalistName naturalist) {
+        observer.arguments("refused", i -> i.identifier(naturalist, "naturalist")).throwWhenInvalid();
         usageCommand.refused(naturalist);
     }
 }
