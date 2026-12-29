@@ -40,6 +40,12 @@ class ArachnidCladeTreeTest {
     }
 
     @Test
+    void pageUrl_vertebrateCladeCrossesToVertebrates() {
+        assertThat(ArachnidCladeTree.pageUrl(step("aves", CladeRegion.VERTEBRATE)))
+                .isEqualTo("/vertebrates/clades/aves");
+    }
+
+    @Test
     void pageUrl_noStepHasNoPage_andIsCounted() {
         assertThat(ArachnidCladeTree.pageUrl(null)).isNull();
         assertThat(nte.counts().violationsUnder("ArachnidCladeTree.pageUrl.step")).isNotEmpty();

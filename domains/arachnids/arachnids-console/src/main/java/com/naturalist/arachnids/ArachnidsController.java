@@ -594,10 +594,13 @@ public class ArachnidsController {
             return notInCatalog(response, model, slug, ORDERS);
         }
         CladeStep clade = view.subject();
-        // a checked kebab-case slug, which is why plain concatenation is safe: a plant clade goes to the plants
-        // console, any other clade outside Arachnida (other animals, the shared root) to the insects console
+        // a checked kebab-case slug, which is why plain concatenation is safe: a plant or vertebrate clade goes to
+        // its own console, any other clade outside Arachnida (other animals, the shared root) to the insects console
         if (clade.region() == CladeRegion.PLANT) {
             return "redirect:/plants/clades/" + NamedValues.value(slug);
+        }
+        if (clade.region() == CladeRegion.VERTEBRATE) {
+            return "redirect:/vertebrates/clades/" + NamedValues.value(slug);
         }
         if (clade.region() != CladeRegion.ARACHNID) {
             return "redirect:/insects/clades/" + NamedValues.value(slug);

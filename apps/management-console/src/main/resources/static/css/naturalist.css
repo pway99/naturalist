@@ -3417,3 +3417,17 @@ div.error[role="alert"] > ul > li:last-child { margin-bottom: 0; }
 .photo-item { display: inline-block; flex: 0 0 auto; max-width: 100%; margin: 0; vertical-align: top; }
 .wrong-organism { display: table; margin: 0.25rem 0 1.25rem; font-size: 0.875rem; color: var(--pico-muted-color); }
 .photo-notice { display: block; margin: 0 0 1rem; font-style: italic; }
+
+/* Birds and reptiles. The safety notice is told by its words, its sign and a thick outline as well as its colour. */
+.safety-notice { display: block; margin: 1rem 0 1.5rem; padding: 0.75rem 1rem; border: 2px solid var(--sepia-ink-soft); border-radius: 0.25rem; }
+.safety-notice > p { margin: 0; }
+.safety-notice > .safety-headline { margin: 0 0 0.25rem; }
+.safety-danger { border: 4px solid #b3261e; background: #fdecea; color: #410e0b; }
+.safety-danger > .safety-headline { font-size: 1.25rem; }
+.safety-danger > p, .safety-danger strong { color: inherit; }
+.vertebrate-facts { display: block; margin: 1rem 0 1.5rem; }
+.vertebrate-facts > div { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0 0 0.25rem; }
+.vertebrate-facts dt { flex: 0 0 5rem; margin: 0; font-weight: 600; }
+.vertebrate-facts dd { flex: 1 1 15rem; margin: 0; }
+.fact-true-of { font-size: 0.875rem; opacity: 0.85; }
+.watch-notice { display: block; margin: 0 0 1rem; }

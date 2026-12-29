@@ -36,7 +36,8 @@ public record FactsPanel(@Nullable Safety safety, List<Row> rows) {
     private static final String WATCH = "Watch it and leave it be: don't touch it.";
 
     private static final Safety UNKNOWN =
-            new Safety(false, "We don't know yet if this is venomous. Don't touch it.", WATCH, null);
+            new Safety(false, "We don't know yet if this is venomous. Don't touch it.",
+                    "Watch it and leave it be.", null);
 
     private static final Observer observer = Observer.forClass(FactsPanel.class);
 

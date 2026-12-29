@@ -185,6 +185,13 @@ class PlantsNamedValueEdgeWebMvcTest {
     }
 
     @Test
+    void cladeDetail_vertebrateClade_redirectsToVertebrates() throws Exception {
+        mockMvc.perform(get("/plants/clades/aves"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/vertebrates/clades/aves"));
+    }
+
+    @Test
     void cladeDetail_animalClade_redirectsToInsects() throws Exception {
         mockMvc.perform(get("/plants/clades/arthropoda"))
                 .andExpect(status().isFound())

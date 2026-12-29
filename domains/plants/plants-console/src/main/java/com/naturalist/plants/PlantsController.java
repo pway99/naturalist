@@ -596,11 +596,14 @@ public class PlantsController {
         }
         CladeStep clade = view.subject();
         // a checked kebab-case slug, which is why plain concatenation is safe:
-        // an arachnid clade goes to the arachnids console, any other animal clade to the insects console
+        // an arachnid or a vertebrate clade goes to its own console, any other animal clade to the insects console
         if (clade.region() == CladeRegion.ARACHNID) {
             return "redirect:/arachnids/clades/" + NamedValues.value(slug);
         }
-        if (clade.region() == CladeRegion.ANIMAL || clade.region() == CladeRegion.VERTEBRATE) {
+        if (clade.region() == CladeRegion.VERTEBRATE) {
+            return "redirect:/vertebrates/clades/" + NamedValues.value(slug);
+        }
+        if (clade.region() == CladeRegion.ANIMAL) {
             return "redirect:/insects/clades/" + NamedValues.value(slug);
         }
         Description description = clade.description();

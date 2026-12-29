@@ -111,6 +111,15 @@ class PackagedJarIT {
         assertThat(species.body()).contains("Green Crab Spider").contains("Arachnida");
     }
 
+    /** The vertebrates console renders from the jar against the standing database's vertebrate tables, danger first. */
+    @Test
+    void aVertebratePage_renders() throws Exception {
+        HttpResponse<String> species = get("/vertebrates/crotalus-oreganus");
+
+        assertThat(species.statusCode()).as(log()).isEqualTo(200);
+        assertThat(species.body()).contains("Northern Pacific rattlesnake").contains("VENOMOUS.").contains("Reptilia");
+    }
+
     /** The shared identify page renders from the jar, for a visitor who is not signed in, as {@code /insects/identify} did. */
     @Test
     void packagedJar_rendersIdentify() throws Exception {

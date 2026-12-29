@@ -1,6 +1,7 @@
 package com.naturalist.console.search;
 
 import com.naturalist.arachnids.ArachnidsDomain;
+import com.naturalist.vertebrates.VertebratesDomain;
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -42,7 +43,8 @@ public class SearchController {
                 new PlantsDomain(), "Plants",
                 new ChemistryDomain(), "Chemistry",
                 new InsectsDomain(), "Insects",
-                new ArachnidsDomain(), "Arachnids"
+                new ArachnidsDomain(), "Arachnids",
+                new VertebratesDomain(), "Birds and reptiles"
         );
     }
 

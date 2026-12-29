@@ -209,6 +209,7 @@ Read more: [ADR-022 (identity model)](docs/adr/rationale/ADR-022-entity-identity
 |--------|----------------|
 | [insects](domains/insects/README.md) | Reference organism domain: Linnaean hierarchy, vision-assisted identification, observations, features, life stages |
 | [plants](domains/plants/README.md) | Botanical catalog mirroring the insects evidence stack |
+| [vertebrates](domains/vertebrates/README.md) | Birds and reptiles: ranks, facts such as diet and venom, and their place on the tree of life |
 | [chemistry](domains/chemistry/README.md) | Compounds, elements, and chemical properties referenced across domains |
 | [soil](domains/soil/README.md) | Soil chemistry, exchangeable-cation optima, amendment history |
 | [garden](domains/garden/README.md) | Plantings and planted zones, the cultivated layer over the wild catalog |
@@ -224,7 +225,7 @@ Read more: [ADR-022 (identity model)](docs/adr/rationale/ADR-022-entity-identity
 Skeletal organism domains awaiting activation, built on the same blueprint:
 [arachnids](domains/arachnids/README.md), [fungi](domains/fungi/README.md),
 [microbes](domains/microbes/README.md), [molluscs](domains/molluscs/README.md),
-[vertebrates](domains/vertebrates/README.md), [worms](domains/worms/README.md),
+[worms](domains/worms/README.md),
 [weather](domains/weather/README.md).
 
 ### Kernels

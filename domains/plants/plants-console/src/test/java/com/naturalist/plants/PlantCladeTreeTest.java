@@ -31,6 +31,11 @@ class PlantCladeTreeTest {
     }
 
     @Test
+    void pageUrl_vertebrateCladeCrossesToVertebrates() {
+        assertThat(PlantCladeTree.pageUrl(step("aves", CladeRegion.VERTEBRATE))).isEqualTo("/vertebrates/clades/aves");
+    }
+
+    @Test
     void pageUrl_noStepHasNoPage() {
         assertThat(PlantCladeTree.pageUrl(null)).isNull();
     }
