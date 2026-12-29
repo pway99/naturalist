@@ -115,9 +115,13 @@ public interface CladeEntityCollections {
             return new ReferenceCollection(List.of());
         }
 
-        /** The references recognising {@code clade}; empty when it has none here. */
+        /** The references recognising {@code clade}; empty when it has none here, or is no valid name (counted at WARN). */
         public Set<CladeReference> forClade(CladeName clade) {
-            return Set.copyOf(elementsForKey(clade));
+            return observer().arguments("forClade", i -> i
+                    .entityName(clade, "clade"))
+                    .observe(Level.WARN)
+                    .whenValid(() -> Set.copyOf(elementsForKey(clade)))
+                    .otherwise(Set::of);
         }
 
         /** The ids of the references here whose citation is not among {@code wanted}: what a save deletes. */

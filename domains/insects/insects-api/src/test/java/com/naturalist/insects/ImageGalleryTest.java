@@ -5,15 +5,22 @@ import com.naturalist.observation.OrganismImage;
 import com.naturalist.insects.InsectEntityCollections.ImageCollection;
 import com.naturalist.insects.InsectEntityCollections.ImageGallery;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ImageGalleryTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static final InsectSpeciesName SPECIES_A = InsectSpeciesName.of("species-a");
     private static final InsectSpeciesName SPECIES_B = InsectSpeciesName.of("species-b");
@@ -74,6 +81,35 @@ class ImageGalleryTest {
         ImageCollection result = gallery.forEntity(null);
 
         assertThat(result.isEmpty()).isTrue();
+        assertThat(counts.violationsUnder("ImageGallery.forEntity.name")).extracting(ObserverCount::level)
+                .containsExactly("warn");
+    }
+
+    @Test
+    void of_leavesOutAnImageWithoutAValidParent_andCountsIt() {
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> kept = image(SPECIES_A);
+
+        ImageGallery gallery = ImageGallery.of(
+                Arrays.asList(kept, image(null), image(InsectSpeciesName.of("Not Kebab")), null));
+
+        assertThat(gallery.stream()).containsExactly(kept);
+        assertThat(gallery.forEntity(SPECIES_A).stream()).containsExactly(kept);
+        assertThat(counts.violationsUnder("ImageGallery.of.image")).hasSize(3);
+    }
+
+    @Test
+    void of_keepsAnImageThatIsWrongElsewhere() {
+        OrganismImage<InsectImageId, InsectObservationId, InsectRankName> undated =
+                new OrganismImage<InsectImageId, InsectObservationId, InsectRankName>(
+                        InsectImageId.create(), SPECIES_A, null, PhotoId.create(), null);
+
+        assertThat(ImageGallery.of(List.of(undated)).forEntity(SPECIES_A).stream()).containsExactly(undated);
+    }
+
+    @Test
+    void of_noCollection_isEmptyAndCounted() {
+        assertThat(ImageGallery.of(null).isEmpty()).isTrue();
+        assertThat(counts.violationsUnder("ImageGallery.of.images")).hasSize(1);
     }
 
     @Test

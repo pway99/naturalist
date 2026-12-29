@@ -67,8 +67,11 @@ public record CorrectionLinks(EolPageId page, List<WebAddress> citations) implem
      * EOL page.
      */
     public static Set<String> brokenRules(@Nullable String text) {
+        if (text == null) {
+            return Set.of(Tokens.ONE_EOL_PAGE);
+        }
         Set<String> broken = new LinkedHashSet<String>();
-        Tokens.of(text == null ? "" : text).rules().forEach((rule, kept) -> {
+        Tokens.of(text).rules().forEach((rule, kept) -> {
             if (!kept) {
                 broken.add(rule);
             }
@@ -83,7 +86,7 @@ public record CorrectionLinks(EolPageId page, List<WebAddress> citations) implem
         static final String AT_MOST_TEN_LINKS = "atMostTenLinks";
         static final String LINKS_ARE_WEB_ADDRESSES = "linksAreWebAddresses";
 
-        static Tokens of(String text) {
+        private static Tokens of(String text) {
             Set<String> pages = new LinkedHashSet<String>();
             Set<String> others = new LinkedHashSet<String>();
             for (String token : text.strip().split("\\s+")) {

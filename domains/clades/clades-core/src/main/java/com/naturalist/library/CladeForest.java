@@ -124,6 +124,9 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
     }
 
     Optional<CladeInfo> clade(CladeName name) {
+        observer.arguments("clade", i -> i
+                .entityName(name, "name"))
+                .throwWhenInvalid();
         return layout.clade(name);
     }
 
@@ -132,16 +135,25 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
      * step for a clade off the tree, none for an unknown name.
      */
     List<CladeStep> trail(CladeName name) {
+        observer.arguments("trail", i -> i
+                .entityName(name, "name"))
+                .throwWhenInvalid();
         return layout.trail(name);
     }
 
     /** The trail of {@code lineage}, laid out as a placed clade's own. */
     List<CladeStep> trailThrough(EolLineage lineage) {
+        observer.arguments("trailThrough", i -> i
+                .readModel(lineage, "lineage"))
+                .throwWhenInvalid();
         return layout.trailThrough(lineage);
     }
 
     /** The clade's child clades, by display name; none for a clade off the tree. */
     List<CladeInfo> children(CladeName name) {
+        observer.arguments("children", i -> i
+                .entityName(name, "name"))
+                .throwWhenInvalid();
         return layout.children(name);
     }
 
@@ -152,7 +164,15 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
 
     /** The step a clade shows as its own: the last step of its trail. */
     CladeStep stepOf(CladeInfo info) {
-        return layout.stepOf(info);
+        MethodObserver methodObserver = observer.forMethod("stepOf");
+        methodObserver.arguments(i -> i
+                .namedEntity(info, "info", only(CladeInfo::name)))
+                .throwWhenInvalid();
+        List<CladeStep> trail = layout.trail(info.name());
+        methodObserver.state(s -> s
+                .notEmpty(trail, "knownClade"))
+                .throwWhenInvalid();
+        return trail.getLast();
     }
 
     /**
@@ -209,7 +229,7 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
 
     /**
      * The forest's indexes, computed once from its clades and lineages when it is built: every clade's trail, its
-     * children and the roots. Not a domain type of its own; the forest's reads delegate to it.
+     * children and the roots. Not a domain type of its own; the forest's reads check their arguments and delegate to it.
      */
     private static final class Layout {
 
@@ -261,8 +281,7 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
             return clades.size();
         }
 
-        Optional<CladeInfo> clade(CladeName name) {
-            observer.arguments("clade", i -> i.entityName(name, "name")).throwWhenInvalid();
+        private Optional<CladeInfo> clade(CladeName name) {
             return Optional.ofNullable(clades.get(name));
         }
 
@@ -275,8 +294,7 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
          * The clade's trail, root first and the clade itself last, with no descriptions and no references; the clade's one
          * step for a clade off the tree, none for an unknown name.
          */
-        List<CladeStep> trail(CladeName name) {
-            observer.arguments("trail", i -> i.entityName(name, "name")).throwWhenInvalid();
+        private List<CladeStep> trail(CladeName name) {
             return trails.getOrDefault(name, List.of());
         }
 
@@ -285,29 +303,18 @@ record CladeForest(List<CladeInfo> clades, Map<EolPageId, EolLineage> lineages, 
          * a clade bookmarks it, the between-rungs clades where they gather, and its last node last (no between-rungs clade
          * follows it, since none gathers a node below the lineage).
          */
-        List<CladeStep> trailThrough(EolLineage lineage) {
-            observer.arguments("trailThrough", i -> i.readModel(lineage, "lineage")).throwWhenInvalid();
+        private List<CladeStep> trailThrough(EolLineage lineage) {
             return List.copyOf(lineageTrail(lineage));
         }
 
         /** The clade's child clades, by display name; none for a clade off the tree. */
-        List<CladeInfo> children(CladeName name) {
-            observer.arguments("children", i -> i.entityName(name, "name")).throwWhenInvalid();
+        private List<CladeInfo> children(CladeName name) {
             return children.getOrDefault(name, List.of());
         }
 
         /** The clades with no clade above them; one (Eukaryota) in a whole tree. */
         List<CladeInfo> roots() {
             return roots;
-        }
-
-        /** The step a clade shows as its own: the last step of its trail. */
-        CladeStep stepOf(CladeInfo info) {
-            MethodObserver methodObserver = observer.forMethod("stepOf");
-            methodObserver.arguments(i -> i.namedEntity(info, "info", only(CladeInfo::name))).throwWhenInvalid();
-            List<CladeStep> trail = trail(info.name());
-            methodObserver.state(i -> i.notEmpty(trail, "knownClade")).throwWhenInvalid();
-            return trail.getLast();
         }
 
         /** The last clade before {@code name} on its trail; called only for a placed clade, whose trail is built. */

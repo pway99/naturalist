@@ -9,12 +9,18 @@ import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import java.util.Arrays;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class InsectSpeciesInfoTest {
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     @Test
     void withPlacedInReturnsNewInstanceWithUpdatedCladeName() {
@@ -86,6 +92,28 @@ class InsectSpeciesInfoTest {
         InsectSpeciesInfo species = speciesWith(Set.of());
 
         assertThat(species.binomial(null)).isEqualTo("battus-philenor");
+    }
+
+    @Test
+    void labels_withAGenusThatHasNoValidName_areTheSlug_andCounted() {
+        InsectSpeciesInfo species = speciesWith(Set.of());
+
+        for (TaxonomicGenus unusable : Arrays.asList(null, TaxonomicGenus.of(""))) {
+            InsectGenusInfo genus = new InsectGenusInfo(InsectGenusName.of("battus"),
+                    InsectFamilyName.of("papilionidae"), unusable, displayNameDescription(), Set.of(), null, null);
+
+            assertThat(species.binomial(genus)).isEqualTo("battus-philenor");
+            assertThat(species.displayName(genus)).isEqualTo("battus-philenor");
+        }
+        assertThat(counts.violationsUnder("InsectSpeciesInfo.binomial.genus")).hasSize(2);
+        assertThat(counts.violationsUnder("InsectSpeciesInfo.displayName.genus")).hasSize(2);
+    }
+
+    @Test
+    void binomial_withoutGenus_countsNothing() {
+        speciesWith(Set.of()).displayName(null);
+
+        assertThat(counts.violations()).isEmpty();
     }
 
     @Test

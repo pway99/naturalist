@@ -16,6 +16,8 @@ import java.util.LinkedHashSet;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 
+import static com.naturalist.observability.Rules.only;
+
 /**
  * Namespace for the insects bounded context's {@link BehavioralCollection} return types.
  *
@@ -101,16 +103,11 @@ public interface InsectEntityCollections {
          * Use when the card entity matches the image parent rank (e.g. species cards).
          */
         public static ImageGallery of(Collection<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> images) {
-            // A null collection or null element is the kernel constructor's to count; an image with no
-            // parent cannot be grouped, so it is counted here and left out.
-            List<OrganismImage<InsectImageId, InsectObservationId, InsectRankName>> parented = images == null ? null
-                    : images.stream()
-                    .filter(image -> image == null || image.parentName() != null)
-                    .toList();
-            observer.state("of", i -> i
-                    .isTrue(images == null || parented.size() == images.size(), "everyImageHasParent"))
-                    .observe(Level.WARN);
-            return new ImageGallery(parented);
+            // An image without a valid parent cannot be grouped, so it is counted here and left out; one wrong
+            // elsewhere keeps its place, for the reader to judge.
+            return new ImageGallery(observer.validArguments("of", images, "images", Level.WARN, (i, image) -> i
+                    .namedEntity(image, "image", only(OrganismImage::parentName)))
+                    .toList());
         }
 
         /**
@@ -128,10 +125,15 @@ public interface InsectEntityCollections {
 
         /**
          * Returns the images grouped under the given entity name, or an empty
-         * {@link ImageCollection} if no images exist for that entity.
+         * {@link ImageCollection} if no images exist for that entity, or the name is
+         * invalid, which is counted at WARN.
          */
         public ImageCollection forEntity(InsectRankName name) {
-            return ImageCollection.of(elementsForKey(name));
+            return observer.arguments("forEntity", i -> i
+                    .identifier(name, "name"))
+                    .observe(Level.WARN)
+                    .whenValid(() -> ImageCollection.of(elementsForKey(name)))
+                    .otherwise(ImageCollection::empty);
         }
     }
 

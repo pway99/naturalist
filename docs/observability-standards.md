@@ -160,6 +160,9 @@ An argument needs no check, here and in rule 1, for one of three reasons.
 - The method is a factory: it does nothing but return a new value whose type declares `invariants()`, and may tidy the
   argument when it is there, as long as it leaves a null for them to see (Pat, 2026-12-28). A null then makes an invalid
   value, and whoever uses the value checks it.
+- So it is with a factory that a text tells which type to build (Pat, 2026-12-28). It looks the text up with `Enums.named`,
+  answers null for one it does not know, and otherwise only hands its other arguments, as they are, to the `of` of a type
+  that declares `invariants()`. Whoever asked checks the answer. A factory that does more is a finding.
 - A constructor keeps it, as it is, in a type that declares `invariants()`. They judge it. A record's compact
   constructor may change a part that is there, as long as it leaves a null for them to see.
 
@@ -167,6 +170,21 @@ An argument needs no check, here and in rule 1, for one of three reasons.
 // right: no check, since a null stays null and makes an invalid address
 public static EmailAddress of(@Nullable String value) {
     return new EmailAddress(value == null ? null : value.strip().toLowerCase(Locale.ROOT));
+}
+```
+
+```java
+// right: no check, since an unknown rank answers null and a malformed slug makes an invalid name
+static @Nullable ArachnidRankName read(@Nullable String rank, @Nullable String slug) {
+    LinealRank linealRank = Enums.named(LinealRank.class, rank);
+    if (!isArachnidRank(linealRank)) {
+        return null;
+    }
+    return switch (linealRank) {
+        case ORDER -> ArachnidOrderName.of(slug);
+        ...
+        case KINGDOM, PHYLUM, CLASS, SUBSPECIES -> null;
+    };
 }
 ```
 

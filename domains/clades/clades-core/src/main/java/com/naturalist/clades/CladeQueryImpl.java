@@ -44,6 +44,9 @@ class CladeQueryImpl implements CladeQuery {
 
     @Override
     public CladeCollection touchingEolNodes(Set<EolPageId> nodes) {
+        observer.arguments("touchingEolNodes", i -> i
+                .namedValueCollection(nodes, "nodes"))
+                .throwWhenInvalid();
         return CladeCollection.of(factory.assemble(infoQuery.touchingEolNodes(nodes)));
     }
 }

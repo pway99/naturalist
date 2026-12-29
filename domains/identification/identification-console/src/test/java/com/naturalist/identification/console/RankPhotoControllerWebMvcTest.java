@@ -301,6 +301,19 @@ class RankPhotoControllerWebMvcTest {
                 .andExpect(content().string(containsString("name=\"search\" value=\"helian &#34;thus\"")));
     }
 
+    /** The search itself cuts a longer term, so the form shows what was searched for. */
+    @Test
+    void move_refusedWithAnOverlongSearch_showsItCut() throws Exception {
+        placeSighted();
+
+        mockMvc.perform(admin(post(MOVE)).param("search", "h".repeat(101)).param("seenOn", SEEN_DAY))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"search\" value=\"" + "h".repeat(100) + "\"")));
+
+        assertThat(database.counts().violations("RankPhotoController.move.search"))
+                .extracting(ObserverCount::level).containsExactly("info");
+    }
+
     @Test
     void move_refusedWithAnOrganismChosen_showsTheChosenOne() throws Exception {
         placeSighted();

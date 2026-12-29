@@ -4,6 +4,7 @@ import com.naturalist.data.NaturalistDatabase;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.data.UniqueConstraint;
 import com.naturalist.exception.UniqueConstraintException;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.List;
@@ -42,7 +43,12 @@ public class CladeInfoTestEntitySource extends TestEntitySource<CladeName, Clade
     /** A clade is never saved over another clade's bookmark: refused, as the rdbms index refuses it. */
     @Override
     protected CladeInfo withKey(CladeInfo entity, CladeName key) {
-        observer.refused("withKey", "uniqueBookmark")
+        MethodObserver methodObserver = observer.forMethod("withKey");
+        methodObserver.arguments(i -> i
+                .namedEntity(entity, "entity")
+                .entityName(key, "key"))
+                .throwWhenInvalid();
+        methodObserver.refused("uniqueBookmark")
                 .throwWhenInvalid(() -> new UniqueConstraintException(entity, "eolNode", entity.placement().nodes()));
         return entity; // unreachable: a refused decision always throws
     }

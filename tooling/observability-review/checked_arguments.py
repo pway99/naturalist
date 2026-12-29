@@ -15,7 +15,9 @@ constant of an enum, when null has an answer of its own (Pat, 2026-12-28): the m
 for anything else. A value of our own types has rules, so it is still checked, and so is one the text is converted to.
 
 Nor does an argument of a factory that leaves a null for invariants() to see (Pat, 2026-12-28): it does nothing but build a
-value that has rules, and may tidy the argument only when it is there.
+value that has rules, and may tidy the argument only when it is there. Nor do the arguments of a factory that a text tells
+which type to build (Pat, 2026-12-28): it answers null for a text Enums.named does not know, and hands the others on as they
+are.
 
 It reads the method's syntax tree. What it cannot follow counts as not checked, so that it is reported.
 """
@@ -33,6 +35,7 @@ ASKS_FOR_A_TEXT = {'isNotBlank', 'isBlank', 'isNotEmpty', 'isEmpty'}
 LOOKS_UP = re.compile(r'(Query|Command|Repository|Transaction|Source|Service)$')
 NO_RULES = re.compile(r'java\.(lang\.(String|Integer|Long|Short|Double|Float|Boolean|Character)|time\.\w+|math\.\w+)$')
 NESTS = {'whenNotNull', 'when'}
+ENUMS = 'com.naturalist.ddd.Enums'
 
 
 class CheckedArguments:
@@ -48,7 +51,7 @@ class CheckedArguments:
         if TEXT.match(declaration['text']) and (self.answers_null(tree, argument) or counted_by_the_catch(tree, argument)):
             return True
         if self.answers_yes_or_no(tree, argument) or self.answers_a_missing(tree, argument, ()) \
-                or self.leaves_a_null(tree, argument):
+                or self.leaves_a_null(tree, argument) or self.picks_what_to_build(tree, argument):
             return True
         return self.by(tree, argument, bool(WRITTEN.match(declaration['text'])), None, ())
 
@@ -108,6 +111,42 @@ class CheckedArguments:
                 and not (c[2] and reads(c[2], argument)) and all(plain(a) for a in c[3] if reads(a, argument))
 
         return bool(parts) and all(plain(p) or read_out(p) or stays_null(p, argument) and self.only_reads(p, ()) for p in parts)
+
+    def picks_what_to_build(self, tree, argument):
+        """Whether the method only builds a value of the type a text names: T t = Enums.named(T.class, text);
+        if (...) { return null; } return switch (t) { case A -> TypeA.of(other); ... default -> null; }. The if asks only
+        about t, and the others are handed on as they are, to types that have rules. The argument is the text or one of the
+        others."""
+        statements, parameters = tree['children'][-1]['children'], Method(tree).parameters
+        if not may_be_null(tree) or [s['kind'] for s in statements] != ['VariableDeclaration', 'If', 'Return']:
+            return False
+        looked_up, unknown, answer = statements
+        c, picked = call(first_value(looked_up) or looked_up), declared(looked_up)
+        if not c or c[:2] != (ENUMS, 'named') or type_of(looked_up) not in self.enums or not plain(c[3][-1]):
+            return False
+        text = c[3][-1]['text']
+        then = unknown['children'][1]
+        then = then['children'][0] if then['kind'] == 'Block' and len(then['children']) == 1 else then
+        if len(unknown['children']) != 2 or then['kind'] != 'Return' or [x['text'] for x in then['children']] != ['null'] \
+                or any(reads(unknown['children'][0], p) for p in parameters):
+            return False
+        switch = answer['children'][0] if answer['children'] else None
+        if not switch or switch['kind'] != 'SwitchExpression' or not reads(switch['children'][0], picked) \
+                or any(reads(switch['children'][0], p) for p in parameters):
+            return False
+        others = set()
+        for case in switch['children'][1:]:
+            body = case['children'][-1]
+            if case['kind'] != 'Case' or body['kind'] != 'RuleBody' or len(body['children']) != 1:
+                return False
+            built = body['children'][0]
+            if built['text'] == 'null':
+                continue
+            c = call(built)
+            if not c or c[0] not in self.kinds or c[1] != 'of' or not all(plain(a) and a['text'] in parameters for a in c[3]):
+                return False
+            others.update(a['text'] for a in c[3])
+        return bool(others) and text not in others and argument in {text, *others}
 
     def has_no_rules(self, tree, argument):
         """Whether the argument's type has none: it is a text, a number, a time or an enum of ours, and no collection."""
