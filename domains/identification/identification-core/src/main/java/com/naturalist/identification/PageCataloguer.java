@@ -79,7 +79,8 @@ final class PageCataloguer {
             return i -> i
                     .readModel(placement, "placement")
                     .whenNotNull(placement, c -> c.notNull(placement.placed(), "placed"))
-                    .notNull(receiver, "receiver");
+                    .notNull(receiver, "receiver")
+                    .valueObjectOrNull(held, "held");
         }
     }
 
