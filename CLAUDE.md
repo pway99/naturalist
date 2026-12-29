@@ -152,8 +152,8 @@ bootstrap                   →  application
                                the rule-1 allow-list below
 <organism>-api              →  the same, plus taxonomy
 <organism>-core             →  <organism>-api, identification-api; a core that receives identifications
-                               (insects, arachnids, plants) also authority and library-api; any <domain>-core may depend on eol-api
-                               (Pat, 2026-12-16), and insects, plants and arachnids declare it
+                               (insects, arachnids, plants, vertebrates) also authority and library-api; any <domain>-core may
+                               depend on eol-api (Pat, 2026-12-16), and those four declare it
 identifiers                 →  framework
 field-notes                 →  framework
 taxonomy                    →  framework

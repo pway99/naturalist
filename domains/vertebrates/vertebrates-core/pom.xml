@@ -24,7 +24,23 @@
             <groupId>com.naturalist</groupId>
             <artifactId>catalog</artifactId>
         </dependency>
-        <!-- EntityRefResolver: how a citation or a journal entry names a vertebrate (rule 2: core may import an api). -->
+        <!-- OnlineSource and CitationName: the EOL citation each new rank gets. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>authority</artifactId>
+        </dependency>
+        <!-- The placement's lineage, page ids and EOL's citation helper (rule 2: core may import an api). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>eol-api</artifactId>
+        </dependency>
+        <!-- The receiver port the shared identification pipeline hands the vertebrates' answers to (rule 2). -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-api</artifactId>
+        </dependency>
+        <!-- EntityRefResolver: how a citation or a journal entry names a vertebrate; LibraryCommand
+             (citations) and TreeOfLifeQuery (a new order's clade) (rule 2: core may import an api). -->
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>library-api</artifactId>
@@ -55,6 +71,16 @@
         <dependency>
             <groupId>com.naturalist</groupId>
             <artifactId>library-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>identification-test-context</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>language-model-test-context</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

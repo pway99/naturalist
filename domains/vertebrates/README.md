@@ -11,13 +11,14 @@ its own list.
 | Module | Holds |
 |---|---|
 | `vertebrates-api` | Rank records (order, family, genus, species), the facts (diet, activity, nesting, venom, birth), query and repository ports |
-| `vertebrates-core` | Query implementations, the rule for a fact found on a rank above, and the catalog search contribution |
+| `vertebrates-core` | Query implementations, the rule for a fact found on a rank above, the identification receiver and description worker, and the catalog search contribution |
 | `vertebrates-repository-test` | Seed JSON, `TestEntitySource`s, in-memory mocks and the repository contracts |
 | `vertebrates-repository-rdbms` | Postgres + MyBatis adapters and `schema/vertebrates.sql` |
 | `vertebrates-test-context` | The domain's queries for other modules' tests |
 | `vertebrates-console` | Pages under `/birds`, `/reptiles` and `/vertebrates` |
 
-Its photos come from naturalists, who share them from their journals. It has no photo identification yet.
+Its photos come from naturalists, who share them from their journals. A photo of a bird or reptile can be identified, and a new species then joins the catalogue with no facts until
+someone records them from a source.
 
 ## Learn more
 - [CLAUDE.md](CLAUDE.md) — the rules this model rests on
