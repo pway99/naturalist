@@ -201,10 +201,11 @@ class EcologyPatternQueryImpl implements PatternQuery {
 
     private static String temperatureLabel(Conditions.SoilReading reading) {
         String depth = NamedValues.value(reading.depth()).stripTrailingZeros().toPlainString();
+        BigDecimal celsius = NamedValues.value(reading.celsius());
         String band;
-        if (reading.celsius().compareTo(COOL_BELOW) < 0) {
+        if (celsius.compareTo(COOL_BELOW) < 0) {
             band = "under 10 °C";
-        } else if (reading.celsius().compareTo(WARM_ABOVE) > 0) {
+        } else if (celsius.compareTo(WARM_ABOVE) > 0) {
             band = "over 20 °C";
         } else {
             band = "10–20 °C";

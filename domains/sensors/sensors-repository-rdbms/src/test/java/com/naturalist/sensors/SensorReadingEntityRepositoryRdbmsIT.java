@@ -3,6 +3,7 @@ package com.naturalist.sensors;
 import com.naturalist.exception.EntityNotFoundException;
 import com.naturalist.measurements.ElectricalConductivity;
 import com.naturalist.measurements.MoisturePercent;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.persistence.test.RdbmsTestExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -45,7 +46,7 @@ class SensorReadingEntityRepositoryRdbmsIT implements SensorReadingEntityReposit
                 TestSensorsIdentifiers.Sensors.BackyardEc.name, BACKYARD, null, Instant.parse("2026-04-20T12:00:00Z"),
                 250, MoisturePercent.of(new BigDecimal("53.2")),
                 ElectricalConductivity.of(new BigDecimal("0.85")),
-                new BigDecimal("17.4"), "sunny");
+                TemperatureCelsius.of(new BigDecimal("17.4")), "sunny");
 
         repository().insert(full);
 

@@ -307,3 +307,6 @@ of these are Pat's:
   `JournalForms`. Pat, 2026-12-28.
 - `SnapshotCache.rebuild` and `SecretProvider.require` pass rule 29: each observes for a class known only at run time, and
   its metrics keep saying which owner or source failed. Pat, 2026-12-28.
+- `OnlineSource.year` has no limit, and passes rule 19. Pat, 2026-12-29.
+- A temperature is recorded in Celsius, and a port converts to and from Fahrenheit. `SensorReading.temperatureCelsius` is a
+  `TemperatureCelsius`, which is wrong only below absolute zero (19). Pat, 2026-12-29.

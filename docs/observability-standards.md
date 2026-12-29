@@ -808,6 +808,8 @@ Pat ruled on these; a script still lists them.
 - `SnapshotCache.rebuild` and `SecretProvider.require` (29), which make their `Observer` in the method (Pat, 2026-12-28).
   Each observes for a class known only at run time, the cache's owner and the class that implements the port, and its
   metrics must keep naming that class. This covers no other call.
+- `OnlineSource.year` (19), which has no limit (Pat, 2026-12-29): the year is what the source gives, and nothing in the
+  project says which years are wrong.
 
 ## Meters that are not checks
 

@@ -3,12 +3,12 @@ package com.naturalist.ecology.journal;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.measurements.DepthInches;
+import com.naturalist.measurements.TemperatureCelsius;
 import com.naturalist.observability.Constraints;
 import com.naturalist.sensors.SensorName;
 import com.naturalist.soil.SoilProfileName;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.function.Consumer;
@@ -54,7 +54,7 @@ public record Conditions(
      * @param sensor     the sensor that took it
      */
     public record SoilReading(
-            BigDecimal celsius,
+            TemperatureCelsius celsius,
             DepthInches depth,
             Instant recordedAt,
             SensorName sensor
@@ -63,7 +63,7 @@ public record Conditions(
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .notNull(celsius, "celsius")
+                    .namedValue(celsius, "celsius")
                     .namedValue(depth, "depth")
                     .notNull(recordedAt, "recordedAt")
                     .entityName(sensor, "sensor");
