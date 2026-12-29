@@ -7,6 +7,7 @@ import com.naturalist.authority.eol.hierarchy.EolProvenance;
 import com.naturalist.authority.eol.hierarchy.EolReleaseName;
 import com.naturalist.authority.eol.hierarchy.EolTaxon;
 import com.naturalist.authority.eol.hierarchy.EolTaxonName;
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.observability.Observer;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,13 @@ class PageCataloguerTest {
     @Test
     void landing_withoutAReceiver_isInvalid() {
         assertThat(violations(new PageCataloguer.Landing(PLACED, null, null))).containsExactly("receiver");
+    }
+
+    @Test
+    void landing_onARankWithoutADomain_isInvalid() {
+        EntityRef broken = new EntityRef(null, receiver.ref().name());
+
+        assertThat(violations(new PageCataloguer.Landing(PLACED, receiver, broken))).containsExactly("held.domain");
     }
 
     private static EolPlacement placement(@Nullable EolTaxon placed, @Nullable EolLineage lineage) {
