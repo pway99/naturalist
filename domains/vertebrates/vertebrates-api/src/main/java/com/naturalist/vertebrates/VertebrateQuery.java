@@ -1,5 +1,10 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.vertebrates.VertebrateEntityCollections.ObservationCollection;
+import com.naturalist.vertebrates.VertebrateEntityCollections.ImageGallery;
+import com.naturalist.vertebrates.VertebrateEntityCollections.ImageCollection;
+import com.naturalist.observation.OrganismObservation;
+import com.naturalist.observation.OrganismImage;
 import com.naturalist.data.EntityQuery;
 import com.naturalist.vertebrates.VertebrateEntityCollections.ActivityCollection;
 import com.naturalist.vertebrates.VertebrateEntityCollections.DietCollection;
@@ -87,5 +92,33 @@ public interface VertebrateQuery {
 
         /** The facts recorded for each of {@code subjects} itself, never for a rank above, in one read. */
         ActivityCollection forSubjects(Set<VertebrateRankName> subjects);
+    }
+
+    interface ObservationQuery extends EntityQuery<VertebrateObservationId,
+            OrganismObservation<VertebrateObservationId, VertebrateRankName>, ObservationCollection> {
+    }
+
+    interface ImageQuery extends EntityQuery<VertebrateImageId,
+            OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>, ImageCollection> {
+
+        /**
+         * All photographs attached at the given rank name. Attachment is by the image's typed
+         * {@link OrganismImage#parentName()}, so a genus-level identification surfaces the
+         * genus's own photos, not its species'.
+         */
+        ImageCollection forParentName(VertebrateRankName parentName);
+
+        /** Batched sibling of {@link #forParentName(VertebrateRankName)} across a set of ranks. */
+        ImageCollection forParentNames(Set<VertebrateRankName> parentNames);
+
+        /**
+         * The photographs of each rank's whole subtree, grouped under that rank: a photo of a species
+         * is in its genus's, family's and order's group. Every requested rank is a key, empty when its
+         * subtree has no photos. When one requested rank lies below another, a photo goes to the
+         * nearer one only, so ask with siblings. The child cards of a rank page read their pictures
+         * from this; the page's own photos stay {@link #forParentName(VertebrateRankName)}, so none
+         * shows twice.
+         */
+        ImageGallery forRankHierarchies(Set<VertebrateRankName> rankNames);
     }
 }

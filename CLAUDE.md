@@ -249,7 +249,7 @@ Rules:
    Nothing else: never `language-model-api` (only a core calls the model, and no api exposes it), and never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
    `taxonomy` in arachnids, ecology, identification, insects, library, microbes, plants, vertebrates and worms; `observation` in
-   arachnids, ecology, identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in
+   arachnids, ecology, identification, insects, photos, plants, vertebrates and zone; `habitat` in insects; `biogeography` in
    plants; `measurements` in chemistry, ecology, microbes, sensors, soil, weather and zone; `catalog` in arachnids,
    chemistry, ecology, identification, insects, library, plants and vertebrates; `authority` in clades, insects, library and `eol-api`; `eol-api` in
    clades, identification and library. The organism apis (insects, plants, arachnids, vertebrates) never depend on `eol-api`: what

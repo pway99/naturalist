@@ -1,5 +1,7 @@
 package com.naturalist.vertebrates;
 
+import java.util.UUID;
+
 /**
  * Hardcoded identifier constants for deterministic vertebrates repository test authoring.
  * <p>
@@ -127,5 +129,28 @@ public class TestVertebratesIdentifiers {
         public static class CharadriusVociferus {
             public static final VertebrateSpeciesName name = VertebrateSpeciesName.of("charadrius-vociferus");
         }
+    }
+
+    /**
+     * Sightings and photos the tests insert as they run. The catalogue has none of its own yet, and inventing one would
+     * put a false sighting on the public site, so these never appear in a seed file.
+     */
+    public static class TestOnly {
+
+        private TestOnly() {
+        }
+
+        public static final VertebrateObservationId observation =
+                VertebrateObservationId.of(UUID.fromString("026ee000-0000-7000-8000-000000000011"));
+        public static final VertebrateObservationId secondObservation =
+                VertebrateObservationId.of(UUID.fromString("026ee000-0000-7000-8000-000000000012"));
+        public static final VertebrateObservationId absentObservation =
+                VertebrateObservationId.of(UUID.fromString("026ee000-0000-7000-8000-000000000013"));
+        public static final VertebrateImageId image =
+                VertebrateImageId.of(UUID.fromString("026ee000-0000-7000-8000-000000000021"));
+        public static final VertebrateImageId secondImage =
+                VertebrateImageId.of(UUID.fromString("026ee000-0000-7000-8000-000000000022"));
+        public static final VertebrateImageId absentImage =
+                VertebrateImageId.of(UUID.fromString("026ee000-0000-7000-8000-000000000023"));
     }
 }

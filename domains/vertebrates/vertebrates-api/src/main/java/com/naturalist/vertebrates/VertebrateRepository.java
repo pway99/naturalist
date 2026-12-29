@@ -1,5 +1,7 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.observation.OrganismObservation;
+import com.naturalist.observation.OrganismImage;
 import com.naturalist.data.EntityRepository;
 
 import java.util.List;
@@ -47,5 +49,31 @@ class VertebrateRepository {
 
         /** The facts recorded for each of {@code subjects} itself, in one read; a rank with none is skipped. */
         List<VertebrateActivity> getBySubjects(Set<VertebrateRankName> subjects);
+    }
+
+    protected interface ImageRepository
+            extends EntityRepository<VertebrateImageId,
+            OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> {
+
+        /** Removes the images with {@code ids}, in one statement; an id no image has is skipped. */
+        void deleteAll(Set<VertebrateImageId> ids);
+
+        List<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> getByParentName(
+                VertebrateRankName parentName);
+
+        /** Batched sibling of {@link #getByParentName} across a set of parents, at any rank. */
+        List<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> getByParentNames(
+                Set<VertebrateRankName> parentNames);
+    }
+
+    protected interface ObservationRepository
+            extends EntityRepository<VertebrateObservationId,
+            OrganismObservation<VertebrateObservationId, VertebrateRankName>> {
+
+        /**
+         * Removes the observations with {@code ids} and what hangs off them (candidates), in one transaction; an id no
+         * observation has is skipped.
+         */
+        void deleteAll(Set<VertebrateObservationId> ids);
     }
 }
