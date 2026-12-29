@@ -102,6 +102,8 @@ The root `pom.xml` remains the only place a Maven version lives. For the client:
   the lockfile is committed. The image and CI install with `npm ci --ignore-scripts`.
 - The Node build image is pinned by full version in the `Dockerfile`, like the Temurin runtime.
 - Dependabot gains an `npm` entry for the client, grouped like the others.
+- *Added (Pat, 2026-12-29):* a new version waits a week before the client takes it, by Dependabot's
+  `cooldown` and by `min-release-age` in `.npmrc`. Security updates do not wait.
 
 ### D8. Same origin, same session, same limits
 

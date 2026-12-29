@@ -98,6 +98,10 @@ updates:
       interval: weekly
       day: monday
     versioning-strategy: increase
+    # A malicious npm release is usually caught within days, so a version is a week old before it is proposed.
+    # .npmrc holds an install by hand to the same week. Security updates do not wait.
+    cooldown:
+      default-days: 7
     ignore:
       # Two packages hold the client on TypeScript 6; remove this once both are settled.
       # typescript-eslint does not accept TypeScript 7 yet (its peer range stops below 6.1), so npm ci fails
