@@ -13,6 +13,8 @@ import java.util.List;
  */
 interface EolTraitMetadataRepositoryTest extends EntityRepositoryTest<EolMetadataName, EolTraitMetadata> {
 
+    Observer observer = Observer.forClass(EolTraitMetadataRepositoryTest.class);
+
     EolTermUri REFERENCE = EolTermUri.of("http://eol.org/schema/reference/referenceID");
 
     @Override
@@ -49,8 +51,7 @@ interface EolTraitMetadataRepositoryTest extends EntityRepositoryTest<EolMetadat
 
     @Override
     default EolTraitMetadata modifiedEntity(EolTraitMetadata original) {
-        Observer.forClass(EolTraitMetadataRepositoryTest.class)
-                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+        observer.arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
                 .throwWhenInvalid();
         return new EolTraitMetadata(original.name(), original.predicate(),
                 EolTraitValue.Literal.of("Modified reference text"));

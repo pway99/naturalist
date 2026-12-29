@@ -14,6 +14,8 @@ import java.util.List;
  */
 interface EolTraitResourceRepositoryTest extends EntityRepositoryTest<EolResourceName, EolResource> {
 
+    Observer observer = Observer.forClass(EolTraitResourceRepositoryTest.class);
+
     @Override
     EolTraitRepository.ResourceRepository repository();
 
@@ -52,8 +54,7 @@ interface EolTraitResourceRepositoryTest extends EntityRepositoryTest<EolResourc
 
     @Override
     default EolResource modifiedEntity(EolResource original) {
-        Observer.forClass(EolTraitResourceRepositoryTest.class)
-                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+        observer.arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
                 .throwWhenInvalid();
         return new EolResource(original.name(), original.resourceId(), original.title() + " modified",
                 "Modified partner", WebAddress.of("https://example.org/modified"), "Modified description.", 999,

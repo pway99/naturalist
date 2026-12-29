@@ -72,6 +72,8 @@ import org.jspecify.annotations.Nullable;
 public sealed interface PlantRankName extends RankName
         permits PlantOrderName, PlantFamilyName, PlantGenusName, PlantSpeciesName {
 
+    Observer observer = Observer.forClass(PlantRankName.class);
+
     /**
      * Creates the appropriate permit for the given slug and Linnaean rank. Only the
      * four ranks plants catalogues — order, family, genus, species — are supported.
@@ -79,7 +81,7 @@ public sealed interface PlantRankName extends RankName
      * refused with an {@link com.naturalist.exception.InvariantViolationException}.
      */
     static PlantRankName of(String slug, LinealRank rank) {
-        Observer.forClass(PlantRankName.class).arguments("of", i -> i
+        observer.arguments("of", i -> i
                 .kebabFormat(slug, "slug")
                 .notNull(rank, "rank")
                 .isTrue(isPlantRank(rank), "plantRank"))

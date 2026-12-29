@@ -18,7 +18,8 @@ from collections import Counter
 
 from kaname import changed_lines, Engine, refresh_model
 
-SCRIPTS = ['argument_observations', 'state_observations', 'exception_observations', 'null_checks', 'invariant_definitions']
+SCRIPTS = ['argument_observations', 'state_observations', 'exception_observations', 'null_checks', 'invariant_definitions',
+           'observer_fields']
 STANDARD = {
     'ARGUMENTS_NOT_OBSERVED': 1, 'TAKES_METHOD_OBSERVER': 2, 'SHARED_METHOD_OBSERVER': 2, 'ARGUMENT_RESULT_IGNORED': 3,
     'ARGUMENT_LEFT_OUT': 4, 'CONSTRAINT_TOO_WEAK': 5, 'PARTS_CHECKED_BY_HAND': 5,
@@ -27,7 +28,8 @@ STANDARD = {
     'PART_MAY_BE_NULL': 11, 'CATCH_NOT_OBSERVED': 13, 'CATCH_OBSERVED_ELSEWHERE': 13, 'HANDLING_DOES_NOT_MATCH': 14,
     'ENDING_NOT_RECORDED': 14, 'CAUSE_DROPPED': 14, 'RECORDED_UNDER_ANOTHER_METHOD': 15, 'SAME_NAME_FOR_ANOTHER_TRY': 15,
     'NAME_UNLIKE_THE_CALL': 15, 'THROW_NOT_OBSERVED': 16, 'NULL_CHECK_AT_STARTUP': 17, 'NULL_CHECK_NOT_OBSERVED': 17,
-    'NO_INVARIANTS': 18, 'PART_NOT_COVERED': 19, 'PART_CONSTRAINT_TOO_WEAK': 20}
+    'NO_INVARIANTS': 18, 'PART_NOT_COVERED': 19, 'PART_CONSTRAINT_TOO_WEAK': 20,
+    'OBSERVER_MADE_IN_A_METHOD': 29}
 LINES = ('line', 'checkLine', 'callLine', 'valueLine')
 
 

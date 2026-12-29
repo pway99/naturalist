@@ -15,6 +15,8 @@ import java.util.Set;
  */
 interface EolTermRepositoryTest extends EntityRepositoryTest<EolTermName, EolTerm> {
 
+    Observer observer = Observer.forClass(EolTermRepositoryTest.class);
+
     @Override
     EolTraitRepository.TermRepository repository();
 
@@ -52,8 +54,7 @@ interface EolTermRepositoryTest extends EntityRepositoryTest<EolTermName, EolTer
 
     @Override
     default EolTerm modifiedEntity(EolTerm original) {
-        Observer.forClass(EolTermRepositoryTest.class)
-                .arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
+        observer.arguments("modifiedEntity", i -> i.namedEntity(original, "original"))
                 .throwWhenInvalid();
         return new EolTerm(original.name(), original.uri(), original.label() + " modified", EolTerm.Kind.METADATA,
                 Set.of(TestEolTraitIdentifiers.Terms.FirstAppearance.uri));
