@@ -840,9 +840,9 @@ Every class under `src/main`, the repository mocks, test contexts and `-mock` mo
 - tools run by hand or before the app starts: `test-db-seeder`, `eol-importer`;
 - build tooling: `naturalist-rewrite`;
 - the classes that do the observing, which cannot check their own arguments without calling themselves:
-  `Observer`, `MethodObserver`, `Constraints`, `Rule`, `Rules`, `InvariantObservation`, `Metric` and everything in
-  `com.naturalist.observability.constraints`. The rest of `com.naturalist.observability`, such as
-  `metrics`, follows the rules.
+  `Observer`, `MethodObserver`, `Constraints`, `ConstraintCollection`, `ConstraintSet` (Pat, 2026-12-28), `Rule`,
+  `Rules`, `InvariantObservation`, `Metric` and everything in `com.naturalist.observability.constraints`. The rest of
+  `com.naturalist.observability`, such as `metrics`, follows the rules.
 
 ## What the scripts cannot see
 

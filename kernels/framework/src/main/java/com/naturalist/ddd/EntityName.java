@@ -52,16 +52,6 @@ public abstract class EntityName {
     }
 
     /**
-     * Null-safe accessor for {@link #errorMessage()} — returns {@code "null value"}
-     * when {@code name} itself is null, otherwise delegates to the instance method.
-     * Use this from constraint code that must render a message regardless of
-     * whether the EntityName reference is present.
-     */
-    public static String errorMessageFor(@Nullable EntityName name) {
-        return name == null ? "null value" : name.errorMessage();
-    }
-
-    /**
      * Null-safe validity check — {@code false} when {@code name} is null, otherwise
      * delegates to {@link #isValid()}.
      */

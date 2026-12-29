@@ -84,12 +84,25 @@ public record MetricsCriteria(Source source, String by, SequencedMap<String, Str
     }
 
     public MetricsCriteria with(String tag, String value) {
+        if (observer.arguments("with", i -> i
+                .notNull(tag, "tag")
+                .notNull(value, "value"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return unanswerable();
+        }
         SequencedMap<String, String> next = new LinkedHashMap<>(filters);
         next.put(tag, value);
         return new MetricsCriteria(source, by, next, window, hidden);
     }
 
     public MetricsCriteria without(String tag) {
+        if (observer.arguments("without", i -> i
+                .notNull(tag, "tag"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return unanswerable();
+        }
         SequencedMap<String, String> next = new LinkedHashMap<>(filters);
         next.remove(tag);
         return new MetricsCriteria(source, by, next, window, hidden);
@@ -105,11 +118,26 @@ public record MetricsCriteria(Source source, String by, SequencedMap<String, Str
 
     /** This question, leaving out every series whose {@code tag} value starts with {@code prefix}. */
     public MetricsCriteria hiding(String tag, String prefix) {
+        if (observer.arguments("hiding", i -> i
+                .notNull(tag, "tag")
+                .notNull(prefix, "prefix"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return unanswerable();
+        }
         SequencedMap<String, List<String>> next = new LinkedHashMap<>(hidden);
         List<String> prefixes = new ArrayList<>(next.getOrDefault(tag, List.of()));
         prefixes.add(prefix);
         next.put(tag, prefixes);
         return new MetricsCriteria(source, by, filters, window, next);
+    }
+
+    /**
+     * This question without its source, so that no store answers it. It is what a narrowing without its tag or value
+     * leads to: the question as it was could show what the caller meant to hide.
+     */
+    private MetricsCriteria unanswerable() {
+        return new MetricsCriteria(null, by, filters, window, hidden);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.naturalist.ddd;
 
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Objects;
@@ -61,8 +62,9 @@ public final class EntityNameSet<NAME extends EntityName> implements Observable 
         return names.size();
     }
 
-    public boolean contains(NAME name) {
-        return names.contains(name);
+    /** Whether the set holds {@code name}; a null is in no set. */
+    public boolean contains(@Nullable NAME name) {
+        return name != null && names.contains(name);
     }
 
     @Override

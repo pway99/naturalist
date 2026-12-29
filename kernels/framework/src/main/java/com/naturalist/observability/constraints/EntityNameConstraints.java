@@ -24,7 +24,7 @@ public interface EntityNameConstraints {
 
         @Override
         public String errorMessage() {
-            return EntityName.errorMessageFor(value);
+            return IdentifierConstraints.errorMessageFor(value);
         }
     }
 

@@ -45,11 +45,11 @@ public record PageRequest(int pageNumber, int pageSize, int lookahead)
     }
 
     public static PageRequest first(int pageSize) {
-        return of(0, pageSize, 0);
+        return new PageRequest(0, pageSize, 0);
     }
 
     public static PageRequest console(int pageNumber) {
-        return of(pageNumber, DEFAULT_CONSOLE_PAGE_SIZE, DEFAULT_LOOKAHEAD);
+        return new PageRequest(pageNumber, DEFAULT_CONSOLE_PAGE_SIZE, DEFAULT_LOOKAHEAD);
     }
 
     public int offset() {
