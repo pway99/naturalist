@@ -804,6 +804,9 @@ Pat ruled on these; a script still lists them.
   no other catch: whether these should use reflection at all is still open.
 - `InsectTreeBuilder.forSpecies` (5), under rule 26 (Pat, 2026-12-26): it builds the rank rows of the species page, and a
   bad value in a rank that the rows do not use must not cost the page.
+- `SnapshotCache.rebuild` and `SecretProvider.require` (29), which make their `Observer` in the method (Pat, 2026-12-28).
+  Each observes for a class known only at run time, the cache's owner and the class that implements the port, and its
+  metrics must keep naming that class. This covers no other call.
 
 ## Meters that are not checks
 
