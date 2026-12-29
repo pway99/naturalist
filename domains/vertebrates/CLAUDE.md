@@ -46,3 +46,10 @@ Real animals of one region, each fact cited to a published source through librar
 same rows are in `deploy/migrations/2026-12-29-add-vertebrates.sql`. Facts are recorded only by seed data or a migration;
 there is no form and no write command yet. No bird order has an EOL page, so the page shows its other source and no
 EOL link.
+
+## Photos and sightings
+
+A photo reaches a rank page only when a naturalist shares one from the journal and an admin approves it:
+`VertebrateCommand.photos()` keeps it as an observation with an image under it, and takes it off again. Both seed files,
+`vertebrate-images.json` and `field-observations.json`, are empty and stay so until a real one is contributed: an invented
+sighting would be public. Tests insert `VertebrateTestOnlyPhotos` themselves.
