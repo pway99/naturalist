@@ -229,9 +229,10 @@ insects-console, plants-console, arachnids-console
                                (RankPhotoQuery, through MovableRankPhotos: which photos get "Wrong organism?"), besides
                                their own api, core and the kernels and apis they read; ecology-test-context,
                                ecology-repository-test and identification-test-context in their tests only
-vertebrates-console         →  vertebrates-api, catalog, library-api (TreeOfLifeQuery, CitationQuery), spring-web,
-                               spring-webmvc, spring-context; vertebrates-, clades- and library-test-context in its
-                               tests only. It has no journal section or photos yet
+vertebrates-console         →  vertebrates-api, observation, catalog, library-api (TreeOfLifeQuery, CitationQuery),
+                               ecology-api (JournalQuery: a rank page's "Your journal" section), spring-web,
+                               spring-webmvc, spring-context; vertebrates-, clades-, library- and ecology-test-context
+                               and ecology-repository-test in its tests only
 vertebrates-test-context    →  vertebrates-api, vertebrates-core, vertebrates-repository-test
 library-console, soil-console, chemistry-console
                             →  in their tests only: catalog-inmem, for the real catalog; library-console also

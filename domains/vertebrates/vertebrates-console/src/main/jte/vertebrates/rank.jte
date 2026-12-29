@@ -4,7 +4,11 @@
 @import com.naturalist.vertebrates.RankView
 @import com.naturalist.vertebrates.SourceView
 @import com.naturalist.vertebrates.VertebrateCladeTrail
+@import com.naturalist.photos.PhotoId
+@import com.naturalist.vertebrates.VertebrateJournalSection
+@import com.naturalist.vertebrates.VertebrateRankName
 @import java.util.List
+@import java.util.Map
 
 @param RankView subject
 @param FactsPanel facts
@@ -14,6 +18,10 @@
 @param List<SourceView> sources = java.util.List.of()
 @param String childrenTitle = ""
 @param List<RankView> children = java.util.List.of()
+@param List<PhotoId> photos = java.util.List.of()
+@param Map<VertebrateRankName, List<PhotoId>> childPhotos = java.util.Map.of()
+@param boolean observable = false
+@param VertebrateJournalSection yourJournal = null
 @param String descriptionPreschool = ""
 @param String descriptionElementary = ""
 @param String descriptionSecondary = ""
@@ -52,6 +60,14 @@
         @template.components.eolFacts(name = subject.scientific(), rank = subject.rankLabel().toLowerCase())
     @endif
 
+    @template.vertebrates.gallery(photos = photos, alt = subject.title())
+
+    @if(observable)
+        @template.components.journalShortcuts(domain = "vertebrates", rank = subject.name().rank().name(), slug = subject.name().value())
+    @endif
+
+    @template.vertebrates.yourJournal(journal = yourJournal)
+
     @template.components.description(
     preschool = descriptionPreschool,
     elementary = descriptionElementary,
@@ -63,7 +79,7 @@
     @if(!children.isEmpty())
         <section>
             <h2>${childrenTitle}</h2>
-            @template.vertebrates.cards(ranks = children)
+            @template.vertebrates.cards(ranks = children, photos = childPhotos)
         </section>
     @endif
 
