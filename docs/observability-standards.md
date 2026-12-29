@@ -307,7 +307,8 @@ for being there: with `notNull`, or by asking the object a question that says so
 
 A behavioral collection may hold invalid values, for the consumer to observe (rule 26). So its `withX(...)` that answers
 a changed copy, as `SubZoneCollection.withReplaced` does, keeps an invalid argument and checks with `notNull` that it is
-there.
+there. So does a `withX(...)` of the type that holds the collection, when it puts its argument into it, as
+`Zone.withUpdatedSubZone` does.
 
 A rule across parts is picked by the method that computes it. The type opens that method when a consumer needs it,
 package-private by preference, and `public` only for a consumer in another package.

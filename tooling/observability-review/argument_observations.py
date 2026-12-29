@@ -495,12 +495,25 @@ def arguments_left_out(engine):
             'cannotSee': sorted(unnamed), 'leftOut': findings}
 
 
-def changes_a_collection(kind_of, method):
-    """Whether a method is a behavioral collection's withX(...) that answers the same collection: it keeps an invalid
-    argument for the consumer to observe, and only has to check that it is there (Pat, 2026-12-23)."""
+def changes_a_collection(kind_of, method, components=lambda owner: ()):
+    """Whether a method is a withX(...) that answers a changed copy of the collection it is on, or of the type that holds
+    one: it keeps an invalid argument for the consumer to observe, and only has to check that it is there (Pat, 2026-12-23
+    and 2026-12-28). A record's own withX(...), which replaces a component, puts nothing into a collection."""
     owner, signature = re.sub(r'[/$]', '.', method.split(':')[-1]).split('#', 1)
-    return bool(COPIES.match(signature)) and signature.rsplit(')L', 1)[-1] == f'{owner};' and \
-        kind_of.get(owner) == 'com.naturalist.ddd.BehavioralCollection'
+    if not COPIES.match(signature) or signature.rsplit(')L', 1)[-1] != f'{owner};':
+        return False
+    if kind_of.get(owner) == 'com.naturalist.ddd.BehavioralCollection':
+        return True
+    held = [re.sub(r'@\w+\s*', '', c) for c in components(owner)]
+    given = {t[1:-1].replace('/', '.').replace('$', '.').split('.')[-1] for t in parameter_types(method)}
+    return any(holds_many(kind_of, c) for c in held) and not given & {re.sub('<.*', '', c).split('.')[-1] for c in held}
+
+
+def holds_many(kind_of, component):
+    """Whether a component, by its declared type, is a collection."""
+    plain = re.sub('<.*', '', component)
+    return plain.split('.')[-1] in ('List', 'Set', 'Collection') or any(
+        kind == 'com.naturalist.ddd.BehavioralCollection' and f'.{fqn}'.endswith(f'.{plain}') for fqn, kind in kind_of.items())
 
 
 def constraints_and_names(engine):
@@ -551,7 +564,7 @@ def constraints_and_names(engine):
             kind = kind_of.get(type_name) if declared[0] == 'L' else None
             if kind:
                 engine.weighed[(method, argument)] = {'kind': kind, 'type': type_name, 'descriptor': declared, 'found': found}
-            kept = kind and engine.reading[(method, argument)] == {'notNull'} and changes_a_collection(kind_of, method)
+            kept = kind and engine.reading[(method, argument)] == {'notNull'} and changes_a_collection(kind_of, method, engine.parts.component_types)
             if kind and not kept and not engine.reading[(method, argument)] & CHECKED_BY[kind]:
                 if not engine.parts.checked_one_by_one(method, argument, declared, kind == 'com.naturalist.ddd.BehavioralCollection'):
                     parts = sorted(part for part, by in engine.parts.checked_by_hand(method, argument).items()

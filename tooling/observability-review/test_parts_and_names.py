@@ -6,6 +6,7 @@ own. They need no engine:
 """
 import unittest
 
+from argument_observations import changes_a_collection
 from picked_rules import passed_only_when_present, reads_its_own_name
 from test_entries import constraint, literal, name
 
@@ -76,6 +77,33 @@ class ItsOwnName(unittest.TestCase):
     def test_one_of_two_given_another_variable_is_found(self):
         both = node('Block', *(constraint('namedEntity', name(n), literal('species')) for n in ('species', 'identified')))
         self.assertFalse(reads_its_own_name(both, 'namedEntity', 'species'))
+
+
+KINDS = {'a.Beds.BedCollection': 'com.naturalist.ddd.BehavioralCollection', 'a.Bed': 'com.naturalist.ddd.NamedEntity',
+         'a.Garden': 'com.naturalist.ddd.Aggregate'}
+
+
+class ChangesACollection(unittest.TestCase):
+
+    def changes(self, method, *components):
+        return changes_a_collection(KINDS, f'x:y:m:{method}', lambda owner: components)
+
+    def test_a_collections_own_copy_passes(self):
+        self.assertTrue(self.changes('a/Beds$BedCollection#withReplaced(La/Bed;)La/Beds$BedCollection;'))
+
+    def test_a_copy_of_the_type_that_holds_the_collection_passes(self):
+        self.assertTrue(self.changes('a/Garden#withBed(La/Bed;)La/Garden;', 'Aspect', 'BedCollection'))
+        self.assertTrue(self.changes('a/Bed#withRecord(La/Record;)La/Bed;', '@Nullable Name', 'List<Record>'))
+
+    def test_a_copy_that_replaces_a_component_is_found(self):
+        self.assertFalse(self.changes('a/Garden#withAspect(La/Aspect;)La/Garden;', 'Aspect', 'BedCollection'))
+
+    def test_a_copy_of_a_type_that_holds_no_collection_is_found(self):
+        self.assertFalse(self.changes('a/Garden#withBed(La/Bed;)La/Garden;', 'Aspect'))
+
+    def test_a_method_that_answers_something_else_is_found(self):
+        self.assertFalse(self.changes('a/Garden#withBed(La/Bed;)La/Bed;', 'BedCollection'))
+        self.assertFalse(self.changes('a/Garden#planted(La/Bed;)La/Garden;', 'BedCollection'))
 
 
 if __name__ == '__main__':

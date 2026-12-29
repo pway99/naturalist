@@ -24,6 +24,7 @@ import com.naturalist.zone.TestZoneIdentifiers;
 import com.naturalist.zone.ZoneSharing;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -508,6 +509,67 @@ class JournalControllerWebMvcTest {
 
         assertThat(counts.violations("JournalController.recordSighting.participantsCatalogued")).singleElement()
                 .satisfies(count -> assertThat(count.level()).isEqualTo("info"));
+    }
+
+    @Test
+    void recordSighting_keepsALifeStageWithACommaWhole() throws Exception {
+        String redirect = mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("observedOn", "2026-01-02T10:00")
+                .param("participantRef", HONEY_BEE)
+                .param("participantStage", "egg, larva"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        mockMvc.perform(get(redirect).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("egg, larva")));
+    }
+
+    @Test
+    void recordSighting_keepsTheRowsAlignedWhenOneIsBlank() throws Exception {
+        String body = mockMvc.perform(post("/journal/sightings/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("participantRef", HONEY_BEE, BORAGE)
+                .param("participantStage", "", "in flower, fading"))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).contains("Say when you saw it.")
+                .containsSubsequence(HONEY_BEE, "name=\"participantStage\" maxlength=\"40\" value=\"\"",
+                        BORAGE, "value=\"in flower, fading\"");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "/journal/sightings/new, recordSighting, observedOn, Say when you saw it.",
+            "/journal/stakeouts/new, recordStakeout, startedOn, Say when the stakeout began.",
+            "/journal/stakeouts/new, recordStakeout, minutes, Say how many minutes you watched.",
+            "/journal/stakeouts/new, recordStakeout, targetRef, Pick what you watched.",
+            "/journal/stories/new, writeStory, title, Give the story a title.",
+            "/journal/stories/new, writeStory, body, Write the story."})
+    void anEmptyForm_isShownAgainInWords_andCountsTheFieldThatIsMissing(String page, String method, String field,
+                                                                        String sentence) throws Exception {
+        mockMvc.perform(post(page).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString(sentence)));
+
+        assertThat(counts.violations("JournalController." + method + ".form." + field)).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+    }
+
+    @ParameterizedTest
+    @MethodSource("edits")
+    void anEmptyEdit_isShownAgain_andCountsTheField(String page, String method, String field) throws Exception {
+        mockMvc.perform(post(page).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isUnprocessableContent());
+
+        assertThat(counts.violations("JournalController." + method + ".form." + field)).hasSize(1);
+    }
+
+    static Stream<Arguments> edits() {
+        return Stream.of(
+                Arguments.of("/journal/sightings/" + BEE_ON_BORAGE + "/edit", "correctSighting", "observedOn"),
+                Arguments.of("/journal/stakeouts/" + BORAGE_BEES_STAKEOUT + "/edit", "correctStakeout", "minutes"),
+                Arguments.of("/journal/stories/" + BORAGE_AFTERNOON + "/edit", "reviseStory", "title"));
     }
 
     @Test
@@ -1090,6 +1152,47 @@ class JournalControllerWebMvcTest {
         mockMvc.perform(get("/journal?before=yesterday&beforeId=nope").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("The borage afternoon")));
+
+        assertThat(counts.violations("JournalForms.cursor.cursorReadable")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+    }
+
+    @Test
+    void journal_withHalfACursor_showsTheNewestPage_andIsCounted() throws Exception {
+        assertThat(listPage("/journal?before=2026-05-01T10:00:00Z")).contains("The borage afternoon");
+
+        assertThat(counts.violations("JournalForms.cursor.bothParts")).singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("info", "argument");
+    }
+
+    @Test
+    void journal_withACursorNoEntryHas_showsTheNewestPage_andIsCounted() throws Exception {
+        // a version 4 id: every journal id is version 7
+        assertThat(listPage("/journal?before=2020-05-01T10:00:00Z&beforeId=0b0e5c3a-6c0f-4c5e-9c53-0d8f6a1b2c3d"))
+                .contains("The borage afternoon");
+
+        assertThat(counts.violationsUnder("JournalController.list.before")).isNotEmpty()
+                .extracting(ObserverCount::level).containsOnly("info");
+    }
+
+    @Test
+    void sighting_withAnErrorNoFormSends_showsNoMessage_andIsCounted() throws Exception {
+        mockMvc.perform(get("/journal/sightings/" + BEE_ON_BORAGE + "?error=made-up")
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk());
+
+        assertThat(counts.violations("JournalController.sighting.error")).singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("info", "argument");
+    }
+
+    @Test
+    void picker_aTermTooLong_isCountedAndCut() throws Exception {
+        mockMvc.perform(get("/journal/participants").param("q", "b".repeat(JournalController.PICKER_QUERY_LIMIT + 1))
+                .requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk());
+
+        assertThat(counts.violations("JournalController.participants.q")).singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("info", "argument");
     }
 
     private String listPage(String href) throws Exception {

@@ -5,7 +5,10 @@ import com.naturalist.ecology.StoryId;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
+import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.time.Instant;
 import java.util.List;
@@ -16,6 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class StoryTest {
 
     private static final Observer observer = Observer.forClass(StoryTest.class);
+
+    @RegisterExtension
+    final ObserverCounts counts = ObserverCounts.create();
 
     private static Story story(String title, String body, List<SightingId> sightings, List<StakeoutId> stakeouts) {
         return new Story(StoryId.create(), NaturalistName.of("pat"), title, body, sightings, stakeouts,
@@ -83,5 +89,18 @@ class StoryTest {
         assertThat(trimmed.sightings()).containsExactly(kept);
         assertThat(trimmed.stakeouts()).containsExactly(keptStakeout);
         assertThat(trimmed.id()).isEqualTo(story.id());
+    }
+
+    @Test
+    void withoutSighting_andWithoutStakeout_aMissingId_isCountedAndDropsNothing() {
+        Story story = story("title", "body", List.of(SightingId.create()), List.of(StakeoutId.create()));
+
+        assertThat(story.withoutSighting(null)).isSameAs(story);
+        assertThat(story.withoutStakeout(null)).isSameAs(story);
+
+        assertThat(counts.violations("Story.withoutSighting.sighting")).singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("warn", "argument");
+        assertThat(counts.violations("Story.withoutStakeout.stakeout")).singleElement()
+                .extracting(ObserverCount::level, ObserverCount::kind).containsExactly("warn", "argument");
     }
 }

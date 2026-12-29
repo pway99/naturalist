@@ -144,7 +144,7 @@ public class ZonesController {
         }
         String next = thenOf(methodObserver, then);
         LocalDate today = today();
-        model.addAttribute("form", new ZoneViews.NewForm("", "", next, List.of(), ZoneViews.typeChoices(null),
+        model.addAttribute("form", new ZoneViews.NewForm("", "", next, List.of(), ZoneViews.typeChoices(),
                 today.toString(), today.toString()));
         chrome(model, request);
         return "zone/new";
@@ -228,7 +228,8 @@ public class ZonesController {
                                 HttpServletResponse response, Model model) {
         response.setStatus(UNPROCESSABLE);
         model.addAttribute("form", new ZoneViews.NewForm(name == null ? "" : name, type == null ? "" : type.name(),
-                then, errors, ZoneViews.typeChoices(type), takenOn == null ? today.toString() : takenOn,
+                then, errors, type == null ? ZoneViews.typeChoices() : ZoneViews.typeChoices(type),
+                takenOn == null ? today.toString() : takenOn,
                 today.toString()));
         chrome(model, request);
         return "zone/new";
@@ -314,7 +315,11 @@ public class ZonesController {
             return pageAgain(methodObserver, owned.get(), me.get(), null, parsed.errors(), request, response, model);
         }
         try {
-            zoneCommand.changeType(me.get(), zone, parsed.value());
+            ZoneType zoneType = parsed.value();
+            methodObserver.arguments(i -> i
+                    .notNull(zoneType, "type"))
+                    .throwWhenInvalid();
+            zoneCommand.changeType(me.get(), zone, zoneType);
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
             methodObserver.refused("ownedByCaller").observe(Level.INFO);
@@ -346,7 +351,11 @@ public class ZonesController {
             return pageAgain(methodObserver, owned.get(), me.get(), null, parsed.errors(), request, response, model);
         }
         try {
-            zoneCommand.share(me.get(), zone, parsed.value());
+            ZoneSharing zoneSharing = parsed.value();
+            methodObserver.arguments(i -> i
+                    .notNull(zoneSharing, "sharing"))
+                    .throwWhenInvalid();
+            zoneCommand.share(me.get(), zone, zoneSharing);
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
             methodObserver.refused("ownedByCaller").observe(Level.INFO);
@@ -390,7 +399,11 @@ public class ZonesController {
         }
         int skipped;
         try {
-            skipped = chosen.size() - storePhotos(methodObserver, me.get(), zone, parsedTakenOn.value(), chosen);
+            LocalDate dayTaken = parsedTakenOn.value();
+            methodObserver.arguments(i -> i
+                    .notNull(dayTaken, "takenOn"))
+                    .throwWhenInvalid();
+            skipped = chosen.size() - storePhotos(methodObserver, me.get(), zone, dayTaken, chosen);
         } catch (NotZoneOwnerException notOwner) {
             // counted where it was thrown
             methodObserver.refused("ownedByCaller").observe(Level.INFO);
@@ -738,7 +751,7 @@ public class ZonesController {
         return methodObserver.arguments(i -> i
                 .isTrue(then == null || then.isEmpty() || ZoneForms.knownThen(then), "thenKnown"))
                 .observe(Level.INFO)
-                .whenValid(() -> ZoneForms.thenOrEmpty(then))
+                .whenValid(() -> then == null ? "" : then)
                 .otherwise(() -> "");
     }
 

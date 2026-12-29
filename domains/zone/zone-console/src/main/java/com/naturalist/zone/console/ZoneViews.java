@@ -91,13 +91,36 @@ public final class ZoneViews {
         };
     }
 
-    public static List<Choice> typeChoices(@Nullable ZoneType selected) {
+    /** The types to choose from, before one is chosen. */
+    public static List<Choice> typeChoices() {
+        return typesWith(null);
+    }
+
+    /** The types to choose from, {@code selected} among them; a missing one is counted at WARN, and none is selected. */
+    public static List<Choice> typeChoices(ZoneType selected) {
+        return observer.arguments("typeChoices", i -> i
+                .notNull(selected, "selected"))
+                .observe(Level.WARN)
+                .whenValid(() -> typesWith(selected))
+                .otherwise(() -> typesWith(null));
+    }
+
+    /** Who can see the zone, {@code selected} among them; a missing one is counted at WARN, and none is selected. */
+    public static List<Choice> sharingChoices(ZoneSharing selected) {
+        return observer.arguments("sharingChoices", i -> i
+                .notNull(selected, "selected"))
+                .observe(Level.WARN)
+                .whenValid(() -> sharingsWith(selected))
+                .otherwise(() -> sharingsWith(null));
+    }
+
+    private static List<Choice> typesWith(@Nullable ZoneType selected) {
         return Arrays.stream(ZoneType.values())
                 .map(type -> new Choice(type.name(), typeLabel(type), type == selected))
                 .toList();
     }
 
-    public static List<Choice> sharingChoices(@Nullable ZoneSharing selected) {
+    private static List<Choice> sharingsWith(@Nullable ZoneSharing selected) {
         return Arrays.stream(ZoneSharing.values())
                 .map(sharing -> new Choice(sharing.name(), sharingLabel(sharing), sharing == selected))
                 .toList();

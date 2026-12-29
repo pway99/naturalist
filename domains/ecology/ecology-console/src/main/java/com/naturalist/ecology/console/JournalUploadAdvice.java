@@ -23,6 +23,9 @@ public class JournalUploadAdvice {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     String tooLarge(MaxUploadSizeExceededException tooLarge, HttpServletRequest request, HttpServletResponse response) {
         MethodObserver methodObserver = observer.forMethod("tooLarge");
+        methodObserver.arguments(i -> i
+                .notNull(tooLarge, "tooLarge"))
+                .throwWhenInvalid();
         String path = request.getRequestURI();
         boolean journalPath = path != null && (path.equals("/journal") || path.startsWith("/journal/"));
         // outside the journal, Spring's own answer stands: the refusal is counted, then rethrown to it

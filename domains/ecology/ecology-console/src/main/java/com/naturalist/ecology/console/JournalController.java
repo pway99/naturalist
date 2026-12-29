@@ -76,11 +76,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -199,6 +201,18 @@ public class JournalController {
     private static final int MAX_REFUSAL_WORD = 40;
     /** The sighting page's error for a retag refused because it drops the organism a photo is shared for. */
     private static final String SHARE_KEPT_ERROR = "shareKept";
+    /** What the sighting page says for an {@code error}, but for the two it words from the sighting itself. */
+    private static final Map<String, String> SIGHTING_ERRORS = Map.of(
+            "image", "That photo could not be read, so it was not added.",
+            "busy", "The photo store is busy. Wait a moment and try again.",
+            "tags", "Those tags could not be saved: an organism is no longer in this sighting.",
+            "share", "That photo could not be shared for that organism.",
+            "correct", "That correction could not be saved: choose an organism from the catalogue other than the "
+            + "one you are correcting.",
+            "correctFailed", "The correction could not finish. Try it again: it picks up where it stopped.",
+            CORRECT_LINKS_ERROR, "That correction could not be saved: give exactly one EOL page (its address or "
+            + "number), then any other sources as web addresses, one per line, ten links at most.",
+            CORRECT_PAGE_ERROR, CORRECT_PAGE_TEXT);
     /** The longest page a share form may send the naturalist back to. */
     private static final int MAX_BACK_LENGTH = 512;
     /** A path on this site: one leading slash (never two, which a browser reads as another host), then path characters. */
@@ -242,15 +256,21 @@ public class JournalController {
     // ---- the list ------------------------------------------------------------------------------------------
 
     @GetMapping
-    String list(@RequestParam(name = "before", required = false) String before,
-                @RequestParam(name = "beforeId", required = false) String beforeId, HttpServletRequest request,
+    String list(@RequestParam(name = "before", required = false) @Nullable String before,
+                @RequestParam(name = "beforeId", required = false) @Nullable String beforeId, HttpServletRequest request,
                 Model model) {
         MethodObserver methodObserver = observer.forMethod("list");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
         }
-        JournalCursor cursor = JournalForms.cursor(before, beforeId);
+        JournalCursor linked = JournalForms.cursor(before, beforeId);
+        // a position no link of ours names is counted, and the newest page is shown
+        JournalCursor cursor = methodObserver.arguments(i -> i
+                .criteriaOrNull(linked, "before"))
+                .observe(Level.INFO)
+                .whenValid(() -> linked)
+                .otherwise(() -> null);
         JournalTimeline timeline = journalQuery.timeline().page(me.get(), cursor, LIST_PAGE_SIZE);
         List<JournalViews.Row> rows = List.of();
         String olderHref = "";
@@ -625,8 +645,20 @@ public class JournalController {
         return List.of(new JournalViews.ParticipantRow(encoded, pretty(ref), "", ""));
     }
 
+    /**
+     * Keeps a text whole when its field was posted once. Spring would split it at its commas into several rows, so the
+     * life stage "egg, larva" of a single organism would arrive as two.
+     */
+    @InitBinder({"sightingForm", "stakeoutForm", "storyForm"})
+    void keepCommas(WebDataBinder binder) {
+        observer.arguments("keepCommas", i -> i
+                .notNull(binder, "binder"))
+                .throwWhenInvalid();
+        binder.registerCustomEditor(List.class, new CustomCollectionEditor(List.class));
+    }
+
     @PostMapping("/sightings/new")
-    String recordSighting(@RequestParam MultiValueMap<String, String> form,
+    String recordSighting(JournalForms.SightingForm form,
                           @RequestParam(name = "photos", required = false) @Nullable List<MultipartFile> photos,
                           @RequestParam(name = "identifyPhoto", required = false) @Nullable MultipartFile identifyPhoto,
                           HttpServletRequest request, HttpServletResponse response, Model model,
@@ -636,13 +668,17 @@ public class JournalController {
         if (me.isEmpty()) {
             return LOGIN;
         }
+        boolean fieldsRefused = methodObserver.arguments(i -> i
+                .request(form, "form"))
+                .observe(Level.INFO)
+                .isNotValid();
         // a file input with nothing chosen still posts one empty part
         List<MultipartFile> chosen = photos == null ? List.of() : photos.stream().filter(part -> !part.isEmpty()).toList();
         boolean vision = hasVision(request);
         SightingFormAgain again = (errors, searchAgain) -> sightingFormAgain(form, withPhotoHint(errors, chosen),
                 "/journal/sightings/new", "Record a sighting", "/journal", true, request, response, model, null,
                 me.get(), vision, searchAgain);
-        JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
+        JournalForms.Parsed<JournalForms.SightingInput> parsed = form.read(this::refOf);
         List<String> errors = new ArrayList<>(parsed.errors());
         if (methodObserver.state(i -> i.atMost(chosen.size(), MAX_PHOTOS, "photosWithinCap"))
                 .observe(Level.INFO)
@@ -659,7 +695,7 @@ public class JournalController {
             errors.add(IDENTIFY_WITH_PHOTOS);
         }
         // every check is made before the identification is submitted, so a mistake never queues one
-        if (formRefused(methodObserver, errors)) {
+        if (fieldsRefused || formRefused(methodObserver, errors)) {
             return again.show(errors, false);
         }
         JournalForms.SightingInput input = parsed.value();
@@ -754,7 +790,7 @@ public class JournalController {
     }
 
     @GetMapping("/sightings/{id}")
-    String sighting(@PathVariable(required = false) SightingId id, @RequestParam(name = "error", required = false) String error,
+    String sighting(@PathVariable(required = false) SightingId id, @RequestParam(name = "error", required = false) @Nullable String error,
                     @RequestParam(name = "skipped", required = false) @Nullable String skipped,
                     @RequestParam(name = "sent", required = false) @Nullable String sent,
                     @RequestParam(name = "photo", required = false) @Nullable SightingPhotoId keptPhoto,
@@ -777,6 +813,13 @@ public class JournalController {
         if (unusable(methodObserver, sighting, "sighting")) {
             return notFound(response);
         }
+        // a stale or hand-edited ?error= is counted here and shows no message
+        String known = methodObserver.arguments(i -> i
+                .isTrue(error == null || SIGHTING_ERRORS.containsKey(error) || SHARE_KEPT_ERROR.equals(error)
+                        || CORRECT_REFUSED_ERROR.equals(error), "error"))
+                .observe(Level.INFO)
+                .whenValid(() -> error)
+                .otherwise(() -> null);
         List<SightingPhoto> sightingPhotos = journalQuery.photos().forSightings(Set.of(id)).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.namedEntity(e, "photo")))
                 .toList();
@@ -804,9 +847,9 @@ public class JournalController {
                 participants, interactions,
                 namedPlace(methodObserver, me.get(), sighting.zone(), sighting.subZone()),
                 sighting.notes(), conditionsBox(methodObserver, conditionsOf(sighting, null).of(id)), photos, stories,
-                SHARE_KEPT_ERROR.equals(error) ? shareKeptText(methodObserver, sightingPhotos, keptPhoto)
-                        : CORRECT_REFUSED_ERROR.equals(error) ? correctRefusedText(methodObserver, reason, detail)
-                        : errorText(error, skippedNoteFor(methodObserver, skipped, sent))));
+                SHARE_KEPT_ERROR.equals(known) ? shareKeptText(methodObserver, sightingPhotos, keptPhoto)
+                        : CORRECT_REFUSED_ERROR.equals(known) ? correctRefusedText(methodObserver, reason, detail)
+                        : errorText(known, skippedNoteFor(methodObserver, skipped, sent))));
         chrome(model, request);
         return "ecology/sighting";
     }
@@ -860,7 +903,7 @@ public class JournalController {
     }
 
     @PostMapping("/sightings/{id}/edit")
-    String correctSighting(@PathVariable(required = false) SightingId id, @RequestParam MultiValueMap<String, String> form,
+    String correctSighting(@PathVariable(required = false) SightingId id, JournalForms.SightingForm form,
                            @RequestParam(name = "identifyPhoto", required = false) @Nullable MultipartFile identifyPhoto,
                            HttpServletRequest request, HttpServletResponse response, Model model,
                            RedirectAttributes redirectAttributes) {
@@ -872,6 +915,10 @@ public class JournalController {
         if (unreadable(methodObserver, id, "id")) {
             return notFound(response);
         }
+        boolean fieldsRefused = methodObserver.arguments(i -> i
+                .request(form, "form"))
+                .observe(Level.INFO)
+                .isNotValid();
         String action = "/journal/sightings/" + NamedValues.value(id) + "/edit";
         String cancel = "/journal/sightings/" + NamedValues.value(id);
         boolean vision = hasVision(request);
@@ -881,11 +928,11 @@ public class JournalController {
         SightingFormAgain again = (errors, searchAgain) -> sightingFormAgain(form, errors, action,
                 "Edit this sighting", cancel, false, request, response, model, stored.zone(), me.get(),
                 vision && stored.unidentified(), searchAgain);
-        JournalForms.Parsed<JournalForms.SightingInput> parsed = JournalForms.sighting(form, this::refOf);
+        JournalForms.Parsed<JournalForms.SightingInput> parsed = form.read(this::refOf);
         List<String> errors = new ArrayList<>(parsed.errors());
         identifyRefusals(methodObserver, form, identifyPhoto, vision ? null : JournalIdentifyWords.NEEDS_VISION,
                 errors);
-        if (formRefused(methodObserver, errors)) {
+        if (fieldsRefused || formRefused(methodObserver, errors)) {
             return again.show(errors, false);
         }
         JournalForms.SightingInput input = parsed.value();
@@ -1022,7 +1069,7 @@ public class JournalController {
             this.id = id;
         }
 
-        Sighting seen(Sighting stored) {
+        private Sighting seen(Sighting stored) {
             sighting = stored;
             read = true;
             return stored;
@@ -1055,9 +1102,9 @@ public class JournalController {
      * says why this naturalist may not identify here (counted at WARN: the form offered no toggle), else a missing
      * photo.
      */
-    private static void identifyRefusals(MethodObserver methodObserver, MultiValueMap<String, String> form,
+    private static void identifyRefusals(MethodObserver methodObserver, JournalForms.SightingForm form,
                                          @Nullable MultipartFile photo, @Nullable String cannot, List<String> errors) {
-        if (!JournalForms.identifies(form)) {
+        if (!form.identifies()) {
             return;
         }
         if (cannot != null) {
@@ -1218,7 +1265,7 @@ public class JournalController {
         private boolean asked;
         private boolean answered;
 
-        Landing(NaturalistName viewer, CorrectionLinks links, boolean visionEntitled) {
+        private Landing(NaturalistName viewer, CorrectionLinks links, boolean visionEntitled) {
             this.viewer = viewer;
             this.links = links;
             this.visionEntitled = visionEntitled;
@@ -1546,15 +1593,19 @@ public class JournalController {
     }
 
     @PostMapping("/stakeouts/new")
-    String recordStakeout(@RequestParam MultiValueMap<String, String> form, HttpServletRequest request,
+    String recordStakeout(JournalForms.StakeoutForm form, HttpServletRequest request,
                           HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("recordStakeout");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
         }
-        JournalForms.Parsed<JournalForms.StakeoutInput> parsed = JournalForms.stakeout(form, this::refOf);
-        if (formRefused(methodObserver, parsed.errors())) {
+        boolean fieldsRefused = methodObserver.arguments(i -> i
+                .request(form, "form"))
+                .observe(Level.INFO)
+                .isNotValid();
+        JournalForms.Parsed<JournalForms.StakeoutInput> parsed = form.read(this::refOf);
+        if (fieldsRefused || formRefused(methodObserver, parsed.errors())) {
             return stakeoutFormAgain(form, parsed.errors(), NEW_STAKEOUT, "Record a stakeout", "/journal", request, response,
                     model, null, me.get());
         }
@@ -1652,7 +1703,7 @@ public class JournalController {
     }
 
     @PostMapping("/stakeouts/{id}/edit")
-    String correctStakeout(@PathVariable(required = false) StakeoutId id, @RequestParam MultiValueMap<String, String> form,
+    String correctStakeout(@PathVariable(required = false) StakeoutId id, JournalForms.StakeoutForm form,
                            HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("correctStakeout");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -1664,8 +1715,12 @@ public class JournalController {
         }
         String action = "/journal/stakeouts/" + NamedValues.value(id) + "/edit";
         String cancel = "/journal/stakeouts/" + NamedValues.value(id);
-        JournalForms.Parsed<JournalForms.StakeoutInput> parsed = JournalForms.stakeout(form, this::refOf);
-        if (formRefused(methodObserver, parsed.errors())) {
+        boolean fieldsRefused = methodObserver.arguments(i -> i
+                .request(form, "form"))
+                .observe(Level.INFO)
+                .isNotValid();
+        JournalForms.Parsed<JournalForms.StakeoutInput> parsed = form.read(this::refOf);
+        if (fieldsRefused || formRefused(methodObserver, parsed.errors())) {
             return stakeoutFormAgain(form, parsed.errors(), action, "Edit this stakeout", cancel, request, response, model, storedStakeoutZone(me.get(), id), me.get());
         }
         JournalForms.StakeoutInput input = parsed.value();
@@ -1732,15 +1787,19 @@ public class JournalController {
     }
 
     @PostMapping("/stories/new")
-    String writeStory(@RequestParam MultiValueMap<String, String> form, HttpServletRequest request,
+    String writeStory(JournalForms.StoryForm form, HttpServletRequest request,
                       HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("writeStory");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
         if (me.isEmpty()) {
             return LOGIN;
         }
-        JournalForms.Parsed<JournalForms.StoryInput> parsed = JournalForms.story(form);
-        if (formRefused(methodObserver, parsed.errors())) {
+        boolean fieldsRefused = methodObserver.arguments(i -> i
+                .request(form, "form"))
+                .observe(Level.INFO)
+                .isNotValid();
+        JournalForms.Parsed<JournalForms.StoryInput> parsed = form.read();
+        if (fieldsRefused || formRefused(methodObserver, parsed.errors())) {
             return storyFormAgain(me.get(), form, parsed.errors(), "/journal/stories/new", "Write a story", "/journal",
                     request, response, model);
         }
@@ -1832,7 +1891,7 @@ public class JournalController {
     }
 
     @PostMapping("/stories/{id}/edit")
-    String reviseStory(@PathVariable(required = false) StoryId id, @RequestParam MultiValueMap<String, String> form,
+    String reviseStory(@PathVariable(required = false) StoryId id, JournalForms.StoryForm form,
                        HttpServletRequest request, HttpServletResponse response, Model model) {
         MethodObserver methodObserver = observer.forMethod("reviseStory");
         Optional<NaturalistName> me = signedIn(methodObserver, request);
@@ -1844,8 +1903,12 @@ public class JournalController {
         }
         String action = "/journal/stories/" + NamedValues.value(id) + "/edit";
         String cancel = "/journal/stories/" + NamedValues.value(id);
-        JournalForms.Parsed<JournalForms.StoryInput> parsed = JournalForms.story(form);
-        if (formRefused(methodObserver, parsed.errors())) {
+        boolean fieldsRefused = methodObserver.arguments(i -> i
+                .request(form, "form"))
+                .observe(Level.INFO)
+                .isNotValid();
+        JournalForms.Parsed<JournalForms.StoryInput> parsed = form.read();
+        if (fieldsRefused || formRefused(methodObserver, parsed.errors())) {
             return storyFormAgain(me.get(), form, parsed.errors(), action, "Edit this story", cancel, request,
                     response, model);
         }
@@ -1971,7 +2034,7 @@ public class JournalController {
      */
     @GetMapping("/participants")
     ResponseEntity<List<JournalViews.ParticipantChoice>> participants(
-            @RequestParam(name = "q", required = false) String q, HttpServletRequest request) {
+            @RequestParam(name = "q", required = false) @Nullable String q, HttpServletRequest request) {
         MethodObserver methodObserver = observer.forMethod("participants");
         if (signedIn(methodObserver, request).isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
@@ -1979,11 +2042,13 @@ public class JournalController {
         if (q == null || q.isBlank()) {
             return json(List.of());
         }
-        // a search term is a few words: a longer one is cut, not searched
-        String term = q.strip();
-        if (term.length() > PICKER_QUERY_LIMIT) {
-            term = term.substring(0, PICKER_QUERY_LIMIT);
-        }
+        String typed = q.strip();
+        // a search term is a few words: a longer one is counted and cut
+        String term = methodObserver.arguments(i -> i
+                .maxLength(typed, PICKER_QUERY_LIMIT, "q"))
+                .observe(Level.INFO)
+                .whenValid(() -> typed)
+                .otherwise(() -> typed.substring(0, PICKER_QUERY_LIMIT));
         List<JournalViews.ParticipantChoice> choices = participantQuery.search(term, PICKER_LIMIT).stream()
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.valueObject(e, "candidate")))
                 .map(JournalController::choiceOf)
@@ -2223,19 +2288,7 @@ public class JournalController {
         if (!skippedNote.isEmpty()) {
             return skippedNote;
         }
-        return switch (error == null ? "" : error) {
-            case "image" -> "That photo could not be read, so it was not added.";
-            case "busy" -> "The photo store is busy. Wait a moment and try again.";
-            case "tags" -> "Those tags could not be saved: an organism is no longer in this sighting.";
-            case "share" -> "That photo could not be shared for that organism.";
-            case "correct" -> "That correction could not be saved: choose an organism from the catalogue other than the "
-                    + "one you are correcting.";
-            case "correctFailed" -> "The correction could not finish. Try it again: it picks up where it stopped.";
-            case CORRECT_LINKS_ERROR -> "That correction could not be saved: give exactly one EOL page (its address or "
-                    + "number), then any other sources as web addresses, one per line, ten links at most.";
-            case CORRECT_PAGE_ERROR -> CORRECT_PAGE_TEXT;
-            default -> "";
-        };
+        return error == null ? "" : SIGHTING_ERRORS.get(error);
     }
 
     /**
@@ -2450,15 +2503,15 @@ public class JournalController {
 
     // ---- forms, shown again --------------------------------------------------------------------------------
 
-    private String sightingFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
+    private String sightingFormAgain(JournalForms.SightingForm form, List<String> errors, String action,
                                      String heading, String cancel, boolean photos, HttpServletRequest request,
                                      HttpServletResponse response, Model model, @Nullable ZoneId storedZone,
                                      NaturalistName viewer, boolean canIdentify, boolean searchAgain) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        List<String> refs = JournalForms.all(form, "participantRef");
-        List<String> counts = JournalForms.all(form, "participantCount");
-        List<String> stages = JournalForms.all(form, "participantStage");
-        List<String> modes = JournalForms.all(form, "participantMode");
+        List<String> refs = rows(form.participantRef());
+        List<String> counts = rows(form.participantCount());
+        List<String> stages = rows(form.participantStage());
+        List<String> modes = rows(form.participantMode());
         List<JournalViews.ParticipantRow> participants = new ArrayList<>();
         for (int row = 0; row < Math.max(refs.size(), modes.size()); row++) {
             String ref = at(refs, row);
@@ -2472,37 +2525,37 @@ public class JournalController {
             }
         }
         List<String> shown = errors;
-        if (canIdentify && !searchAgain && JournalForms.identifies(form) && !errors.contains(NO_IDENTIFY_PHOTO)) {
+        if (canIdentify && !searchAgain && form.identifies() && !errors.contains(NO_IDENTIFY_PHOTO)) {
             // a file input cannot be filled in again
             shown = new ArrayList<>(errors);
             shown.add("Choose the photo to identify again.");
         }
-        List<String> subjects = JournalForms.all(form, "interactionSubject");
-        List<String> kinds = JournalForms.all(form, "interactionKind");
-        List<String> objects = JournalForms.all(form, "interactionObject");
+        List<String> subjects = rows(form.interactionSubject());
+        List<String> kinds = rows(form.interactionKind());
+        List<String> objects = rows(form.interactionObject());
         List<JournalViews.InteractionRow> interactions = new ArrayList<>();
         for (int row = 0; row < subjects.size(); row++) {
             interactions.add(new JournalViews.InteractionRow(subjects.get(row), at(kinds, row), at(objects, row)));
         }
         model.addAttribute("form", new JournalViews.SightingForm(action, heading, cancel,
-                JournalForms.first(form, "observedOn"), participants, interactions,
-                places(viewer, JournalForms.first(form, "zone"),
-                        JournalForms.first(form, "subZone"), storedZone, photos),
-                JournalForms.first(form, "notes"), kinds(), List.copyOf(shown), photos, canIdentify,
-                JournalForms.first(form, "identifyTarget")));
+                JournalForms.text(form.observedOn()), participants, interactions,
+                places(viewer, JournalForms.text(form.zone()),
+                        JournalForms.text(form.subZone()), storedZone, photos),
+                JournalForms.text(form.notes()), kinds(), List.copyOf(shown), photos, canIdentify,
+                form.target()));
         chrome(model, request);
         return "ecology/sightingForm";
     }
 
-    private String stakeoutFormAgain(MultiValueMap<String, String> form, List<String> errors, String action,
+    private String stakeoutFormAgain(JournalForms.StakeoutForm form, List<String> errors, String action,
                                      String heading, String cancel, HttpServletRequest request,
                                      HttpServletResponse response, Model model, @Nullable ZoneId storedZone,
                                      NaturalistName viewer) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        String target = JournalForms.first(form, "targetRef");
-        List<String> refs = JournalForms.all(form, "foundRef");
-        List<String> kinds = JournalForms.all(form, "foundKind");
-        List<String> counts = JournalForms.all(form, "foundCount");
+        String target = JournalForms.text(form.targetRef());
+        List<String> refs = rows(form.foundRef());
+        List<String> kinds = rows(form.foundKind());
+        List<String> counts = rows(form.foundCount());
         List<JournalViews.FoundRow> found = new ArrayList<>();
         for (int row = 0; row < refs.size(); row++) {
             if (!refs.get(row).isBlank()) {
@@ -2510,22 +2563,22 @@ public class JournalController {
                         at(kinds, row), at(counts, row)));
             }
         }
-        model.addAttribute("form", new JournalViews.StakeoutForm(action, heading, cancel, JournalForms.first(form, "startedOn"),
-                JournalForms.first(form, "minutes"),
+        model.addAttribute("form", new JournalViews.StakeoutForm(action, heading, cancel, JournalForms.text(form.startedOn()),
+                JournalForms.text(form.minutes()),
                 new JournalViews.ParticipantRow(target, JournalForms.labelOf(target).replace('-', ' '), "", ""), found,
-                places(viewer, JournalForms.first(form, "zone"),
-                        JournalForms.first(form, "subZone"), storedZone, NEW_STAKEOUT.equals(action)),
-                JournalForms.first(form, "notes"), kinds(), errors));
+                places(viewer, JournalForms.text(form.zone()),
+                        JournalForms.text(form.subZone()), storedZone, NEW_STAKEOUT.equals(action)),
+                JournalForms.text(form.notes()), kinds(), errors));
         chrome(model, request);
         return "ecology/stakeoutForm";
     }
 
-    private String storyFormAgain(NaturalistName me, MultiValueMap<String, String> form, List<String> errors,
+    private String storyFormAgain(NaturalistName me, JournalForms.StoryForm form, List<String> errors,
                                   String action, String heading, String cancel, HttpServletRequest request,
                                   HttpServletResponse response, Model model) {
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        model.addAttribute("form", storyForm(me, action, heading, cancel, JournalForms.first(form, "title"),
-                JournalForms.first(form, "body"), JournalForms.readableSightingIds(form), JournalForms.readableStakeoutIds(form),
+        model.addAttribute("form", storyForm(me, action, heading, cancel, JournalForms.text(form.title()),
+                JournalForms.text(form.body()), form.readableSightingIds(), form.readableStakeoutIds(),
                 errors));
         chrome(model, request);
         return "ecology/storyForm";
@@ -2679,6 +2732,11 @@ public class JournalController {
 
     private static String pretty(String slug) {
         return slug.replace('-', ' ');
+    }
+
+    /** A repeated field as posted, one entry per row; one that was not posted has no rows. */
+    private static List<String> rows(@Nullable List<String> posted) {
+        return posted == null ? List.of() : posted;
     }
 
     private static String at(List<String> values, int row) {

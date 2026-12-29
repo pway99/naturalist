@@ -83,8 +83,8 @@ class ZoneTest {
         Zone updated = zone.withPestPressureRecord(NORTH, null);
 
         assertThat(updated).isSameAs(zone);
-        assertThat(counts.violationsUnder("SubZoneCollection.withPestPressureRecord.record")).hasSize(1);
-        assertThat(counts.violations("SubZoneCollection.withPestPressureRecord.record")).singleElement()
+        assertThat(counts.violationsUnder("Zone.withPestPressureRecord.record")).hasSize(1);
+        assertThat(counts.violations("Zone.withPestPressureRecord.record")).singleElement()
                 .extracting(ObserverCount::level).isEqualTo("warn");
     }
 
@@ -140,9 +140,30 @@ class ZoneTest {
         Zone updated = zone.withUpdatedSubZone(null);
 
         assertThat(updated).isSameAs(zone);
-        assertThat(counts.violationsUnder("SubZoneCollection.withReplaced.updated")).hasSize(1);
-        assertThat(counts.violations("SubZoneCollection.withReplaced.updated")).singleElement()
+        assertThat(counts.violationsUnder("Zone.withUpdatedSubZone.updated")).hasSize(1);
+        assertThat(counts.violations("Zone.withUpdatedSubZone.updated")).singleElement()
                 .extracting(ObserverCount::level).isEqualTo("warn");
+    }
+
+    @Test
+    void nullSubZoneName_withPestPressureRecord_isCountedAndTheZoneIsUnchanged() {
+        Zone zone = zone();
+
+        assertThat(zone.withPestPressureRecord(null, thrips())).isSameAs(zone);
+
+        assertThat(counts.violations("Zone.withPestPressureRecord.subZoneName")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("warn");
+    }
+
+    @Test
+    void theCollectionRefusesAMissingSubZoneOrRecordItself() {
+        SubZoneCollection subZones = zone().subZones();
+
+        assertThat(subZones.withReplaced(null)).isSameAs(subZones);
+        assertThat(subZones.withPestPressureRecord(NORTH, null)).isSameAs(subZones);
+
+        assertThat(counts.violations("SubZoneCollection.withReplaced.updated")).hasSize(1);
+        assertThat(counts.violations("SubZoneCollection.withPestPressureRecord.record")).hasSize(1);
     }
 
     @Test

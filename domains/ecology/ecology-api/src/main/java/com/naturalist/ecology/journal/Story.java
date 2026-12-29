@@ -7,6 +7,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.time.Instant;
@@ -65,16 +66,37 @@ public record Story(
         return new Story(id, writtenBy, title, body, sightings, stakeouts, writtenOn);
     }
 
+    /** This story without its link to {@code sighting}. A bad id, or missing links, are counted at WARN and drop nothing. */
     public Story withoutSighting(SightingId sighting) {
-        if (observer.state("withoutSighting", i -> i.notNull(sightings, "sightings")).observe(Level.WARN)
+        MethodObserver methodObserver = observer.forMethod("withoutSighting");
+        if (methodObserver.arguments(i -> i
+                .entityId(sighting, "sighting"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return this;
+        }
+        if (methodObserver.state(s -> s
+                .notNull(sightings, "sightings"))
+                .observe(Level.WARN)
                 .isNotValid()) {
             return this;
         }
         return withSightings(sightings.stream().filter(each -> !each.equals(sighting)).toList());
     }
 
+    /** This story without its link to {@code stakeout}. A bad id, or missing links, are counted at WARN and drop nothing. */
     public Story withoutStakeout(StakeoutId stakeout) {
-        if (observer.state("withoutStakeout", i -> i.notNull(stakeouts, "stakeouts")).observe(Level.WARN).isNotValid()) {
+        MethodObserver methodObserver = observer.forMethod("withoutStakeout");
+        if (methodObserver.arguments(i -> i
+                .entityId(stakeout, "stakeout"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return this;
+        }
+        if (methodObserver.state(s -> s
+                .notNull(stakeouts, "stakeouts"))
+                .observe(Level.WARN)
+                .isNotValid()) {
             return this;
         }
         return withStakeouts(stakeouts.stream().filter(each -> !each.equals(stakeout)).toList());

@@ -147,15 +147,23 @@ public record SubZone(
 
     /**
      * Returns a new SubZone with the given pest pressure record appended to the history. A wither (C1): it never
-     * throws. The record and every element already in the history are handed on as given, null included, and the
-     * {@link #invariants()} of the consumer observing the sub-zone judge them. A missing history is counted at
-     * {@code WARN} and read as empty.
+     * throws. An invalid record is kept, and so is every element already in the history, null included, for the
+     * consumer observing the sub-zone to judge. A missing record is counted at {@code WARN} and this SubZone is returned
+     * unchanged. A missing history is counted at {@code WARN} and read as empty.
      *
      * @param record the new pressure record to append, as given
-     * @return a new SubZone with the record added at the end of {@code pestPressureHistory}
+     * @return a new SubZone with the record added at the end of {@code pestPressureHistory}, or this SubZone when there
+     * was none to add
      */
     public SubZone withAddedPestPressureRecord(PestPressureRecord record) {
-        List<PestPressureRecord> history = observer.state("withAddedPestPressureRecord", s -> s
+        MethodObserver methodObserver = observer.forMethod("withAddedPestPressureRecord");
+        if (methodObserver.arguments(i -> i
+                .notNull(record, "record"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return this;
+        }
+        List<PestPressureRecord> history = methodObserver.state(s -> s
                 .notNull(pestPressureHistory, "pestPressureHistory"))
                 .observe(Level.WARN)
                 .isNotValid()

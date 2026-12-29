@@ -110,4 +110,14 @@ class ZoneConsoleTemplateTest {
 
         assertThat(html).contains("Not one of your zones").contains("href=\"/zones\"");
     }
+
+    @Test
+    void choices_markTheOneSelected_andNoneBeforeOneIsChosen() {
+        assertThat(ZoneViews.typeChoices()).hasSize(ZoneType.values().length).noneMatch(ZoneViews.Choice::selected);
+        assertThat(ZoneViews.typeChoices(ZoneType.BORDER)).filteredOn(ZoneViews.Choice::selected).singleElement()
+                .extracting(ZoneViews.Choice::value).isEqualTo("BORDER");
+        assertThat(ZoneViews.typeChoices(null)).isEqualTo(ZoneViews.typeChoices());
+        assertThat(ZoneViews.sharingChoices(null)).hasSize(ZoneSharing.values().length)
+                .noneMatch(ZoneViews.Choice::selected);
+    }
 }

@@ -1,5 +1,6 @@
 package com.naturalist.zone.console;
 
+import com.naturalist.ddd.Enums;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -10,13 +11,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 /**
- * Reads the zone forms. Each reader returns the typed value or the plain-words refusal to show; the controller counts
- * a refused form where it answers it.
+ * Reads the zone forms. Each reader returns the typed value or the plain-words refusal to show, and counts what it
+ * refuses at INFO; the controller counts the refused form where it answers it.
  */
 final class ZoneForms {
 
@@ -45,23 +44,29 @@ final class ZoneForms {
 
     static Parsed<ZoneName> name(@Nullable String text) {
         ZoneName name = ZoneName.of(text);
-        return name.isValid() ? new Parsed<>(name, List.of()) : new Parsed<>(null, List.of(NAME_REFUSAL));
+        return observer.arguments("name", i -> i
+                .namedValue(name, "text"))
+                .observe(Level.INFO)
+                .whenValid(() -> new Parsed<>(name, List.of()))
+                .otherwise(() -> new Parsed<>(null, List.of(NAME_REFUSAL)));
     }
 
     static Parsed<ZoneType> type(@Nullable String text) {
-        Optional<ZoneType> found = Arrays.stream(ZoneType.values())
-                .filter(each -> each.name().equals(text))
-                .findFirst();
-        return found.map(type -> new Parsed<>(type, List.<String>of()))
-                .orElseGet(() -> new Parsed<>(null, List.of(TYPE_REFUSAL)));
+        return observer.arguments("type", i -> i
+                .notBlank(text, "text")
+                .enumValue(text, ZoneType.class, "text"))
+                .observe(Level.INFO)
+                .whenValid(() -> new Parsed<>(Enums.named(ZoneType.class, text), List.of()))
+                .otherwise(() -> new Parsed<>(null, List.of(TYPE_REFUSAL)));
     }
 
     static Parsed<ZoneSharing> sharing(@Nullable String text) {
-        Optional<ZoneSharing> found = Arrays.stream(ZoneSharing.values())
-                .filter(each -> each.name().equals(text))
-                .findFirst();
-        return found.map(sharing -> new Parsed<>(sharing, List.<String>of()))
-                .orElseGet(() -> new Parsed<>(null, List.of(SHARING_REFUSAL)));
+        return observer.arguments("sharing", i -> i
+                .notBlank(text, "text")
+                .enumValue(text, ZoneSharing.class, "text"))
+                .observe(Level.INFO)
+                .whenValid(() -> new Parsed<>(Enums.named(ZoneSharing.class, text), List.of()))
+                .otherwise(() -> new Parsed<>(null, List.of(SHARING_REFUSAL)));
     }
 
     /**
@@ -95,10 +100,5 @@ final class ZoneForms {
     /** Whether {@code then} is one of the values that means something. */
     static boolean knownThen(@Nullable String then) {
         return THEN_SIGHTING.equals(then) || THEN_STAKEOUT.equals(then);
-    }
-
-    /** {@code then} when it is a known value, else empty: the form never carries anything else along. */
-    static String thenOrEmpty(@Nullable String then) {
-        return knownThen(then) ? then : "";
     }
 }
