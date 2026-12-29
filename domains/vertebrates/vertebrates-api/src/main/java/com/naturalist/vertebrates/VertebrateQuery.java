@@ -8,6 +8,7 @@ import com.naturalist.vertebrates.VertebrateEntityCollections.GenusCollection;
 import com.naturalist.vertebrates.VertebrateEntityCollections.OrderCollection;
 import com.naturalist.vertebrates.VertebrateEntityCollections.SpeciesCollection;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -36,6 +37,12 @@ public interface VertebrateQuery {
      * order.
      */
     Optional<VertebrateFacts> factsOf(VertebrateRankName rank);
+
+    /**
+     * {@link #factsOf(VertebrateRankName)} for a caller that has read the ancestry already, so that no rank is read twice.
+     * {@code ranks} are the rank asked about, then each one above it, nearest first, ending in {@code order}'s name.
+     */
+    VertebrateFacts factsOf(VertebrateOrder order, List<VertebrateRankName> ranks);
 
     interface OrderQuery extends EntityQuery<VertebrateOrderName, VertebrateOrder, OrderCollection> {
 

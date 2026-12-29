@@ -15,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -72,6 +73,18 @@ class VertebrateFactsFactory {
         List<VertebrateRankName> ranks = new ArrayList<>();
         return orderOf(rank, ranks, methodObserver)
                 .map(order -> assemble(rank, order.group(), ranks, methodObserver));
+    }
+
+    /** The facts of the first of {@code ranks}, the rest being the ones above it, nearest first, up to {@code order}. */
+    VertebrateFacts factsOf(VertebrateOrder order, List<VertebrateRankName> ranks) {
+        MethodObserver methodObserver = observer.forMethod("factsOf");
+        methodObserver.arguments(i -> i
+                .namedEntity(order, "order")
+                .identifierSet(ranks == null ? null : new LinkedHashSet<>(ranks), "ranks")
+                .isTrue(ranks != null && order != null && !ranks.isEmpty() && order.name().equals(ranks.getLast()),
+                        "ranksEndInTheOrder"))
+                .throwWhenInvalid();
+        return assemble(ranks.getFirst(), order.group(), ranks, methodObserver);
     }
 
     /** The order {@code rank} belongs to, adding to {@code ranks} each one passed on the way, nearest first. */

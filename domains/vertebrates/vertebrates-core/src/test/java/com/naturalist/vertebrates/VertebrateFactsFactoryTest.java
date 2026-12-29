@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -123,6 +124,25 @@ class VertebrateFactsFactoryTest {
     void anUnknownRankIsEmpty_andNotCounted() {
         assertThat(query.factsOf(VertebrateSpeciesName.of("no-such-animal"))).isEmpty();
         assertThat(counts.violations()).isEmpty();
+    }
+
+    @Test
+    void ranksReadAlready_giveTheSameFacts_andReadNoRankAgain() {
+        VertebrateOrder order = query.orders().getByName(VertebrateOrderName.of("squamata")).orElseThrow();
+        VertebrateFacts walked = query.factsOf(RATTLESNAKES).orElseThrow();
+
+        assertThat(query.factsOf(order, List.of(RATTLESNAKES, VIPERS, order.name()))).isEqualTo(walked);
+    }
+
+    @Test
+    void ranksThatDoNotEndInTheOrder_areRefused() {
+        VertebrateOrder order = query.orders().getByName(VertebrateOrderName.of("squamata")).orElseThrow();
+
+        assertThatThrownBy(() -> query.factsOf(order, List.of(RATTLESNAKES, VIPERS)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("ranksEndInTheOrder");
+        assertThatThrownBy(() -> query.factsOf(order, List.of()))
+                .isInstanceOf(InvariantViolationException.class);
     }
 
     @Test

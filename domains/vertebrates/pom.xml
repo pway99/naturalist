@@ -20,6 +20,7 @@
         <module>vertebrates-repository-test</module>
         <module>vertebrates-repository-rdbms</module>
         <module>vertebrates-test-context</module>
+        <module>vertebrates-console</module>
     </modules>
 
 </project>
