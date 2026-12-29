@@ -19,10 +19,12 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -134,5 +136,13 @@ class NaturalistLoginWebMvcTest {
                 .andExpect(result ->
                         assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/"))
                 .andExpect(authenticated().withUsername("test-admin").withRoles("ADMIN"));
+    }
+
+    @Test
+    void logout_redirectsToTheLoginPage() throws Exception {
+        mockMvc.perform(post("/logout").with(csrf()).with(user(EMAIL).roles("NATURALIST")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(result ->
+                        assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/login?logout"));
     }
 }

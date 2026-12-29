@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.Objects;
 import java.util.Optional;
 
 @Controller
@@ -93,9 +92,9 @@ class HomeController {
 
     @GetMapping("/login")
     String login(HttpServletRequest request, Model model) {
-        model.addAttribute("error", Objects.requireNonNullElse(request.getParameter("error"), ""));
-        model.addAttribute("logout", Objects.requireNonNullElse(request.getParameter("logout"), ""));
-        // Fixed text in the template; the parameter's value is never rendered.
+        // Fixed text in the template, shown when the parameter is there: the redirects send it without a value.
+        model.addAttribute("loginFailed", request.getParameter("error") != null);
+        model.addAttribute("loggedOut", request.getParameter("logout") != null);
         model.addAttribute("passwordChanged", request.getParameter("reset") != null);
         model.addAttribute("challengeSiteKey", challenge.siteKey());
         // Fixed text chosen by which parameter is present: the query value is never rendered.

@@ -1,5 +1,5 @@
-@param String error = ""
-@param String logout = ""
+@param boolean loginFailed = false
+@param boolean loggedOut = false
 @param boolean passwordChanged = false
 @param String challengeSiteKey = ""
 @param String challengeMessage = ""
@@ -90,7 +90,7 @@
     <div class="login-card">
         <h1>The Backyard Naturalist</h1>
 
-        @if(!error.isEmpty())
+        @if(loginFailed)
             <div class="error">Login failed. Please check your username and password.</div>
         @endif
 
@@ -98,7 +98,7 @@
             <div class="error">${challengeMessage}</div>
         @endif
 
-        @if(!logout.isEmpty())
+        @if(loggedOut)
             <div class="logout">You have been logged out.</div>
         @endif
 
