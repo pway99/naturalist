@@ -33,6 +33,9 @@ subpath imports); the `$lib` alias is deprecated.
   (`src/lib/api/fixtures/`), typed with `satisfies`, so a schema change breaks it at `npm run check`.
 - **Versions (ADR-030 D7).** Every dependency in `package.json` is an exact version (`.npmrc` has
   `save-exact=true`), and `package-lock.json` is committed. Install with `npm ci --ignore-scripts`.
+  A new version is taken only once it has been out a week (`min-release-age` in `.npmrc`, `cooldown` in
+  `.github/dependabot.yml`), because malicious releases are usually caught within days. Dependabot's
+  security updates do not wait; to take one by hand sooner, pass `--min-release-age=0` for that install.
   The Node line is pinned in `.nvmrc` and, by full version, in the `Dockerfile`; keep the two equal.
 - **Nothing from a third-party host.** Fonts, scripts and images are bundled. The fonts are
   Fraunces (display) and Source Sans 3 (text), from `@fontsource-variable` packages under the OFL,
