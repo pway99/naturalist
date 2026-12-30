@@ -90,7 +90,7 @@ class VertebrateDietEntityRepositoryRdbms
     /** The facts of {@code rows}, their foods read in one select. */
     private List<VertebrateDiet> assemble(List<VertebrateDietDbo> rows) {
         if (rows.isEmpty()) return List.of();
-        Map<String, Set<Food>> foods = mapper.selectValues(rows.stream().map(row -> row.id).toList()).stream()
+        Map<String, Set<VertebrateFood>> foods = mapper.selectValues(rows.stream().map(row -> row.id).toList()).stream()
                 .collect(Collectors.groupingBy(value -> value.dietId,
                         Collectors.mapping(VertebrateDietFoodDbo::toFood, Collectors.toSet())));
         return rows.stream()
