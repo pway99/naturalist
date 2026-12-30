@@ -28,7 +28,7 @@ class VertebrateFactRecordsTest {
 
     @Test
     void aDietAndTheTimesNameAtLeastOne() {
-        assertThat(violations(diet(Set.of(Food.INVERTEBRATES)))).isEmpty();
+        assertThat(violations(diet(Set.of(VertebrateFood.INVERTEBRATES)))).isEmpty();
         assertThat(violations(diet(Set.of()))).containsExactly(".fact.foods");
         assertThat(violations(new VertebrateActivity(VertebrateActivityId.create(), KILLDEER, Set.of())))
                 .containsExactly(".fact.times");
@@ -74,7 +74,7 @@ class VertebrateFactRecordsTest {
         assertThat(facts.inherited(birth)).isFalse();
     }
 
-    private static VertebrateDiet diet(Set<Food> foods) {
+    private static VertebrateDiet diet(Set<VertebrateFood> foods) {
         return new VertebrateDiet(VertebrateDietId.create(), KILLDEER, foods);
     }
 
