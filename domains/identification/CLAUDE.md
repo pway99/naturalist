@@ -123,11 +123,15 @@ leaves the page without its "Wrong organism?" links. Every domain with a receive
 
 ## Receivers
 
-| Domain    | Receiver                         | Anchor           | Aliases                     |
-|-----------|----------------------------------|------------------|-----------------------------|
-| insects   | `InsectIdentificationReceiver`   | `Insecta`        | `Insecta`                   |
-| arachnids | `ArachnidIdentificationReceiver` | `Arachnida`      | `Arachnida`                 |
-| plants    | `PlantIdentificationReceiver`    | `Archaeplastida` | `Plantae`, `Archaeplastida` |
+| Domain      | Receiver                           | Anchor           | Aliases                          |
+|-------------|------------------------------------|------------------|----------------------------------|
+| insects     | `InsectIdentificationReceiver`     | `Insecta`        | `Insecta`                        |
+| arachnids   | `ArachnidIdentificationReceiver`   | `Arachnida`      | `Arachnida`                      |
+| plants      | `PlantIdentificationReceiver`      | `Archaeplastida` | `Plantae`, `Archaeplastida`      |
+| vertebrates | `VertebrateIdentificationReceiver` | `Reptilia`       | `Aves`, `Reptilia`, `Sauropsida` |
+
+EOL keeps the birds under `Reptilia`. Mammals, amphibians and fish have no receiver, so a person or a dog in a photo is
+`NO_RECEIVER` and never catalogued.
 
 Each domain's `CLAUDE.md` says how it receives (names, required-field cuts, citations, clade placement).
 

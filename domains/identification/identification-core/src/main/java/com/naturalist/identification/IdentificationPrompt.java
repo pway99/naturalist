@@ -34,7 +34,7 @@ final class IdentificationPrompt {
     static final String TOOL_NAME = "propose_identification";
 
     /** Bumped whenever the prompt or the tool's wording changes; stored beside a model's answer. */
-    static final String PROMPT_VERSION = "2026-12-23.1";
+    static final String PROMPT_VERSION = "2026-12-29.1";
 
     /** What a reply says the photo shows when it flags an address without naming it. */
     static final String ADDRESS_NOT_NAMED = "something that may show an address (the reply did not say what)";
@@ -56,7 +56,7 @@ final class IdentificationPrompt {
                 "addressSeen":             { "type": ["string", "null"], "description": "What address you could read and where, e.g. house number on the porch post. Required when revealsAddress is true." },
                 "replyNote":               { "type": ["string", "null"], "description": "When outcome is NOT_FOUND or TOO_MANY: one or two plain sentences to the naturalist on what you do see, so they can try again with different words. Null when IDENTIFIED." },
                 "kingdom":                 { "type": "string", "description": "Kingdom, e.g. Animalia or Plantae" },
-                "class":                   { "type": ["string", "null"], "description": "Class, e.g. Insecta, Arachnida or Magnoliopsida" },
+                "class":                   { "type": ["string", "null"], "description": "Class, e.g. Insecta, Arachnida, Aves, Reptilia or Magnoliopsida" },
                 "order":                   { "type": ["string", "null"], "description": "Order, e.g. Lepidoptera. Required for ORDER, FAMILY, GENUS and SPECIES ranks." },
                 "family":                  { "type": ["string", "null"], "description": "Family, e.g. Papilionidae. Required for FAMILY, GENUS and SPECIES ranks." },
                 "genus":                   { "type": ["string", "null"], "description": "Genus, e.g. Battus. Required for GENUS and SPECIES ranks, null otherwise." },
@@ -158,7 +158,8 @@ final class IdentificationPrompt {
                    licence plate number on a car is readable, and say what you saw and where in
                    addressSeen (e.g. "house number on the porch post"). Otherwise false.
                 3. Examine the organism carefully, noting morphological features (body shape,
-                   coloration, legs, wings, antennae, leaves, flowers, bark).
+                   coloration, legs, wings, antennae, feathers, bill, scales, leaves,
+                   flowers, bark).
                 4. Consider the geographic location if provided -- use it to narrow range maps
                    and eliminate look-alike species from other regions.
                 5. Give its lineage from kingdom down (kingdom, class, order, family, genus,

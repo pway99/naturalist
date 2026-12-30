@@ -283,7 +283,7 @@ public class RankPhotoController {
             return refuse.apply(switch (refused.reason()) {
                 case UNKNOWN_PAGE -> "EOL has no such page.";
                 case RANK_NOT_IDENTIFIABLE -> "That EOL page must be an order, family, genus or species.";
-                case NO_RECEIVER -> "That EOL page is not an insect, arachnid or plant.";
+                case NO_RECEIVER -> "That EOL page is not an insect, arachnid, bird, reptile or plant.";
                 // the command never refuses a move for these
                 case RATE_LIMITED, BUDGET_EXHAUSTED, BUSY, UNPLACEABLE, NEEDS_VISION -> NOT_MOVED;
             });

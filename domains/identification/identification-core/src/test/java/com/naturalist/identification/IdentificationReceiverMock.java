@@ -1,5 +1,6 @@
 package com.naturalist.identification;
 
+import com.naturalist.vertebrates.VertebrateOrderName;
 import com.naturalist.arachnids.ArachnidOrderName;
 import com.naturalist.authority.CitationName;
 import com.naturalist.authority.OnlineSource;
@@ -108,6 +109,11 @@ public final class IdentificationReceiverMock implements IdentificationReceiver<
     static IdentificationReceiverMock plants() {
         return new IdentificationReceiverMock("plants", "Archaeplastida", Set.of("Plantae", "Archaeplastida"),
                 PlantOrderName.of("fagales"), true);
+    }
+
+    static IdentificationReceiverMock vertebrates() {
+        return new IdentificationReceiverMock("vertebrates", "Reptilia", Set.of("Aves", "Reptilia", "Sauropsida"),
+                VertebrateOrderName.of("squamata"), true);
     }
 
     /** Holds the rank it lands on already, as if it had been catalogued before the test. */

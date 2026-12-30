@@ -55,6 +55,10 @@ public final class RankPhotoKeeperMock implements RankPhotoKeeper<RankPhoto> {
         return new RankPhotoKeeperMock("plants");
     }
 
+    public static RankPhotoKeeperMock vertebrates() {
+        return new RankPhotoKeeperMock("vertebrates");
+    }
+
     /** Catalogues {@code rank}, without photos when it is new. */
     public RankPhotoKeeperMock catalogue(EntityRef rank) {
         observer.arguments("catalogue", i -> i
