@@ -1,12 +1,12 @@
 package com.naturalist.vertebrates.bird;
 
-import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.vertebrates.VertebrateFactCollection;
 
 import java.util.Collection;
 import java.util.List;
 
 /** The nesting records a query answers with. */
-public final class BirdNestingCollection extends BehavioralCollection<BirdNesting> {
+public final class BirdNestingCollection extends VertebrateFactCollection<BirdNesting> {
 
     BirdNestingCollection(Collection<BirdNesting> items) {
         super(items);
