@@ -152,6 +152,8 @@ export const orders = {
 				"label": "Animalia",
 				"clade": "animalia",
 				"slug": null,
+				"catalogueRoot": false,
+				"genusOrBelow": false,
 				"peers": [
 					{
 						"label": "Plantae",
@@ -164,6 +166,8 @@ export const orders = {
 				"label": "Arthropoda",
 				"clade": "arthropoda",
 				"slug": null,
+				"catalogueRoot": false,
+				"genusOrBelow": false,
 				"peers": []
 			},
 			{
@@ -171,6 +175,8 @@ export const orders = {
 				"label": "Insecta",
 				"clade": "insecta",
 				"slug": null,
+				"catalogueRoot": true,
+				"genusOrBelow": false,
 				"peers": [
 					{
 						"label": "Arachnida",

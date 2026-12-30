@@ -90,7 +90,9 @@ export type InsectRankPeer = {
 };
 
 export type InsectRankStep = {
+	catalogueRoot: boolean;
 	clade: string | null;
+	genusOrBelow: boolean;
 	label: string;
 	peers: InsectRankPeer[];
 	rank: string;

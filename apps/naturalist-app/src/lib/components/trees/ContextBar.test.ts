@@ -43,6 +43,19 @@ describe('ContextBar', () => {
 		for (const child of insecta.narrower) expect(screen.getByText(child.label)).toBeTruthy();
 	});
 
+	it('closes an open menu on Escape, and gives its button the focus back', async () => {
+		render(ContextBar, { trees, title: 'How do we get to insects?' });
+		const summary = screen.getByLabelText(`Narrower clades of ${trees.clades.at(-1)?.label}`);
+		const menu = summary.closest('details');
+		if (!menu) throw new Error('no menu');
+		menu.open = true;
+
+		await fireEvent.keyDown(document.body, { key: 'Escape' });
+
+		expect(menu.open).toBe(false);
+		expect(document.activeElement).toBe(summary);
+	});
+
 	it('marks each lineage step with its rank, or as a clade, and folds the long middle', async () => {
 		render(ContextBar, { trees: battus.trees, title: 'Where it sits' });
 		await fireEvent.click(screen.getByRole('radio', { name: 'Evolutionary lineage' }));

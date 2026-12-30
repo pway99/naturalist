@@ -24,8 +24,6 @@
 	--sky: #d6e6f2;
 	--rose: #f6d9d6;
 	--defence: #a3441f;
-	--defence-soft: #fbeee6;
-	--collected: #1f4e79;
 	/* the menu's dots */
 	--dot-home: #6d7d3f;
 	--dot-identify: #a3441f;
@@ -44,13 +42,8 @@
 	--scrim: rgb(30 43 36 / 80%);
 
 	--display-font: 'Fraunces Variable', Georgia, serif;
-	font-family:
-		'Source Sans 3 Variable',
-		system-ui,
-		-apple-system,
-		'Segoe UI',
-		Roboto,
-		sans-serif;
+	--text-font: 'Source Sans 3 Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	font-family: var(--text-font);
 	color: var(--ink);
 	background: var(--page);
 }
@@ -64,37 +57,37 @@ a {
 	outline-offset: 2px;
 }
 
-/* The console's domain colours; the dark shade carries light text at 4.5:1 or better, and the third shows on the dark
-   panel at 3:1. */
+/* The console's domain colours, each with the shade that shows on the dark panel at 3:1, and --kind-soft, the pastel
+   behind a chip or a card of the kind. */
 .kind-insect {
 	--kind-colour: #c9822b;
-	--kind-colour-dark: #8a5414;
 	--kind-on-panel: #ec9353;
+	--kind-soft: var(--apricot);
 }
 .kind-plant {
 	--kind-colour: #4f8a3c;
-	--kind-colour-dark: #3a6a2b;
 	--kind-on-panel: #7abc58;
+	--kind-soft: var(--green);
 }
 .kind-compound {
 	--kind-colour: #7b5ea7;
-	--kind-colour-dark: #634a8c;
 	--kind-on-panel: #ae8ee4;
+	--kind-soft: var(--lilac);
 }
 .kind-product {
 	--kind-colour: #a8475a;
-	--kind-colour-dark: #86303f;
 	--kind-on-panel: #e0808f;
+	--kind-soft: var(--rose);
 }
 .kind-garden-program {
 	--kind-colour: #5b6b7a;
-	--kind-colour-dark: #4a5866;
 	--kind-on-panel: #9fb3c4;
+	--kind-soft: var(--sky);
 }
 .kind-other {
 	--kind-colour: #8a8a8a;
-	--kind-colour-dark: #5c5c5c;
 	--kind-on-panel: #b5b5b5;
+	--kind-soft: var(--pill-bar);
 }
 
 body {

@@ -48,7 +48,7 @@
 
 	<div class="actions">
 		{#if !isFocus && node.focusable}
-			<a class="follow" href={resolve(`/?focus=${encodeURIComponent(node.id)}`)}>Follow this thread</a>
+			<a href={resolve(`/?focus=${encodeURIComponent(node.id)}`)}>Follow this thread</a>
 		{/if}
 		{#if cardSlug}
 			<!-- A page of this client: opened in place. -->
@@ -64,20 +64,26 @@
 	.card {
 		background: var(--card);
 		border: 1px solid var(--rule);
-		border-radius: 12px;
+		display: flex;
+		flex-direction: column;
+		border-radius: 18px;
 		padding: 1.25rem;
 	}
 	.chip {
-		display: inline-block;
+		align-self: flex-start;
 		border-radius: 999px;
 		padding: 0.15rem 0.6rem;
-		font-size: 0.8rem;
+		font-size: 0.75rem;
 		font-weight: 600;
-		color: var(--card);
-		background: var(--kind-colour-dark);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--ink-soft);
+		background: var(--kind-soft);
 	}
 	h2 {
 		font-family: var(--display-font);
+		font-size: 1.6rem;
+		line-height: 1.2;
 		margin: 0.5rem 0 0;
 	}
 	.scientific {
@@ -87,7 +93,8 @@
 	.photo {
 		display: block;
 		width: 100%;
-		max-height: 16rem;
+		max-width: 22rem;
+		height: 9rem;
 		margin-top: 0.75rem;
 		object-fit: cover;
 		border-radius: 8px;
@@ -109,14 +116,21 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 1rem;
-		margin-top: 1rem;
+		gap: 0.6rem;
+		/* at the foot of the card, however short its words */
+		margin-top: auto;
+		padding-top: 1rem;
 	}
-	.follow {
-		background: var(--link);
-		color: var(--card);
-		border-radius: 8px;
-		padding: 0.4rem 0.9rem;
+	.actions a {
+		border: 1px solid var(--ink);
+		border-radius: 999px;
+		color: var(--ink);
+		padding: 0.45rem 1rem;
+		font-weight: 600;
 		text-decoration: none;
+	}
+	.actions a:first-child {
+		background: var(--ink);
+		color: var(--card);
 	}
 </style>

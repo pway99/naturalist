@@ -1,3 +1,4 @@
+<!-- What the web's colours mean. It sits on the dark panel with the web. -->
 <script lang="ts">
 	import type { RelationshipView } from '#lib/api/index.ts';
 	import { kindsIn } from '#lib/web.ts';
@@ -18,11 +19,12 @@
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 1rem;
+		gap: 0.4rem 1rem;
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		font-size: 0.875rem;
+		color: var(--panel-text);
 	}
 	li {
 		display: flex;
@@ -33,10 +35,11 @@
 		width: 0.9rem;
 		height: 0.9rem;
 		border-radius: 50%;
-		background: var(--kind-colour);
+		background: var(--kind-on-panel);
 	}
 	.swatch.unknown {
 		background: transparent;
-		border: 2px dashed var(--line);
+		box-sizing: border-box;
+		border: 1.5px dashed var(--panel-soft);
 	}
 </style>

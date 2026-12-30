@@ -1,16 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pipevine } from '#lib/api/fixtures/pipevine.ts';
 import { pipevineWithUnknown } from '#lib/api/fixtures/variants.ts';
 import Home from './Home.svelte';
 import RelationshipWeb from './RelationshipWeb.svelte';
 
-// Svelte reads the reduced-motion query once, when svelte/motion loads, so it is answered before any import.
-vi.hoisted(() => {
+// Svelte reads the reduced-motion query once, when svelte/motion loads, so it is answered before any import. The width
+// query is read by each web as it is drawn, so a test may set `phone` first.
+const screenSize = vi.hoisted(() => {
+	const size = { phone: false };
 	Object.defineProperty(window, 'matchMedia', {
 		configurable: true,
 		value: (query: string) => ({
-			matches: false,
+			matches: size.phone && query === '(max-width: 40rem)',
 			media: query,
 			onchange: null,
 			addEventListener: () => {},
@@ -20,9 +22,35 @@ vi.hoisted(() => {
 			dispatchEvent: () => false
 		})
 	});
+	return size;
 });
 
+afterEach(() => (screenSize.phone = false));
+
 describe('RelationshipWeb', () => {
+	it('draws a long name in lines, and says it whole', () => {
+		render(RelationshipWeb, { view: pipevine, selected: pipevine.focus });
+
+		const node = screen.getByRole('button', { name: "Plant: California Dutchman's pipe" });
+		expect([...node.querySelectorAll('tspan')].map((line) => line.textContent)).toEqual([
+			'California',
+			"Dutchman's",
+			'pipe'
+		]);
+		const swallowtail = screen.getByRole('button', { name: 'Insect: Pipevine Swallowtail' });
+		expect([...swallowtail.querySelectorAll('tspan')].map((line) => line.textContent)).toEqual(['Pipevine', 'Swallowtail']);
+	});
+
+	it.each([
+		{ phone: true, viewBox: '0 0 340 520' },
+		{ phone: false, viewBox: '0 0 640 480' }
+	])('takes the shape of the screen: phone $phone, $viewBox', ({ phone, viewBox }) => {
+		screenSize.phone = phone;
+		const { container } = render(RelationshipWeb, { view: pipevine, selected: pipevine.focus });
+
+		expect(container.querySelector('svg.web')?.getAttribute('viewBox')).toBe(viewBox);
+	});
+
 	it('draws every node, with a name', () => {
 		render(RelationshipWeb, { view: pipevine, selected: pipevine.focus });
 
@@ -40,11 +68,11 @@ describe('RelationshipWeb', () => {
 
 	it('selecting a node swaps the side card', async () => {
 		render(Home, { view: pipevine });
-		expect(screen.getByRole('heading', { level: 2 }).textContent).toBe("California Dutchman's pipe");
+		expect(within(screen.getByRole('article')).getByRole('heading', { level: 2 }).textContent).toBe("California Dutchman's pipe");
 
 		await fireEvent.click(screen.getByRole('button', { name: 'Insect: Pipevine Swallowtail' }));
 
-		expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Pipevine Swallowtail');
+		expect(within(screen.getByRole('article')).getByRole('heading', { level: 2 }).textContent).toBe('Pipevine Swallowtail');
 	});
 
 	it('a node is selected from the keyboard too', async () => {
@@ -52,7 +80,7 @@ describe('RelationshipWeb', () => {
 
 		await fireEvent.keyDown(screen.getByRole('button', { name: 'Compound: Aristolochic Acid I' }), { key: 'Enter' });
 
-		expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Aristolochic Acid I');
+		expect(within(screen.getByRole('article')).getByRole('heading', { level: 2 }).textContent).toBe('Aristolochic Acid I');
 	});
 
 	it('"Follow this thread" asks for the new focus in the URL', async () => {

@@ -33,6 +33,25 @@ describe('SpeciesCard', () => {
 		expect(container.querySelector('.box.current')?.textContent).toContain('Troidini');
 	});
 
+	it('opens with the species, and says where it sits after that', () => {
+		render(SpeciesCard, { card: battus });
+
+		const name = screen.getByRole('heading', { level: 1 });
+		const place = screen.getByRole('heading', { name: 'Where it sits in the tree of life' });
+		expect(name.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('leaves no empty column when nothing is known beside its stages', () => {
+		const bare = variant({ nectarSources: [], fieldMarks: [], broods: null });
+		const { container, unmount } = render(SpeciesCard, { card: battus });
+		expect(container.querySelectorAll('.facts > section').length).toBe(3);
+		unmount();
+
+		render(SpeciesCard, { card: bare });
+		expect(screen.getByRole('region', { name: 'Armour at every stage' })).toBeTruthy();
+		expect(document.querySelector('.facts')).toBeNull();
+	});
+
 	it('walks its ranks, and leads from Class Insecta back to the orders', async () => {
 		render(SpeciesCard, { card: battus });
 

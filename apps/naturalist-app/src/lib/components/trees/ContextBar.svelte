@@ -109,26 +109,22 @@
 		margin: 1rem 0 0;
 		padding: 0;
 	}
+	/* The › before a step, its box and its ▾ side by side, each in a column of its own; the rank stands over the box. */
 	.context-bar :global(.node) {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 0.2rem;
+		display: grid;
+		grid-template-columns: auto auto auto;
+		align-items: center;
 	}
 	.context-bar :global(.node + .node)::before,
 	.context-bar :global(.fold + .node)::before {
 		content: '›';
-		position: absolute;
-		left: -0.2rem;
-		bottom: 0.45rem;
+		grid-area: 2 / 1;
+		padding-right: 0.4rem;
 		color: var(--amber);
 	}
-	.context-bar :global(.node + .node),
-	.context-bar :global(.fold + .node) {
-		padding-left: 0.9rem;
-	}
 	.context-bar :global(.rank) {
+		grid-area: 1 / 2;
+		margin-bottom: 0.2rem;
 		font-size: 0.7rem;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -139,7 +135,7 @@
 		text-transform: none;
 	}
 	.context-bar :global(.box) {
-		display: inline-block;
+		grid-area: 2 / 2;
 		background: var(--panel-raised);
 		color: var(--panel-text);
 		border-radius: 10px;
@@ -166,6 +162,9 @@
 		font-style: normal;
 		font-size: 0.8rem;
 	}
+	.context-bar :global(.menu) {
+		grid-area: 2 / 3;
+	}
 	.context-bar :global(.fold button) {
 		border: 1px dashed var(--panel-soft);
 		border-radius: 10px;
@@ -175,39 +174,9 @@
 		font: inherit;
 		cursor: pointer;
 	}
-	.context-bar :global(.menu) {
-		position: absolute;
-		right: -0.4rem;
-		bottom: 0.3rem;
-	}
-	.context-bar :global(.menu summary) {
-		list-style: none;
-		cursor: pointer;
-		color: var(--amber);
-		padding: 0 0.2rem;
-	}
-	.context-bar :global(.menu summary::-webkit-details-marker) {
-		display: none;
-	}
-	.context-bar :global(.menu ul) {
-		position: absolute;
-		z-index: 2;
-		top: 1.5rem;
-		left: 0;
-		min-width: 12rem;
-		margin: 0;
-		padding: 0.5rem 0.75rem;
-		list-style: none;
-		background: var(--card);
-		color: var(--ink);
-		border-radius: 10px;
-		box-shadow: 0 6px 18px var(--shadow);
-	}
-	.context-bar :global(.menu li) {
-		padding: 0.15rem 0;
-	}
 	.context-bar :global(.step-in) {
-		animation: step-in 260ms ease-out both;
+		/* backwards, not both: a step that kept its transform would paint over an open ▾ list of the step before it */
+		animation: step-in 260ms ease-out backwards;
 		animation-delay: calc(var(--i) * 90ms);
 	}
 	@keyframes -global-step-in {

@@ -110,6 +110,10 @@ class InsectViewQueryImplTest {
                 .endsWith("Class", "Order", "Family", "Genus", "Species");
         assertThat(view.trees().ranks().getLast().label()).isEqualTo("Battus philenor");
         assertThat(view.trees().ranks().getLast().slug()).isEqualTo("battus-philenor");
+        assertThat(view.trees().ranks()).filteredOn(InsectRankStep::catalogueRoot)
+                .extracting(InsectRankStep::label).containsExactly("Insecta");
+        assertThat(view.trees().ranks()).filteredOn(InsectRankStep::genusOrBelow)
+                .extracting(InsectRankStep::label).containsExactly("Battus", "Battus philenor");
         assertThat(view.scientificName()).isEqualTo("Battus philenor");
         assertThat(view.kindLabel()).isEqualTo("Insect");
         assertThat(view.guilds()).containsExactly("Keystone");
@@ -390,6 +394,9 @@ class InsectViewQueryImplTest {
         assertThat(insecta.clade()).isEqualTo("insecta");
         assertThat(insecta.peers()).extracting(InsectRankPeer::catalogue).contains("arachnida");
         assertThat(trees.ranks()).extracting(InsectRankStep::slug).containsOnlyNulls();
+        assertThat(trees.ranks()).filteredOn(InsectRankStep::catalogueRoot)
+                .extracting(InsectRankStep::label).containsExactly("Insecta");
+        assertThat(trees.ranks()).noneMatch(InsectRankStep::genusOrBelow);
         assertThat(trees.gap()).isNull();
     }
 

@@ -11,13 +11,17 @@ import java.util.function.Consumer;
  * One rung of the Linnaean ranks row: a ranked clade above the catalogue (Kingdom Animalia, Class Insecta) or one of
  * the catalogue's own ranks (an order, a family, a genus, a species).
  *
- * @param rank  the rank in words: "Kingdom", "Class", "Order", "Species"
- * @param label the name at that rank ("Arthropoda", "Papilionidae", "Battus philenor")
- * @param clade the clade's slug for a ranked clade, else null
- * @param slug  the catalogue's slug for one of its own ranks, else null
- * @param peers the other catalogues at this rank, for a ranked clade; empty otherwise
+ * @param rank          the rank in words: "Kingdom", "Class", "Order", "Species"
+ * @param label         the name at that rank ("Arthropoda", "Papilionidae", "Battus philenor")
+ * @param clade         the clade's slug for a ranked clade, else null
+ * @param slug          the catalogue's slug for one of its own ranks, else null
+ * @param catalogueRoot whether this is the clade the whole catalogue sits under, Class Insecta: the last ranked clade
+ *                      above the catalogue's own ranks
+ * @param genusOrBelow  whether this is a genus or a species, whose names are written in italics
+ * @param peers         the other catalogues at this rank, for a ranked clade; empty otherwise
  */
 public record InsectRankStep(String rank, String label, @Nullable String clade, @Nullable String slug,
+                             boolean catalogueRoot, boolean genusOrBelow,
                              List<InsectRankPeer> peers) implements ReadModel {
 
     @Override
@@ -28,6 +32,8 @@ public record InsectRankStep(String rank, String label, @Nullable String clade, 
                 .whenNotNull(clade, c -> c.notBlank(clade, "clade"))
                 .whenNotNull(slug, c -> c.notBlank(slug, "slug"))
                 .isTrue(clade == null || slug == null, "cladeOrSlug")
+                .isTrue(!catalogueRoot || clade != null, "catalogueRootIsClade")
+                .isTrue(!genusOrBelow || clade == null, "genusOrBelowIsNotClade")
                 .observableCollection(peers, "peers");
     }
 }
