@@ -10,9 +10,12 @@ class VertebrateCommandImpl implements VertebrateCommand {
 
     private final PhotoCommand photos;
 
-    VertebrateCommandImpl(VertebrateEntityCommands commands, PhotoCommand photos) {
+    private final DescriptionCommand descriptions;
+
+    VertebrateCommandImpl(VertebrateEntityCommands commands, PhotoCommand photos, DescriptionCommand descriptions) {
         this.commands = commands;
         this.photos = photos;
+        this.descriptions = descriptions;
     }
 
     @Override
@@ -48,5 +51,10 @@ class VertebrateCommandImpl implements VertebrateCommand {
     @Override
     public PhotoCommand photos() {
         return photos;
+    }
+
+    @Override
+    public DescriptionCommand descriptions() {
+        return descriptions;
     }
 }

@@ -48,6 +48,24 @@ same rows are in `deploy/migrations/2026-12-29-add-vertebrates.sql`. Facts are r
 there is no form and no write command yet. No bird order has an EOL page, so the page shows its other source and no
 EOL link.
 
+## Identification
+
+`VertebrateIdentificationReceiver` keeps what EOL places under **Reptilia**: EOL has the birds there too, so one anchor
+covers the two groups that are open and nothing else. A dog, a frog, a fish or a person finds no receiver.
+
+- **No fact comes from a photo.** The receiver asks the model for no extra field and writes names only. A snake met this way
+  has no venom record, and its page says nobody knows yet.
+- **A written description never speaks of danger.** `VertebrateRankDescriber.SAY_NOTHING_OF_DANGER` goes with every source
+  text, so prose cannot call a snake harmless beside a notice that says we do not know.
+- A new order's group: Aves on its lineage is a bird, else Reptilia is a reptile. With no lineage, the model's class says so,
+  and `Sauropsida`, which is both, is refused as unplaceable.
+- A new squamate family is `serpentes` when Serpentes is above it on its lineage, else `reptilia`; with no lineage it stays
+  null, which the reptiles list shows as "not sorted yet".
+- The describer and the EOL page backfill place every rank under the class name `Reptilia`. EOL gives it no rank, so it
+  agrees with a bird's lineage as well.
+
+`VertebrateRankPhotoKeeper` moves a catalogue photo on and off a vertebrate page.
+
 ## Photos and sightings
 
 A photo reaches a rank page only when a naturalist shares one from the journal and an admin approves it:
