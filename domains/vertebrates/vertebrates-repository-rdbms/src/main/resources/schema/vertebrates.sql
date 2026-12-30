@@ -109,7 +109,7 @@ CREATE TABLE vertebrate_diet (
 );
 CREATE TABLE vertebrate_diet_food (
     diet_id UUID        NOT NULL REFERENCES vertebrate_diet(id),
-    food    VARCHAR(32) NOT NULL,                             -- Food enum name
+    food    VARCHAR(32) NOT NULL,                             -- VertebrateFood enum name
     PRIMARY KEY (diet_id, food)
 );
 CREATE TABLE vertebrate_activity (
