@@ -16,6 +16,10 @@ import com.naturalist.insects.InsectGenusName;
 import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.plants.PlantFamilyName;
+import com.naturalist.vertebrates.VertebrateFamilyName;
+import com.naturalist.vertebrates.VertebrateGenusName;
+import com.naturalist.vertebrates.VertebrateOrderName;
+import com.naturalist.vertebrates.VertebrateSpeciesName;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantSpeciesName;
@@ -58,6 +62,13 @@ final class CatalogTestRegistry {
         }
     }
 
+    private record TestVertebrates() implements DomainId {
+        @Override
+        public String value() {
+            return "vertebrates";
+        }
+    }
+
     private record TestPlants() implements DomainId {
         @Override
         public String value() {
@@ -73,7 +84,7 @@ final class CatalogTestRegistry {
     }
 
     static List<DomainId> domains() {
-        return List.of(new TestInsects(), new TestArachnids(), new TestPlants(), new TestChemistry());
+        return List.of(new TestInsects(), new TestArachnids(), new TestVertebrates(), new TestPlants(), new TestChemistry());
     }
 
     static Map<String, Function<String, EntityName>> reconstructors() {
@@ -86,6 +97,10 @@ final class CatalogTestRegistry {
                 Map.entry("arachnid-family", (Function<String, EntityName>) ArachnidFamilyName::of),
                 Map.entry("arachnid-genus", (Function<String, EntityName>) ArachnidGenusName::of),
                 Map.entry("arachnid-species", (Function<String, EntityName>) ArachnidSpeciesName::of),
+                Map.entry("vertebrate-order", (Function<String, EntityName>) VertebrateOrderName::of),
+                Map.entry("vertebrate-family", (Function<String, EntityName>) VertebrateFamilyName::of),
+                Map.entry("vertebrate-genus", (Function<String, EntityName>) VertebrateGenusName::of),
+                Map.entry("vertebrate-species", (Function<String, EntityName>) VertebrateSpeciesName::of),
                 Map.entry("plant-order", (Function<String, EntityName>) PlantOrderName::of),
                 Map.entry("plant-family", (Function<String, EntityName>) PlantFamilyName::of),
                 Map.entry("plant-genus", (Function<String, EntityName>) PlantGenusName::of),

@@ -937,6 +937,11 @@
             </dependency>
             <dependency>
                 <groupId>com.naturalist</groupId>
+                <artifactId>vertebrates-repository-rdbms</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
                 <artifactId>vertebrates-test-context</artifactId>
                 <version>${project.version}</version>
             </dependency>

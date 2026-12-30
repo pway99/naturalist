@@ -13,7 +13,7 @@ import java.util.Set;
  * tables before reseeding.
  *
  * <p>With no arguments, seeds every domain. Pass domain names ({@code naturalists}, {@code accounts},
- * {@code chemistry}, {@code library}, {@code clades}, {@code plants}, {@code insects}, {@code arachnids}, {@code zone}, {@code photos}, {@code sensors}, {@code ecology}, {@code eol}: the EOL hierarchy and traits) to seed only those —
+ * {@code chemistry}, {@code library}, {@code clades}, {@code plants}, {@code insects}, {@code arachnids}, {@code vertebrates}, {@code zone}, {@code photos}, {@code sensors}, {@code ecology}, {@code eol}: the EOL hierarchy and traits) to seed only those —
  * e.g. {@code -Dexec.args="insects photos"}. Reseed {@code photos} together with {@code insects}, {@code plants} and
  * {@code arachnids}: their catalogue images refer to photo rows by id, and the photos seed recreates those rows, so
  * seeding one side alone leaves the image links broken.
@@ -38,6 +38,7 @@ public final class TestDbSeeder {
         if (only.isEmpty() || only.contains("plants")) PlantsSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("insects")) InsectsSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("arachnids")) ArachnidsSeeding.seed(dataSource, database);
+        if (only.isEmpty() || only.contains("vertebrates")) VertebratesSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("garden")) GardenSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("zone")) ZoneSeeding.seed(dataSource, database);
         if (only.isEmpty() || only.contains("photos")) PhotosSeeding.seed(dataSource, database);

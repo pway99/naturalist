@@ -352,6 +352,29 @@ clades when it starts:
 docker compose restart app
 ```
 
+## Adding the vertebrates (one-off)
+
+A database initialized before 2026-12-29 has no vertebrates tables, and the first start of a version that has them
+refuses: `db-init` reports their columns as missing. First add the clades (the section above). Then run this migration
+once, before that start, from the checkout of the new version, with the same `-f` files you start the stack with. It
+creates the tables, loads the 26 birds and reptiles with their sources, and adds them to the search. It refuses with
+`Refusing to add the vertebrates` and changes nothing when the tables or a citation already exist, or when the clades are
+missing.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-29-add-vertebrates.sql
+```
+
+A successful run prints `NOTICE: added 26 vertebrate species` and ends with `DO`. Then start the new version:
+
+```bash
+docker compose up --build -d
+```
+
 ## Adding the life-stage compounds (one-off)
 
 A database initialized before the relationship graph has no `insect_life_stage_chemistry_compound`
