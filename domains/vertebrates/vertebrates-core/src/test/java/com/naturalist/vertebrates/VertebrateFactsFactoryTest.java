@@ -3,7 +3,6 @@ package com.naturalist.vertebrates;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.test.context.Wired;
-import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.vertebrates.bird.NestType;
 import com.naturalist.vertebrates.reptile.BirthMode;
 import com.naturalist.vertebrates.reptile.ReptileVenom;
@@ -28,20 +27,24 @@ class VertebrateFactsFactoryTest {
     private static final VertebrateGenusName SHARP_TAILED_GENUS = VertebrateGenusName.of("contia");
     private static final VertebrateFamilyName COLUBRIDS = VertebrateFamilyName.of("colubridae");
     private static final VertebrateSpeciesName HUMMINGBIRD = VertebrateSpeciesName.of("calypte-anna");
+    private static final VertebrateOrderName SQUAMATES = VertebrateOrderName.of("squamata");
+    /** Each species with the ranks above it, nearest first. */
+    private static final List<List<VertebrateRankName>> LINEAGES = List.of(
+            List.of(RATTLESNAKE, RATTLESNAKES, VIPERS, SQUAMATES),
+            List.of(SHARP_TAILED, SHARP_TAILED_GENUS, COLUBRIDS, SQUAMATES),
+            List.of(HUMMINGBIRD, VertebrateGenusName.of("calypte"), VertebrateFamilyName.of("trochilidae"),
+                    VertebrateOrderName.of("apodiformes")));
     private static final String ADVICE = "Keep away.";
 
     @RegisterExtension
     final NaturalistTestExtension nte = NaturalistTestExtension.create();
-
-    @RegisterExtension
-    final ObserverCounts counts = ObserverCounts.create();
 
     @Wired
     VertebrateQuery query;
 
     @Test
     void aBirdHasItsOwnFacts_andNoneOfAReptiles() {
-        VertebrateFacts facts = query.factsOf(HUMMINGBIRD).orElseThrow();
+        VertebrateFacts facts = factsOf(HUMMINGBIRD);
 
         assertThat(facts.group()).isEqualTo(VertebrateGroup.BIRD);
         assertThat(facts.diet().foods()).containsExactlyInAnyOrder(VertebrateFood.NECTAR, VertebrateFood.INVERTEBRATES);
@@ -54,7 +57,7 @@ class VertebrateFactsFactoryTest {
 
     @Test
     void aReptileHasItsOwnFacts_andNoNest() {
-        VertebrateFacts facts = query.factsOf(RATTLESNAKE).orElseThrow();
+        VertebrateFacts facts = factsOf(RATTLESNAKE);
 
         assertThat(facts.group()).isEqualTo(VertebrateGroup.REPTILE);
         assertThat(facts.nesting()).isNull();
@@ -66,12 +69,12 @@ class VertebrateFactsFactoryTest {
     void aFactMissingFromARankComesFromTheNearestAboveIt() {
         nte.getNamed(VertebrateDietTestEntitySource.class).insert(new VertebrateDiet(
                 VertebrateDietId.create(), VIPERS, Set.of(VertebrateFood.BIRDS)));
-        assertThat(query.factsOf(RATTLESNAKES).orElseThrow().diet().subject()).isEqualTo(VIPERS);
+        assertThat(factsOf(RATTLESNAKES).diet().subject()).isEqualTo(VIPERS);
 
         nte.getNamed(VertebrateDietTestEntitySource.class).insert(new VertebrateDiet(
                 VertebrateDietId.create(), RATTLESNAKES, Set.of(VertebrateFood.MAMMALS)));
-        VertebrateFacts genus = query.factsOf(RATTLESNAKES).orElseThrow();
-        VertebrateFacts species = query.factsOf(RATTLESNAKE).orElseThrow();
+        VertebrateFacts genus = factsOf(RATTLESNAKES);
+        VertebrateFacts species = factsOf(RATTLESNAKE);
 
         assertThat(genus.diet().subject()).isEqualTo(RATTLESNAKES);
         assertThat(species.diet().subject()).isEqualTo(RATTLESNAKE);
@@ -79,7 +82,7 @@ class VertebrateFactsFactoryTest {
 
     @Test
     void dangerousVenomReachesEveryRankBelow_andSaysWhereItIsFrom() {
-        VertebrateFacts facts = query.factsOf(RATTLESNAKES).orElseThrow();
+        VertebrateFacts facts = factsOf(RATTLESNAKES);
 
         assertThat(facts.venom().status()).isEqualTo(VenomStatus.DANGEROUS);
         assertThat(facts.venom().subject()).isEqualTo(VIPERS);
@@ -91,9 +94,9 @@ class VertebrateFactsFactoryTest {
         record(COLUBRIDS, VenomStatus.NOT_VENOMOUS, null);
         record(SHARP_TAILED_GENUS, VenomStatus.MILD, null);
 
-        assertThat(query.factsOf(SHARP_TAILED).orElseThrow().venom()).isNull();
-        assertThat(query.factsOf(SHARP_TAILED_GENUS).orElseThrow().venom().status()).isEqualTo(VenomStatus.MILD);
-        assertThat(query.factsOf(COLUBRIDS).orElseThrow().venom().status()).isEqualTo(VenomStatus.NOT_VENOMOUS);
+        assertThat(factsOf(SHARP_TAILED).venom()).isNull();
+        assertThat(factsOf(SHARP_TAILED_GENUS).venom().status()).isEqualTo(VenomStatus.MILD);
+        assertThat(factsOf(COLUBRIDS).venom().status()).isEqualTo(VenomStatus.NOT_VENOMOUS);
     }
 
     @Test
@@ -101,7 +104,7 @@ class VertebrateFactsFactoryTest {
         record(COLUBRIDS, VenomStatus.DANGEROUS, ADVICE);
         record(SHARP_TAILED_GENUS, VenomStatus.NOT_VENOMOUS, null);
 
-        assertThat(query.factsOf(SHARP_TAILED).orElseThrow().venom().subject()).isEqualTo(COLUBRIDS);
+        assertThat(factsOf(SHARP_TAILED).venom().subject()).isEqualTo(COLUBRIDS);
     }
 
     @Test
@@ -109,34 +112,20 @@ class VertebrateFactsFactoryTest {
         record(COLUBRIDS, VenomStatus.DANGEROUS, ADVICE);
         record(SHARP_TAILED, VenomStatus.NOT_VENOMOUS, null);
 
-        assertThat(query.factsOf(SHARP_TAILED).orElseThrow().venom().status()).isEqualTo(VenomStatus.NOT_VENOMOUS);
+        assertThat(factsOf(SHARP_TAILED).venom().status()).isEqualTo(VenomStatus.NOT_VENOMOUS);
     }
 
     @Test
     void anOrderHasFactsOfItsOwnGroup_evenWithNothingRecorded() {
-        VertebrateFacts facts = query.factsOf(VertebrateOrderName.of("squamata")).orElseThrow();
+        VertebrateFacts facts = factsOf(SQUAMATES);
 
         assertThat(facts.group()).isEqualTo(VertebrateGroup.REPTILE);
         assertThat(facts.venom()).isNull();
     }
 
     @Test
-    void anUnknownRankIsEmpty_andNotCounted() {
-        assertThat(query.factsOf(VertebrateSpeciesName.of("no-such-animal"))).isEmpty();
-        assertThat(counts.violations()).isEmpty();
-    }
-
-    @Test
-    void ranksReadAlready_giveTheSameFacts_andReadNoRankAgain() {
-        VertebrateOrder order = query.orders().getByName(VertebrateOrderName.of("squamata")).orElseThrow();
-        VertebrateFacts walked = query.factsOf(RATTLESNAKES).orElseThrow();
-
-        assertThat(query.factsOf(order, List.of(RATTLESNAKES, VIPERS, order.name()))).isEqualTo(walked);
-    }
-
-    @Test
     void ranksThatDoNotEndInTheOrder_areRefused() {
-        VertebrateOrder order = query.orders().getByName(VertebrateOrderName.of("squamata")).orElseThrow();
+        VertebrateOrder order = query.orders().getByName(SQUAMATES).orElseThrow();
 
         assertThatThrownBy(() -> query.factsOf(order, List.of(RATTLESNAKES, VIPERS)))
                 .isInstanceOf(InvariantViolationException.class)
@@ -146,9 +135,22 @@ class VertebrateFactsFactoryTest {
     }
 
     @Test
-    void aNullRankIsRefused() {
-        assertThatThrownBy(() -> query.factsOf(null))
+    void aNullOrderOrNullRanks_areRefused() {
+        VertebrateOrder order = query.orders().getByName(SQUAMATES).orElseThrow();
+
+        assertThatThrownBy(() -> query.factsOf(null, List.of(SQUAMATES)))
                 .isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> query.factsOf(order, null))
+                .isInstanceOf(InvariantViolationException.class);
+    }
+
+    /** The facts of {@code rank}, asked as a rank page does: with the ranks from it up to its order. */
+    private VertebrateFacts factsOf(VertebrateRankName rank) {
+        List<VertebrateRankName> lineage = LINEAGES.stream()
+                .filter(ranks -> ranks.contains(rank))
+                .findFirst().orElseThrow();
+        VertebrateOrder order = query.orders().getByName((VertebrateOrderName) lineage.getLast()).orElseThrow();
+        return query.factsOf(order, lineage.subList(lineage.indexOf(rank), lineage.size()));
     }
 
     private void record(VertebrateRankName subject, VenomStatus status, @Nullable String advice) {
