@@ -1,10 +1,14 @@
 @import com.naturalist.vertebrates.VertebrateCladeTrail
 
 @param VertebrateCladeTrail cladeTrail = VertebrateCladeTrail.none()
+@param String redescribeNotice = ""
 
 @template.layout.page(title = "Birds and reptiles", content = @`
     @template.vertebrates.nav(cladeTrail = cladeTrail)
     <h1>Birds and reptiles</h1>
+    @if(!redescribeNotice.isEmpty())
+        <p class="redescribe-notice" role="status">${redescribeNotice}</p>
+    @endif
     <p>Animals with a backbone. <a href="/vertebrates/clades/vertebrata">What is a vertebrate?</a></p>
     <div class="entity-grid">
         <article>

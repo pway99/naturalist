@@ -9,6 +9,7 @@
 @import com.naturalist.vertebrates.VertebrateRankName
 @import java.util.List
 @import java.util.Map
+@import java.util.Set
 
 @param RankView subject
 @param FactsPanel facts
@@ -19,6 +20,11 @@
 @param String childrenTitle = ""
 @param List<RankView> children = java.util.List.of()
 @param List<PhotoId> photos = java.util.List.of()
+@param Set<PhotoId> movable = java.util.Set.of()
+@param String photoNotice = ""
+@param boolean canRedescribe = false
+@param String redescribeAction = ""
+@param String redescribeNotice = ""
 @param Map<VertebrateRankName, List<PhotoId>> childPhotos = java.util.Map.of()
 @param boolean observable = false
 @param VertebrateJournalSection yourJournal = null
@@ -60,13 +66,15 @@
         @template.components.eolFacts(name = subject.scientific(), rank = subject.rankLabel().toLowerCase())
     @endif
 
-    @template.vertebrates.gallery(photos = photos, alt = subject.title())
+    @template.vertebrates.gallery(photos = photos, alt = subject.title(), rank = subject.name(), movable = movable, photoNotice = photoNotice)
 
     @if(observable)
         @template.components.journalShortcuts(domain = "vertebrates", rank = subject.name().rank().name(), slug = subject.name().value())
     @endif
 
     @template.vertebrates.yourJournal(journal = yourJournal)
+
+    @template.components.redescribe(canRedescribe = canRedescribe, redescribeAction = redescribeAction, redescribeNotice = redescribeNotice)
 
     @template.components.description(
     preschool = descriptionPreschool,

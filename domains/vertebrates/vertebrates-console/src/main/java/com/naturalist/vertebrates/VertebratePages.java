@@ -23,4 +23,15 @@ public final class VertebratePages {
             case VertebrateSpeciesName species -> "/vertebrates/" + NamedValues.value(species);
         };
     }
+
+    /** Where an admin's Redescribe button posts to: the rank's page address, a species' under a segment of its own. */
+    static String redescribe(VertebrateRankName name) {
+        observer.arguments("redescribe", i -> i
+                .identifier(name, "name"))
+                .throwWhenInvalid();
+        String page = name instanceof VertebrateSpeciesName species
+                ? "/vertebrates/species/" + NamedValues.value(species)
+                : of(name);
+        return "/admin" + page + "/redescribe";
+    }
 }
