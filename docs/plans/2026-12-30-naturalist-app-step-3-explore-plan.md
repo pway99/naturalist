@@ -111,7 +111,22 @@ On a wide screen the web stays left, the card right, and the questions run under
 - **Java gate**, per PR: `mvn install -DskipTests`, `mvn verify`, `mvn rewrite:run`, the credential and version greps, then the `observability-reviewer`.
   PR B changes a kernel, so its verify is of the whole reactor.
 - **Client gate**, per task, in `apps/naturalist-app`: `npm run check && npm run lint && npm test && npm run build`.
-- Out of scope: clues (step 4), places (step 5), notes (step 6), search, and any change to the console's own graph.
+- Out of scope: clues (step 4), places (step 5), notes (step 6), search, and any change to the console's own graph but the one in "Logic to move".
+
+## Logic to move
+
+Pat's rule for every slice: a rule a second front end would have to repeat moves out of the console to its domain's api and core, in the PR
+before the screen, and the console loses its copy.
+
+| Rule | Where it is now | Where it goes | When |
+|---|---|---|---|
+| Which entries can be recorded as a sighting | twice in `management-console`: `home.jte` and `relationship-graph.js`. Both offer it for anything not catalogued, a chemical included | the decision: ecology-api and ecology-core. The address: ecology-console | Task 4 |
+| Which questions an entry has, their order and words | nowhere yet | catalog kernel | Task 3 |
+| Why an insect is protected by a compound | insects-core already | stays; its rule is corrected | Task 1 |
+
+Looked at and left: the console's own checks of `?focus=` and `?zone=` (reading a request), and `GraphView` (its JSON shape, which gains only `sightingUrl`). The zone rules in
+`ZoneScopedGraphQuery` and `ZoneOverlay` move with step 5, as the design says. Task by task, whoever builds this keeps looking, and adds what they
+find to the list in the [shell plan](2026-12-29-naturalist-app-shell-plan.md#logic-found-in-the-presentation-layer).
 
 ## Review focus
 
@@ -245,7 +260,7 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
 ```
 
 A typed kind means a new link cannot be added without its questions: the compiler asks for them. `RelationshipLink` keeps its `label` text, and the
-console's `/graph` JSON does not change.
+console's `/graph` JSON does not change in this task.
 
 - [ ] **Step 1: Failing tests** in `RelationshipQuestionsTest`:
 
@@ -268,7 +283,9 @@ console's `/graph` JSON does not change.
 
 **Files**
 - Create `kernels/catalog/.../SightingLinker.java`; `domains/ecology/ecology-console/.../JournalSightingLinker.java` and its test.
-- Modify `RelationshipView`, `GraphQuery`, `AppGraphQuery`, `CatalogConfiguration`, `ApiTestApplication`, and the tests that call `RelationshipView.of`:
+- Modify `ParticipantQuery` (ecology-api) and its implementation in ecology-core, with a test there.
+- Modify `GraphView`, `home.jte` and `relationship-graph.js` (`management-console`): they draw `sightingUrl` and lose their own rule.
+- Modify `RelationshipNode`, `RelationshipView`, `GraphQuery`, `AppGraphQuery`, `CatalogConfiguration`, `ApiTestApplication`, and the tests that call `RelationshipView.of`:
   `RelationshipGraphTest`, `GraphViewTest`, `ZoneOverlayTest`.
 - Regenerate `apps/naturalist-app/openapi/naturalist-api.json` and `src/lib/api/schema.ts`. Modify `src/lib/api/index.ts` (export the new types) and
   the fixtures in `src/lib/api/fixtures/`.
@@ -282,10 +299,14 @@ public interface SightingLinker { @Nullable String linkFor(EntityRef ref, String
 
 public GraphQuery(RelationshipGraph graph, EntityRefLinker linker, SightingLinker sightings)
 RelationshipView.of(Neighbourhood neighbourhood, EntityRefLinker linker, SightingLinker sightings)
-// RelationshipView gains a last component: @Nullable String sightingUrl, for the focus
+// RelationshipNode gains a last component: @Nullable String sightingUrl
+
+// ParticipantQuery, ecology-api: whether a naturalist can record seeing it. An organism at any rank, catalogued or not
+boolean canBeSighted(EntityRef ref);
 ```
 
-The console module owns the link, as each console owns its pages' links, so the client builds no console address for an entry.
+ecology-core decides what can be sighted. The console module only builds the address, as each console does for its own pages, so neither front end holds
+the rule.
 
 - [ ] **Step 1: Failing tests** in `JournalSightingLinkerTest`:
 
@@ -296,9 +317,11 @@ The console module owns the link, as each console owns its pages' links, so the 
   | a compound, a product, a garden program | null |
   | a label longer than the form takes (120) | null, counted |
 
-  In `GraphRestControllerTest`: the swallowtail's answer has its questions in order and its `sightingUrl`.
-- [ ] **Step 2:** See them fail. **Step 3: Implement.** An organism is a ref whose name is a taxonomy `RankName`: `ParticipantRefCodec.supports`
-  goes by domain and would accept a garden program. The rank comes from the codec's `rankOf`.
+  In ecology-core, `canBeSighted`: true for a species, a genus and an uncatalogued plant; false for a compound, a product and a garden program.
+  In `GraphRestControllerTest`: the swallowtail's answer has its questions in order and its node a `sightingUrl`.
+  In `HomeGraphWebMvcTest`: the uncatalogued plant keeps its "Record a sighting" link, and an uncatalogued compound has none.
+- [ ] **Step 2:** See them fail. **Step 3: Implement.** `canBeSighted` in ecology-core: the ref's name is a taxonomy `RankName`.
+  `ParticipantRefCodec.supports` goes by domain and would accept a garden program. The rank comes from the codec's `rankOf`.
 - [ ] **Step 4:** Write the API files with `OpenApiDocumentTest -Dnaturalist.openapi.write=true`, then run it without the switch.
 - [ ] **Step 5: Record the fixtures again** from a scratch stack: its own compose project, ports and volumes, freshly seeded. Never Pat's. Keep each
   file's shape. Search the client for the names removed in commit `a9e23943f`: nothing is found.
@@ -388,7 +411,7 @@ export const NOT_EXPLORED: Description; export const WATCH_ONE: Description; exp
   the shared `why` once above them, "Not catalogued yet" where it applies, and "Inherited from …".
 - An answer that cannot be a centre links to its console page, marked ↗. With no page it is plain text.
 - Links are real links (`/?focus=…`). A plain click calls `onfollow`; one with a modifier key opens a tab as usual.
-- "Record a sighting" opens `sightingUrl`; "Watch a place" opens `/journal/stakeouts/zone/new`. Both are marked ↗. With no `sightingUrl` the
+- `sightingUrl` is the centre node's. "Record a sighting" opens it; "Watch a place" opens `/journal/stakeouts/zone/new`. Both are marked ↗. With no `sightingUrl` the
   whole block is absent.
 
 - [ ] **Step 1: Failing tests**

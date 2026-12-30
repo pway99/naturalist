@@ -13,7 +13,7 @@ class StageChemistryRoleTest {
 
     @Test
     void missingCompounds_readAsNone_andAreCounted() {
-        StageChemistryRole role = new StageChemistryRole(StageChemistryRole.Role.RETENTION, null, null);
+        StageChemistryRole role = new StageChemistryRole(StageChemistryRole.Role.RETENTION, null, null, null);
 
         assertThat(role.compounds()).isEmpty();
         assertThat(counts.violations("StageChemistryRole.constructor.compounds")).hasSize(1);

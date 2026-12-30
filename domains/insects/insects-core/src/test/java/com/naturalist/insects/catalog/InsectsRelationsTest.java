@@ -1,5 +1,6 @@
 package com.naturalist.insects.catalog;
 
+import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
@@ -15,12 +16,17 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.insects.LifeStageKind;
 import com.naturalist.insects.LifeStageName;
+import com.naturalist.insects.lifestage.EggStage;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
+import com.naturalist.insects.lifestage.LarvaStage;
+import com.naturalist.insects.lifestage.LifeStage;
+import com.naturalist.insects.lifestage.StageChemistryRole;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.test.context.Wired;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -29,6 +35,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * {@link InsectsRelations} over the JSON test catalog, wired from {@code InsectsCatalogTestContextInternal}.
@@ -78,15 +85,78 @@ class InsectsRelationsTest {
     }
 
     @Test
-    void armourWhy_joinsStageDescriptionsInLifeOrder() {
-        Relation armour = relations.relationsTouching(Set.of(SWALLOWTAIL))
-                .filter(r -> r.label().equals("stores as armour")).findFirst().orElseThrow();
-        InsectSpeciesName species = InsectSpeciesName.of("battus-philenor");
-        Description egg = lifeStages.lifeStages().getByName(LifeStageName.of(species, LifeStageKind.EGG)).orElseThrow().description();
-        Description adult = lifeStages.lifeStages().getByName(LifeStageName.of(species, LifeStageKind.ADULT)).orElseThrow().description();
+    void armourWhy_isTheTextWrittenForIt() {
+        Description written = lifeStages.lifeStages()
+                .getByName(LifeStageName.of(InsectSpeciesName.of("battus-philenor"), LifeStageKind.LARVA)).orElseThrow()
+                .chemistryRole().description();
 
-        assertThat(armour.why().preschool()).startsWith(egg.preschool() + " ").endsWith(" " + adult.preschool());
-        assertThat(armour.why().university()).startsWith(egg.university() + " ").endsWith(" " + adult.university());
+        List<Relation> armour = relations.relationsTouching(Set.of(SWALLOWTAIL))
+                .filter(r -> r.label().equals("stores as armour")).toList();
+
+        assertThat(written).isNotNull();
+        assertThat(armour).hasSize(2).allMatch(r -> written.equals(r.why()));
+    }
+
+    @Test
+    void armourWhy_writtenOnTwoStages_isTheFirstInLifeOrder() {
+        LifeStage larva = larva(StageChemistryRole.Role.ACQUISITION, text("larva armour"));
+        LifeStage egg = egg(StageChemistryRole.Role.MATERNAL_TRANSFER, text("egg armour"));
+
+        assertThat(InsectsRelations.armourWhy(List.of(larva, egg))).isEqualTo(text("egg armour"));
+    }
+
+    @Test
+    void armourWhy_notWritten_isTheAcquiringStagesDescription() {
+        LifeStage egg = egg(StageChemistryRole.Role.MATERNAL_TRANSFER, null);
+        LifeStage larva = larva(StageChemistryRole.Role.ACQUISITION, null);
+
+        assertThat(InsectsRelations.armourWhy(List.of(egg, larva))).isEqualTo(text("larva"));
+    }
+
+    @Test
+    void armourWhy_notWrittenAndNoneAcquires_isTheFirstStagesDescription() {
+        LifeStage larva = larva(StageChemistryRole.Role.RETENTION, null);
+        LifeStage egg = egg(StageChemistryRole.Role.MATERNAL_TRANSFER, null);
+
+        assertThat(InsectsRelations.armourWhy(List.of(larva, egg))).isEqualTo(text("egg"));
+    }
+
+    @Test
+    void armourWhy_noStages_isRefused() {
+        assertThatThrownBy(() -> InsectsRelations.armourWhy(List.of())).isInstanceOf(InvariantViolationException.class);
+    }
+
+    @Test
+    void armourWhy_aStageWithoutAChemistryRole_isRefused() {
+        LifeStage noRole = new EggStage(LifeStageName.of(SPECIES, LifeStageKind.EGG), SPECIES, real().phenology(),
+                real().habitat(), null, text("egg"), null, null, null);
+
+        assertThatThrownBy(() -> InsectsRelations.armourWhy(List.of(noRole)))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("1 invariant violation");
+    }
+
+    private static final InsectSpeciesName SPECIES = InsectSpeciesName.of("test-armour-xx");
+
+    private LifeStage egg(StageChemistryRole.Role role, @Nullable Description armour) {
+        return new EggStage(LifeStageName.of(SPECIES, LifeStageKind.EGG), SPECIES, real().phenology(), real().habitat(),
+                new StageChemistryRole(role, null, List.of(), armour), text("egg"), null, null, null);
+    }
+
+    private LifeStage larva(StageChemistryRole.Role role, @Nullable Description armour) {
+        return new LarvaStage(LifeStageName.of(SPECIES, LifeStageKind.LARVA), SPECIES, real().phenology(), real().habitat(),
+                new StageChemistryRole(role, null, List.of(), armour), text("larva"), null, List.of(), List.of(), null,
+                null);
+    }
+
+    /** A stage of the catalogue, for the parts these tests say nothing about. */
+    private LifeStage real() {
+        return lifeStages.lifeStages()
+                .getByName(LifeStageName.of(InsectSpeciesName.of("battus-philenor"), LifeStageKind.LARVA)).orElseThrow();
+    }
+
+    private static Description text(String words) {
+        return new Description(words + " 1", words + " 2", words + " 3", words + " 4");
     }
 
     @Test

@@ -2425,7 +2425,13 @@
     "chemistryRole": {
       "role": "ACQUISITION",
       "notes": "Primary sequestration site. Larvae accumulate aristolochic acids I and II from Aristolochia californica leaf tissue into their own hemolymph and body tissues; this acquired toxin load is retained through pupation and adulthood.",
-      "compounds": ["aristolochic-acid-i", "aristolochic-acid-ii"]
+      "compounds": ["aristolochic-acid-i", "aristolochic-acid-ii"],
+      "description": {
+        "preschool": "The caterpillar eats leaves that taste horrible. The horrible taste stays in its body, even when it is a butterfly. Birds learn to leave it alone.",
+        "elementary": "The caterpillars eat pipevine leaves and keep the plant's poison in their bodies. It stays with them in the chrysalis and in the butterfly, and the mother passes some into her eggs. Birds that taste one learn to leave the rest alone.",
+        "secondary": "The larvae take aristolochic acids from Aristolochia leaves and keep them, a process called sequestration. The acids survive the change from caterpillar to butterfly, and the female passes some into her eggs, so every stage is defended. Red eggs, red-spiked caterpillars and blue-sheened wings warn predators. Only the chrysalis hides instead.",
+        "university": "Larvae sequester aristolochic acids I and II from Aristolochia foliage into hemolymph and integument. The compounds are retained through metamorphosis, expressed in adult wing scales, hemolymph and integument, and transferred maternally to the egg chorion, so all four stages are defended. Eggs, larvae and adults are aposematic; the pupa is cryptic but still defended. Naive avian predators show strong aversive learning after a first encounter."
+      }
     },
     "description": {
       "preschool": "The caterpillars are dark with soft red spikes. They only eat the Pipevine plant. Never spray anything on the Pipevine!",

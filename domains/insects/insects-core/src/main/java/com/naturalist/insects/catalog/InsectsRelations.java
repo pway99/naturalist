@@ -59,7 +59,7 @@ import java.util.stream.Stream;
  * The insects domain's share of the cross-domain relationship graph. It owns three links, all read from
  * the life stages: {@code larva eats} (a larva's host plants), {@code adult drinks nectar} (an adult's
  * nectar sources) and {@code stores as armour} (the compounds a stage's chemistry role names, one link per
- * parent and compound, explained by the descriptions of the stages that name it in life order).
+ * parent and compound, explained by the text written for that chemistry; see {@link #armourWhy}).
  *
  * <h2>Inheritance</h2>
  * A stage may be attached to a genus or family. For a species in the asked refs, the links its genus and
@@ -323,25 +323,35 @@ public class InsectsRelations implements EntityRelations {
         }
         armour.forEach((parent, byCompound) -> byCompound.forEach((compound, named) -> relations.add(
                 new Relation(new EntityRef(INSECTS, (EntityName) parent), STORES_AS_ARMOUR,
-                        new EntityRef(CHEMISTRY, compound), inLifeOrder(named), null))));
+                        new EntityRef(CHEMISTRY, compound), armourWhy(named), null))));
         return relations;
     }
 
-    /** The stages' descriptions in life order (egg, larva, pupa, adult), each depth joined by a single space. */
-    private static Description inLifeOrder(List<LifeStage> named) {
-        List<Description> ordered = named.stream()
+    /**
+     * What explains an armour link, from the stages that name its compound: the first text in life order (egg, larva,
+     * pupa, adult) written for the chemistry itself, else the description of the stage that acquires the compound, else
+     * that of the first stage.
+     */
+    static Description armourWhy(List<LifeStage> named) {
+        observer.arguments("armourWhy", i -> i
+                .notEmpty(named, "named")
+                .observableCollection(named, "named")
+                .whenNotNull(named, n -> n
+                        .isTrue(named.stream().allMatch(stage -> stage != null && stage.chemistryRole() != null),
+                                "everyStageHasAChemistryRole")))
+                .throwWhenInvalid();
+        List<LifeStage> inLifeOrder = named.stream()
                 .sorted(Comparator.comparing(LifeStage::kind))
-                .map(LifeStage::description)
                 .toList();
-        return new Description(
-                join(ordered, Description::preschool),
-                join(ordered, Description::elementary),
-                join(ordered, Description::secondary),
-                join(ordered, Description::university));
-    }
-
-    private static String join(List<Description> descriptions, Function<Description, String> depth) {
-        return descriptions.stream().map(depth).collect(Collectors.joining(" "));
+        return inLifeOrder.stream()
+                .map(stage -> stage.chemistryRole().description())
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElseGet(() -> inLifeOrder.stream()
+                        .filter(stage -> stage.chemistryRole().role() == StageChemistryRole.Role.ACQUISITION)
+                        .findFirst()
+                        .orElseGet(inLifeOrder::getFirst)
+                        .description());
     }
 
     private static NodeSummary higherRank(EntityName name, String rank, String latin,

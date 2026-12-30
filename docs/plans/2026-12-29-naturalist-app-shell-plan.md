@@ -236,6 +236,8 @@ for scans and sorts, and each slice re-reads its own area.
 | L | A genus hunts as its family does | twice: `ArachnidsController.genusDetail` and `ArachnidQueryImpl` | `ArachnidQueryImpl` alone | the arachnids slice |
 | M | Registration and password reset: the password's length limits, checked in four classes, and a new member's role and stage | `RegistrationTransaction`, `PasswordResetCommand` and their controllers (`management-console`) | accounts-api for the password rule, naturalists-core for registration | the sign-in swap (Q6) |
 | N | An organism's ancestors, one rank at a time | three `*SharedPhotoReceiver` classes (`management-console`) | each organism's query | slice 6 |
+| O | Which entries can be recorded as a sighting (found 2026-12-30) | twice: `home.jte` and `relationship-graph.js` (`management-console`) | ecology-api and ecology-core | Explore step 3, task 4 |
+| P | Which EOL page a rank gets, and what happens when two ranks want one (found 2026-12-30) | `EolPageBackfill`, with the four `*RankPages` classes (`management-console`) | a command; its module is to be settled, since it writes to four domains | a slice of its own |
 
 **Looked at and left where it is:**
 

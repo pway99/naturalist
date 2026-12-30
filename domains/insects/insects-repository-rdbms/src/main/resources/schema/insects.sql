@@ -238,6 +238,11 @@ CREATE TABLE insect_life_stage (
     -- StageChemistryRole (nullable)
     chemistry_role         VARCHAR(24),
     chemistry_notes        TEXT,
+    -- its Description, written whole or not at all
+    chemistry_description_preschool  TEXT,
+    chemistry_description_elementary TEXT,
+    chemistry_description_secondary  TEXT,
+    chemistry_description_university TEXT,
     -- EggStage
     egg_color_progression      TEXT,
     egg_laying_pattern         TEXT,
@@ -259,7 +264,10 @@ CREATE TABLE insect_life_stage (
     description_preschool  TEXT NOT NULL,
     description_elementary TEXT NOT NULL,
     description_secondary  TEXT NOT NULL,
-    description_university  TEXT NOT NULL
+    description_university  TEXT NOT NULL,
+    CONSTRAINT insect_life_stage_chemistry_description_whole CHECK (
+        num_nonnulls(chemistry_description_preschool, chemistry_description_elementary,
+                     chemistry_description_secondary, chemistry_description_university) IN (0, 4))
 );
 CREATE TABLE insect_life_stage_window (
     life_stage_id BIGINT      NOT NULL REFERENCES insect_life_stage(id),
