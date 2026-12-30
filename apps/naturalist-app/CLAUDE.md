@@ -49,9 +49,16 @@ subpath imports); the `$lib` alias is deprecated.
   `rel="external"`. Which entries the client has a page for is the API's call (`AppRefLinker`), never the client's.
 - **One palette.** Colours are tokens in `src/lib/app.css`; a component writes none of its own. `palette.test.ts` checks
   that, and holds each text pair to 4.5:1 and each shape and focus ring to 3:1. A new pair of colours gets a row there.
-  The focus ring is drawn once, in `app.css`, from `--focus`; `Panel` turns it amber.
+  Each `kind-*` class carries its kind's colours: `--kind-colour`, `--kind-on-panel` for the dark panel, and `--kind-soft`,
+  the pastel behind a chip or a card. The focus ring is drawn once, in `app.css`, from `--focus`; `Panel` turns it amber.
 - **Shared pieces** are in `src/lib/components/shell/`: `SiteHeader`, `PageHeading`, `Panel` (the dark panel) and
   `PillSwitch`. A choice of one from a few is always a `PillSwitch`: native radios, so the keyboard works by itself.
+  An option's `hint` is a second line; its `hiddenHint` (the ages of a reading depth) is read by a screen reader only.
+- **The web has two shapes.** `FRAMES` in `src/lib/web.ts` holds the canvas, ring and label sizes of `wide` and `tall` (a
+  phone). `web.test.ts` checks that no label of the recorded webs meets another label or a node in either; change the
+  numbers there and nowhere else.
+- **Order drawings.** `OrderDrawing` (`components/orders/`) draws an insect order by its slug, and a general insect for
+  one it has no drawing of. A new order's drawing is an entry in its table.
 - **The menu is `src/lib/nav.ts`.** When the app gains a screen, its entry goes from `console` to `route` there. A console
   entry loads as a whole page and is marked ↗. `src/lib/site.ts` holds the site's name and `pageTitle`.
 - **An animation never decides whether content can be read.** It may move or emphasise what is already visible; no

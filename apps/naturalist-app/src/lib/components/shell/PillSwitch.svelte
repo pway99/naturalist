@@ -4,6 +4,8 @@
 		label: string;
 		/** A second, smaller line. */
 		hint?: string;
+		/** Read by a screen reader after the label, and not drawn. */
+		hiddenHint?: string;
 		/** Gives the option a coloured edge while it is not chosen. */
 		marked?: boolean;
 	}
@@ -41,6 +43,7 @@
 			/>
 			<span>{option.label}</span>
 			{#if option.hint}<span class="hint">{option.hint}</span>{/if}
+			{#if option.hiddenHint}<span class="hidden">{option.hiddenHint}</span>{/if}
 		</label>
 	{/each}
 </fieldset>
@@ -51,6 +54,7 @@
 		--text: var(--ink);
 		--chosen: var(--ink);
 		--chosen-text: var(--card);
+		--mark: var(--defence);
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem;
@@ -68,9 +72,11 @@
 		--text: var(--panel-text);
 		--chosen: var(--amber);
 		--chosen-text: var(--ink);
+		--mark: var(--panel-soft);
 	}
 	legend,
-	input {
+	input,
+	.hidden {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -95,7 +101,7 @@
 		cursor: pointer;
 	}
 	label.marked {
-		border-color: var(--defence);
+		border-color: var(--mark);
 	}
 	label:has(input:checked) {
 		background: var(--chosen);

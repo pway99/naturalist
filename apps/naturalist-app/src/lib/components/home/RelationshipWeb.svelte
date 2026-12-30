@@ -1,12 +1,22 @@
 <script lang="ts">
 	import type { RelationshipView } from '#lib/api/index.ts';
-	import { HEIGHT, WIDTH, place } from '#lib/web.ts';
+	import { FRAMES, LABEL_GAP, LINE_HEIGHT, labelShift, place, wrapLabel, type Placed, type Shape } from '#lib/web.ts';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { kindClass } from './kinds';
 
 	let { view, selected = $bindable() }: { view: RelationshipView; selected: string } = $props();
 
-	const placed = $derived(place(view));
+	/** How far the selected node's ring stands off its circle. */
+	const RING = 4;
+	/** From the top of a line of a label to its baseline, in font sizes. */
+	const ASCENT = 0.9;
+
+	const phone = new MediaQuery('max-width: 40rem');
+	const shape: Shape = $derived(phone.current ? 'tall' : 'wide');
+	const frame = $derived(FRAMES[shape]);
+	const placed = $derived(place(view, shape));
+	const radius = (p: Placed) => (p.focus ? frame.focus : frame.node);
 	const animate = $derived(!prefersReducedMotion.current);
 	// Each link between two drawn nodes, and whether it touches the selected one.
 	const drawn = $derived.by(() => {
@@ -29,7 +39,7 @@
 
 <svg
 	class="web"
-	viewBox="0 0 {WIDTH} {HEIGHT}"
+	viewBox="0 0 {frame.width} {frame.height}"
 	role="group"
 	aria-label="Relationship web. The same links are listed as text below it, under “The same links, as a list”."
 >
@@ -53,8 +63,15 @@
 			onclick={() => (selected = p.node.id)}
 			onkeydown={(event) => select(event, p.node.id)}
 		>
-			<circle r={p.focus ? 34 : 24} />
-			<text y={p.focus ? 52 : 42}>{p.node.label}</text>
+			{#if p.node.id === selected}
+				<circle class="ring" r={radius(p) + RING} />
+			{/if}
+			<circle class="dot" r={radius(p)} />
+			<text class={{ focus: p.focus }} y={radius(p) + LABEL_GAP} font-size={frame.label}>
+				{#each wrapLabel(p.node.label) as line, i (i)}
+					<tspan x={labelShift(p, shape)} dy="{i === 0 ? ASCENT : LINE_HEIGHT}em">{line}</tspan>
+				{/each}
+			</text>
 		</g>
 	{/each}
 </svg>
@@ -66,13 +83,15 @@
 		display: block;
 	}
 	.link {
-		stroke: var(--line);
-		stroke-width: 1.5;
-		stroke-dasharray: 6 5;
+		stroke: var(--panel-soft);
+		stroke-opacity: 0.45;
+		stroke-width: 1;
 	}
 	.link.active {
-		stroke: var(--link);
-		stroke-width: 2.5;
+		stroke: var(--amber);
+		stroke-opacity: 1;
+		stroke-width: 2;
+		stroke-dasharray: 6 5;
 	}
 	.link.animated {
 		animation: flow 1.2s linear infinite;
@@ -85,23 +104,33 @@
 	.node {
 		cursor: pointer;
 	}
-	.node circle {
-		fill: var(--kind-colour);
-		stroke: var(--card);
-		stroke-width: 3;
+	.dot {
+		fill: var(--kind-on-panel);
 	}
-	.node.unknown circle {
-		fill: var(--page);
-		stroke: var(--line);
+	.unknown .dot {
+		fill: none;
+		stroke: var(--panel-soft);
+		stroke-width: 1.5;
 		stroke-dasharray: 5 4;
+		/* the whole circle is the target, not its outline alone */
+		pointer-events: all;
 	}
-	.node.selected circle {
-		stroke: var(--ink);
-		stroke-width: 4;
+	/* The gap inside the ring is the panel's own colour, so no link shows through it. */
+	.ring {
+		fill: var(--panel);
+		stroke: var(--amber);
+		stroke-width: 2;
 	}
 	.node text {
 		text-anchor: middle;
-		font-size: 13px;
-		fill: var(--ink);
+		fill: var(--panel-text);
+		/* an outline in the panel's colour: a link passing behind does not cut the letters */
+		paint-order: stroke;
+		stroke: var(--panel);
+		stroke-width: 4px;
+		stroke-linejoin: round;
+	}
+	.node text.focus {
+		font-weight: 700;
 	}
 </style>

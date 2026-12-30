@@ -17,19 +17,17 @@
 
 {#if photo}
 	<div class="viewer">
-	<figure>
-		<div class="stage">
+		<figure>
 			<img class="backdrop" src={`/photos/${photo.photo}/tile`} alt="" aria-hidden="true" />
 			<img class="photo" src={`/photos/${photo.photo}`} alt={caption(photo)} />
 			<span class="count">{shown + 1} of {photos.length}</span>
-		</div>
-		<figcaption>
-			{caption(photo)}
-			{#if total > photos.length}
-				<span class="more">· {photos.length} of {total} shown</span>
-			{/if}
-		</figcaption>
-	</figure>
+			<figcaption>
+				{caption(photo)}
+				{#if total > photos.length}
+					<span class="more">· {photos.length} of {total} shown</span>
+				{/if}
+			</figcaption>
+		</figure>
 		{#if photos.length > 1}
 			<div class="thumbs" role="group" aria-label="Photos">
 				{#each photos as p, i (p.photo)}
@@ -46,14 +44,12 @@
 
 <style>
 	figure {
-		margin: 0;
-	}
-	.stage {
 		position: relative;
 		overflow: hidden;
-		border-radius: 12px;
+		margin: 0;
+		border-radius: 18px;
 		background: var(--panel);
-		aspect-ratio: 4 / 3;
+		aspect-ratio: 1;
 	}
 	.backdrop {
 		position: absolute;
@@ -74,40 +70,50 @@
 	.count {
 		position: absolute;
 		right: 0.75rem;
-		bottom: 0.75rem;
-		background: var(--scrim);
-		color: var(--card);
+		top: 0.75rem;
+		background: var(--amber);
+		color: var(--ink);
 		border-radius: 999px;
-		padding: 0.1rem 0.6rem;
+		padding: 0.1rem 0.7rem;
 		font-size: 0.85rem;
+		font-weight: 600;
 	}
 	figcaption {
-		margin-top: 0.4rem;
-		color: var(--ink-soft);
-		font-size: 0.9rem;
+		position: absolute;
+		left: 0.75rem;
+		bottom: 0.75rem;
+		max-width: calc(100% - 1.5rem);
+		box-sizing: border-box;
+		background: var(--scrim);
+		color: var(--card);
+		border-radius: 14px;
+		padding: 0.2rem 0.75rem;
+		font-size: 0.875rem;
 	}
 	.thumbs {
 		display: flex;
 		gap: 0.5rem;
 		margin-top: 0.5rem;
+		/* room for the ring */
+		padding: 0.25rem;
 		overflow-x: auto;
 	}
 	.thumbs button {
 		border: 2px solid transparent;
-		border-radius: 8px;
-		padding: 0;
+		border-radius: 12px;
+		padding: 2px;
 		background: none;
 		cursor: pointer;
 	}
 	.thumbs button.current {
-		border-color: var(--link);
+		border-color: var(--ink);
 	}
 	.thumbs img {
 		display: block;
 		width: 4rem;
 		height: 4rem;
 		object-fit: cover;
-		border-radius: 6px;
+		border-radius: 8px;
 	}
 	.none {
 		color: var(--ink-soft);

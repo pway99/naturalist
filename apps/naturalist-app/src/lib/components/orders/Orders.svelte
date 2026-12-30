@@ -68,7 +68,7 @@
 		<OrderSpotlight order={selected} colour={colourAt(Math.max(selectedIndex, 0))} />
 	{/if}
 
-	<OrderGrid {orders} selected={selected?.slug} onpick={pick} />
+	<OrderGrid {orders} complete={!hasMore} selected={selected?.slug} onpick={pick} />
 
 	{#if hasMore}
 		<button type="button" class="more" disabled={loading} onclick={loadMore}>

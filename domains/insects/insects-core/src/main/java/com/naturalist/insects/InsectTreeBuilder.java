@@ -70,22 +70,22 @@ final class InsectTreeBuilder {
         if (insect.order() != null) {
             InsectOrderInfo order = insect.order().info();
             lineage.add(new LineageEntry(order.placedIn(), NamedValues.value(order.order())));
-            ranks.add(own("Order", NamedValues.value(order.order()), NamedValues.value(order.name())));
+            ranks.add(own("Order", NamedValues.value(order.order()), NamedValues.value(order.name()), false));
         }
         if (insect.family() != null) {
             InsectFamilyInfo family = insect.family().info();
-            ranks.add(own("Family", NamedValues.value(family.family()), NamedValues.value(family.name())));
+            ranks.add(own("Family", NamedValues.value(family.family()), NamedValues.value(family.name()), false));
         }
         if (insect.genus() != null) {
             InsectGenusInfo genus = insect.genus().info();
-            ranks.add(own("Genus", NamedValues.value(genus.genus()), NamedValues.value(genus.name())));
+            ranks.add(own("Genus", NamedValues.value(genus.genus()), NamedValues.value(genus.name()), true));
         }
-        ranks.add(own("Species", binomial, NamedValues.value(species.name())));
+        ranks.add(own("Species", binomial, NamedValues.value(species.name()), true));
         return trees(lineage, ranks);
     }
 
-    private static InsectRankStep own(String rank, String label, String slug) {
-        return new InsectRankStep(rank, label, null, slug, List.of());
+    private static InsectRankStep own(String rank, String label, String slug, boolean genusOrBelow) {
+        return new InsectRankStep(rank, label, null, slug, false, genusOrBelow, List.of());
     }
 
     /**
@@ -147,6 +147,7 @@ final class InsectTreeBuilder {
                 .filter(step -> step.rank().isPresent())
                 .map(step -> new InsectRankStep(step.rank().get().label(), step.displayName(),
                         step.name() == null ? null : NamedValues.value(step.name()), null,
+                        INSECTA.equals(step.name()), false,
                         treeRefused || step.name() == null ? List.of() : peersOf(tree, step.name())))
                 .toList();
     }

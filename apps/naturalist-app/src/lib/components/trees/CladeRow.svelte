@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { InsectCladeStep } from '#lib/api/index.ts';
+	import StepMenu from './StepMenu.svelte';
 
 	let { steps, gap, animated }: { steps: InsectCladeStep[]; gap: string | null; animated: boolean } = $props();
 </script>
@@ -14,14 +15,10 @@
 				{/if}
 			</span>
 			{#if step.narrower.length > 0}
-				<details class="menu">
-					<summary aria-label="Narrower clades of {step.label}">▾</summary>
-					<ul>
-						{#each step.narrower as child (child.clade ?? child.label)}
-							<li>{child.label}</li>
-						{/each}
-					</ul>
-				</details>
+				<StepMenu
+					label="Narrower clades of {step.label}"
+					items={step.narrower.map((child) => ({ key: child.clade ?? child.label, label: child.label }))}
+				/>
 			{/if}
 		</li>
 	{/each}

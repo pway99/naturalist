@@ -256,8 +256,14 @@
       },
       "InsectRankStep" : {
         "properties" : {
+          "catalogueRoot" : {
+            "type" : "boolean"
+          },
           "clade" : {
             "type" : [ "string", "null" ]
+          },
+          "genusOrBelow" : {
+            "type" : "boolean"
           },
           "label" : {
             "type" : "string"
@@ -275,7 +281,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "clade", "label", "peers", "rank", "slug" ],
+        "required" : [ "catalogueRoot", "clade", "genusOrBelow", "label", "peers", "rank", "slug" ],
         "type" : "object"
       },
       "InsectSpeciesView" : {

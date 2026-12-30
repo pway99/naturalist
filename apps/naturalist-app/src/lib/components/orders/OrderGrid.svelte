@@ -2,12 +2,20 @@
 	import type { InsectOrderCard } from '#lib/api/index.ts';
 	import PillSwitch from '#lib/components/shell/PillSwitch.svelte';
 	import { colourAt } from './colours.ts';
+	import OrderDrawing from './OrderDrawing.svelte';
 
 	let {
 		orders,
+		complete,
 		selected,
 		onpick
-	}: { orders: InsectOrderCard[]; selected: string | undefined; onpick: (slug: string) => void } = $props();
+	}: {
+		orders: InsectOrderCard[];
+		/** Whether these are all the orders there are, so they can be counted. */
+		complete: boolean;
+		selected: string | undefined;
+		onpick: (slug: string) => void;
+	} = $props();
 
 	// View state only: which growth the reader is looking for. The kinds and their words come with the orders.
 	const ALL = '';
@@ -22,7 +30,7 @@
 
 <section class="grid-section" aria-labelledby="orders-heading">
 	<div class="head">
-		<h2 id="orders-heading">The orders</h2>
+		<h2 id="orders-heading">{complete ? `All ${orders.length} orders` : 'The orders'}</h2>
 		<PillSwitch
 			legend="How they grow up"
 			options={[
@@ -43,9 +51,7 @@
 					aria-pressed={order.slug === selected}
 					onclick={() => onpick(order.slug)}
 				>
-					{#if order.photo}
-						<img src={`/photos/${order.photo}/tile`} alt="" />
-					{/if}
+					<span class="drawing"><OrderDrawing slug={order.slug} /></span>
 					<span class="name">{order.commonName ?? order.scientificName}</span>
 					<span class="scientific">{order.scientificName}</span>
 				</button>
@@ -70,11 +76,16 @@
 	}
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
 		gap: 1rem;
 		list-style: none;
 		margin: 1rem 0 0;
 		padding: 0;
+	}
+	@media (min-width: 64rem) {
+		.grid {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
 	}
 	.card {
 		display: flex;
@@ -82,42 +93,61 @@
 		align-items: flex-start;
 		gap: 0.25rem;
 		width: 100%;
+		height: 100%;
 		min-height: 8rem;
-		border: 2px solid transparent;
-		border-radius: 14px;
+		border: 0;
+		border-radius: 18px;
 		background: var(--colour);
 		color: var(--ink);
 		padding: 1rem;
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
-		transition: opacity 200ms ease-out;
+		transition: background-color 200ms ease-out;
 	}
 	.card.picked {
-		border-color: var(--ink);
+		box-shadow:
+			0 0 0 3px var(--page),
+			0 0 0 5px var(--ink);
 	}
+	.card.picked:focus-visible {
+		outline-offset: 6px;
+	}
+	/* Its words stay at full strength: a dimmed card can still be read and picked. */
 	.card.dimmed {
+		background: var(--pill-bar);
+	}
+	.card.dimmed .drawing {
 		opacity: 0.35;
 	}
-	.card img {
-		width: 2.75rem;
-		height: 2.75rem;
-		border-radius: 50%;
-		object-fit: cover;
-		margin-bottom: 0.5rem;
+	.drawing {
+		margin-bottom: 0.25rem;
+		transition: opacity 200ms ease-out;
 	}
 	.name {
 		font-family: var(--display-font);
 		font-weight: 700;
 		font-size: 1.05rem;
+		line-height: 1.25;
+	}
+	/* The catalogue writes common names in small letters. */
+	.name::first-letter {
+		text-transform: uppercase;
 	}
 	.scientific {
 		font-style: italic;
 		font-size: 0.85rem;
 		color: var(--ink-soft);
 	}
+	/* High contrast drops shadows, the picked card's ring among them. */
+	@media (forced-colors: active) {
+		.card.picked {
+			border: 2px solid Highlight;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.card {
+		.card,
+		.drawing {
 			transition: none;
 		}
 	}

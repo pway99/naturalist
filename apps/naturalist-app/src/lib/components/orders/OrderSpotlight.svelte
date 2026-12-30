@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { InsectOrderCard } from '#lib/api/index.ts';
 	import { resolve } from '$app/paths';
+	import OrderDrawing from './OrderDrawing.svelte';
 
 	let { order, colour }: { order: InsectOrderCard; colour: string } = $props();
 </script>
@@ -9,6 +10,8 @@
 	<div class="picture" style:--colour={colour}>
 		{#if order.photo}
 			<img src={`/photos/${order.photo}/tile`} alt="" />
+		{:else}
+			<OrderDrawing slug={order.slug} />
 		{/if}
 	</div>
 	<div class="words">
@@ -57,6 +60,12 @@
 		height: 100%;
 		object-fit: cover;
 	}
+	.picture > :global(svg) {
+		width: 100%;
+		height: 100%;
+		box-sizing: border-box;
+		padding: 1.5rem;
+	}
 	.eyebrow {
 		display: inline-block;
 		border-radius: 999px;
@@ -71,7 +80,12 @@
 	h2 {
 		font-family: var(--display-font);
 		font-size: 1.9rem;
+		line-height: 1.2;
 		margin: 0.5rem 0 0.25rem;
+	}
+	/* The catalogue writes common names in small letters. */
+	h2::first-letter {
+		text-transform: uppercase;
 	}
 	.description {
 		line-height: 1.55;
@@ -96,7 +110,8 @@
 		background: var(--ink);
 		color: var(--card);
 		border-radius: 999px;
-		padding: 0.5rem 1rem;
+		padding: 0.5rem 1.1rem;
+		font-weight: 600;
 		text-decoration: none;
 	}
 </style>
