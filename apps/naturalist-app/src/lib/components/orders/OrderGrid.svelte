@@ -47,7 +47,8 @@
 				<button
 					type="button"
 					class={{ card: true, picked: order.slug === selected, dimmed: dimmed(order) }}
-					style:--colour={colourAt(index)}
+					style:--colour={colourAt(index).card}
+					style:--wing={colourAt(index).wing}
 					aria-pressed={order.slug === selected}
 					onclick={() => onpick(order.slug)}
 				>

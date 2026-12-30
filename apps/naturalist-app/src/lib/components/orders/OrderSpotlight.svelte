@@ -1,13 +1,14 @@
 <script lang="ts">
 	import type { InsectOrderCard } from '#lib/api/index.ts';
 	import { resolve } from '$app/paths';
+	import type { CardColour } from './colours.ts';
 	import OrderDrawing from './OrderDrawing.svelte';
 
-	let { order, colour }: { order: InsectOrderCard; colour: string } = $props();
+	let { order, colour }: { order: InsectOrderCard; colour: CardColour } = $props();
 </script>
 
 <section class="spotlight" aria-labelledby="spotlight-heading" aria-live="polite">
-	<div class="picture" style:--colour={colour}>
+	<div class="picture" style:--colour={colour.card} style:--wing={colour.wing}>
 		{#if order.photo}
 			<img src={`/photos/${order.photo}/tile`} alt="" />
 		{:else}

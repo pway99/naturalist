@@ -23,6 +23,12 @@
 	--lilac: #e9ddf3;
 	--sky: #d6e6f2;
 	--rose: #f6d9d6;
+	/* the wings drawn on a card of each pastel */
+	--wing-apricot: #d9935a;
+	--wing-green: #7fae66;
+	--wing-lilac: #9a7fc4;
+	--wing-sky: #5f9fc4;
+	--wing-rose: #d0736f;
 	--defence: #a3441f;
 	/* the menu's dots */
 	--dot-home: #6d7d3f;

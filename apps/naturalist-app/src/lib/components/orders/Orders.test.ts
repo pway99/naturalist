@@ -85,6 +85,18 @@ describe('Orders', () => {
 		}
 	});
 
+	it('tints the wings to match their card', () => {
+		render(Orders, { first: orders, picked: null, onpick: () => {}, loadPage: noMore });
+
+		const tints = orders.orders.map((order) => {
+			const { style } = screen.getByRole('button', { name: new RegExp(order.scientificName) });
+			return [style.getPropertyValue('--colour'), style.getPropertyValue('--wing')];
+		});
+		expect(tints.slice(0, 5)).toEqual(
+			['apricot', 'green', 'lilac', 'sky', 'rose'].map((name) => [`var(--${name})`, `var(--wing-${name})`])
+		);
+	});
+
 	it('draws a general insect for an order it has no drawing of', () => {
 		const template = orders.orders[0];
 		if (!template) throw new Error('no orders');

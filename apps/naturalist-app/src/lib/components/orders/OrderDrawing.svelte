@@ -79,7 +79,7 @@
 	const drawing: Drawing = $derived(DRAWINGS[drawn]);
 </script>
 
-<!-- The wings take the colour of the card they are on, --colour. -->
+<!-- The wings are tinted to the card they are on, by its --wing. -->
 <svg viewBox="0 0 48 48" width="48" height="48" data-order={drawn} aria-hidden="true">
 	{#if drawing.lines}<path class="lines" d={drawing.lines} />{/if}
 	<path class="wings" d={drawing.wings} />
@@ -89,11 +89,10 @@
 
 <style>
 	svg {
-		--wing: color-mix(in srgb, var(--accent-text) 45%, var(--colour, var(--card)));
 		display: block;
 	}
 	.wings {
-		fill: var(--wing);
+		fill: var(--wing, var(--wing-apricot));
 		stroke: var(--ink-soft);
 		stroke-width: 1.25;
 		stroke-linejoin: round;
