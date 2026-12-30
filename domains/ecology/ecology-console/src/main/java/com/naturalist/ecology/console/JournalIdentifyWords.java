@@ -89,8 +89,8 @@ final class JournalIdentifyWords {
                     ? "The EOL page must be an order, family, genus or species, so nothing was changed."
                     : "That EOL page is " + withArticle(detail) + ", not an order, family, genus or species, so "
                     + "nothing was changed.";
-            case NO_RECEIVER -> "EOL places that page outside the insects, arachnids and plants this site keeps, so "
-                    + "nothing was changed.";
+            case NO_RECEIVER -> "EOL places that page outside the insects, arachnids, birds, reptiles and plants this "
+                    + "site keeps, so nothing was changed.";
             case NEEDS_VISION -> "Adding a new organism to the catalogue needs identification access, which this "
                     + "account does not have, so nothing was changed.";
         };
