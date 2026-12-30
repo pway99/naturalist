@@ -35,7 +35,7 @@ final class VertebrateDietDbo implements Dbo {
         return row;
     }
 
-    VertebrateDiet toEntity(Set<Food> foods) {
+    VertebrateDiet toEntity(Set<VertebrateFood> foods) {
         observer.state("toEntity", s -> s.observable(this, "row")).observe(Level.WARN);
         return new VertebrateDiet(
                 NamedValues.read(VertebrateDietId.class, id),
