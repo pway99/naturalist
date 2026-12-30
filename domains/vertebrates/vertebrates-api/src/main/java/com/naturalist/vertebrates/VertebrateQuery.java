@@ -8,7 +8,7 @@ import com.naturalist.vertebrates.VertebrateEntityCollections.GenusCollection;
 import com.naturalist.vertebrates.VertebrateEntityCollections.OrderCollection;
 import com.naturalist.vertebrates.VertebrateEntityCollections.SpeciesCollection;
 
-import java.util.Optional;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -31,11 +31,11 @@ public interface VertebrateQuery {
     ActivityQuery activities();
 
     /**
-     * Every fact known of {@code rank}: its own where it has one, else the nearest recorded above it, within the
-     * inheritance rules of each kind. Empty when the catalogue does not hold {@code rank}, or cannot walk it up to its
-     * order.
+     * Every fact known of the first of {@code ranks}: its own where it has one, else the nearest recorded above it,
+     * within the inheritance rules of each kind. The rest of {@code ranks} are the ones above it, nearest first, ending in
+     * {@code order}'s name.
      */
-    Optional<VertebrateFacts> factsOf(VertebrateRankName rank);
+    VertebrateFacts factsOf(VertebrateOrder order, List<VertebrateRankName> ranks);
 
     interface OrderQuery extends EntityQuery<VertebrateOrderName, VertebrateOrder, OrderCollection> {
 
