@@ -342,5 +342,1277 @@
     "subjectRank": "FAMILY",
     "subjectName": "magnoliaceae",
     "note": "A TraitBank fact its description uses"
+  },
+  {
+    "id": "019b6a00-0036-7a88-9d76-2a431682128d",
+    "citationName": "animal-diversity-web-apodiformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "apodiformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-003a-7652-a83e-bb343468f1c2",
+    "citationName": "animal-diversity-web-passeriformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "passeriformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-003a-7ad3-9597-1209a16d9b5a",
+    "citationName": "animal-diversity-web-columbiformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "columbiformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0034-730d-b5ef-9d8daae97900",
+    "citationName": "animal-diversity-web-piciformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "piciformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0038-720c-9371-65c5aa04599b",
+    "citationName": "animal-diversity-web-strigiformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "strigiformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0033-76e8-8be7-d88f654e0868",
+    "citationName": "wikipedia-accipitriformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "accipitriformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-003e-71db-bd13-21343f53cfc6",
+    "citationName": "animal-diversity-web-charadriiformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "charadriiformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0036-7114-93ff-3a7f1225d834",
+    "citationName": "animal-diversity-web-galliformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "galliformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0038-7faf-b764-ac79f6e064a3",
+    "citationName": "animal-diversity-web-anseriformes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "anseriformes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0024-753c-a5a5-9e737b2a3046",
+    "citationName": "eol-squamata-1704",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "squamata",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002c-7be9-a942-9c06c947afe7",
+    "citationName": "eol-testudines-52570439",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "ORDER",
+    "subjectName": "testudines",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002b-74bd-966f-b318e9dff322",
+    "citationName": "eol-trochilidae-8021",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "trochilidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0025-7ccd-a8f0-33aeec626af8",
+    "citationName": "eol-corvidae-7557",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "corvidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0025-75d7-abd3-58f09791423b",
+    "citationName": "eol-turdidae-1603",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "turdidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002d-7d76-b15c-4a482abbe76f",
+    "citationName": "eol-fringillidae-7548",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "fringillidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-7d9f-8171-cecd0ec582af",
+    "citationName": "eol-columbidae-7978",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "columbidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0023-7d63-ad09-6f3b18b5376c",
+    "citationName": "eol-mimidae-7535",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "mimidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-73ab-9fe4-0d10fca2d9d5",
+    "citationName": "eol-tyrannidae-1601",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "tyrannidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0023-7e98-bfa8-a71a0f3c6a67",
+    "citationName": "eol-picidae-1595",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "picidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0027-7c67-905b-1033c67b1282",
+    "citationName": "eol-strigidae-8660",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "strigidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002d-7dcd-aad3-bd715e0e54b0",
+    "citationName": "eol-accipitridae-8016",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "accipitridae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002e-7f5f-96a6-4fb82ef4b15b",
+    "citationName": "eol-cathartidae-2922049",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "cathartidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002d-7975-a975-2d3560069dcc",
+    "citationName": "eol-charadriidae-8011",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "charadriidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002b-7f90-82b1-5771854d5f50",
+    "citationName": "eol-phasianidae-7591",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "phasianidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0025-70bd-9315-cb051582c8df",
+    "citationName": "eol-anatidae-8027",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "anatidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0033-7440-b340-a023e9f9db98",
+    "citationName": "eol-phrynosomatidae-8105",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "phrynosomatidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0025-7f1c-87a5-f137184a411b",
+    "citationName": "eol-anguidae-1731",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "anguidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0027-7021-8ef4-4906b905aba7",
+    "citationName": "eol-scincidae-8109",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "scincidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-7c70-9881-05bfed494a6b",
+    "citationName": "eol-colubridae-1722",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "colubridae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0027-7898-a7e9-0ada1e448dd1",
+    "citationName": "eol-viperidae-8116",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "viperidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0025-7987-9217-27d62bce100d",
+    "citationName": "eol-emydidae-8127",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "emydidae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0026-73d7-9dc3-251bd3a9c0d3",
+    "citationName": "eol-calypte-45509650",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "calypte",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002c-7a91-89c9-561c60e06ef9",
+    "citationName": "eol-aphelocoma-45509982",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "aphelocoma",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0024-733e-9cb0-a3292b6d7b24",
+    "citationName": "eol-turdus-45510214",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "turdus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002c-7704-b6c6-00dcbd48c791",
+    "citationName": "eol-haemorhous-45510332",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "haemorhous",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0026-7674-b51f-daad04a9918f",
+    "citationName": "eol-zenaida-45509401",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "zenaida",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0022-7ea6-a4dc-85d0422346ab",
+    "citationName": "eol-mimus-45510148",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "mimus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0028-747a-836e-b0da5c6fd2a6",
+    "citationName": "eol-sayornis-45510885",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "sayornis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-7179-821d-9f2055dcab7e",
+    "citationName": "eol-dryobates-4425423",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "dryobates",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002c-78ec-9a9a-c58f404df960",
+    "citationName": "eol-melanerpes-45509722",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "melanerpes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002a-7418-9700-2894b4dcdc9f",
+    "citationName": "eol-nucifraga-45509997",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "nucifraga",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0020-7ba1-b67f-78d22e1d7ae5",
+    "citationName": "eol-bubo-45510726",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "bubo",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0022-712f-8ef4-5d0afbe9901f",
+    "citationName": "eol-buteo-45511418",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "buteo",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002a-7e20-805e-515b2d978892",
+    "citationName": "eol-cathartes-45511375",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "cathartes",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002c-7996-9093-5431e3cfd94a",
+    "citationName": "eol-charadrius-45509154",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "charadrius",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002a-765b-ad05-2148fe799159",
+    "citationName": "eol-meleagris-45510618",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "meleagris",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0020-744e-846c-73e497c57f20",
+    "citationName": "eol-anas-45510553",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "anas",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-7f05-af1f-087615486cb9",
+    "citationName": "eol-sceloporus-19576",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "sceloporus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0023-76a9-b9eb-b4663adc259b",
+    "citationName": "eol-elgaria-35993",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "elgaria",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-7739-ac50-d143e90eb12d",
+    "citationName": "eol-plestiodon-35582",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "plestiodon",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0027-7b62-812b-5fa94234ee5e",
+    "citationName": "eol-pituophis-35537",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "pituophis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0025-7809-989f-b8c4a7d63f23",
+    "citationName": "eol-crotalus-15711",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "crotalus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0021-755f-97a4-61d82a20bc15",
+    "citationName": "eol-contia-35661",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "contia",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-002d-7b1e-9378-721cefbd53f9",
+    "citationName": "eol-lampropeltis-17021",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "lampropeltis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-79e3-b517-1bc97a2cbd5f",
+    "citationName": "eol-thamnophis-32426",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "thamnophis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0027-7dcf-a501-47c37b9c42cf",
+    "citationName": "eol-trachemys-14535",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "trachemys",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0029-7a8c-a83e-9307f827e8b2",
+    "citationName": "eol-actinemys-2815685",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "GENUS",
+    "subjectName": "actinemys",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0032-7d23-b155-6f7cb6ef9055",
+    "citationName": "eol-calypte-anna-45509651",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "calypte-anna",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-003a-7037-bc60-3ab2e93f3708",
+    "citationName": "animal-diversity-web-calypte-anna",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "calypte-anna",
+    "note": "Diet, when it is active, chicks"
+  },
+  {
+    "id": "019b6a00-0032-7bfc-b504-4bfb948c0287",
+    "citationName": "audubon-annas-hummingbird",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "calypte-anna",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-0046-7ee7-841a-19787504f8ce",
+    "citationName": "eol-aphelocoma-californica-45509986",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "aphelocoma-californica",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-004e-78bd-a635-d93652855dde",
+    "citationName": "animal-diversity-web-aphelocoma-californica",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "aphelocoma-californica",
+    "note": "Diet, when it is active, chicks"
+  },
+  {
+    "id": "019b6a00-003f-7b37-8457-8d57cb1a4034",
+    "citationName": "audubon-california-scrub-jay",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "aphelocoma-californica",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-003e-7746-879d-74f7e3aecb43",
+    "citationName": "eol-turdus-migratorius-45510233",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "turdus-migratorius",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0046-70b5-a0a9-f4a9e48101c6",
+    "citationName": "animal-diversity-web-turdus-migratorius",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "turdus-migratorius",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0035-73ad-b4da-0932734af64e",
+    "citationName": "audubon-american-robin",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "turdus-migratorius",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-0042-7578-91d8-2013f60ed273",
+    "citationName": "eol-haemorhous-mexicanus-45510335",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "haemorhous-mexicanus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-004a-7dc9-91d9-37002a96b26a",
+    "citationName": "animal-diversity-web-carpodacus-mexicanus",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "haemorhous-mexicanus",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0034-78bf-83c6-ee63ddb8f12b",
+    "citationName": "audubon-house-finch",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "haemorhous-mexicanus",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-003e-73a9-a9d8-0b0a1a531435",
+    "citationName": "birds-of-stanford-house-finch",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "haemorhous-mexicanus",
+    "note": "Diet, chicks"
+  },
+  {
+    "id": "019b6a00-003a-7131-aad0-f427f16e6f44",
+    "citationName": "eol-zenaida-macroura-45509402",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "zenaida-macroura",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0042-7aa8-bec4-a13ea7c1b0bb",
+    "citationName": "animal-diversity-web-zenaida-macroura",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "zenaida-macroura",
+    "note": "Diet, when it is active, chicks"
+  },
+  {
+    "id": "019b6a00-0032-7a58-86dc-960466bcdc44",
+    "citationName": "audubon-mourning-dove",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "zenaida-macroura",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-003c-7670-b6f1-109dde7e3d5e",
+    "citationName": "eol-mimus-polyglottos-45510149",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "mimus-polyglottos",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0044-7fc6-87c9-a90a5fb5112b",
+    "citationName": "animal-diversity-web-mimus-polyglottos",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "mimus-polyglottos",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-003a-752c-b919-6b77e4028781",
+    "citationName": "audubon-northern-mockingbird",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "mimus-polyglottos",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-003e-7a35-93c7-a6d21c9a4109",
+    "citationName": "eol-sayornis-nigricans-45510887",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "sayornis-nigricans",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0033-767a-9bf5-68ef24eb2d33",
+    "citationName": "audubon-black-phoebe",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "sayornis-nigricans",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-003d-78a1-bbc9-d1e2e9c1543d",
+    "citationName": "birds-of-stanford-black-phoebe",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "sayornis-nigricans",
+    "note": "Diet, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0045-7d2b-bf81-f672face1aa8",
+    "citationName": "american-bird-conservancy-black-phoebe",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "sayornis-nigricans",
+    "note": "Diet, when it is active"
+  },
+  {
+    "id": "019b6a00-003e-7ab3-8c24-f2aa0626898c",
+    "citationName": "eol-dryobates-nuttallii-912560",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "dryobates-nuttallii",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-003b-75e9-8ecb-e2c639e02620",
+    "citationName": "audubon-nuttalls-woodpecker",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "dryobates-nuttallii",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-0045-70c0-a1f1-7f8a2d3c2f9c",
+    "citationName": "birds-of-stanford-nuttalls-woodpecker",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "dryobates-nuttallii",
+    "note": "Diet, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0048-77fc-9bd4-67e2a370276f",
+    "citationName": "eol-melanerpes-formicivorus-45509727",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "melanerpes-formicivorus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0061-737e-aae3-aa32beb46c1a",
+    "citationName": "animal-diversity-web-melanerpes-formicivorus-acorn-woodpecker",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "melanerpes-formicivorus",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-003c-795e-ab99-a742a68b7051",
+    "citationName": "audubon-acorn-woodpecker",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "melanerpes-formicivorus",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-0042-7583-b725-f1f4cedd8c11",
+    "citationName": "eol-nucifraga-columbiana-45509998",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "nucifraga-columbiana",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-005c-71b4-8c7e-9c04a73afc47",
+    "citationName": "animal-diversity-web-nucifraga-columbiana-clarks-nutcracker",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "nucifraga-columbiana",
+    "note": "Diet, nest, chicks"
+  },
+  {
+    "id": "019b6a00-003a-75aa-9bad-59051db24a04",
+    "citationName": "audubon-clarks-nutcracker",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "nucifraga-columbiana",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-003a-7ee7-95ad-5e29123aa5f0",
+    "citationName": "eol-bubo-virginianus-45510728",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "bubo-virginianus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0053-77d0-a45a-4c0408a13e61",
+    "citationName": "animal-diversity-web-bubo-virginianus-great-horned-owl",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "bubo-virginianus",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0035-743c-ad0a-15b954a05d4b",
+    "citationName": "audubon-great-horned-owl",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "bubo-virginianus",
+    "note": "Diet, when it is active, nest"
+  },
+  {
+    "id": "019b6a00-003c-7b20-a42e-bb9bd4945032",
+    "citationName": "eol-buteo-jamaicensis-45511426",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "buteo-jamaicensis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0054-7b23-83a6-80ec61e412ae",
+    "citationName": "animal-diversity-web-buteo-jamaicensis-red-tailed-hawk",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "buteo-jamaicensis",
+    "note": "Diet, when it is active, chicks"
+  },
+  {
+    "id": "019b6a00-0035-7066-8ef3-51d9cc31effc",
+    "citationName": "audubon-red-tailed-hawk",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "buteo-jamaicensis",
+    "note": "Diet"
+  },
+  {
+    "id": "019b6a00-0036-73e8-becf-2cb1ca154e7c",
+    "citationName": "eol-cathartes-aura-45511376",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "cathartes-aura",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-004d-742b-81b2-6f10c1d53748",
+    "citationName": "animal-diversity-web-cathartes-aura-turkey-vulture",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "cathartes-aura",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0031-7193-8d0d-f6519e6811a7",
+    "citationName": "audubon-turkey-vulture",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "cathartes-aura",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-0042-76bf-a838-061eb17ce404",
+    "citationName": "eol-charadrius-vociferus-45509159",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "charadrius-vociferus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0053-7df0-a1ba-87d346f3a83d",
+    "citationName": "animal-diversity-web-charadrius-vociferus-killdeer",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "charadrius-vociferus",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0031-73e8-a7ea-7b74e4e53a91",
+    "citationName": "audubon-killdeer",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "charadrius-vociferus",
+    "note": "Diet, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0040-74e7-a466-770a1beeaae3",
+    "citationName": "eol-meleagris-gallopavo-45510619",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "meleagris-gallopavo",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0054-777d-a084-50b5cc8eda7e",
+    "citationName": "animal-diversity-web-meleagris-gallopavo-wild-turkey",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "meleagris-gallopavo",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0033-793e-9c7c-b45f0c6ce0f6",
+    "citationName": "audubon-wild-turkey",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "meleagris-gallopavo",
+    "note": "Diet, nest, chicks"
+  },
+  {
+    "id": "019b6a00-003e-7b18-b8e7-9a0a66785a64",
+    "citationName": "eol-anas-platyrhynchos-45510559",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "anas-platyrhynchos",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-004e-7da1-b457-e2d185cb8a36",
+    "citationName": "animal-diversity-web-anas-platyrhynchos-mallard",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "anas-platyrhynchos",
+    "note": "Diet, nest"
+  },
+  {
+    "id": "019b6a00-002e-7769-8b63-ccc2965c53fd",
+    "citationName": "audubon-mallard",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "anas-platyrhynchos",
+    "note": "Diet, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0041-7c75-9dea-abe801b23bdf",
+    "citationName": "biokids-anas-platyrhynchos-mallard",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "anas-platyrhynchos",
+    "note": "Diet, when it is active, nest, chicks"
+  },
+  {
+    "id": "019b6a00-003f-7cba-8a65-af4c2cdf4177",
+    "citationName": "pa-game-commission-mallard-ducks",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "anas-platyrhynchos",
+    "note": "Diet, nest, chicks"
+  },
+  {
+    "id": "019b6a00-0046-7ac1-b117-01a548e3d797",
+    "citationName": "eol-sceloporus-occidentalis-790717",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "sceloporus-occidentalis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-006d-7e6d-8026-ad1b3f1f9db3",
+    "citationName": "californiaherps-great-basin-fence-lizard-sceloporus-occidentalis-longipes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "sceloporus-occidentalis",
+    "note": "Diet, when it is active, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0032-70a5-b023-d89316692642",
+    "citationName": "uc-ipm-lizards",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "sceloporus-occidentalis",
+    "note": "Venom, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0042-71e2-982b-e7456f2716b5",
+    "citationName": "eol-elgaria-multicarinata-794874",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "elgaria-multicarinata",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0061-7162-886c-86372ac1aabe",
+    "citationName": "californiaherps-southern-alligator-lizard-elgaria-multicarinata",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "elgaria-multicarinata",
+    "note": "Diet, when it is active, eggs or live young"
+  },
+  {
+    "id": "019b6a00-006d-745a-bca6-fdf8015ae8a6",
+    "citationName": "city-of-san-diego-southern-california-wildlife-native-reptiles-rattlesnakes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "elgaria-multicarinata",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-0030-768a-b0f5-0c75495f6e34",
+    "citationName": "uc-ipm-lizards",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "elgaria-multicarinata",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-0076-744e-bec5-46798fe551b5",
+    "citationName": "pmc-functional-and-structural-diversification-of-the-anguimorpha-lizard-venom-system",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "elgaria-multicarinata",
+    "note": "Venom: toxin-type proteins in its relatives, not reported for this species"
+  },
+  {
+    "id": "019b6a00-0048-7cb8-9f5d-cfdb1c55565f",
+    "citationName": "eol-plestiodon-skiltonianus-47048070",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "plestiodon-skiltonianus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-006b-747a-ab16-e6250c82ce5c",
+    "citationName": "californiaherps-northwestern-skink-plestiodon-skiltonianus-skiltonianus",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "plestiodon-skiltonianus",
+    "note": "Diet, when it is active, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0032-75aa-87f4-e37c12b384cb",
+    "citationName": "uc-ipm-lizards",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "plestiodon-skiltonianus",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-0056-7ba0-8211-4a71f9b33e26",
+    "citationName": "missouri-conservation-a-guide-to-missouris-lizards",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "plestiodon-skiltonianus",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-0040-743c-a392-6be925691f1f",
+    "citationName": "eol-pituophis-catenifer-47046707",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "pituophis-catenifer",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0055-71b8-9451-67ccbb0832f5",
+    "citationName": "animal-diversity-web-pituophis-catenifer-gopher-snake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "pituophis-catenifer",
+    "note": "Diet, when it is active, venom, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0030-75a0-bc8c-a4308809cc55",
+    "citationName": "cdfw-rattlesnake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "pituophis-catenifer",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-0061-7231-9727-dae637ce43f3",
+    "citationName": "californiaherps-pacific-gophersnake-pituophis-catenifer-catenifer",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "pituophis-catenifer",
+    "note": "Diet, when it is active, venom, eggs or live young"
+  },
+  {
+    "id": "019b6a00-003a-73ed-bc0e-a20bc4726d52",
+    "citationName": "eol-crotalus-oreganus-289213",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "crotalus-oreganus",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0065-7b37-9906-ef5b574df5fb",
+    "citationName": "californiaherps-northern-pacific-rattlesnake-crotalus-oreganus-oreganus",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "crotalus-oreganus",
+    "note": "Diet, when it is active, venom, eggs or live young, safety advice"
+  },
+  {
+    "id": "019b6a00-002e-7183-a290-3b7351d0cd39",
+    "citationName": "cdfw-rattlesnake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "crotalus-oreganus",
+    "note": "Venom, safety advice"
+  },
+  {
+    "id": "019b6a00-0044-717f-8e2d-64feb173359e",
+    "citationName": "california-poison-control-rattlesnakes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "crotalus-oreganus",
+    "note": "Venom, safety advice"
+  },
+  {
+    "id": "019b6a00-0039-766e-b5b0-f0d288818c78",
+    "citationName": "cdc-venomous-snakes-at-work",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "crotalus-oreganus",
+    "note": "Safety advice"
+  },
+  {
+    "id": "019b6a00-0032-73d1-b59c-97c3861f7c46",
+    "citationName": "eol-contia-tenuis-454890",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "contia-tenuis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-004c-7308-bb87-c5f2784c3a18",
+    "citationName": "animal-diversity-web-contia-tenuis-sharptail-snake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "contia-tenuis",
+    "note": "Diet, when it is active, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0051-79a1-9206-1edf73499239",
+    "citationName": "californiaherps-common-sharp-tailed-snake-contia-tenuis",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "contia-tenuis",
+    "note": "Diet, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0039-7fa9-b0be-b7bcbac8283f",
+    "citationName": "burke-museum-sharp-tailed-snake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "contia-tenuis",
+    "note": "Diet, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0049-729e-90f9-eabfa219e1ae",
+    "citationName": "eol-lampropeltis-californiae-1280648",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "lampropeltis-californiae",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0062-7eb7-99bb-d3f9c56dd191",
+    "citationName": "californiaherps-california-kingsnake-lampropeltis-californiae",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "lampropeltis-californiae",
+    "note": "Diet, when it is active, venom, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0055-7b8a-b640-88e2596ddac8",
+    "citationName": "colorado-parks-and-wildlife-california-kingsnake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "lampropeltis-californiae",
+    "note": "Diet, venom, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0040-7dc9-b7f6-96fa12ce81a5",
+    "citationName": "la-zoo-california-kingsnake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "lampropeltis-californiae",
+    "note": "Diet, when it is active, venom"
+  },
+  {
+    "id": "019b6a00-003a-754c-aa7b-a6326933a790",
+    "citationName": "msd-manual-snakebites",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "lampropeltis-californiae",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-003f-7bbb-b94b-a2b22cd8ad50",
+    "citationName": "eol-thamnophis-sirtalis-1055202",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "thamnophis-sirtalis",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-006f-76a5-a26d-a7944c02e87a",
+    "citationName": "californiaherps-california-red-sided-gartersnake-thamnophis-sirtalis-infernalis",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "thamnophis-sirtalis",
+    "note": "Diet, when it is active, venom, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0052-749c-ae03-b6cc6d3c31df",
+    "citationName": "tennessee-poison-center-are-garter-snakes-venomous",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "thamnophis-sirtalis",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-005c-7eae-b454-8ed0850ab218",
+    "citationName": "animal-diversity-web-thamnophis-sirtalis-common-garter-snake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "thamnophis-sirtalis",
+    "note": "Diet, when it is active, venom, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0056-7118-891d-3fcd746d9fa7",
+    "citationName": "bc-environment-sharp-tailed-snake-identification-guide",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "thamnophis-sirtalis",
+    "note": "Venom: calls garter snakes harmless; more cautious sources were followed"
+  },
+  {
+    "id": "019b6a00-003c-71c2-b66c-5e8312b30609",
+    "citationName": "eol-trachemys-scripta-52570494",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "trachemys-scripta",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-0050-7e7e-9284-c16bde794c37",
+    "citationName": "animal-diversity-web-trachemys-scripta-pond-slider",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "trachemys-scripta",
+    "note": "Diet, when it is active, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0058-7403-8823-89345c0058f7",
+    "citationName": "californiaherps-red-eared-slider-trachemys-scripta-elegans",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "trachemys-scripta",
+    "note": "Diet, when it is active, eggs or live young"
+  },
+  {
+    "id": "019b6a00-0059-79b5-8c09-61949e75d266",
+    "citationName": "turtle-conservation-society-are-there-any-poisonous-turtles",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "trachemys-scripta",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-0040-7d53-accd-d73ff8c22f7a",
+    "citationName": "eol-actinemys-marmorata-52231874",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "actinemys-marmorata",
+    "note": "Its name and its place on the tree"
+  },
+  {
+    "id": "019b6a00-005c-737e-aa6c-e95988b55b5e",
+    "citationName": "californiaherps-northwestern-pond-turtle-actinemys-marmorata",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "actinemys-marmorata",
+    "note": "Diet, when it is active, eggs or live young"
+  },
+  {
+    "id": "019b6a00-004e-7c21-acf1-4b3f04aef618",
+    "citationName": "national-park-service-northwestern-pond-turtle",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "actinemys-marmorata",
+    "note": "Diet, eggs or live young"
+  },
+  {
+    "id": "019b6a00-005b-7418-91ec-0382cc41f53c",
+    "citationName": "turtle-conservation-society-are-there-any-poisonous-turtles",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "actinemys-marmorata",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-002d-731a-8c62-f86250f30edc",
+    "citationName": "biokids-viperidae-vipers",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "viperidae",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-002b-7437-b53f-cc14e9e81697",
+    "citationName": "pmc-managing-snakebite",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "viperidae",
+    "note": "Venom"
+  },
+  {
+    "id": "019b6a00-0025-7647-967c-9839be448906",
+    "citationName": "cdfw-rattlesnake",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "viperidae",
+    "note": "Safety advice"
+  },
+  {
+    "id": "019b6a00-003b-7593-bf6e-a815e8b29bcc",
+    "citationName": "california-poison-control-rattlesnakes",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "viperidae",
+    "note": "Safety advice"
+  },
+  {
+    "id": "019b6a00-0030-76be-a64a-bc2d4e32dc2c",
+    "citationName": "cdc-venomous-snakes-at-work",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "FAMILY",
+    "subjectName": "viperidae",
+    "note": "Safety advice"
+  },
+  {
+    "id": "019b6a00-0056-7fa9-abb0-629fb12c7360",
+    "citationName": "doi-energetics-lifestyle-and-reproduction-in-birds",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "melanerpes-formicivorus",
+    "note": "Chicks, through TraitBank"
+  },
+  {
+    "id": "019b6a00-0050-785f-be58-158fd6662e7f",
+    "citationName": "doi-energetics-lifestyle-and-reproduction-in-birds",
+    "subjectDomain": "vertebrates",
+    "subjectRank": "SPECIES",
+    "subjectName": "buteo-jamaicensis",
+    "note": "Nest, through TraitBank"
   }
 ]

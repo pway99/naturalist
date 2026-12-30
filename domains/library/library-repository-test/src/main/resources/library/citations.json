@@ -754,4 +754,2270 @@
   "author" : "Environments EOL project",
   "year" : null,
   "lastModified" : null
-} ]
+},
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-apodiformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Apodiformes/"
+    },
+    "title": "Apodiformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-passeriformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Passeriformes/"
+    },
+    "title": "Passeriformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-columbiformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Columbiformes/"
+    },
+    "title": "Columbiformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-piciformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Piciformes/"
+    },
+    "title": "Piciformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-strigiformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Strigiformes/"
+    },
+    "title": "Strigiformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "wikipedia-accipitriformes",
+    "authorityReference": {
+      "source": {
+        "id": "wikipedia",
+        "displayName": "Wikipedia"
+      },
+      "url": "https://en.wikipedia.org/wiki/Accipitriformes"
+    },
+    "title": "Accipitriformes — Wikipedia",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-charadriiformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Charadriiformes/"
+    },
+    "title": "Charadriiformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-galliformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Galliformes/"
+    },
+    "title": "Galliformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-anseriformes",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Anseriformes/"
+    },
+    "title": "Anseriformes — Animal Diversity Web",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-squamata-1704",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1704"
+    },
+    "title": "Squamata — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-testudines-52570439",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/52570439"
+    },
+    "title": "Testudines — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-trochilidae-8021",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8021"
+    },
+    "title": "Trochilidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-corvidae-7557",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/7557"
+    },
+    "title": "Corvidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-turdidae-1603",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1603"
+    },
+    "title": "Turdidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-fringillidae-7548",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/7548"
+    },
+    "title": "Fringillidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-columbidae-7978",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/7978"
+    },
+    "title": "Columbidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-mimidae-7535",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/7535"
+    },
+    "title": "Mimidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-tyrannidae-1601",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1601"
+    },
+    "title": "Tyrannidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-picidae-1595",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1595"
+    },
+    "title": "Picidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-strigidae-8660",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8660"
+    },
+    "title": "Strigidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-accipitridae-8016",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8016"
+    },
+    "title": "Accipitridae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-cathartidae-2922049",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/2922049"
+    },
+    "title": "Cathartidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-charadriidae-8011",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8011"
+    },
+    "title": "Charadriidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-phasianidae-7591",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/7591"
+    },
+    "title": "Phasianidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-anatidae-8027",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8027"
+    },
+    "title": "Anatidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-phrynosomatidae-8105",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8105"
+    },
+    "title": "Phrynosomatidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-anguidae-1731",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1731"
+    },
+    "title": "Anguidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-scincidae-8109",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8109"
+    },
+    "title": "Scincidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-colubridae-1722",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1722"
+    },
+    "title": "Colubridae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-viperidae-8116",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8116"
+    },
+    "title": "Viperidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-emydidae-8127",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/8127"
+    },
+    "title": "Emydidae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-calypte-45509650",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509650"
+    },
+    "title": "Calypte — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-aphelocoma-45509982",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509982"
+    },
+    "title": "Aphelocoma — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-turdus-45510214",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510214"
+    },
+    "title": "Turdus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-haemorhous-45510332",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510332"
+    },
+    "title": "Haemorhous — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-zenaida-45509401",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509401"
+    },
+    "title": "Zenaida — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-mimus-45510148",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510148"
+    },
+    "title": "Mimus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-sayornis-45510885",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510885"
+    },
+    "title": "Sayornis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-dryobates-4425423",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/4425423"
+    },
+    "title": "Dryobates — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-melanerpes-45509722",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509722"
+    },
+    "title": "Melanerpes — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-nucifraga-45509997",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509997"
+    },
+    "title": "Nucifraga — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-bubo-45510726",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510726"
+    },
+    "title": "Bubo — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-buteo-45511418",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45511418"
+    },
+    "title": "Buteo — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-cathartes-45511375",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45511375"
+    },
+    "title": "Cathartes — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-charadrius-45509154",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509154"
+    },
+    "title": "Charadrius — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-meleagris-45510618",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510618"
+    },
+    "title": "Meleagris — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-anas-45510553",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510553"
+    },
+    "title": "Anas — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-sceloporus-19576",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/19576"
+    },
+    "title": "Sceloporus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-elgaria-35993",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/35993"
+    },
+    "title": "Elgaria — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-plestiodon-35582",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/35582"
+    },
+    "title": "Plestiodon — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-pituophis-35537",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/35537"
+    },
+    "title": "Pituophis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-crotalus-15711",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/15711"
+    },
+    "title": "Crotalus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-contia-35661",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/35661"
+    },
+    "title": "Contia — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-lampropeltis-17021",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/17021"
+    },
+    "title": "Lampropeltis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-thamnophis-32426",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/32426"
+    },
+    "title": "Thamnophis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-trachemys-14535",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/14535"
+    },
+    "title": "Trachemys — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-actinemys-2815685",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/2815685"
+    },
+    "title": "Actinemys — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-calypte-anna-45509651",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509651"
+    },
+    "title": "Calypte anna — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-calypte-anna",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Calypte_anna/"
+    },
+    "title": "Calypte anna — Animal Diversity Web",
+    "author": "Abigail Lobas",
+    "year": 2001,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-annas-hummingbird",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/annas-hummingbird"
+    },
+    "title": "Anna's Hummingbird — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-aphelocoma-californica-45509986",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509986"
+    },
+    "title": "Aphelocoma californica — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-aphelocoma-californica",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Aphelocoma_californica/"
+    },
+    "title": "Aphelocoma californica — Animal Diversity Web",
+    "author": "Jimmy Scott",
+    "year": 2014,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-california-scrub-jay",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/california-scrub-jay"
+    },
+    "title": "California Scrub-Jay — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-turdus-migratorius-45510233",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510233"
+    },
+    "title": "Turdus migratorius — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-turdus-migratorius",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Turdus_migratorius/"
+    },
+    "title": "Turdus migratorius — Animal Diversity Web",
+    "author": "Tanya Dewey and Candice Middlebrook",
+    "year": 2001,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-american-robin",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/american-robin"
+    },
+    "title": "American Robin — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-haemorhous-mexicanus-45510335",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510335"
+    },
+    "title": "Haemorhous mexicanus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-carpodacus-mexicanus",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Carpodacus_mexicanus/"
+    },
+    "title": "Carpodacus mexicanus — Animal Diversity Web",
+    "author": "Tanya Dewey, Kari Kirschbaum and Janice Pappas",
+    "year": 2002,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-house-finch",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/house-finch"
+    },
+    "title": "House Finch — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "birds-of-stanford-house-finch",
+    "authorityReference": {
+      "source": {
+        "id": "birds-of-stanford",
+        "displayName": "Birds of Stanford"
+      },
+      "url": "https://web.stanford.edu/group/stanfordbirds/text/species/House_Finch.html"
+    },
+    "title": "House Finch — Birds of Stanford",
+    "author": "Paul Ehrlich, David Dobkin and Darryl Wheye",
+    "year": 1988,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-zenaida-macroura-45509402",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509402"
+    },
+    "title": "Zenaida macroura — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-zenaida-macroura",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Zenaida_macroura/"
+    },
+    "title": "Zenaida macroura — Animal Diversity Web",
+    "author": "Ann Emiley and Tanya Dewey",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-mourning-dove",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/mourning-dove"
+    },
+    "title": "Mourning Dove — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-mimus-polyglottos-45510149",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510149"
+    },
+    "title": "Mimus polyglottos — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-mimus-polyglottos",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Mimus_polyglottos/"
+    },
+    "title": "Mimus polyglottos — Animal Diversity Web",
+    "author": "Eve Breitmeyer",
+    "year": 2004,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-northern-mockingbird",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/northern-mockingbird"
+    },
+    "title": "Northern Mockingbird — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-sayornis-nigricans-45510887",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510887"
+    },
+    "title": "Sayornis nigricans — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-black-phoebe",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/black-phoebe"
+    },
+    "title": "Black Phoebe — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "birds-of-stanford-black-phoebe",
+    "authorityReference": {
+      "source": {
+        "id": "birds-of-stanford",
+        "displayName": "Birds of Stanford"
+      },
+      "url": "https://web.stanford.edu/group/stanfordbirds/text/species/Black_Phoebe.html"
+    },
+    "title": "Black Phoebe — Birds of Stanford",
+    "author": "Paul Ehrlich, David Dobkin and Darryl Wheye",
+    "year": 1988,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "american-bird-conservancy-black-phoebe",
+    "authorityReference": {
+      "source": {
+        "id": "american-bird-conservancy",
+        "displayName": "American Bird Conservancy"
+      },
+      "url": "https://abcbirds.org/birds/black-phoebe/"
+    },
+    "title": "Black Phoebe — American Bird Conservancy",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-dryobates-nuttallii-912560",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/912560"
+    },
+    "title": "Dryobates nuttallii — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-nuttalls-woodpecker",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/nuttalls-woodpecker"
+    },
+    "title": "Nuttall's Woodpecker — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "birds-of-stanford-nuttalls-woodpecker",
+    "authorityReference": {
+      "source": {
+        "id": "birds-of-stanford",
+        "displayName": "Birds of Stanford"
+      },
+      "url": "https://web.stanford.edu/group/stanfordbirds/text/species/Nuttall's_Woodpecker.html"
+    },
+    "title": "Nuttall's Woodpecker — Birds of Stanford",
+    "author": "Paul Ehrlich, David Dobkin and Darryl Wheye",
+    "year": 1988,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-melanerpes-formicivorus-45509727",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509727"
+    },
+    "title": "Melanerpes formicivorus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-melanerpes-formicivorus-acorn-woodpecker",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Melanerpes_formicivorus/"
+    },
+    "title": "Melanerpes formicivorus (acorn woodpecker) — Animal Diversity Web",
+    "author": "Marie S. Harris",
+    "year": 2002,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-acorn-woodpecker",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/acorn-woodpecker"
+    },
+    "title": "Acorn Woodpecker — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-nucifraga-columbiana-45509998",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509998"
+    },
+    "title": "Nucifraga columbiana — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-nucifraga-columbiana-clarks-nutcracker",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Nucifraga_columbiana/"
+    },
+    "title": "Nucifraga columbiana (Clark's nutcracker) — Animal Diversity Web",
+    "author": "Mary Taylor",
+    "year": 2002,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-clarks-nutcracker",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/clarks-nutcracker"
+    },
+    "title": "Clark's Nutcracker — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-bubo-virginianus-45510728",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510728"
+    },
+    "title": "Bubo virginianus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-bubo-virginianus-great-horned-owl",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Bubo_virginianus/"
+    },
+    "title": "Bubo virginianus (great horned owl) — Animal Diversity Web",
+    "author": "Drew Dietrich",
+    "year": 2013,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-great-horned-owl",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/great-horned-owl"
+    },
+    "title": "Great Horned Owl — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-buteo-jamaicensis-45511426",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45511426"
+    },
+    "title": "Buteo jamaicensis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-buteo-jamaicensis-red-tailed-hawk",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Buteo_jamaicensis/"
+    },
+    "title": "Buteo jamaicensis (red-tailed hawk) — Animal Diversity Web",
+    "author": "Tanya Dewey and Delena Arnold",
+    "year": 2002,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-red-tailed-hawk",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/red-tailed-hawk"
+    },
+    "title": "Red-tailed Hawk — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-cathartes-aura-45511376",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45511376"
+    },
+    "title": "Cathartes aura — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-cathartes-aura-turkey-vulture",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Cathartes_aura/"
+    },
+    "title": "Cathartes aura (turkey vulture) — Animal Diversity Web",
+    "author": "Adam Farmer",
+    "year": 2008,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-turkey-vulture",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/turkey-vulture"
+    },
+    "title": "Turkey Vulture — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-charadrius-vociferus-45509159",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45509159"
+    },
+    "title": "Charadrius vociferus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-charadrius-vociferus-killdeer",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Charadrius_vociferus/"
+    },
+    "title": "Charadrius vociferus (killdeer) — Animal Diversity Web",
+    "author": "Tanya Dewey and Hugh Chung",
+    "year": 2001,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-killdeer",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/killdeer"
+    },
+    "title": "Killdeer — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-meleagris-gallopavo-45510619",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510619"
+    },
+    "title": "Meleagris gallopavo — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-meleagris-gallopavo-wild-turkey",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Meleagris_gallopavo/"
+    },
+    "title": "Meleagris gallopavo (wild turkey) — Animal Diversity Web",
+    "author": "Kari Kirschbaum and Jason McCullough",
+    "year": 2001,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-wild-turkey",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/wild-turkey"
+    },
+    "title": "Wild Turkey — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-anas-platyrhynchos-45510559",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/45510559"
+    },
+    "title": "Anas platyrhynchos — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-anas-platyrhynchos-mallard",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Anas_platyrhynchos/"
+    },
+    "title": "Anas platyrhynchos (mallard) — Animal Diversity Web",
+    "author": "Dave Rogers",
+    "year": 2001,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "audubon-mallard",
+    "authorityReference": {
+      "source": {
+        "id": "audubon",
+        "displayName": "Audubon Field Guide"
+      },
+      "url": "https://www.audubon.org/field-guide/bird/mallard"
+    },
+    "title": "Mallard — Audubon Field Guide",
+    "author": "Kenn Kaufman, National Audubon Society",
+    "year": 1996,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "biokids-anas-platyrhynchos-mallard",
+    "authorityReference": {
+      "source": {
+        "id": "biokids",
+        "displayName": "BioKIDS"
+      },
+      "url": "https://biokids.umich.edu/critters/Anas_platyrhynchos"
+    },
+    "title": "Anas platyrhynchos, mallard — BioKIDS",
+    "author": "University of Michigan (BioKIDS / Animal Diversity Web)",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "pa-game-commission-mallard-ducks",
+    "authorityReference": {
+      "source": {
+        "id": "pa-game-commission",
+        "displayName": "Pennsylvania Game Commission"
+      },
+      "url": "https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/mallard-ducks"
+    },
+    "title": "Mallard Ducks — Pennsylvania Game Commission",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-sceloporus-occidentalis-790717",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/790717"
+    },
+    "title": "Sceloporus occidentalis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-great-basin-fence-lizard-sceloporus-occidentalis-longipes",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/lizards/pages/s.o.longipes.html"
+    },
+    "title": "Great Basin Fence Lizard - Sceloporus occidentalis longipes — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "uc-ipm-lizards",
+    "authorityReference": {
+      "source": {
+        "id": "uc-ipm",
+        "displayName": "UC Statewide IPM Program"
+      },
+      "url": "https://ipm.ucanr.edu/home-and-landscape/lizards"
+    },
+    "title": "Lizards — UC Statewide IPM Program",
+    "author": "B. D. Todd, UC Davis; UC Statewide IPM Program",
+    "year": 2014,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-elgaria-multicarinata-794874",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/794874"
+    },
+    "title": "Elgaria multicarinata — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-southern-alligator-lizard-elgaria-multicarinata",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/lizards/pages/e.multicarinata.html"
+    },
+    "title": "Southern Alligator Lizard - Elgaria multicarinata — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "city-of-san-diego-southern-california-wildlife-native-reptiles-rattlesnakes",
+    "authorityReference": {
+      "source": {
+        "id": "city-of-san-diego",
+        "displayName": "City of San Diego"
+      },
+      "url": "https://www.sandiego.gov/sites/default/files/native_reptile_and_rattlesnake_awareness.pdf"
+    },
+    "title": "Southern California Wildlife - Native Reptiles & Rattlesnakes — City of San Diego",
+    "author": "John F. Taylor; City of San Diego Parks and Recreation Department",
+    "year": 2023,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "pmc-functional-and-structural-diversification-of-the-anguimorpha-lizard-venom-system",
+    "authorityReference": {
+      "source": {
+        "id": "pmc",
+        "displayName": "PubMed Central"
+      },
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2984233"
+    },
+    "title": "Functional and Structural Diversification of the Anguimorpha Lizard Venom System — PubMed Central",
+    "author": "B. G. Fry et al.",
+    "year": 2010,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-plestiodon-skiltonianus-47048070",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/47048070"
+    },
+    "title": "Plestiodon skiltonianus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-northwestern-skink-plestiodon-skiltonianus-skiltonianus",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/lizards/pages/p.s.skiltonianus.html"
+    },
+    "title": "Northwestern Skink - Plestiodon skiltonianus skiltonianus — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "missouri-conservation-a-guide-to-missouris-lizards",
+    "authorityReference": {
+      "source": {
+        "id": "missouri-conservation",
+        "displayName": "Missouri Department of Conservation"
+      },
+      "url": "https://mdc.mo.gov/sites/default/files/2023-04/E00213%20A%20Guide%20to%20Missouri's%20Lizards.pdf"
+    },
+    "title": "A Guide to Missouri's Lizards — Missouri Department of Conservation",
+    "author": null,
+    "year": 2023,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-pituophis-catenifer-47046707",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/47046707"
+    },
+    "title": "Pituophis catenifer — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-pituophis-catenifer-gopher-snake",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Pituophis_catenifer/"
+    },
+    "title": "Pituophis catenifer (Gopher Snake) — Animal Diversity Web",
+    "author": "Josh Albert",
+    "year": 2008,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "cdfw-rattlesnake",
+    "authorityReference": {
+      "source": {
+        "id": "cdfw",
+        "displayName": "California Department of Fish and Wildlife"
+      },
+      "url": "https://wildlife.ca.gov/Conservation/Reptiles/Rattlesnake"
+    },
+    "title": "Rattlesnake — California Department of Fish and Wildlife",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-pacific-gophersnake-pituophis-catenifer-catenifer",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/snakes/pages/p.c.catenifer.html"
+    },
+    "title": "Pacific Gophersnake - Pituophis catenifer catenifer — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-crotalus-oreganus-289213",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/289213"
+    },
+    "title": "Crotalus oreganus — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-northern-pacific-rattlesnake-crotalus-oreganus-oreganus",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/snakes/pages/c.o.oreganus.html"
+    },
+    "title": "Northern Pacific Rattlesnake - Crotalus oreganus oreganus — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "california-poison-control-rattlesnakes",
+    "authorityReference": {
+      "source": {
+        "id": "california-poison-control",
+        "displayName": "California Poison Control System"
+      },
+      "url": "https://calpoison.org/node/1601"
+    },
+    "title": "Rattlesnakes — California Poison Control System",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "cdc-venomous-snakes-at-work",
+    "authorityReference": {
+      "source": {
+        "id": "cdc",
+        "displayName": "Centers for Disease Control and Prevention"
+      },
+      "url": "https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html"
+    },
+    "title": "Venomous Snakes at Work — Centers for Disease Control and Prevention",
+    "author": "CDC / NIOSH",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-contia-tenuis-454890",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/454890"
+    },
+    "title": "Contia tenuis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-contia-tenuis-sharptail-snake",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Contia_tenuis/"
+    },
+    "title": "Contia tenuis (Sharptail Snake) — Animal Diversity Web",
+    "author": "Jared Rider",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-common-sharp-tailed-snake-contia-tenuis",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/snakes/pages/c.tenuis.html"
+    },
+    "title": "Common Sharp-tailed Snake - Contia tenuis — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "burke-museum-sharp-tailed-snake",
+    "authorityReference": {
+      "source": {
+        "id": "burke-museum",
+        "displayName": "Burke Museum"
+      },
+      "url": "https://www.burkemuseum.org/collections-and-research/biology/herpetology/amphibians-reptiles-washington/sharp-tailed-snake"
+    },
+    "title": "Sharp-tailed Snake — Burke Museum",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-lampropeltis-californiae-1280648",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1280648"
+    },
+    "title": "Lampropeltis californiae — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-california-kingsnake-lampropeltis-californiae",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/snakes/pages/l.californiae.html"
+    },
+    "title": "California Kingsnake - Lampropeltis californiae — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "colorado-parks-and-wildlife-california-kingsnake",
+    "authorityReference": {
+      "source": {
+        "id": "colorado-parks-and-wildlife",
+        "displayName": "Colorado Parks and Wildlife"
+      },
+      "url": "https://cpw.state.co.us/species/california-kingsnake"
+    },
+    "title": "California Kingsnake — Colorado Parks and Wildlife",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "la-zoo-california-kingsnake",
+    "authorityReference": {
+      "source": {
+        "id": "la-zoo",
+        "displayName": "Los Angeles Zoo"
+      },
+      "url": "https://lazoo.org/explore-your-zoo/our-animals/reptiles/california-kingsnake/"
+    },
+    "title": "California Kingsnake — Los Angeles Zoo",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "msd-manual-snakebites",
+    "authorityReference": {
+      "source": {
+        "id": "msd-manual",
+        "displayName": "MSD Manual"
+      },
+      "url": "https://www.msdmanuals.com/professional/injuries-poisoning/bites-and-stings/snakebites"
+    },
+    "title": "Snakebites — MSD Manual",
+    "author": "Robert A. Barish and Thomas Arnold",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-thamnophis-sirtalis-1055202",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/1055202"
+    },
+    "title": "Thamnophis sirtalis — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-california-red-sided-gartersnake-thamnophis-sirtalis-infernalis",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/snakes/pages/t.s.infernalis.html"
+    },
+    "title": "California Red-sided Gartersnake - Thamnophis sirtalis infernalis — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "tennessee-poison-center-are-garter-snakes-venomous",
+    "authorityReference": {
+      "source": {
+        "id": "tennessee-poison-center",
+        "displayName": "Tennessee Poison Center"
+      },
+      "url": "https://vumc.org/poison-control/node/583"
+    },
+    "title": "Are garter snakes venomous? — Tennessee Poison Center",
+    "author": "Saralyn R. Williams, Tennessee Poison Center, Vanderbilt University Medical Center",
+    "year": 2009,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-thamnophis-sirtalis-common-garter-snake",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Thamnophis_sirtalis/"
+    },
+    "title": "Thamnophis sirtalis (Common Garter Snake) — Animal Diversity Web",
+    "author": "Ryan Zimmerman",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "bc-environment-sharp-tailed-snake-identification-guide",
+    "authorityReference": {
+      "source": {
+        "id": "bc-environment",
+        "displayName": "BC Ministry of Environment"
+      },
+      "url": "https://www.env.gov.bc.ca/wld/documents/shtsnake_IDguide_web.pdf"
+    },
+    "title": "Sharp-tailed Snake Identification Guide — BC Ministry of Environment",
+    "author": null,
+    "year": 2006,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-trachemys-scripta-52570494",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/52570494"
+    },
+    "title": "Trachemys scripta — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "animal-diversity-web-trachemys-scripta-pond-slider",
+    "authorityReference": {
+      "source": {
+        "id": "animal-diversity-web",
+        "displayName": "Animal Diversity Web"
+      },
+      "url": "https://animaldiversity.org/accounts/Trachemys_scripta/"
+    },
+    "title": "Trachemys scripta (Pond Slider) — Animal Diversity Web",
+    "author": "Kelly Armentrout and Cari Mcgregor",
+    "year": 2019,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-red-eared-slider-trachemys-scripta-elegans",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/turtles/pages/t.s.elegans.html"
+    },
+    "title": "Red-eared Slider - Trachemys scripta elegans — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "turtle-conservation-society-are-there-any-poisonous-turtles",
+    "authorityReference": {
+      "source": {
+        "id": "turtle-conservation-society",
+        "displayName": "Turtle Conservation Society of Malaysia"
+      },
+      "url": "https://www.turtleconservationsociety.org.my/are-there-any-poisonous-turtles/"
+    },
+    "title": "Are there any poisonous turtles? — Turtle Conservation Society of Malaysia",
+    "author": "Chan Eng Heng, Turtle Conservation Society of Malaysia",
+    "year": 2020,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "eol-actinemys-marmorata-52231874",
+    "authorityReference": {
+      "source": {
+        "id": "eol",
+        "displayName": "Encyclopedia of Life"
+      },
+      "url": "https://eol.org/pages/52231874"
+    },
+    "title": "Actinemys marmorata — Encyclopedia of Life",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "californiaherps-northwestern-pond-turtle-actinemys-marmorata",
+    "authorityReference": {
+      "source": {
+        "id": "californiaherps",
+        "displayName": "CaliforniaHerps"
+      },
+      "url": "https://californiaherps.com/turtles/pages/a.marmorata.html"
+    },
+    "title": "Northwestern Pond Turtle - Actinemys marmorata — CaliforniaHerps",
+    "author": null,
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "national-park-service-northwestern-pond-turtle",
+    "authorityReference": {
+      "source": {
+        "id": "national-park-service",
+        "displayName": "National Park Service"
+      },
+      "url": "https://www.nps.gov/articles/000/northwestern-pond-turtle.htm"
+    },
+    "title": "Northwestern Pond Turtle — National Park Service",
+    "author": "Sonya Daw, National Park Service, Klamath Inventory & Monitoring Network",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "biokids-viperidae-vipers",
+    "authorityReference": {
+      "source": {
+        "id": "biokids",
+        "displayName": "BioKIDS"
+      },
+      "url": "https://biokids.umich.edu/critters/Viperidae"
+    },
+    "title": "Viperidae (vipers) — BioKIDS",
+    "author": "BioKIDS / Animal Diversity Web, University of Michigan",
+    "year": null,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "pmc-managing-snakebite",
+    "authorityReference": {
+      "source": {
+        "id": "pmc",
+        "displayName": "PubMed Central"
+      },
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9278408"
+    },
+    "title": "Managing snakebite — PubMed Central",
+    "author": "Ravikar Ralph, Mohammad Abul Faiz, Sanjib Kumar Sharma, Isabela Ribeiro, François Chappuis (BMJ)",
+    "year": 2022,
+    "lastModified": null
+  },
+  {
+    "kind": "ONLINE_SOURCE",
+    "name": "doi-energetics-lifestyle-and-reproduction-in-birds",
+    "authorityReference": {
+      "source": {
+        "id": "doi",
+        "displayName": "Digital Object Identifier"
+      },
+      "url": "https://doi.org/10.1073/pnas.1206512109"
+    },
+    "title": "Energetics, lifestyle, and reproduction in birds",
+    "author": "Sibly, Witt, Wright, Venditti, Jetz & Brown",
+    "year": 2012,
+    "lastModified": null
+  }
+]

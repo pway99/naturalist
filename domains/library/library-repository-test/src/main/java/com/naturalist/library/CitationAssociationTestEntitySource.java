@@ -20,12 +20,13 @@ public class CitationAssociationTestEntitySource
      * list to extend when another domain becomes citable.
      *
      * <p>Mirrors the app, where {@code CompositeEntityRefResolver} composes the same
-     * two domains from Spring-discovered {@code @DomainService} beans.
+     * domains from Spring-discovered {@code @DomainService} beans.
      */
     private static final EntityRefResolver SUBJECT_RESOLVER =
             new CompositeEntityRefResolverMock(List.of(
                     new InsectsEntityRefResolverMock(),
-                    new PlantsEntityRefResolverMock()));
+                    new PlantsEntityRefResolverMock(),
+                    new VertebratesEntityRefResolverMock()));
 
     public CitationAssociationTestEntitySource(NaturalistDatabase database) {
         super(database);
