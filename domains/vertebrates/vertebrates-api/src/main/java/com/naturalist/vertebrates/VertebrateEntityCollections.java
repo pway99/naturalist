@@ -1,5 +1,10 @@
 package com.naturalist.vertebrates;
 
+import java.util.Map;
+import com.naturalist.observation.OrganismObservation;
+import com.naturalist.observation.OrganismImage;
+import com.naturalist.observability.Level;
+import com.naturalist.ddd.BehavioralMap;
 import com.naturalist.ddd.BehavioralCollection;
 
 import java.util.Collection;
@@ -95,6 +100,64 @@ public interface VertebrateEntityCollections {
 
         public static ActivityCollection empty() {
             return new ActivityCollection(List.of());
+        }
+    }
+
+    final class ImageCollection extends BehavioralCollection<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> {
+
+        ImageCollection(Collection<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> items) {
+            super(items);
+        }
+
+        public static ImageCollection of(Collection<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> items) {
+            return new ImageCollection(items);
+        }
+
+        public static ImageCollection empty() {
+            return new ImageCollection(List.of());
+        }
+    }
+
+    /**
+     * Photos grouped under the rank whose card shows them, which may be an ancestor of the rank
+     * each photo is attached to (an order card showing its species' photos).
+     */
+    final class ImageGallery extends BehavioralMap<VertebrateRankName, OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>> {
+
+        ImageGallery(Map<VertebrateRankName, ? extends Collection<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>>> groups) {
+            super(groups);
+        }
+
+        public static ImageGallery grouped(Map<VertebrateRankName, ? extends Collection<OrganismImage<VertebrateImageId, VertebrateObservationId, VertebrateRankName>>> groups) {
+            return new ImageGallery(groups);
+        }
+
+        public static ImageGallery empty() {
+            return new ImageGallery(Map.of());
+        }
+
+        /** The photos grouped under {@code name}, empty when it has none; none for an invalid name, counted at WARN. */
+        public ImageCollection forEntity(VertebrateRankName name) {
+            return observer().arguments("forEntity", i -> i
+                    .identifier(name, "name"))
+                    .observe(Level.WARN)
+                    .whenValid(() -> ImageCollection.of(elementsForKey(name)))
+                    .otherwise(ImageCollection::empty);
+        }
+    }
+
+    final class ObservationCollection extends BehavioralCollection<OrganismObservation<VertebrateObservationId, VertebrateRankName>> {
+
+        ObservationCollection(Collection<OrganismObservation<VertebrateObservationId, VertebrateRankName>> items) {
+            super(items);
+        }
+
+        public static ObservationCollection of(Collection<OrganismObservation<VertebrateObservationId, VertebrateRankName>> items) {
+            return new ObservationCollection(items);
+        }
+
+        public static ObservationCollection empty() {
+            return new ObservationCollection(List.of());
         }
     }
 }

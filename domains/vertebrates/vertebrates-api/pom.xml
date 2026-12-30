@@ -32,6 +32,10 @@
             <groupId>com.naturalist</groupId>
             <artifactId>taxonomy</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>observation</artifactId>
+        </dependency>
 
         <!-- TEST DEPENDENCIES -->
         <dependency>
