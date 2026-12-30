@@ -17,9 +17,10 @@ import java.util.function.Consumer;
  * A catalogued vertebrate family, between {@link VertebrateOrder} and {@link VertebrateGenus}. An animal known no
  * further than its family (a woodpecker, a pit viper) has a permanent home here.
  * <p>
- * {@code placedIn} is set only where a clade narrower than the order's says something the order cannot. Today that is
- * the snakes: lizards and snakes share the order Squamata, so a snake family names {@code serpentes}. Null means the
- * family takes its order's placement, and for a family of Squamata, that nobody has said yet whether it is a snake's.
+ * {@code placedIn} is set only where the order's placement leaves something unsaid. Today that is the order Squamata, which
+ * lizards and snakes share: a snake family names {@code serpentes}, and a lizard family {@code reptilia}, since the tree of
+ * life has no clade for lizards. Null means the family takes its order's placement, and for a family of Squamata, that
+ * nobody has said yet whether it is a snake's, so no page calls it a lizard's.
  */
 public record VertebrateFamily(
         VertebrateFamilyName name,
