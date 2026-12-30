@@ -3,7 +3,6 @@ package com.naturalist.vertebrates;
 import com.naturalist.infrastructure.DomainService;
 
 import java.util.List;
-import java.util.Optional;
 
 @DomainService
 class VertebrateQueryImpl implements VertebrateQuery {
@@ -76,11 +75,6 @@ class VertebrateQueryImpl implements VertebrateQuery {
     @Override
     public ImageQuery images() {
         return imageQuery;
-    }
-
-    @Override
-    public Optional<VertebrateFacts> factsOf(VertebrateRankName rank) {
-        return factsFactory.factsOf(rank);
     }
 
     @Override
