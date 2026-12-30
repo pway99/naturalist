@@ -89,7 +89,7 @@ class VertebrateIdentificationReceiverTest {
         assertThat(kept.citations()).extracting(citation -> citation.source().name())
                 .containsExactly(CitationName.of("eol-sceloporus-testus-900000003"));
         assertThat(requested).singleElement().satisfies(request -> assertThat(request.ranks()).containsExactly(species));
-        assertThat(query.factsOf(species).orElseThrow().venom()).as("nobody has said").isNull();
+        assertThat(factsOf(saved).venom()).as("nobody has said").isNull();
         assertThat(model().userPrompts()).as("a photo's hand-off calls no text model").isEmpty();
     }
 
@@ -381,5 +381,13 @@ class VertebrateIdentificationReceiverTest {
         return new EolTaxon(EolTaxonName.fromTaxonId("EOL-%012d".formatted(id)), null, canonicalName, canonicalName,
                 null, rank == null ? null : EolRank.of(rank), pageId == null ? null : EolPageId.of(pageId), null,
                 PROVENANCE);
+    }
+
+    /** What a rank page would show of a species kept under the squamates. */
+    private VertebrateFacts factsOf(VertebrateSpecies species) {
+        VertebrateGenus genus = query.genera().getByName(species.genusName()).orElseThrow();
+        VertebrateFamily family = query.families().getByName(genus.familyName()).orElseThrow();
+        VertebrateOrder order = query.orders().getByName(family.orderName()).orElseThrow();
+        return query.factsOf(order, List.of(species.name(), genus.name(), family.name(), order.name()));
     }
 }
