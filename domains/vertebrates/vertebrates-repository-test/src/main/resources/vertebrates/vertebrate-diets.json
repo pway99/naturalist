@@ -1,0 +1,262 @@
+[
+  {
+    "id": "019b6a00-001c-704d-bdac-3e3281882134",
+    "subject": "calypte-anna",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "INVERTEBRATES",
+      "NECTAR"
+    ]
+  },
+  {
+    "id": "019b6a00-0026-7b16-9310-d76838c41ed5",
+    "subject": "aphelocoma-californica",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "INVERTEBRATES",
+      "NUTS",
+      "SEEDS"
+    ]
+  },
+  {
+    "id": "019b6a00-0022-73e8-be72-c5d409d5301e",
+    "subject": "turdus-migratorius",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0024-7a15-925c-f8ed1993b7bc",
+    "subject": "haemorhous-mexicanus",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "PLANTS",
+      "SEEDS"
+    ]
+  },
+  {
+    "id": "019b6a00-0020-7e69-a9c7-4d0ca4217158",
+    "subject": "zenaida-macroura",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "SEEDS"
+    ]
+  },
+  {
+    "id": "019b6a00-0021-7f68-bb8d-f6d0d2592c13",
+    "subject": "mimus-polyglottos",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0022-7766-94f5-32cb649888c9",
+    "subject": "sayornis-nigricans",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0023-7c55-98f0-d9737debff51",
+    "subject": "dryobates-nuttallii",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0027-7f36-b603-9e10218a8c20",
+    "subject": "melanerpes-formicivorus",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "INVERTEBRATES",
+      "NECTAR",
+      "NUTS"
+    ]
+  },
+  {
+    "id": "019b6a00-0024-72cc-836c-cb298721ec33",
+    "subject": "nucifraga-columbiana",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "INVERTEBRATES",
+      "NUTS",
+      "SEEDS"
+    ]
+  },
+  {
+    "id": "019b6a00-0020-7444-84fb-3ccb29fa2afe",
+    "subject": "bubo-virginianus",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "AMPHIBIANS",
+      "BIRDS",
+      "INVERTEBRATES",
+      "MAMMALS",
+      "REPTILES"
+    ]
+  },
+  {
+    "id": "019b6a00-0021-77bc-b84f-ae1faca3ec78",
+    "subject": "buteo-jamaicensis",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "BIRDS",
+      "MAMMALS",
+      "REPTILES"
+    ]
+  },
+  {
+    "id": "019b6a00-001e-7112-8038-8c9a3b34e55e",
+    "subject": "cathartes-aura",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "CARRION"
+    ]
+  },
+  {
+    "id": "019b6a00-0024-7b0f-9c05-a604bb286c25",
+    "subject": "charadrius-vociferus",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0023-79d6-aa6f-2bf845b5ab81",
+    "subject": "meleagris-gallopavo",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "FRUIT",
+      "INVERTEBRATES",
+      "NUTS",
+      "PLANTS",
+      "SEEDS"
+    ]
+  },
+  {
+    "id": "019b6a00-0022-7467-9521-27facad22d77",
+    "subject": "anas-platyrhynchos",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "INVERTEBRATES",
+      "NUTS",
+      "PLANTS",
+      "SEEDS"
+    ]
+  },
+  {
+    "id": "019b6a00-0027-7a76-b2db-ac0626923181",
+    "subject": "sceloporus-occidentalis",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0025-7327-9c8b-92420dbb94d0",
+    "subject": "elgaria-multicarinata",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "INVERTEBRATES",
+      "MAMMALS",
+      "REPTILES"
+    ]
+  },
+  {
+    "id": "019b6a00-0027-7ce5-a10d-2797a15b46ba",
+    "subject": "plestiodon-skiltonianus",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0023-7d94-8a80-7dd89324776d",
+    "subject": "pituophis-catenifer",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "BIRDS",
+      "EGGS",
+      "MAMMALS",
+      "REPTILES"
+    ]
+  },
+  {
+    "id": "019b6a00-0021-7303-b6a0-305306c11aba",
+    "subject": "crotalus-oreganus",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "AMPHIBIANS",
+      "BIRDS",
+      "INVERTEBRATES",
+      "MAMMALS",
+      "REPTILES"
+    ]
+  },
+  {
+    "id": "019b6a00-001d-7742-aee2-d90d1549c81f",
+    "subject": "contia-tenuis",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "AMPHIBIANS",
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0028-7784-962f-05848c8cd44d",
+    "subject": "lampropeltis-californiae",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "AMPHIBIANS",
+      "BIRDS",
+      "EGGS",
+      "INVERTEBRATES",
+      "MAMMALS",
+      "REPTILES"
+    ]
+  },
+  {
+    "id": "019b6a00-0023-70f1-bc72-6687f124d757",
+    "subject": "thamnophis-sirtalis",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "AMPHIBIANS",
+      "FISH",
+      "INVERTEBRATES"
+    ]
+  },
+  {
+    "id": "019b6a00-0021-7167-bd97-1ff19fe893df",
+    "subject": "trachemys-scripta",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "AMPHIBIANS",
+      "FISH",
+      "INVERTEBRATES",
+      "PLANTS"
+    ]
+  },
+  {
+    "id": "019b6a00-0023-7b28-9112-730959583bae",
+    "subject": "actinemys-marmorata",
+    "subjectRank": "SPECIES",
+    "foods": [
+      "AMPHIBIANS",
+      "CARRION",
+      "FISH",
+      "INVERTEBRATES",
+      "PLANTS"
+    ]
+  }
+]

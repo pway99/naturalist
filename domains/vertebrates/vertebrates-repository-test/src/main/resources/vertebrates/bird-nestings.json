@@ -1,0 +1,114 @@
+[
+  {
+    "id": "019b6a00-0019-77ae-afa4-442950f7ac7a",
+    "subject": "calypte-anna",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-0023-7e34-a0f0-4263eccf0756",
+    "subject": "aphelocoma-californica",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-001f-700b-99f7-8ff78a32dd3e",
+    "subject": "turdus-migratorius",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-0021-728d-a390-69a79363d339",
+    "subject": "haemorhous-mexicanus",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-001d-746c-b389-839a044bf9d0",
+    "subject": "zenaida-macroura",
+    "subjectRank": "SPECIES",
+    "nest": "PLATFORM",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-001e-70c3-9c9e-e1dbc0196da5",
+    "subject": "mimus-polyglottos",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-001f-795e-8bf4-492a78fc8df4",
+    "subject": "sayornis-nigricans",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-0020-72c0-9a8e-3bad21b98f43",
+    "subject": "dryobates-nuttallii",
+    "subjectRank": "SPECIES",
+    "nest": "CAVITY",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-0024-76d6-80d4-2721caba1308",
+    "subject": "melanerpes-formicivorus",
+    "subjectRank": "SPECIES",
+    "nest": "CAVITY",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-0021-7d65-a1c4-7453937d81c5",
+    "subject": "nucifraga-columbiana",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-001d-72ff-a3c0-44a738799a2d",
+    "subject": "bubo-virginianus",
+    "subjectRank": "SPECIES",
+    "nest": "BORROWED",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-001e-7e0c-b443-262400ca3597",
+    "subject": "buteo-jamaicensis",
+    "subjectRank": "SPECIES",
+    "nest": "CUP",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-001b-78e9-a292-dff4d9f05466",
+    "subject": "cathartes-aura",
+    "subjectRank": "SPECIES",
+    "nest": "NONE",
+    "chicks": "HELPLESS"
+  },
+  {
+    "id": "019b6a00-0021-7785-a32a-e544a96f2ab9",
+    "subject": "charadrius-vociferus",
+    "subjectRank": "SPECIES",
+    "nest": "GROUND",
+    "chicks": "UP_AND_RUNNING"
+  },
+  {
+    "id": "019b6a00-0020-7412-b69e-3f9dfb3370a5",
+    "subject": "meleagris-gallopavo",
+    "subjectRank": "SPECIES",
+    "nest": "GROUND",
+    "chicks": "UP_AND_RUNNING"
+  },
+  {
+    "id": "019b6a00-001f-723a-b18a-8bbc343f8c1a",
+    "subject": "anas-platyrhynchos",
+    "subjectRank": "SPECIES",
+    "nest": "GROUND",
+    "chicks": "UP_AND_RUNNING"
+  }
+]

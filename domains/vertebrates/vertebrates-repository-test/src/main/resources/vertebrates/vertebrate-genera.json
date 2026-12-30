@@ -1,0 +1,456 @@
+[
+  {
+    "name": "calypte",
+    "familyName": "trochilidae",
+    "family": "Trochilidae",
+    "genus": "Calypte",
+    "description": {
+      "preschool": "These little hummingbirds have shiny throats that flash pink or purple in the sun.",
+      "elementary": "Calypte is a small group of hummingbirds of western North America, with Anna's and Costa's hummingbirds. The males have bright colour on the crown as well as the throat, and long feathers at the sides of the throat.",
+      "secondary": "Calypte holds two species. In both, the male's iridescent colour covers the crown as well as the throat (the gorget). Males fly steep display dives and make a sharp sound at the bottom with their tail feathers.",
+      "university": "Calypte belongs to the bee hummingbirds (Mellisugini). The two species, C. anna and C. costae, hybridise at times. Work on Calypte showed that the chirp of the display dive comes from fluttering of the outer tail feathers and not from the voice."
+    },
+    "commonNames": [],
+    "eolPage": "45509650"
+  },
+  {
+    "name": "aphelocoma",
+    "familyName": "corvidae",
+    "family": "Corvidae",
+    "genus": "Aphelocoma",
+    "description": {
+      "preschool": "Scrub-jays are blue birds that love acorns. They hide them in the ground for later.",
+      "elementary": "Aphelocoma is a group of jays with blue and grey feathers and no crest. They live in oak woods and scrub in North America and Mexico. They bury acorns one at a time and find many of them again.",
+      "secondary": "Aphelocoma jays live among oaks and store acorns by the thousand, burying each one separately. Some species live as pairs, and others, such as the Florida scrub-jay, live in families where grown young help to raise the next brood.",
+      "university": "Aphelocoma has been used widely to study cooperative breeding, because closely related species differ in it. The western scrub-jay was divided into California and Woodhouse's scrub-jays in 2016 on differences in genes, plumage and bill shape that follow habitat."
+    },
+    "commonNames": [
+      {
+        "label": "scrub-jays",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509982"
+  },
+  {
+    "name": "turdus",
+    "familyName": "turdidae",
+    "family": "Turdidae",
+    "genus": "Turdus",
+    "description": {
+      "preschool": "These birds run across the grass, stop, and tip their heads. They are looking for worms!",
+      "elementary": "Turdus is a large group of thrushes found on most continents. The American robin is one. They eat worms, insects and berries, and many build a strong cup nest with mud in it.",
+      "secondary": "Turdus is one of the largest genera of songbirds. Its members feed on the ground, looking for worms and insects, and turn to fruit in the cold months. The European robin belongs to a different family; settlers gave the American bird its name for its red breast.",
+      "university": "Turdus spread across the world by repeated flights over oceans and reached even remote islands. Its African, Eurasian and American groups do not form neat separate branches, a sign of several crossings."
+    },
+    "commonNames": [
+      {
+        "label": "true thrushes",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510214"
+  },
+  {
+    "name": "haemorhous",
+    "familyName": "fringillidae",
+    "family": "Fringillidae",
+    "genus": "Haemorhous",
+    "description": {
+      "preschool": "These finches live in North America. The boys look as if they dipped their heads in red juice.",
+      "elementary": "Haemorhous is a group of three North American finches: the house finch, the purple finch and Cassin's finch. The males are red or rosy, and the females are brown and streaky.",
+      "secondary": "Haemorhous holds three species that can be hard to tell apart. The red of the males comes from pigments in their food. They were once grouped with the rosefinches of Asia, but DNA showed that they are a separate line.",
+      "university": "Haemorhous was split from Carpodacus when molecular work showed that the American species are not close to the Eurasian rosefinches. Carotenoid colour in H. mexicanus and its link to diet and health is a standard example in the study of honest signals."
+    },
+    "commonNames": [
+      {
+        "label": "American rosefinches",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510332"
+  },
+  {
+    "name": "zenaida",
+    "familyName": "columbidae",
+    "family": "Columbidae",
+    "genus": "Zenaida",
+    "description": {
+      "preschool": "These soft brown doves walk about picking up seeds. Coo, coo!",
+      "elementary": "Zenaida is a group of American doves. They are brown or grey, with black spots on the wings. The mourning dove is the best known.",
+      "secondary": "Zenaida holds seven species of medium-sized American doves that feed on the ground. The group was named after Princess Zénaïde Bonaparte, whose husband, Charles Lucien Bonaparte, studied birds.",
+      "university": "Zenaida is an American genus closest to other New World ground-feeding pigeons. Z. macroura and Z. auriculata are close relatives that replace each other from north to south. The extinct passenger pigeon was once thought to be close to Zenaida; DNA places it nearer to the large Patagioenas pigeons."
+    },
+    "commonNames": [],
+    "eolPage": "45509401"
+  },
+  {
+    "name": "mimus",
+    "familyName": "mimidae",
+    "family": "Mimidae",
+    "genus": "Mimus",
+    "description": {
+      "preschool": "These grey birds with long tails can sing lots and lots of different songs.",
+      "elementary": "Mimus is a group of mockingbirds from North and South America and the Caribbean. They are mostly grey and white with long tails. Their scientific name means \"mimic\".",
+      "secondary": "Mimus mockingbirds hold territories and defend them strongly, even against cats and people. Males add new sounds to their songs over the years. Four species live only on the Galápagos Islands.",
+      "university": "Mimus now includes the Galápagos mockingbirds, whose differences between islands helped to lead Darwin to the idea that species change. Song collections in M. polyglottos can exceed a hundred types and can go on growing in adults."
+    },
+    "commonNames": [
+      {
+        "label": "mockingbirds",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510148"
+  },
+  {
+    "name": "sayornis",
+    "familyName": "tyrannidae",
+    "family": "Tyrannidae",
+    "genus": "Sayornis",
+    "description": {
+      "preschool": "Phoebes sit up straight and wag their tails. Then off they go to catch a bug!",
+      "elementary": "Sayornis is a group of three flycatchers called phoebes. They wag their tails while they wait for insects. They often build on walls, under bridges and under the eaves of houses.",
+      "secondary": "Sayornis holds the eastern, black and Say's phoebes. They dip and wag the tail while perched and nest on ledges, which now include many buildings. An eastern phoebe was the first bird known to be marked in North America, by John James Audubon, who tied thread to its leg.",
+      "university": "Sayornis is a small North American genus of tyrant flycatchers. Its songs develop normally in birds that never hear a tutor, and even in deafened birds, which made the eastern phoebe a key example of inborn song among the suboscines."
+    },
+    "commonNames": [
+      {
+        "label": "phoebes",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510885"
+  },
+  {
+    "name": "dryobates",
+    "familyName": "picidae",
+    "family": "Picidae",
+    "genus": "Dryobates",
+    "description": {
+      "preschool": "These are small black and white woodpeckers. They hang on to branches and tap for bugs.",
+      "elementary": "Dryobates is a group of small woodpeckers, mostly black and white. The males usually have a little red on the head. The downy woodpecker and Nuttall's woodpecker belong here.",
+      "secondary": "Dryobates woodpeckers are small and pick insects from bark and thin branches. Similar-looking species share out the food by choosing different trees or different parts of a tree.",
+      "university": "Dryobates was revived for a group of small woodpeckers once kept in Picoides, after molecular work found that genus to be mixed. D. nuttallii and D. scalaris are close relatives that hybridise where they meet."
+    },
+    "commonNames": [],
+    "eolPage": "4425423"
+  },
+  {
+    "name": "melanerpes",
+    "familyName": "picidae",
+    "family": "Picidae",
+    "genus": "Melanerpes",
+    "description": {
+      "preschool": "These woodpeckers like acorns and fruit as well as bugs. Some keep a big store of food in a tree.",
+      "elementary": "Melanerpes is a large group of American woodpeckers. Many eat acorns, fruit and insects, and some catch insects in the air. Several store food for the winter.",
+      "secondary": "Melanerpes woodpeckers dig into wood for food less than many of their relatives do. They eat nuts and fruit, catch flying insects, and store food. Some species live in groups that share the work of raising the young.",
+      "university": "Melanerpes holds more than twenty species, with its greatest variety in Central America and the Caribbean. Social systems run from simple pairs to the groups of M. formicivorus, in which several males and females may breed together. The name comes from Greek words for \"black creeper\"."
+    },
+    "commonNames": [],
+    "eolPage": "45509722"
+  },
+  {
+    "name": "nucifraga",
+    "familyName": "corvidae",
+    "family": "Corvidae",
+    "genus": "Nucifraga",
+    "description": {
+      "preschool": "Nutcrackers live in the mountains. They pull seeds out of pine cones with their long beaks.",
+      "elementary": "Nucifraga is the group of nutcrackers. They live in mountain and northern forests. They pull seeds from pine cones and bury them in the ground for winter.",
+      "secondary": "Nucifraga nutcrackers depend on the seeds of pines and carry many at a time. Seeds they never dig up can sprout, so some pines rely on nutcrackers to plant them.",
+      "university": "Nucifraga has one species in North America and others across Eurasia. The bond between nutcrackers and stone pines, whose large wingless seeds sit in cones that do not open by themselves, is a leading example of mutual dependence between a bird and a tree."
+    },
+    "commonNames": [
+      {
+        "label": "nutcrackers",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509997"
+  },
+  {
+    "name": "bubo",
+    "familyName": "strigidae",
+    "family": "Strigidae",
+    "genus": "Bubo",
+    "description": {
+      "preschool": "These are big, strong owls. Some have feathers that stick up like horns.",
+      "elementary": "Bubo is a group of large owls. It holds the great horned owl, the snowy owl and the eagle-owls of Europe, Asia and Africa. Most have tufts of feathers on the head that look like horns.",
+      "secondary": "Bubo owls are powerful hunters that can take prey as big as a hare. They live in deserts, forests and Arctic tundra. They do not build nests of their own; many use old nests of other birds, or ledges.",
+      "university": "Bubo includes the snowy owl (B. scandiacus), once placed alone in Nyctea, which DNA shows to be close to the great horned owl. Some authors would also move the fish owls here to keep the genus monophyletic."
+    },
+    "commonNames": [
+      {
+        "label": "horned owls and eagle-owls",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510726"
+  },
+  {
+    "name": "buteo",
+    "familyName": "accipitridae",
+    "family": "Accipitridae",
+    "genus": "Buteo",
+    "description": {
+      "preschool": "These hawks have wide wings and short tails. They float in big slow circles in the sky.",
+      "elementary": "Buteo is a group of broad-winged hawks. They soar in circles or wait on poles and trees, watching for small animals. The red-tailed hawk is one of them. In Europe, birds of this group are called buzzards.",
+      "secondary": "Buteo hawks have broad wings and fairly short tails, a shape good for soaring. Many species come in light and dark forms, which makes them hard to name. In North America people sometimes call vultures \"buzzards\", but the true buzzards are these hawks.",
+      "university": "Buteo holds close to thirty species over most of the world outside Australia. The genus probably arose in the Americas and spread to the Old World fairly recently. Plumage polymorphism is common and is thought to be kept up by several forms of selection."
+    },
+    "commonNames": [],
+    "eolPage": "45511418"
+  },
+  {
+    "name": "cathartes",
+    "familyName": "cathartidae",
+    "family": "Cathartidae",
+    "genus": "Cathartes",
+    "description": {
+      "preschool": "These big dark birds have a super nose. They can smell their dinner from the sky!",
+      "elementary": "Cathartes is a group of three American vultures. They find food by smell, which very few birds can do. The turkey vulture is the one that lives in North America.",
+      "secondary": "Cathartes vultures fly low and follow the smell of dead animals, even under a forest roof where nothing can be seen. Other vultures sometimes follow them to a meal.",
+      "university": "Cathartes holds C. aura, C. burrovianus and C. melambrotus. Field tests with hidden carrion, and the large size of their olfactory bulbs, confirm that they forage by smell. The name comes from the Greek for \"purifier\"."
+    },
+    "commonNames": [],
+    "eolPage": "45511375"
+  },
+  {
+    "name": "charadrius",
+    "familyName": "charadriidae",
+    "family": "Charadriidae",
+    "genus": "Charadrius",
+    "description": {
+      "preschool": "These little birds have dark stripes like necklaces. They run very fast on tiny legs.",
+      "elementary": "Charadrius is a group of small plovers. Many have dark bands across the chest. They live on beaches, river banks and open ground, and lay eggs that look like stones.",
+      "secondary": "Charadrius plovers nest on open ground and trust in camouflage. Many pretend to be hurt to draw enemies away from the nest. Several beach-nesting species are in trouble because people use the same beaches.",
+      "university": "Charadrius in the wide sense used here is not monophyletic, and recent lists move many of its species to Anarhynchus. The killdeer stays in Charadrius in those treatments. Parental roles vary a good deal among the species."
+    },
+    "commonNames": [],
+    "eolPage": "45509154"
+  },
+  {
+    "name": "meleagris",
+    "familyName": "phasianidae",
+    "family": "Phasianidae",
+    "genus": "Meleagris",
+    "description": {
+      "preschool": "Gobble, gobble! Turkeys are very big birds, and they sleep up in the trees.",
+      "elementary": "Meleagris is the group of turkeys. There are only two living kinds: the wild turkey of North America, and the ocellated turkey of southern Mexico and Central America. Farm turkeys come from the wild turkey.",
+      "secondary": "Meleagris holds two living species, both American. Males are much larger than females and display with a fanned tail and a gobbling call. People in Mexico tamed the wild turkey long before Europeans arrived.",
+      "university": "Meleagris is closest to the grouse within Phasianidae. An extinct species, M. californica, is common in the fossil beds of southern California. Archaeological and genetic work points to domestication in Mexico, with a second centre in the American south-west."
+    },
+    "commonNames": [
+      {
+        "label": "turkeys",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510618"
+  },
+  {
+    "name": "anas",
+    "familyName": "anatidae",
+    "family": "Anatidae",
+    "genus": "Anas",
+    "description": {
+      "preschool": "These ducks tip upside down in the water to eat. All you can see is a tail!",
+      "elementary": "Anas is a group of dabbling ducks. They feed at the top of the water or tip up to reach plants below, and seldom dive. The mallard, the pintail and some teal are in this group.",
+      "secondary": "Anas ducks can spring straight up from the water into flight. Males are often colourful, and females are brown and hard to see on the nest. Both sexes have a bright patch on the wing called the speculum.",
+      "university": "Anas was reduced when the shovelers, wigeons and several teal were moved to Spatula, Mareca and other genera. The mallard complex, with weakly separated species that hybridise freely, is a well-known problem for conservation where released mallards meet local species."
+    },
+    "commonNames": [
+      {
+        "label": "dabbling ducks",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510553"
+  },
+  {
+    "name": "sceloporus",
+    "familyName": "phrynosomatidae",
+    "family": "Phrynosomatidae",
+    "genus": "Sceloporus",
+    "description": {
+      "preschool": "These lizards feel rough and spiky. They like to sit on fences and rocks in the sun.",
+      "elementary": "Sceloporus is a large group of spiny lizards from North and Central America. Their scales have ridges and points. Many males have blue patches on the belly that they show to other males.",
+      "secondary": "Sceloporus holds around a hundred species. Males warn rivals with push-ups that show their coloured bellies. Some species lay eggs, and others, often those of cold mountains, give birth to live young.",
+      "university": "Sceloporus is notable for variation in chromosome number, which has been linked to its many species. Studies of S. occidentalis found that Lyme disease bacteria are killed in ticks that feed on it, although the effect on disease risk in the wild is complicated."
+    },
+    "commonNames": [
+      {
+        "label": "spiny lizards",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "19576"
+  },
+  {
+    "name": "elgaria",
+    "familyName": "anguidae",
+    "family": "Anguidae",
+    "genus": "Elgaria",
+    "description": {
+      "preschool": "These long lizards have a big head and tiny legs. They can bite, so we look and do not grab.",
+      "elementary": "Elgaria is the group of western alligator lizards. They have long bodies, short legs, strong jaws and a fold of skin along each side. They live in western North America.",
+      "secondary": "Elgaria lizards move with a snake-like wriggle and can hang on to branches with the tail. They will bite if held. One species, the northern alligator lizard, has live young, while the southern alligator lizard lays eggs.",
+      "university": "Elgaria was separated from Gerrhonotus on anatomical and molecular grounds. Its centre of variety is Baja California and the neighbouring region. E. coerulea bears live young, and its relatives lay eggs."
+    },
+    "commonNames": [
+      {
+        "label": "western alligator lizards",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "35993"
+  },
+  {
+    "name": "plestiodon",
+    "familyName": "scincidae",
+    "family": "Scincidae",
+    "genus": "Plestiodon",
+    "description": {
+      "preschool": "Some of these shiny skinks have bright blue tails when they are young.",
+      "elementary": "Plestiodon is a group of skinks from North America and eastern Asia. Many are striped, and the young of many species have bright blue tails. The blue often fades as they grow up.",
+      "secondary": "Plestiodon skinks hide under stones, bark and leaves. The bright tail of the young may draw an attack to a part they can lose and grow again. In many species the mother stays with her eggs until they hatch.",
+      "university": "Plestiodon was split from Eumeces when that genus proved not to be monophyletic. Its spread across eastern Asia and North America reflects past movement over the Bering land bridge. The P. skiltonianus group shows repeated evolution of similar body forms."
+    },
+    "commonNames": [],
+    "eolPage": "35582"
+  },
+  {
+    "name": "pituophis",
+    "familyName": "colubridae",
+    "family": "Colubridae",
+    "genus": "Pituophis",
+    "description": {
+      "preschool": "These big snakes can hiss very loudly. They are trying to say, \"Go away, please!\"",
+      "elementary": "Pituophis is a group of large North American snakes: the gopher snakes, bullsnakes and pine snakes. They squeeze their prey. When scared they hiss, puff up and shake their tails, so people often mistake them for rattlesnakes.",
+      "secondary": "Pituophis snakes hunt rodents, often inside burrows. A flap in the windpipe makes the hiss especially loud. The act of looking and sounding like a rattlesnake may protect them from enemies, but it also gets many of them killed by people.",
+      "university": "Pituophis has a rostral scale and skull suited to digging. The vibrating epiglottal keel that makes the loud hiss is unusual among snakes. How many species it should hold is still argued, since named forms often blend where they meet."
+    },
+    "commonNames": [
+      {
+        "label": "gopher, bull and pine snakes",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "35537"
+  },
+  {
+    "name": "crotalus",
+    "familyName": "viperidae",
+    "family": "Viperidae",
+    "genus": "Crotalus",
+    "description": {
+      "preschool": "These snakes have a rattle on the tail. If you hear a rattle or see one, stop, back away, and tell a grown-up. Their bite is very dangerous.",
+      "elementary": "Crotalus is a group of rattlesnakes. All of them are venomous. The rattle is made of hard, hollow rings, and a new one is added each time the snake sheds its skin. A rattlesnake does not always rattle before it bites, so never go close.",
+      "secondary": "Crotalus holds most of the rattlesnakes. The rattle is made of loosely linked segments of keratin. You cannot count its rings to learn a snake's age, because a snake may shed several times a year and rings break off. The young are born live and are venomous from birth.",
+      "university": "Crotalus is one of two rattlesnake genera, with Sistrurus, and is most varied in the highlands of Mexico. The rattle arose once. Venoms range from mostly tissue-damaging to mostly nerve-blocking, with differences even between populations of one species. The former C. viridis complex has been split into several species, C. oreganus among them."
+    },
+    "commonNames": [
+      {
+        "label": "rattlesnakes",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "15711"
+  },
+  {
+    "name": "contia",
+    "familyName": "colubridae",
+    "family": "Colubridae",
+    "genus": "Contia",
+    "description": {
+      "preschool": "These are little snakes that like slugs for dinner. The tail has a tiny point at the end.",
+      "elementary": "Contia is a small group of snakes from the west coast of North America. They have a sharp scale at the tip of the tail. They eat slugs and hide under logs, boards and stones.",
+      "secondary": "Contia holds two small, secretive species. Long teeth help them hold slippery slugs. They come out when the ground is cool and damp, a time when many other snakes are hidden away.",
+      "university": "Contia was thought to hold one species until C. longicaudae, the forest sharp-tailed snake, was described in 2010. It belongs to the dipsadine line, which is mostly tropical, and so is a relict in western North America."
+    },
+    "commonNames": [
+      {
+        "label": "sharp-tailed snakes",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "35661"
+  },
+  {
+    "name": "lampropeltis",
+    "familyName": "colubridae",
+    "family": "Colubridae",
+    "genus": "Lampropeltis",
+    "description": {
+      "preschool": "Some of these snakes have stripes or rings. Kingsnakes even eat other snakes!",
+      "elementary": "Lampropeltis is a group of kingsnakes and milksnakes from the Americas. Many have bold bands or rings. They squeeze their prey, and kingsnakes can eat other snakes, even rattlesnakes.",
+      "secondary": "Lampropeltis kingsnakes can survive the bites of the pit vipers they eat. Some species have red, black and pale rings that look like those of venomous coral snakes, which may keep enemies away.",
+      "university": "Lampropeltis has been revised heavily: the common kingsnake was divided into several species in 2009, with L. californiae among them. Resistance to pit viper venom comes from proteins in the blood. Tricoloured species are a standard case in the study of coral snake mimicry."
+    },
+    "commonNames": [
+      {
+        "label": "kingsnakes and milksnakes",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "17021"
+  },
+  {
+    "name": "thamnophis",
+    "familyName": "colubridae",
+    "family": "Colubridae",
+    "genus": "Thamnophis",
+    "description": {
+      "preschool": "Garter snakes have long stripes like ribbons. They like to live near water.",
+      "elementary": "Thamnophis is a group of striped snakes from North and Central America. Most live near water and eat frogs, fish, worms or slugs. They give birth to live babies.",
+      "secondary": "Thamnophis holds more than thirty species. Most have three pale stripes. In cold places great numbers may spend the winter together underground. Their saliva is mildly toxic to small prey.",
+      "university": "Thamnophis belongs to Natricinae. Some populations resist tetrodotoxin through changes in their sodium channels, which lets them eat poisonous newts, and the matched rise of toxin and resistance is a leading example of an evolutionary arms race. Duvernoy's gland secretions are active on prey."
+    },
+    "commonNames": [
+      {
+        "label": "garter snakes",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "32426"
+  },
+  {
+    "name": "trachemys",
+    "familyName": "emydidae",
+    "family": "Emydidae",
+    "genus": "Trachemys",
+    "description": {
+      "preschool": "Sliders sit on logs in the sun. When they get scared, they slide into the water. Splash!",
+      "elementary": "Trachemys is the group of slider turtles. They live in ponds and slow rivers in the Americas. They got their name because they slide into the water when they are frightened.",
+      "secondary": "Trachemys sliders live from the United States to South America. People have carried them around the world as pets, and those that were let go now compete with local turtles in many places.",
+      "university": "Trachemys has a complicated taxonomy, with many named forms in Mexico, Central America and the Caribbean. T. scripta hybridises with local species where it has been released. It is widely used in research on sex determination by temperature and on surviving without oxygen in winter."
+    },
+    "commonNames": [
+      {
+        "label": "sliders",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "14535"
+  },
+  {
+    "name": "actinemys",
+    "familyName": "emydidae",
+    "family": "Emydidae",
+    "genus": "Actinemys",
+    "description": {
+      "preschool": "These are quiet brown turtles. They have lived in western ponds for a very long time.",
+      "elementary": "Actinemys is the group of western pond turtles. They live only on the west coast of North America. They bask on logs and rocks and dive in when they see someone coming.",
+      "secondary": "Actinemys holds the native pond turtles of the Pacific coast. They have lost much of their wetland home, and introduced bullfrogs and turtles add to their troubles.",
+      "university": "Actinemys has been treated as one species or two, a northern A. marmorata and a south-western A. pallida, split on genetic evidence in 2014. Its placement has moved between Clemmys, Emys and Actinemys, and it is close to the European pond turtle and Blanding's turtle."
+    },
+    "commonNames": [
+      {
+        "label": "western pond turtles",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "2815685"
+  }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "019b6a00-000e-778c-b91c-e05466a35a82",
+    "subject": "viperidae",
+    "subjectRank": "FAMILY",
+    "status": "DANGEROUS",
+    "advice": "Stop, stay well back and let the snake move away. Never touch it, even if it looks dead. Tell a grown-up. If someone is bitten, call 911 at once, even if they feel fine. Help them stay calm, and take off rings, watches and anything tight before the bite swells. Do not cut the bite, suck it, tie anything around it or put ice on it."
+  },
+  {
+    "id": "019b6a00-001c-7ef1-aaa7-a9533bb611c9",
+    "subject": "sceloporus-occidentalis",
+    "subjectRank": "SPECIES",
+    "status": "NOT_VENOMOUS",
+    "advice": null
+  },
+  {
+    "id": "019b6a00-001a-7678-81e9-4df58b99e06f",
+    "subject": "elgaria-multicarinata",
+    "subjectRank": "SPECIES",
+    "status": "NOT_VENOMOUS",
+    "advice": null
+  },
+  {
+    "id": "019b6a00-001c-7292-a791-cd6362e75a69",
+    "subject": "plestiodon-skiltonianus",
+    "subjectRank": "SPECIES",
+    "status": "NOT_VENOMOUS",
+    "advice": null
+  },
+  {
+    "id": "019b6a00-0018-787b-8596-6e22748da287",
+    "subject": "pituophis-catenifer",
+    "subjectRank": "SPECIES",
+    "status": "NOT_VENOMOUS",
+    "advice": null
+  },
+  {
+    "id": "019b6a00-0016-72a8-b8b0-5bb853c83f67",
+    "subject": "crotalus-oreganus",
+    "subjectRank": "SPECIES",
+    "status": "DANGEROUS",
+    "advice": "Stop, stay well back and let the snake move away. Never touch it, even if it looks dead. Tell a grown-up. If someone is bitten, call 911 at once, even if they feel fine. Help them stay calm, and take off rings, watches and anything tight before the bite swells. Do not cut the bite, suck it, tie anything around it or put ice on it."
+  },
+  {
+    "id": "019b6a00-001d-7048-a42e-d5b3a8e58079",
+    "subject": "lampropeltis-californiae",
+    "subjectRank": "SPECIES",
+    "status": "NOT_VENOMOUS",
+    "advice": null
+  },
+  {
+    "id": "019b6a00-0018-7235-b756-350f67c50eab",
+    "subject": "thamnophis-sirtalis",
+    "subjectRank": "SPECIES",
+    "status": "MILD",
+    "advice": null
+  },
+  {
+    "id": "019b6a00-0016-7b66-906f-d66ab87699a2",
+    "subject": "trachemys-scripta",
+    "subjectRank": "SPECIES",
+    "status": "NOT_VENOMOUS",
+    "advice": null
+  },
+  {
+    "id": "019b6a00-0018-7e14-975a-f8fc5c3ef5af",
+    "subject": "actinemys-marmorata",
+    "subjectRank": "SPECIES",
+    "status": "NOT_VENOMOUS",
+    "advice": null
+  }
+]

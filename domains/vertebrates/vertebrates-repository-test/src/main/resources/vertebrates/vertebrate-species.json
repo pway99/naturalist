@@ -1,0 +1,482 @@
+[
+  {
+    "name": "calypte-anna",
+    "genusName": "calypte",
+    "epithet": "anna",
+    "description": {
+      "preschool": "This tiny bird has a shiny pink head and throat. It drinks from flowers and can stop still in the air.",
+      "elementary": "Anna's hummingbird is only about as long as your finger. The male's throat and crown shine rose-red, and look black when the light changes. To show off, he climbs high, dives fast and makes a loud pop at the bottom. The mother builds a tiny cup of plant fluff and spider web and hides it with lichen.",
+      "secondary": "Anna's hummingbird lives in gardens, parks, chaparral and open woods. It feeds on nectar and small insects. On cold nights it may become torpid, a deep rest that saves energy. Nesting can begin as early as December, long before most other birds. The female is green above and grey below, often with a few red spots on the throat.",
+      "university": "Calypte anna is a hummingbird of the Pacific coast whose crown and gorget are both iridescent in the adult male. Courtship includes a steep display dive ending in a sharp sound. The nest is a compact cup of plant fibre bound with spider silk, camouflaged with lichen, and the young are altricial. Nocturnal torpor lowers energy use between feeding periods."
+    },
+    "commonNames": [
+      {
+        "label": "Anna's hummingbird",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509651"
+  },
+  {
+    "name": "aphelocoma-californica",
+    "genusName": "aphelocoma",
+    "epithet": "californica",
+    "description": {
+      "preschool": "This blue jay loves acorns. It hides them in the ground to eat another day.",
+      "elementary": "The California scrub-jay has a blue head, wings and tail, a grey back and a white throat. It has no crest. It buries acorns and digs them up later. It has a loud, scratchy call that sounds like a question.",
+      "secondary": "California scrub-jays live in oak woods, scrub, riverside woods and leafy suburbs. They eat insects, acorns, fruit and seeds, and take other small animals now and then. A pair stays on its territory all year. When one finds a dead jay it calls others in with loud screams.",
+      "university": "Aphelocoma californica is a territorial, food-storing corvid of the Pacific states, separated from Woodhouse's scrub-jay in 2016. Older accounts, including some used here, treat the wider western scrub-jay. Pairs hold territories through the year. Buried acorns that are not recovered can germinate, which links the species to oak regeneration. The young are altricial."
+    },
+    "commonNames": [
+      {
+        "label": "California scrub-jay",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509986"
+  },
+  {
+    "name": "turdus-migratorius",
+    "genusName": "turdus",
+    "epithet": "migratorius",
+    "description": {
+      "preschool": "This bird has a red tummy. It runs across the grass and pulls up worms!",
+      "elementary": "The American robin has a brick-red chest and a grey or brown back. It runs across lawns, stops, and looks for earthworms. It makes a strong nest of grass and mud and lays pale blue eggs. Young robins have spotted chests.",
+      "secondary": "American robins live in towns, gardens, farms and forests. They eat worms and insects, and turn to berries in winter, when they gather in large flocks that roost together. The song is a string of rising and falling notes, often heard before first light. The nest is a cup of grass and twigs made solid with mud.",
+      "university": "Turdus migratorius is a widespread North American thrush that shifts between invertebrates in the breeding season and fruit in winter. It finds earthworms mainly by sight. The clutch is usually four unmarked blue eggs in a mud-walled cup, and the young are altricial, with the spotted breast typical of juvenile thrushes."
+    },
+    "commonNames": [
+      {
+        "label": "American robin",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510233"
+  },
+  {
+    "name": "haemorhous-mexicanus",
+    "genusName": "haemorhous",
+    "epithet": "mexicanus",
+    "description": {
+      "preschool": "The boy finch has a red head and chest. He sings a long, happy song from high up.",
+      "elementary": "The house finch lives near people in many towns. The male has a red forehead, throat and chest, though some are orange or yellow. The female is brown with blurry stripes. They eat seeds, buds and fruit, and they feed seeds to their chicks too.",
+      "secondary": "House finches began as birds of dry western country and are now common in towns, cities and farmland. They nest in conifers, cactus, ivy, hanging planters and even old nests of other birds. The male sings a long, warbling song and may flutter up and glide down as he sings. Blurry stripes below tell the female from a house sparrow.",
+      "university": "Haemorhous mexicanus feeds almost wholly on plant matter: seeds, buds, flower parts and fruit, and unusually for a songbird it raises its altricial young on regurgitated seeds. Male colour runs from red to yellow. Nest sites are very flexible, which has helped the species to live beside people. Older literature uses the name Carpodacus mexicanus."
+    },
+    "commonNames": [
+      {
+        "label": "house finch",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510335"
+  },
+  {
+    "name": "zenaida-macroura",
+    "genusName": "zenaida",
+    "epithet": "macroura",
+    "description": {
+      "preschool": "Coo, coo, coo! This soft brown dove sounds a little sad. Its wings whistle when it flies away.",
+      "elementary": "The mourning dove is slim and grey-brown, with black spots on its wings and a long pointed tail. It got its name from its sad cooing. It eats seeds from the ground. Both parents feed the chicks a special milk made in the throat.",
+      "secondary": "Mourning doves live on farms, in towns, in open woods and in grassland. Seeds make up nearly all their food. A dove fills its crop quickly, then rests while it digests, and swallows grit to grind the hard seeds. The nest is a flimsy platform of twigs, usually with two white eggs. A parent may pretend to have a broken wing to lead a hunter away.",
+      "university": "Zenaida macroura is a granivorous dove whose diet is almost entirely seeds. Both sexes produce crop milk for the altricial squabs. The clutch is typically two eggs on a loose twig platform. Rapid crop filling followed by digestion at rest shortens the time spent exposed on open ground. Distraction display by broken-wing feigning has been reported."
+    },
+    "commonNames": [
+      {
+        "label": "mourning dove",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509402"
+  },
+  {
+    "name": "mimus-polyglottos",
+    "genusName": "mimus",
+    "epithet": "polyglottos",
+    "description": {
+      "preschool": "This grey bird is a copycat. It can sing like other birds, and even bark like a dog!",
+      "elementary": "The northern mockingbird is slim and grey, with a long tail and white patches that flash in its wings. It copies other birds, barking dogs, sirens and squeaky gates. It says each sound three times or more. In the nesting season it may sing all night.",
+      "secondary": "Mockingbirds live in towns, farms, thickets, woodland edges and desert brush. They eat insects and fruit. They are bold at the nest and will chase cats and even people. On the ground a mockingbird runs, stops, and half opens its wings to show the white patches; nobody is sure why.",
+      "university": "Mimus polyglottos is a diurnal mimid noted for vocal copying, with phrases usually repeated three or more times, and for nocturnal song in the breeding season. The diet is divided between arthropods and fruit. It builds an open cup, and the young are altricial. Nest defence is vigorous, including attacks on much larger animals."
+    },
+    "commonNames": [
+      {
+        "label": "northern mockingbird",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510149"
+  },
+  {
+    "name": "sayornis-nigricans",
+    "genusName": "sayornis",
+    "epithet": "nigricans",
+    "description": {
+      "preschool": "This little black bird has a white tummy. It wags its tail, zooms out, and snaps up a fly!",
+      "elementary": "The black phoebe is dark all over with a white belly. It sits up straight, dips its tail, and darts out to catch insects. You will usually see it near water. It builds a cup of mud on a wall, a cliff or a bridge.",
+      "secondary": "Black phoebes are rarely far from water: a stream, a pond, a ditch or even a water trough. They hunt from a low perch and take insects in the air, then cough up the hard parts as pellets. The mud nest is often used again in later years. The song is a thin, buzzy \"pi-tsee\".",
+      "university": "Sayornis nigricans is a sallying insectivore tied to water, which supplies both prey and the mud for its nest. The adherent cup of mud and plant fibre is set on a sheltered vertical face, now often a building or a bridge, and is frequently reused. The young are altricial. Small fish are taken on occasion."
+    },
+    "commonNames": [
+      {
+        "label": "black phoebe",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510887"
+  },
+  {
+    "name": "dryobates-nuttallii",
+    "genusName": "dryobates",
+    "epithet": "nuttallii",
+    "description": {
+      "preschool": "This small woodpecker has black and white stripes. It taps on oak trees to find bugs.",
+      "elementary": "Nuttall's woodpecker is small and black and white, with stripes across its back. The male has a red patch on his head. It lives mostly in oak trees, but it eats few acorns. It looks for insects in the bark.",
+      "secondary": "Nuttall's woodpecker lives in wooded canyons, foothills and riverside trees, nearly always close to oaks. Males search trunks and big limbs, and females work the small branches and twigs, so a pair does not compete for food. The male does most of the digging of a new nest hole each year and sits on the eggs at night.",
+      "university": "Dryobates nuttallii is closely tied to oak woodland, yet acorns form little of its diet, which is mainly insects with some fruit. The sexes divide the foraging space, males on trunks and large limbs and females on smaller branches. A new cavity is dug each year, mostly by the male. The young are altricial."
+    },
+    "commonNames": [
+      {
+        "label": "Nuttall's woodpecker",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "912560"
+  },
+  {
+    "name": "melanerpes-formicivorus",
+    "genusName": "melanerpes",
+    "epithet": "formicivorus",
+    "description": {
+      "preschool": "This woodpecker has a funny clown face and a red cap. It pokes acorns into little holes in a tree!",
+      "elementary": "The acorn woodpecker has a red cap, white eyes and a black and white face. It drills small holes in a tree and pushes an acorn into each one. A big storage tree, called a granary, can hold thousands. The whole family guards it.",
+      "secondary": "Acorn woodpeckers live in family groups wherever there are oaks. One granary tree can have up to about fifty thousand holes and be used for generations. Acorns are about half of the year's food, and the birds also catch insects in the air, eat fruit and sip sap. Several adults share the work of sitting on the eggs and feeding the chicks.",
+      "university": "Melanerpes formicivorus is a cooperative breeder whose groups defend communal acorn stores. The granary, built up over generations, is a resource that favours staying in the family group. Several adults incubate and feed at a single nest cavity, and the young are altricial. The range follows the oaks from Oregon to Colombia."
+    },
+    "commonNames": [
+      {
+        "label": "acorn woodpecker",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509727"
+  },
+  {
+    "name": "nucifraga-columbiana",
+    "genusName": "nucifraga",
+    "epithet": "columbiana",
+    "description": {
+      "preschool": "This grey mountain bird stuffs its throat with pine seeds. It hides them, and it remembers where they are!",
+      "elementary": "Clark's nutcracker is a pale grey bird with black and white wings and a long, sharp beak. It lives high in the mountains. It can carry up to 90 pine seeds at once in a pouch in its throat. It hides thousands of them and finds them again months later.",
+      "secondary": "Clark's nutcrackers may bury thirty thousand seeds or more in a season, a few in each place, and can find them up to nine months later. Seeds that are left behind may sprout, so the birds help pine forests to spread. They nest in late winter while snow is still on the ground. The call is a harsh \"kraaaa\".",
+      "university": "Nucifraga columbiana is a corvid of the high western mountains, dependent on conifer seeds stored in scattered caches and recovered by spatial memory. It disperses the wingless seeds of several pines. Stored food allows breeding in late winter. The nest is a deep lined cup on a platform of twigs, and the young are altricial."
+    },
+    "commonNames": [
+      {
+        "label": "Clark's nutcracker",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509998"
+  },
+  {
+    "name": "bubo-virginianus",
+    "genusName": "bubo",
+    "epithet": "virginianus",
+    "description": {
+      "preschool": "This big owl has feathers that look like horns. At night it says, \"Hoo, hoo-hoo, hoo!\"",
+      "elementary": "The great horned owl is large, with yellow eyes and two tufts of feathers on its head. It hunts at night, sitting high up and swooping down without a sound. It eats rabbits, mice, birds and even skunks. It does not build a nest; it moves into an old one.",
+      "secondary": "Great horned owls live almost everywhere, from swamps to deserts, forests and towns. They hear very well and see well in dim light. They nest very early, often in late winter, in the old nest of a hawk, crow, heron or squirrel. In cold places an owl may store prey and later thaw it by sitting on it.",
+      "university": "Bubo virginianus is a generalist predator with a very wide prey range, from invertebrates to mammals as well defended as porcupines. Activity is mainly nocturnal and crepuscular, and one account also records daytime activity. It uses existing nests, ledges and cavities. The young are altricial in the broad sense, staying in the nest under parental care."
+    },
+    "commonNames": [
+      {
+        "label": "great horned owl",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510728"
+  },
+  {
+    "name": "buteo-jamaicensis",
+    "genusName": "buteo",
+    "epithet": "jamaicensis",
+    "description": {
+      "preschool": "This big hawk has a red tail. It sits on a pole and watches for mice.",
+      "elementary": "The red-tailed hawk has wide wings and, when it is grown up, a rusty red tail. It often sits on a pole by the road or soars over a field. It eats mice, squirrels and other small animals. Its cry is a long, hoarse scream.",
+      "secondary": "Red-tailed hawks live in open country with high places to sit. They hunt mostly by watching from a perch and swooping down. Their colours vary from nearly white to almost black, and young birds have brown, barred tails. Pairs often stay together for years and court by soaring in circles together.",
+      "university": "Buteo jamaicensis is a perch-hunting and soaring buteo with great variation in plumage. Small mammals, chiefly rodents, are the core of the diet, with birds and reptiles. The large stick nest is an open cup set in a tall tree, on a ledge or on a building. The young are altricial, and pair bonds often last for years."
+    },
+    "commonNames": [
+      {
+        "label": "red-tailed hawk",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45511426"
+  },
+  {
+    "name": "cathartes-aura",
+    "genusName": "cathartes",
+    "epithet": "aura",
+    "description": {
+      "preschool": "This big dark bird has a bare red head. It eats animals that have already died. It keeps the land clean!",
+      "elementary": "The turkey vulture is a large dark bird with a small red head. It floats in the sky with its wings held up in a V. It finds dead animals by smell, which few birds can do. It does not build a nest. It lays its eggs in a cave, a hollow log or an old building.",
+      "secondary": "Turkey vultures ride rising warm air for hours with hardly a flap. They search alone by day and may roost at night with hundreds of others. They are nearly silent and can only hiss and grunt. When threatened a vulture may throw up its smelly meal at the attacker or play dead. By eating carrion they help it to break down.",
+      "university": "Cathartes aura is an obligate scavenger that finds carrion by smell as well as sight and prefers it fresh. Soaring on wings held in a shallow dihedral keeps the cost of searching low. It builds little or no nest, laying on the floor of a cave, hollow log or abandoned building, and the young are altricial."
+    },
+    "commonNames": [
+      {
+        "label": "turkey vulture",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45511376"
+  },
+  {
+    "name": "charadrius-vociferus",
+    "genusName": "charadrius",
+    "epithet": "vociferus",
+    "description": {
+      "preschool": "This bird shouts its own name: kill-deer! If you come near its nest, it pretends to have a hurt wing.",
+      "elementary": "The killdeer is brown and white with two black bands across its chest. It lays its eggs on the bare ground, where they look like stones. When danger comes, it drags one wing as if it is hurt and leads the danger away. Then it flies off! The chicks can run soon after they hatch.",
+      "secondary": "Killdeer live on open ground such as fields, lawns, mudflats and shores, and sometimes nest on gravel roofs. They run a few steps, stop, and run again, pecking up beetles, worms and caterpillars. They may follow a plough for grubs. The downy chicks leave the nest soon after hatching and find their own food while both parents watch over them.",
+      "university": "Charadrius vociferus is a plover that has moved well away from water into farmland and towns. It feeds by run-stop-peck foraging, by day and by night. The nest is a scrape with little or no lining. The young are precocial. The broken-wing display is among the best known examples of distraction behaviour in birds."
+    },
+    "commonNames": [
+      {
+        "label": "killdeer",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45509159"
+  },
+  {
+    "name": "meleagris-gallopavo",
+    "genusName": "meleagris",
+    "epithet": "gallopavo",
+    "description": {
+      "preschool": "Gobble, gobble! The boy turkey opens his tail like a big fan and struts about.",
+      "elementary": "The wild turkey is a very large bird that walks on the ground. In spring the male fans his tail, drops his wings and struts. His gobble can be heard about a mile away. Turkeys look for acorns, seeds and insects in the leaves. At night they fly up into trees to sleep.",
+      "secondary": "Wild turkeys live in woods with open clearings. They scratch through fallen leaves, and acorns are a favourite food. They usually walk or run, but they are strong fliers too. The hen nests on the ground, and her chicks, called poults, can walk and feed themselves within a day of hatching.",
+      "university": "Meleagris gallopavo is a large phasianid with strong sexual dimorphism and an elaborate strutting display. The diet is mostly plant matter, with mast important, and insects are taken as well. It nests on the ground, the young are precocial, and adults roost in trees. It is the ancestor of the domestic turkey."
+    },
+    "commonNames": [
+      {
+        "label": "wild turkey",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510619"
+  },
+  {
+    "name": "anas-platyrhynchos",
+    "genusName": "anas",
+    "epithet": "platyrhynchos",
+    "description": {
+      "preschool": "Quack, quack! The boy duck has a shiny green head. The baby ducks swim after their mother.",
+      "elementary": "The mallard is a common duck of ponds and parks. The male has a shiny green head and a white ring on his neck. The female is speckled brown, and she is the one who quacks loudly. To eat, a mallard tips up with its tail in the air. Ducklings can walk and swim when they hatch.",
+      "secondary": "Mallards live on ponds, marshes, rivers and park lakes, and visit farm fields for spilled grain. The bill has a toothed edge that lets water run out and keeps the food in. They eat water plants, seeds, acorns and small water animals. The mother leads her ducklings to water within about a day.",
+      "university": "Anas platyrhynchos is a dabbling duck that feeds at the surface or by tipping up and seldom dives. It usually nests on the ground, sometimes in a stump or tree hollow, and the young are precocial. It is the ancestor of most domestic ducks, and it hybridises readily with its close relatives."
+    },
+    "commonNames": [
+      {
+        "label": "mallard",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "45510559"
+  },
+  {
+    "name": "sceloporus-occidentalis",
+    "genusName": "sceloporus",
+    "epithet": "occidentalis",
+    "description": {
+      "preschool": "This lizard does push-ups in the sun! The boys have bright blue tummies.",
+      "elementary": "The western fence lizard sits on fences, rocks and logs to get warm. The male has blue patches on his belly and throat. He bobs his head and does push-ups to tell other males to keep out. If something grabs its tail, the tail can snap off, and a new one grows.",
+      "secondary": "Western fence lizards live in open, sunny places from woodland to back gardens. They eat insects and spiders. A cold lizard can look almost black until the sun has warmed it. The scales are rough and pointed. The sagebrush lizard and other spiny lizards look much like it. The female lays eggs.",
+      "university": "Sceloporus occidentalis is a diurnal, egg-laying phrynosomatid that warms itself by basking and darkens when cold. Territorial males signal with head bobs and push-ups that show blue ventral patches. The diet is arthropods. Tail loss and regrowth is a common defence. Its Lyme disease connection has made it one of the better studied lizards of the west."
+    },
+    "commonNames": [
+      {
+        "label": "western fence lizard",
+        "locale": "en"
+      },
+      {
+        "label": "blue-belly",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "790717"
+  },
+  {
+    "name": "elgaria-multicarinata",
+    "genusName": "elgaria",
+    "epithet": "multicarinata",
+    "description": {
+      "preschool": "This long lizard wiggles like a snake. It can bite, so look and do not grab.",
+      "elementary": "The southern alligator lizard has a long body, short legs and dark bands across its back. It can tuck in its legs and wriggle like a snake. It climbs with help from its tail. It will bite if you catch it, so it is best to watch it and leave it be.",
+      "secondary": "Southern alligator lizards hide under rocks, logs and boards in grassland, chaparral and oak woods. They eat insects, spiders, other lizards and small mammals. They are out by day, and in hot weather also at dusk and at night. The eyes are pale yellow, and the look-alike northern alligator lizard has darker ones. The female lays eggs.",
+      "university": "Elgaria multicarinata is an egg-laying anguid with a slightly prehensile tail and strong jaws. It is mostly diurnal, with crepuscular and nocturnal activity in warm weather. When caught it bites, voids on its captor or sheds its tail. Toxin-type proteins have been found in the oral glands of some of its relatives; the sources used here report the species as not venomous."
+    },
+    "commonNames": [
+      {
+        "label": "southern alligator lizard",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "794874"
+  },
+  {
+    "name": "plestiodon-skiltonianus",
+    "genusName": "plestiodon",
+    "epithet": "skiltonianus",
+    "description": {
+      "preschool": "This shiny little lizard has a bright blue tail when it is young. The tail can pop off and wiggle!",
+      "elementary": "The western skink is smooth and shiny, with cream and brown stripes. Young skinks have a bright blue tail that fades as they grow. If something grabs the tail it breaks off and thrashes about while the skink runs away. The mother guards her eggs until they hatch.",
+      "secondary": "Western skinks live in grassland, open woods and brush, in sunny spots with stones to hide under. They are out by day but shy, and spend much time in burrows. They eat insects and other small animals. A quick look at the blue tail makes some people think they have seen a small blue snake. The tail is not a sign of venom.",
+      "university": "Plestiodon skiltonianus is a diurnal, secretive skink whose juvenile tail colour is thought to draw attacks to a part that can be shed. The female lays two to ten eggs and stays with them until they hatch. Gilbert's skink is similar and overlaps with it in part of its range."
+    },
+    "commonNames": [
+      {
+        "label": "western skink",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "47048070"
+  },
+  {
+    "name": "pituophis-catenifer",
+    "genusName": "pituophis",
+    "epithet": "catenifer",
+    "description": {
+      "preschool": "This big snake hisses and shakes its tail. It is pretending to be a rattlesnake! We stay far back from every snake.",
+      "elementary": "The gopher snake is large and tan with dark blotches. When it is scared it hisses, flattens its head and shakes its tail in the leaves, so it looks and sounds like a rattlesnake. It has no rattle. If you are not sure which snake it is, treat it as a rattlesnake and stay away.",
+      "secondary": "Gopher snakes live in grassland, brush, woods, farmland and gardens. They spend most of their time underground, hunting gophers and other small animals in their burrows, and they squeeze their prey. They also climb and swim well. A gopher snake has no venom, but it can give a painful bite to defend itself. The female lays eggs.",
+      "university": "Pituophis catenifer is a large constrictor that forages in burrows, chiefly for mammals, and also takes birds, eggs and lizards. Its defensive display, with hissing, head-flattening and tail vibration, resembles that of a rattlesnake. It is mainly diurnal, with nocturnal activity in hot weather. It lays eggs."
+    },
+    "commonNames": [
+      {
+        "label": "gopher snake",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "47046707"
+  },
+  {
+    "name": "crotalus-oreganus",
+    "genusName": "crotalus",
+    "epithet": "oreganus",
+    "description": {
+      "preschool": "This snake has a rattle on its tail. Its bite is very dangerous. If you see it, stop, back away, and tell a grown-up.",
+      "elementary": "The northern Pacific rattlesnake has a heavy body, a thin neck and a wide head shaped like a triangle. The rattle is a warning, but the snake may stay quiet, so no sound does not mean you are safe. It does not want to bite people. Keep far away, never touch it, even if it looks dead, and tell an adult.",
+      "secondary": "This rattlesnake lives on rocky hillsides and in grassland, woods and mountain forest. It hunts small mammals, birds, lizards and frogs. In hot weather it is out mostly at dusk and at night, and in milder weather by day. A bite can cause serious injury or death and is always an emergency. The young are born live. The gopher snake looks like it, so keep away from both.",
+      "university": "Crotalus oreganus is a pit viper of the Pacific states with medically significant venom. It relies on camouflage and may not rattle before it strikes. Rival males wrestle in a combat dance. It bears live young and shelters in burrows and rock crevices through the cold months. It was split from the Crotalus viridis complex."
+    },
+    "commonNames": [
+      {
+        "label": "northern Pacific rattlesnake",
+        "locale": "en"
+      },
+      {
+        "label": "western rattlesnake",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "289213"
+  },
+  {
+    "name": "contia-tenuis",
+    "genusName": "contia",
+    "epithet": "tenuis",
+    "description": {
+      "preschool": "This little snake has a tiny point on its tail. It loves to eat slugs. We look, but we do not touch.",
+      "elementary": "The common sharp-tailed snake is small, shiny and reddish-brown or grey. It is about as long as a ruler. Its tail ends in a sharp little spine. It eats slugs and hides under logs, bark and stones in damp woods. It likes cool, wet weather.",
+      "secondary": "Sharp-tailed snakes are secretive, and several may share one hiding place. They come out when the ground is cool and damp and stay underground in the dry summer. Long teeth help them hold slippery slugs. Underneath they have neat black and pale bars. The female lays eggs.",
+      "university": "Contia tenuis is a small egg-laying snake that specialises in slugs and is most active in cool, wet conditions. The tail spine may help it brace itself while it handles prey. C. longicaudae, described in 2010, is very similar with a longer tail. No study of its oral secretions was found for this catalogue, so its venom is left as not known."
+    },
+    "commonNames": [
+      {
+        "label": "common sharp-tailed snake",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "454890"
+  },
+  {
+    "name": "lampropeltis-californiae",
+    "genusName": "lampropeltis",
+    "epithet": "californiae",
+    "description": {
+      "preschool": "This shiny snake has stripes or rings. It even eats other snakes!",
+      "elementary": "The California kingsnake is smooth and glossy, usually with rings of dark brown or black and white or pale yellow. It squeezes its prey. It eats other snakes, even rattlesnakes, and their venom does not hurt it much. When it is scared it may shake its tail or roll into a ball.",
+      "secondary": "California kingsnakes live in forest, chaparral, grassland, marsh, desert, farmland and the edges of towns. They eat snakes, lizards, eggs, birds, frogs and small mammals. They are out by day, at dusk or at night, depending on the heat. Colours and patterns vary a great deal. The female lays eggs.",
+      "university": "Lampropeltis californiae is an egg-laying constrictor with a very broad diet that includes venomous snakes, to whose venom it is resistant. It was raised from a subspecies of the common kingsnake in 2009. Pattern varies strongly, with ringed and striped forms. Defence includes tail vibration, hissing and balling up with the head hidden."
+    },
+    "commonNames": [
+      {
+        "label": "California kingsnake",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "1280648"
+  },
+  {
+    "name": "thamnophis-sirtalis",
+    "genusName": "thamnophis",
+    "epithet": "sirtalis",
+    "description": {
+      "preschool": "This snake has long stripes like ribbons. It swims very well. We watch it and let it go on its way.",
+      "elementary": "The common garter snake usually has three pale stripes along a dark body, and some have red bars on the sides. It lives near ponds and streams and eats frogs, fish and worms. If you pick it up it may bite and make a bad smell, so just watch it. Its babies are born alive.",
+      "secondary": "Garter snakes live near water and in wet meadows, and they swim away from danger. Their mild venom is not dangerous to most people, but a bite can swell and itch. Some eat poisonous newts and can hold the newts' poison in their own bodies. In cold places large numbers spend the winter coiled together for warmth.",
+      "university": "Thamnophis sirtalis is a live-bearing natricine that feeds on amphibians, fish and invertebrates. Its oral secretions are mildly toxic, and local swelling has been reported after prolonged bites, although many guides call it harmless. Some populations resist newt tetrodotoxin and hold it in their tissues. Large groups gather to overwinter in northern parts of the range."
+    },
+    "commonNames": [
+      {
+        "label": "common garter snake",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "1055202"
+  },
+  {
+    "name": "trachemys-scripta",
+    "genusName": "trachemys",
+    "epithet": "scripta",
+    "description": {
+      "preschool": "This turtle sits on a log in the sun with its friends. Wash your hands if you touch one!",
+      "elementary": "The pond slider is a turtle with yellow marks and often a red patch behind each eye. It sits on logs in a group and slides into the water when it is scared. Young sliders eat mostly small animals, and older ones eat more plants. Turtles can carry germs, so wash your hands after touching one.",
+      "secondary": "Pond sliders live in calm, weedy ponds, lakes and slow rivers. They come from the south-eastern and central United States and northern Mexico, and people have let them go in many other places, the west coast among them. There they live beside the native pond turtle. The back edge of a slider's shell is notched, while the native turtle's is smooth.",
+      "university": "Trachemys scripta is an egg-laying emydid whose diet moves from mostly animal when young towards plants when adult. The red-eared form, T. s. elegans, has been spread widely through the pet trade and is established far outside its native range, where it may compete with native turtles. It can carry Salmonella, which is a risk to children who handle it."
+    },
+    "commonNames": [
+      {
+        "label": "pond slider",
+        "locale": "en"
+      },
+      {
+        "label": "red-eared slider",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "52570494"
+  },
+  {
+    "name": "actinemys-marmorata",
+    "genusName": "actinemys",
+    "epithet": "marmorata",
+    "description": {
+      "preschool": "This brown turtle lives in quiet ponds. It has to go under the water to swallow its food!",
+      "elementary": "The northwestern pond turtle has a low, smooth shell of olive or dark brown. It has no red stripe by its eye. It sits on logs and rocks to get warm and slides into the water when anyone comes. It can swallow only under water. It can live for decades.",
+      "secondary": "Northwestern pond turtles live in ponds and slow streams and eat insects, tadpoles, fish, plants and dead animals. They carry food caught on land back to the water to swallow it. Some spend the winter in mud, breathing through their skin. They lay their eggs on land. One breeding female was at least fifty-five years old.",
+      "university": "Actinemys marmorata is an omnivorous, egg-laying emydid native to the Pacific states. It basks by day, defending good spots with an open-mouthed threat. It can overwinter in mud while taking up oxygen through the skin. The slider introduced from the east shares its habitat and is told apart by the red patch behind the eye and the notched rear edge of its shell."
+    },
+    "commonNames": [
+      {
+        "label": "northwestern pond turtle",
+        "locale": "en"
+      }
+    ],
+    "eolPage": "52231874"
+  }
+]

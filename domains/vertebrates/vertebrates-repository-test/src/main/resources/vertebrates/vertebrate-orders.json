@@ -1,0 +1,215 @@
+[
+  {
+    "name": "apodiformes",
+    "group": "BIRD",
+    "order": "Apodiformes",
+    "description": {
+      "preschool": "Hummingbirds and swifts are super fliers. Hummingbirds can stop in the air like a tiny helicopter. Their feet are very small, because they would much rather fly than walk!",
+      "elementary": "Apodiformes holds the hummingbirds and the swifts. The name means \"without feet\". They do have feet, but very small ones, good for perching or clinging and no use for walking. Swifts chase insects high in the sky. Hummingbirds hover at flowers to drink nectar.",
+      "secondary": "Apodiformes brings together hummingbirds (Trochilidae), swifts (Apodidae) and treeswifts. They share a short upper arm bone and long hand bones, which put most of the wing's power in the outer wing. Hummingbirds can turn the wing over on the backstroke and get lift in both directions, which is how they hover.",
+      "university": "Apodiformes in the traditional sense holds Apodidae, Hemiprocnidae and Trochilidae. Molecular work nests this group inside the nightbirds, so some classifications widen the order or use Caprimulgiformes for all of them. Nocturnal ancestry on that reading means the day-active habit of swifts and hummingbirds is derived."
+    },
+    "commonNames": [
+      {
+        "label": "hummingbirds and swifts",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "passeriformes",
+    "group": "BIRD",
+    "order": "Passeriformes",
+    "description": {
+      "preschool": "Robins, jays, finches and sparrows are perching birds. They have three toes in front and one behind, so they can hold tight to a twig, even when they are asleep.",
+      "elementary": "Passeriformes is the biggest group of birds: more than half of all the kinds of birds in the world. Their feet are made for perching, with three toes forward and one strong toe back. Many of them sing. Their chicks hatch blind and nearly naked, and the parents bring food to the nest.",
+      "secondary": "Passeriformes, the perching birds, holds about six thousand species. The foot is anisodactyl (three toes forward, one back), and a tendon arrangement tightens the grip as the leg bends. Most members are songbirds (oscines), which learn songs and make them with a complex voice box, the syrinx. Flycatchers belong to the other large branch, the suboscines, whose songs are mostly inborn.",
+      "university": "Passeriformes divides into Acanthisitti (New Zealand wrens), Tyranni (suboscines) and Passeri (oscines). The oscines have their deepest branches in Australasia, which points to an origin there and a later spread across the world. Syringeal muscles and the forebrain nuclei for learned song separate the oscines from most suboscines. Family limits have moved often as sequence data replaced older groupings based on bill shape."
+    },
+    "commonNames": [
+      {
+        "label": "perching birds",
+        "locale": "en"
+      },
+      {
+        "label": "songbirds",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "columbiformes",
+    "group": "BIRD",
+    "order": "Columbiformes",
+    "description": {
+      "preschool": "Pigeons and doves are plump birds with small heads. They say \"coo\". The mummy and the daddy both make a special milk in their throats to feed their babies!",
+      "elementary": "Columbiformes is the order of pigeons and doves. They have round bodies, small heads and short legs, and most eat seeds or fruit. Both parents feed the chicks on \"crop milk\", a rich food made in the throat pouch. Pigeons can suck up water without tipping the head back, which most birds cannot do.",
+      "secondary": "Columbiformes holds one living family, Columbidae, with over three hundred species. Both sexes produce crop milk, shed from the lining of the crop, which lets the pair raise young on a diet of seeds without needing many insects. Clutches are small, usually one or two eggs. The dodo was a giant flightless member of this order.",
+      "university": "Columbiformes contains Columbidae, with the extinct dodo and Rodrigues solitaire nested inside it near the Nicobar pigeon. Genomic studies place the order near sandgrouse and mesites. Crop milk secretion is under prolactin control in both sexes, a parallel to mammalian lactation that arose on its own."
+    },
+    "commonNames": [
+      {
+        "label": "pigeons and doves",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "piciformes",
+    "group": "BIRD",
+    "order": "Piciformes",
+    "description": {
+      "preschool": "Tap, tap, tap! Woodpeckers knock on trees with their strong beaks. They are looking for bugs, making a home, or sending a message.",
+      "elementary": "Piciformes holds the woodpeckers and their relatives, such as the toucans. Most have two toes pointing forward and two pointing back, which helps woodpeckers climb a trunk. They nest in holes, and other animals often move in when the hole is empty.",
+      "secondary": "Piciformes includes woodpeckers, honeyguides, toucans, barbets and, in many lists, puffbirds and jacamars. Most have zygodactyl feet, two toes forward and two back. They nest in cavities and lay white eggs. By digging fresh holes, woodpeckers supply homes for owls, bluebirds, swallows and squirrels that cannot dig their own.",
+      "university": "Piciformes comprises Pici (woodpeckers, honeyguides and the barbet and toucan lineages) and, by most treatments, Galbuli (jacamars and puffbirds). Zygodactyly and features of the flexor tendons unite the group. The toucans arose within the barbets, which is why the old barbet family has been split."
+    },
+    "commonNames": [
+      {
+        "label": "woodpeckers and their relatives",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "strigiformes",
+    "group": "BIRD",
+    "order": "Strigiformes",
+    "description": {
+      "preschool": "Owls have big round eyes and very quiet wings. Many of them wake up when you go to bed. An owl can turn its head so far that it looks behind itself!",
+      "elementary": "Strigiformes is the order of owls. Most owls hunt at night or at dusk. Soft edges on their feathers make their flight almost silent. Their eyes are too big to roll around, so an owl turns its whole head to look about. Owls swallow small animals whole and later cough up a pellet of fur and bones.",
+      "secondary": "Strigiformes has two families: the barn owls (Tytonidae) and the typical owls (Strigidae). The face is a dish of stiff feathers that gathers sound, and in some species one ear opening sits higher than the other, which helps the owl find a mouse it cannot see. Fringed wing feathers quiet the air. The outer toe can swing backward for a firmer grip.",
+      "university": "Strigiformes is monophyletic, with Tytonidae and Strigidae as its living families. Its place within the landbirds is hard to resolve; genomic trees put it near the hawks or near the mousebird and woodpecker lineage. Resemblance to falcons and hawks in talon and bill reflects a shared way of hunting as much as shared ancestry."
+    },
+    "commonNames": [
+      {
+        "label": "owls",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "accipitriformes",
+    "group": "BIRD",
+    "order": "Accipitriformes",
+    "description": {
+      "preschool": "Hawks and eagles have sharp eyes, hooked beaks and strong feet with claws. They glide round and round in the sky, looking down for something to eat.",
+      "elementary": "Accipitriformes holds hawks, eagles, kites, the osprey and vultures. They are active by day and have very sharp eyesight and hooked beaks. Hawks and eagles catch prey with their feet. Vultures eat animals that have already died, which keeps the land clean.",
+      "secondary": "Accipitriformes covers most of the day-flying birds of prey. Falcons look like them, but DNA shows that falcons are closer to parrots and songbirds, so they have an order of their own. In many species the female is larger than the male. The New World vultures are often placed here, and some lists give them their own order, Cathartiformes.",
+      "university": "Accipitriformes includes Accipitridae, Pandionidae, Sagittariidae and, in this catalogue, Cathartidae, following EOL's tree. Several world lists separate the last as Cathartiformes; the two treatments agree that they are close relatives. The likeness of falcons (Falconiformes) is convergent. Soaring members share broad, slotted wings suited to thermals."
+    },
+    "commonNames": [
+      {
+        "label": "hawks, eagles and vultures",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "charadriiformes",
+    "group": "BIRD",
+    "order": "Charadriiformes",
+    "description": {
+      "preschool": "These birds love the water's edge. Some run along the sand on quick little legs. Gulls belong to this family too!",
+      "elementary": "Charadriiformes is the order of shorebirds, gulls, terns and puffins. Many live beside the sea, lakes or rivers, and some, like the killdeer, live happily in fields. Lots of them nest on the ground, with speckled eggs that look like pebbles.",
+      "secondary": "Charadriiformes holds nearly four hundred species in three broad branches: the plovers and their allies, the sandpipers and their allies, and the gulls, terns and auks. Bill shapes differ widely, which lets several species feed side by side on one mudflat at different depths. Many make long migrations between the Arctic and the south.",
+      "university": "Charadriiformes resolves into the suborders Charadrii, Scolopaci and Lari. Ground nesting, cryptic eggs and precocial or semi-precocial young are widespread, and distraction displays recur in several families. Mating systems vary unusually, with polyandry and male-only care evolving more than once, which has made the order a model group for the study of parental care."
+    },
+    "commonNames": [
+      {
+        "label": "shorebirds, gulls and their relatives",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "galliformes",
+    "group": "BIRD",
+    "order": "Galliformes",
+    "description": {
+      "preschool": "Chickens, turkeys and quail all belong together. They walk and scratch in the dirt to find their dinner. They can fly, but mostly they walk.",
+      "elementary": "Galliformes holds the turkeys, quail, pheasants, grouse and the farm chicken. They have heavy bodies, strong legs and short round wings. They scratch the ground to find seeds and insects. Their chicks hatch covered in down and can soon follow their mother.",
+      "secondary": "Galliformes are the landfowl: heavy, mostly ground-feeding birds with a strong gizzard that grinds seeds. Short, rounded wings give a fast burst of flight to escape, but not long journeys. Males of many species are brightly coloured, with displays, spurs or wattles. Chicks are precocial and feed themselves soon after hatching.",
+      "university": "Galliformes is sister to Anseriformes, and together they form Galloanserae, one of the two branches of Neognathae. It includes Megapodiidae, Cracidae, Numididae, Odontophoridae and Phasianidae. Strong sexual selection in the pheasant family, with its leks, trains and spurs, contrasts with the monogamy and modest dress of the New World quail."
+    },
+    "commonNames": [
+      {
+        "label": "landfowl",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "anseriformes",
+    "group": "BIRD",
+    "order": "Anseriformes",
+    "description": {
+      "preschool": "Ducks, geese and swans have wide feet like paddles. Water rolls right off their feathers, so they stay warm and dry when they swim.",
+      "elementary": "Anseriformes is the order of ducks, geese and swans. Webbed feet push them through the water. They spread oil over their feathers with their beaks to keep the water out. Ducklings and goslings hatch covered in down, and they can walk and swim very soon.",
+      "secondary": "Anseriformes holds the ducks, geese and swans (Anatidae) with the magpie goose and the South American screamers. Most have a broad bill edged with small plates that strain food from water and mud. Many lose all their flight feathers at once in a yearly moult and cannot fly for a few weeks. Young are precocial.",
+      "university": "Anseriformes comprises Anhimidae, Anseranatidae and Anatidae and is sister to Galliformes in Galloanserae. The late Cretaceous fossil Vegavis has been placed on or near this branch, which would make it evidence that crown birds had diversified before the end of the Cretaceous, although that placement is debated."
+    },
+    "commonNames": [
+      {
+        "label": "waterfowl",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "aves",
+    "eolPage": null
+  },
+  {
+    "name": "squamata",
+    "group": "REPTILE",
+    "order": "Squamata",
+    "description": {
+      "preschool": "Lizards and snakes are cousins. They all have scaly skin, and they peel it off when they grow, like taking off a tight sock!",
+      "elementary": "Squamata is the order of lizards and snakes. Their skin is covered in scales, and they shed the outer layer as they grow. They smell by flicking out the tongue. Most lay eggs, and some give birth to live babies. They warm up in the sun and cool down in the shade.",
+      "secondary": "Squamata is the largest order of reptiles, with over eleven thousand species. Its members shed the skin, sense chemicals with the vomeronasal organ in the roof of the mouth, and have a loosely hinged upper jaw. Live birth has evolved from egg laying many separate times. Snakes arose within the lizards, so some lizards are closer to snakes than to other lizards.",
+      "university": "Squamata is sister to Rhynchocephalia, whose one survivor is the tuatara, within Lepidosauria. Molecular trees put geckos and their allies near the base and unite snakes, iguanians and anguimorphs as Toxicofera, in conflict with trees from anatomy that split Iguania from all the rest. Viviparity has arisen on the order of a hundred times here, more often than in all other vertebrates together."
+    },
+    "commonNames": [
+      {
+        "label": "lizards and snakes",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "reptilia",
+    "eolPage": "1704"
+  },
+  {
+    "name": "testudines",
+    "group": "REPTILE",
+    "order": "Testudines",
+    "description": {
+      "preschool": "A turtle carries its house on its back. It can never climb out, because the shell is part of its body!",
+      "elementary": "Testudines is the order of turtles and tortoises. The shell is made of bone, joined to the turtle's ribs and backbone and covered with hard plates. Turtles have beaks and no teeth. All of them lay their eggs on land, even the ones that live in the sea. Many live for a very long time.",
+      "secondary": "Testudines holds more than three hundred species. The upper shell (carapace) includes the ribs and backbone, and the lower shell (plastron) includes the collarbones. Hidden-necked turtles pull the head straight back, and side-necked turtles fold the neck sideways. In many species the temperature of the nest decides whether an egg becomes a male or a female.",
+      "university": "Testudines divides into Cryptodira and Pleurodira. Fossils such as Eunotosaurus, Pappochelys and Odontochelys trace the shell from broadened ribs and a plastron to a full carapace. The skull has no temporal openings, yet molecular data firmly place turtles beside archosaurs, so the closed skull is a secondary state. Many species are threatened by habitat loss and collection."
+    },
+    "commonNames": [
+      {
+        "label": "turtles and tortoises",
+        "locale": "en"
+      }
+    ],
+    "placedIn": "reptilia",
+    "eolPage": "52570439"
+  }
+]
