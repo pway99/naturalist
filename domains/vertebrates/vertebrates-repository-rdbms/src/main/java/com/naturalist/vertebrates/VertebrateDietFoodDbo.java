@@ -22,7 +22,7 @@ final class VertebrateDietFoodDbo implements Dbo {
 
     private static final Observer observer = Observer.forClass(VertebrateDietFoodDbo.class);
 
-    static VertebrateDietFoodDbo from(VertebrateDietId id, Food value) {
+    static VertebrateDietFoodDbo from(VertebrateDietId id, VertebrateFood value) {
         observer.arguments("from", i -> i
                 .entityId(id, "id")
                 .notNull(value, "value"))
@@ -35,9 +35,9 @@ final class VertebrateDietFoodDbo implements Dbo {
 
     /** Null when the stored word is none of ours: the fact that holds it is then invalid, and its reader decides. */
     @Nullable
-    Food toFood() {
+    VertebrateFood toFood() {
         observer.state("toFood", s -> s.observable(this, "row")).observe(Level.WARN);
-        return Enums.named(Food.class, food);
+        return Enums.named(VertebrateFood.class, food);
     }
 
     @Override
@@ -45,6 +45,6 @@ final class VertebrateDietFoodDbo implements Dbo {
         return c -> c
                 .isTrue(NamedValues.read(VertebrateDietId.class, dietId) != null, "dietId")
                 .notBlank(food, "food")
-                .enumValue(food, Food.class, "food");
+                .enumValue(food, VertebrateFood.class, "food");
     }
 }
