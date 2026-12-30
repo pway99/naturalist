@@ -108,7 +108,7 @@ public record FactsPanel(@Nullable Safety safety, List<Row> rows) {
                 .collect(Collectors.joining(", "));
     }
 
-    private static String wordsFor(Food food) {
+    private static String wordsFor(VertebrateFood food) {
         return switch (food) {
             case AMPHIBIANS -> "frogs and other amphibians";
             case BIRDS -> "birds";
