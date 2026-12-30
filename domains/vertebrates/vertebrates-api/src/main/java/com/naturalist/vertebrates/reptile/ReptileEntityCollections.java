@@ -1,6 +1,6 @@
 package com.naturalist.vertebrates.reptile;
 
-import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.vertebrates.VertebrateFactCollection;
 
 import java.util.Collection;
 import java.util.List;
@@ -8,7 +8,7 @@ import java.util.List;
 /** The collections the reptile queries answer with (ADR-020). */
 public interface ReptileEntityCollections {
 
-    final class VenomCollection extends BehavioralCollection<ReptileVenom> {
+    final class VenomCollection extends VertebrateFactCollection<ReptileVenom> {
 
         VenomCollection(Collection<ReptileVenom> items) {
             super(items);
@@ -23,7 +23,7 @@ public interface ReptileEntityCollections {
         }
     }
 
-    final class BirthCollection extends BehavioralCollection<ReptileBirth> {
+    final class BirthCollection extends VertebrateFactCollection<ReptileBirth> {
 
         BirthCollection(Collection<ReptileBirth> items) {
             super(items);
