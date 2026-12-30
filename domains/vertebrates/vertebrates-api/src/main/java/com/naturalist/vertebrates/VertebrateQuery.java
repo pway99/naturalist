@@ -1,5 +1,7 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.authority.eol.EolPageId;
+import java.util.Map;
 import com.naturalist.vertebrates.VertebrateEntityCollections.ObservationCollection;
 import com.naturalist.vertebrates.VertebrateEntityCollections.ImageGallery;
 import com.naturalist.vertebrates.VertebrateEntityCollections.ImageCollection;
@@ -38,6 +40,8 @@ public interface VertebrateQuery {
     ObservationQuery observations();
 
     ImageQuery images();
+
+    EolPageQuery eolPages();
 
     /**
      * Every fact known of the first of {@code ranks}: its own where it has one, else the nearest recorded above it,
@@ -117,5 +121,19 @@ public interface VertebrateQuery {
          * shows twice.
          */
         ImageGallery forRankHierarchies(Set<VertebrateRankName> rankNames);
+    }
+
+    /**
+     * The catalogued ranks and the EOL pages that name them, both ways, each in one batched read.
+     * Which rank an EOL page names, and which page a rank is named by, are asked of what the catalogue
+     * holds; a page or a rank the catalogue does not hold is simply absent from the answer.
+     */
+    interface EolPageQuery {
+
+        /** The catalogued rank on each of {@code pages}; a page no catalogued rank holds is absent. */
+        Map<EolPageId, VertebrateRankName> ranksOnPages(Set<EolPageId> pages);
+
+        /** The EOL page of each of {@code ranks}; a rank not catalogued, or without a page, is absent. */
+        Map<VertebrateRankName, EolPageId> pagesOf(Set<VertebrateRankName> ranks);
     }
 }

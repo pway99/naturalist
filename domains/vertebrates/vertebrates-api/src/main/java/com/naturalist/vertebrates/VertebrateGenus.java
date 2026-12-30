@@ -35,6 +35,15 @@ public record VertebrateGenus(
     /** The longest taxonomic genus the store holds (the {@code vertebrate_genus.taxonomic_genus} column). */
     public static final Integer MAX_GENUS_LENGTH = 128;
 
+    public VertebrateGenus withDescription(Description value) {
+        return new VertebrateGenus(name, familyName, family, genus, value, commonNames, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public VertebrateGenus withEolPage(@Nullable EolPageId value) {
+        return new VertebrateGenus(name, familyName, family, genus, description, commonNames, value);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

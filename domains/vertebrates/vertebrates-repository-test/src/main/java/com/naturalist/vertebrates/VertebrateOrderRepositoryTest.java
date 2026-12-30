@@ -1,5 +1,7 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.authority.eol.EolPageId;
+import java.util.stream.Collectors;
 import com.naturalist.RandomValue;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.EntityRepositoryTest;
@@ -97,5 +99,37 @@ interface VertebrateOrderRepositoryTest extends EntityRepositoryTest<VertebrateO
 
     private static Description description() {
         return new Description(RandomValue.string(), RandomValue.string(), RandomValue.string(), RandomValue.string());
+    }
+
+    @Test
+    default void getByEolPages_known() {
+        // a fixture rank EOL does not hold has no page, so only the known ranks that have one are asked for
+        List<VertebrateOrder> paged = repository().getByEntityNameSet(Set.copyOf(knownEntityNames())).stream()
+                .filter(r -> r.eolPage() != null).toList();
+        Set<EolPageId> pages = paged.stream().map(VertebrateOrder::eolPage).collect(Collectors.toSet());
+        assertThat(pages).as("fixture pages for the known ranks").isNotEmpty();
+
+        assertThat(repository().getByEolPages(pages))
+                .extracting(VertebrateOrder::name)
+                .containsExactlyInAnyOrderElementsOf(paged.stream().map(VertebrateOrder::name).toList());
+    }
+
+    @Test
+    default void getByEolPages_notFound() {
+        assertThat(repository().getByEolPages(Set.of(EolPageId.of("999999999999")))).isEmpty();
+    }
+
+    @Test
+    default void getByEolPages_null() {
+        assertThatThrownBy(() -> repository().getByEolPages(null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
+    }
+
+    @Test
+    default void getByEolPages_invalidPage() {
+        assertThatThrownBy(() -> repository().getByEolPages(Set.of(EolPageId.of("not-a-page"))))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("pages");
     }
 }

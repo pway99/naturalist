@@ -15,6 +15,7 @@ class VertebrateQueryImpl implements VertebrateQuery {
     private final ActivityQuery activityQuery;
     private final ObservationQuery observationQuery;
     private final ImageQuery imageQuery;
+    private final EolPageQuery eolPageQuery;
     private final VertebrateFactsFactory factsFactory;
 
     VertebrateQueryImpl(OrderQuery orderQuery,
@@ -25,6 +26,7 @@ class VertebrateQueryImpl implements VertebrateQuery {
                         ActivityQuery activityQuery,
                         ObservationQuery observationQuery,
                         ImageQuery imageQuery,
+                        EolPageQuery eolPageQuery,
                         VertebrateFactsFactory factsFactory) {
         this.orderQuery = orderQuery;
         this.familyQuery = familyQuery;
@@ -34,6 +36,7 @@ class VertebrateQueryImpl implements VertebrateQuery {
         this.activityQuery = activityQuery;
         this.observationQuery = observationQuery;
         this.imageQuery = imageQuery;
+        this.eolPageQuery = eolPageQuery;
         this.factsFactory = factsFactory;
     }
 
@@ -75,6 +78,11 @@ class VertebrateQueryImpl implements VertebrateQuery {
     @Override
     public ImageQuery images() {
         return imageQuery;
+    }
+
+    @Override
+    public EolPageQuery eolPages() {
+        return eolPageQuery;
     }
 
     @Override

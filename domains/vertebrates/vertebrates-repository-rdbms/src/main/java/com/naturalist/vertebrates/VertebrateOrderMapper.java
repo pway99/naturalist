@@ -93,4 +93,10 @@ interface VertebrateOrderMapper {
 
     @Delete("DELETE FROM vertebrate_order_common_name WHERE order_id = (SELECT id FROM vertebrate_order WHERE name = #{name})")
     void deleteCommonNames(String name);
+
+    /** The rows whose EOL page is one of {@code pages}, in one select. */
+    @Select("<script>SELECT " + COLUMNS + " FROM vertebrate_order WHERE eol_page_id IN "
+            + "<foreach item='p' collection='pages' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY name</script>")
+    List<VertebrateOrderDbo> selectByEolPages(@Param("pages") Collection<String> pages);
 }

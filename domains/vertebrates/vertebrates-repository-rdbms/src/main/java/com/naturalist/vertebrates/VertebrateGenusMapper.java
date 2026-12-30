@@ -106,4 +106,10 @@ interface VertebrateGenusMapper {
 
     @Delete("DELETE FROM vertebrate_genus_common_name WHERE genus_id = (SELECT id FROM vertebrate_genus WHERE name = #{name})")
     void deleteCommonNames(String name);
+
+    /** The rows whose EOL page is one of {@code pages}, in one select. */
+    @Select("<script>SELECT " + COLUMNS + FROM
+            + "WHERE g.eol_page_id IN <foreach item='p' collection='pages' open='(' separator=',' close=')'>#{p}</foreach>"
+            + " ORDER BY g.name</script>")
+    List<VertebrateGenusDbo> selectByEolPages(@Param("pages") Collection<String> pages);
 }

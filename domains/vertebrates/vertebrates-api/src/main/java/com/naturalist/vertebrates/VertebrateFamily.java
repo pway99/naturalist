@@ -35,6 +35,15 @@ public record VertebrateFamily(
     /** The longest taxonomic family the store holds (the {@code vertebrate_family.taxonomic_family} column). */
     public static final Integer MAX_FAMILY_LENGTH = 128;
 
+    public VertebrateFamily withDescription(Description value) {
+        return new VertebrateFamily(name, orderName, family, value, commonNames, placedIn, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public VertebrateFamily withEolPage(@Nullable EolPageId value) {
+        return new VertebrateFamily(name, orderName, family, description, commonNames, placedIn, value);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i

@@ -9,10 +9,18 @@ import com.naturalist.photos.PhotoId;
 import java.time.Instant;
 
 /**
- * The one way to change what the vertebrates domain holds: photos and the observations they sit under. The ranks and their
- * facts have no command yet; they come from the seed data and the migrations.
+ * The one way to change what the vertebrates domain holds: the ranks, their photos and the observations
+ * the photos sit under. The facts have no command yet; they come from the seed data and the migrations.
  */
 public interface VertebrateCommand {
+
+    OrderCommand orders();
+
+    FamilyCommand families();
+
+    GenusCommand genera();
+
+    SpeciesCommand species();
 
     ImageCommand images();
 
@@ -58,5 +66,21 @@ public interface VertebrateCommand {
     /** Entity-level command surface for {@link OrganismObservation}. */
     interface ObservationCommand extends EntityCommand<VertebrateObservationId,
             OrganismObservation<VertebrateObservationId, VertebrateRankName>> {
+    }
+
+    /** Entity-level command surface for {@link VertebrateOrder}. */
+    interface OrderCommand extends EntityCommand<VertebrateOrderName, VertebrateOrder> {
+    }
+
+    /** Entity-level command surface for {@link VertebrateFamily}. */
+    interface FamilyCommand extends EntityCommand<VertebrateFamilyName, VertebrateFamily> {
+    }
+
+    /** Entity-level command surface for {@link VertebrateGenus}. */
+    interface GenusCommand extends EntityCommand<VertebrateGenusName, VertebrateGenus> {
+    }
+
+    /** Entity-level command surface for {@link VertebrateSpecies}. */
+    interface SpeciesCommand extends EntityCommand<VertebrateSpeciesName, VertebrateSpecies> {
     }
 }

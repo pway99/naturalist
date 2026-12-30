@@ -30,6 +30,15 @@ public record VertebrateSpecies(
     /** The longest epithet the store holds (the {@code vertebrate_species.epithet} column). */
     public static final Integer MAX_EPITHET_LENGTH = 128;
 
+    public VertebrateSpecies withDescription(Description value) {
+        return new VertebrateSpecies(name, genusName, epithet, value, commonNames, eolPage);
+    }
+
+    /** This rank with its EOL page set (or cleared, when {@code null}). */
+    public VertebrateSpecies withEolPage(@Nullable EolPageId value) {
+        return new VertebrateSpecies(name, genusName, epithet, description, commonNames, value);
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
