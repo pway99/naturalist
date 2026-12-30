@@ -1,0 +1,84 @@
+package com.naturalist.vertebrates;
+
+import com.naturalist.data.EntityQuery;
+import com.naturalist.vertebrates.VertebrateEntityCollections.ActivityCollection;
+import com.naturalist.vertebrates.VertebrateEntityCollections.DietCollection;
+import com.naturalist.vertebrates.VertebrateEntityCollections.FamilyCollection;
+import com.naturalist.vertebrates.VertebrateEntityCollections.GenusCollection;
+import com.naturalist.vertebrates.VertebrateEntityCollections.OrderCollection;
+import com.naturalist.vertebrates.VertebrateEntityCollections.SpeciesCollection;
+
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The entry point for reading the vertebrates catalogue: the four ranks, the facts every vertebrate may have, and
+ * {@link #factsOf} for everything a rank page shows. Bird and reptile facts have queries of their own beside their
+ * records.
+ */
+public interface VertebrateQuery {
+
+    OrderQuery orders();
+
+    FamilyQuery families();
+
+    GenusQuery genera();
+
+    SpeciesQuery species();
+
+    DietQuery diets();
+
+    ActivityQuery activities();
+
+    /**
+     * Every fact known of {@code rank}: its own where it has one, else the nearest recorded above it, within the
+     * inheritance rules of each kind. Empty when the catalogue does not hold {@code rank}, or cannot walk it up to its
+     * order.
+     */
+    Optional<VertebrateFacts> factsOf(VertebrateRankName rank);
+
+    interface OrderQuery extends EntityQuery<VertebrateOrderName, VertebrateOrder, OrderCollection> {
+
+        /** The orders of one group: the birds, or the reptiles. */
+        OrderCollection forGroup(VertebrateGroup group);
+    }
+
+    interface FamilyQuery extends EntityQuery<VertebrateFamilyName, VertebrateFamily, FamilyCollection> {
+
+        /** The families under an order. */
+        FamilyCollection forOrderName(VertebrateOrderName orderName);
+
+        /** Batched sibling of {@link #forOrderName} across a set. */
+        FamilyCollection forOrderNames(Set<VertebrateOrderName> orderNames);
+    }
+
+    interface GenusQuery extends EntityQuery<VertebrateGenusName, VertebrateGenus, GenusCollection> {
+
+        /** The genera under a family. */
+        GenusCollection forFamilyName(VertebrateFamilyName familyName);
+
+        /** Batched sibling of {@link #forFamilyName} across a set. */
+        GenusCollection forFamilyNames(Set<VertebrateFamilyName> familyNames);
+    }
+
+    interface SpeciesQuery extends EntityQuery<VertebrateSpeciesName, VertebrateSpecies, SpeciesCollection> {
+
+        /** The species under a genus. */
+        SpeciesCollection forGenusName(VertebrateGenusName genusName);
+
+        /** Batched sibling of {@link #forGenusName} across a set. */
+        SpeciesCollection forGenusNames(Set<VertebrateGenusName> genusNames);
+    }
+
+    interface DietQuery extends EntityQuery<VertebrateDietId, VertebrateDiet, DietCollection> {
+
+        /** The facts recorded for each of {@code subjects} itself, never for a rank above, in one read. */
+        DietCollection forSubjects(Set<VertebrateRankName> subjects);
+    }
+
+    interface ActivityQuery extends EntityQuery<VertebrateActivityId, VertebrateActivity, ActivityCollection> {
+
+        /** The facts recorded for each of {@code subjects} itself, never for a rank above, in one read. */
+        ActivityCollection forSubjects(Set<VertebrateRankName> subjects);
+    }
+}

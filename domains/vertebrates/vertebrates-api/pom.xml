@@ -20,6 +20,18 @@
             <groupId>com.naturalist</groupId>
             <artifactId>identifiers</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>catalog</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>field-notes</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>taxonomy</artifactId>
+        </dependency>
 
         <!-- TEST DEPENDENCIES -->
         <dependency>
