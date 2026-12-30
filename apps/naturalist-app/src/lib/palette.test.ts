@@ -37,13 +37,15 @@ const TEXT: [string, string[]][] = [
 	['--panel-soft', PANEL],
 	['--amber', PANEL],
 	['--ink', ['--amber']],
-	['--card', ['--ink', '--ink-soft', '--link', '--kind-colour-dark', '--collected']]
+	['--card', ['--ink', '--ink-soft', '--link']]
 ];
 const SHAPES: [string, string[]][] = [
 	['--focus', LIGHT],
 	['--line', ['--page', '--card']],
-	['--defence', ['--card', '--defence-soft']],
+	['--defence', ['--card', '--pill-bar']],
 	['--kind-on-panel', ['--panel']],
+	['--amber', ['--panel']],
+	['--panel-soft', ['--panel']],
 	['--dot-\\w+', ['--header', '--card', '--pill-bar']]
 ];
 
@@ -63,6 +65,15 @@ describe('the palette', () => {
 		'%s shows on %s at 3:1',
 		(shape, ground) => expect(weakest(shape, ground)).toBeGreaterThanOrEqual(3)
 	);
+
+	it('keeps a quiet link of the web, --panel-soft at 45%, at 3:1 on the panel', () => {
+		const [soft = '', panel = ''] = [values('--panel-soft')[0], values('--panel')[0]];
+		const mixed = [1, 3, 5].map((at) => {
+			const part = 0.45 * parseInt(soft.slice(at, at + 2), 16) + 0.55 * parseInt(panel.slice(at, at + 2), 16);
+			return Math.round(part).toString(16).padStart(2, '0');
+		});
+		expect(contrast(`#${mixed.join('')}`, panel)).toBeGreaterThanOrEqual(3);
+	});
 
 	it('is the only place a colour is written', () => {
 		const literal = Object.entries(sources)

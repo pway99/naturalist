@@ -319,6 +319,8 @@ export const battus = {
 				"label": "Animalia",
 				"clade": "animalia",
 				"slug": null,
+				"catalogueRoot": false,
+				"genusOrBelow": false,
 				"peers": [
 					{
 						"label": "Plantae",
@@ -331,6 +333,8 @@ export const battus = {
 				"label": "Arthropoda",
 				"clade": "arthropoda",
 				"slug": null,
+				"catalogueRoot": false,
+				"genusOrBelow": false,
 				"peers": []
 			},
 			{
@@ -338,6 +342,8 @@ export const battus = {
 				"label": "Insecta",
 				"clade": "insecta",
 				"slug": null,
+				"catalogueRoot": true,
+				"genusOrBelow": false,
 				"peers": [
 					{
 						"label": "Arachnida",
@@ -350,6 +356,8 @@ export const battus = {
 				"label": "Lepidoptera",
 				"clade": null,
 				"slug": "lepidoptera",
+				"catalogueRoot": false,
+				"genusOrBelow": false,
 				"peers": []
 			},
 			{
@@ -357,6 +365,8 @@ export const battus = {
 				"label": "Papilionidae",
 				"clade": null,
 				"slug": "papilionidae",
+				"catalogueRoot": false,
+				"genusOrBelow": false,
 				"peers": []
 			},
 			{
@@ -364,6 +374,8 @@ export const battus = {
 				"label": "Battus",
 				"clade": null,
 				"slug": "battus",
+				"catalogueRoot": false,
+				"genusOrBelow": true,
 				"peers": []
 			},
 			{
@@ -371,6 +383,8 @@ export const battus = {
 				"label": "Battus philenor",
 				"clade": null,
 				"slug": "battus-philenor",
+				"catalogueRoot": false,
+				"genusOrBelow": true,
 				"peers": []
 			}
 		],

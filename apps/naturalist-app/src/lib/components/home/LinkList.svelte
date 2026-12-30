@@ -20,7 +20,10 @@
 
 <style>
 	.link-list {
-		margin-top: 1rem;
+		background: var(--card);
+		border: 1px solid var(--rule);
+		border-radius: 18px;
+		padding: 0.9rem 1.25rem;
 	}
 	summary {
 		cursor: pointer;

@@ -4,7 +4,7 @@
 
 	let { depth = $bindable() }: { depth: Depth } = $props();
 
-	const options = DEPTHS.map(({ key, label, ages }) => ({ value: key, label, hint: ages }));
+	const options = DEPTHS.map(({ key, label, ages }) => ({ value: key, label, hiddenHint: ages }));
 </script>
 
 <PillSwitch legend="Reading depth" {options} value={depth} onpick={(picked) => (depth = picked)} />

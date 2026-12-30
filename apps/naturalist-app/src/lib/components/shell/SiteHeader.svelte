@@ -24,7 +24,13 @@
 
 <header>
 	<div class="inside">
-		<a class="name" href={resolve('/')}>{SITE_NAME}</a>
+		<a class="name" href={resolve('/')}>
+			<svg viewBox="0 0 32 32" aria-hidden="true">
+				<circle cx="16" cy="16" r="16" />
+				<path d="M16 11v12M16 15c-2-5-8-5-8-1s6 4 8 1c2-5 8-5 8-1s-6 4-8 1" />
+			</svg>
+			{SITE_NAME}
+		</a>
 		<button
 			bind:this={button}
 			type="button"
@@ -74,12 +80,30 @@
 		padding: 0.9rem 2rem 0.6rem;
 	}
 	.name {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
 		color: var(--ink);
 		font-family: var(--display-font);
 		font-size: 1.5rem;
 		font-style: italic;
 		font-weight: 700;
 		text-decoration: none;
+	}
+	.name svg {
+		flex: none;
+		width: 2rem;
+		height: 2rem;
+	}
+	.name circle {
+		fill: var(--ink);
+	}
+	.name path {
+		fill: none;
+		stroke: var(--amber);
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	button {
 		display: none;
@@ -113,7 +137,7 @@
 		border-radius: 14px;
 		color: var(--ink);
 		padding: 0.35rem 0.65rem;
-		font-size: 0.95rem;
+		font-size: 0.9rem;
 		text-decoration: none;
 	}
 	nav a::before {
@@ -166,6 +190,20 @@
 			min-height: 2.75rem;
 			box-sizing: border-box;
 			font-size: 1.05rem;
+		}
+	}
+	/* The mark, the name and the button fit one line of a phone. */
+	@media (max-width: 40rem) {
+		.inside {
+			column-gap: 0.5rem;
+		}
+		.name {
+			gap: 0.4rem;
+			font-size: 1.1rem;
+		}
+		.name svg {
+			width: 1.6rem;
+			height: 1.6rem;
 		}
 	}
 </style>

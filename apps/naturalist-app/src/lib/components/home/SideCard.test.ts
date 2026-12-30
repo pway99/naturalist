@@ -92,6 +92,31 @@ describe('SideCard', () => {
 		expect(screen.queryByRole('link', { name: 'Open the full page' })).toBeNull();
 	});
 
+	it('"Follow this thread" asks for the new focus in the URL', () => {
+		render(SideCard, { view: pipevine, node: swallowtail, depth: 'elementary' });
+
+		const follow = screen.getByRole('link', { name: 'Follow this thread' });
+		expect(follow.getAttribute('href')).toMatch(/\?focus=insects%2Fbattus-philenor$/);
+		// a refusal preloaded by a pointer resting on it would be handed to the next try
+		expect(follow.getAttribute('data-sveltekit-preload-data')).toBe('false');
+	});
+
+	it('says why a genus or a family has no web to move to', () => {
+		render(SideCard, { view: pipevine, node: { ...swallowtail, focusable: false }, depth: 'elementary' });
+
+		expect(screen.getByText('This one has no web of its own.')).toBeTruthy();
+		expect(screen.queryByRole('link', { name: 'Follow this thread' })).toBeNull();
+	});
+
+	it('takes a new picture for the next entry', async () => {
+		const { rerender } = render(SideCard, { view: pipevine, node: swallowtail, depth: 'elementary' });
+		const before = screen.getByRole('img');
+
+		await rerender({ node: { ...swallowtail, label: 'Another', photo: 'another-photo' } });
+
+		expect(screen.getByRole('img', { name: 'Another' })).not.toBe(before);
+	});
+
 	it('offers no thread to follow from the focus itself', () => {
 		render(SideCard, { view: pipevine, node: focus, depth: 'elementary' });
 

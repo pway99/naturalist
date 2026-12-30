@@ -20,5 +20,6 @@ export type {
 } from './schema';
 
 export { loadGraph, type GraphAnswer } from './graph';
+export { webs, Webs } from './webs';
 export { loadStructure } from './structures';
 export { loadInsectOrders, loadInsectSpecies, type OrdersAnswer, type SpeciesAnswer } from './insects';

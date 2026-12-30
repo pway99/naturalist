@@ -76,6 +76,57 @@ describe('Orders', () => {
 		expect(screen.getByRole('button', { name: /Odonata/ }).classList.contains('dimmed')).toBe(true);
 	});
 
+	it('draws each order on its card', () => {
+		render(Orders, { first: orders, picked: null, onpick: () => {}, loadPage: noMore });
+
+		for (const order of orders.orders) {
+			const card = screen.getByRole('button', { name: new RegExp(order.scientificName) });
+			expect(card.querySelector(`svg[data-order="${order.slug}"]`), order.slug).toBeTruthy();
+		}
+	});
+
+	it('tints the wings to match their card', () => {
+		render(Orders, { first: orders, picked: null, onpick: () => {}, loadPage: noMore });
+
+		const tints = orders.orders.map((order) => {
+			const { style } = screen.getByRole('button', { name: new RegExp(order.scientificName) });
+			return [style.getPropertyValue('--colour'), style.getPropertyValue('--wing')];
+		});
+		expect(tints.slice(0, 5)).toEqual(
+			['apricot', 'green', 'lilac', 'sky', 'rose'].map((name) => [`var(--${name})`, `var(--wing-${name})`])
+		);
+	});
+
+	it('draws a general insect for an order it has no drawing of', () => {
+		const template = orders.orders[0];
+		if (!template) throw new Error('no orders');
+		const thrips = { ...template, slug: 'thysanoptera', scientificName: 'Thysanoptera', commonName: 'thrips' };
+		render(Orders, { first: { ...orders, orders: [thrips] }, picked: null, onpick: () => {}, loadPage: noMore });
+
+		expect(screen.getByRole('button', { name: /Thysanoptera/ }).querySelector('svg')?.dataset.order).toBe('insect');
+	});
+
+	it('spotlights the photo of an order that has one, else its drawing', async () => {
+		const { container } = render(Orders, { first: orders, picked: 'coleoptera', onpick: () => {}, loadPage: noMore });
+		const spotlight = () => container.querySelector('.spotlight');
+		const coleoptera = orders.orders.find((order) => order.slug === 'coleoptera');
+
+		expect(spotlight()?.querySelector('img')?.getAttribute('src')).toBe(`/photos/${coleoptera?.photo}/tile`);
+		expect(spotlight()?.querySelector('svg')).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: /Blattodea/ }));
+		expect(spotlight()?.querySelector('img')).toBeNull();
+		expect(spotlight()?.querySelector('svg')?.dataset.order).toBe('blattodea');
+	});
+
+	it('counts the orders once every page is here', async () => {
+		const { unmount } = render(Orders, { first: orders, picked: null, onpick: () => {}, loadPage: noMore });
+		expect(screen.getByRole('heading', { level: 2, name: `All ${orders.orders.length} orders` })).toBeTruthy();
+		unmount();
+
+		render(Orders, { first: { ...orders, hasMore: true }, picked: null, onpick: () => {}, loadPage: noMore });
+		expect(screen.getByRole('heading', { level: 2, name: 'The orders' })).toBeTruthy();
+	});
+
 	it('loads the next page when there is more', async () => {
 		const first: InsectOrdersView = { ...orders, orders: orders.orders.slice(0, 2), hasMore: true };
 		const next: InsectOrdersView = { ...orders, orders: orders.orders.slice(2), pageNumber: 1, hasMore: false };
