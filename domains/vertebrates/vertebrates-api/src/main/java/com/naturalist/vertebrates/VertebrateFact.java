@@ -12,4 +12,12 @@ public interface VertebrateFact<ID extends EntityId> extends Entity<ID> {
 
     /** The rank this fact was recorded for. */
     VertebrateRankName subject();
+
+    /**
+     * Whether this fact also holds for the ranks below {@link #subject} that have none of their own. It does, unless a
+     * kind of fact says otherwise.
+     */
+    default boolean holdsBelow() {
+        return true;
+    }
 }
