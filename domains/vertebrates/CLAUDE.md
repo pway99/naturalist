@@ -16,8 +16,8 @@ Design: [`2026-12-29-vertebrates-domain-design.md`](../../docs/plans/2026-12-29-
 
 ## Facts found on a rank above
 
-`VertebrateQuery.factsOf(rank)` walks up to the order once and reads each kind of fact in one batch; the nearest rank that
-has one wins. `factsOf(order, ranks)` is the same for a caller that has read the ancestry, so no rank is read twice.
+`VertebrateQuery.factsOf(order, ranks)` takes the ranks its caller has read, nearest first, and reads each kind of fact
+for all of them in one batch. The nearest rank that has one wins.
 `VertebrateFacts.inherited(fact)` says whether it came from above, and the page then names the rank.
 
 **Venom is stricter.** Only `DANGEROUS` reaches the ranks below. `MILD` and `NOT_VENOMOUS` count only for the rank they
