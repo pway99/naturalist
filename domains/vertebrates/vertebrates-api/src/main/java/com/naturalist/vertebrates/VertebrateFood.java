@@ -1,7 +1,7 @@
 package com.naturalist.vertebrates;
 
-/** A kind of food, in the words a child would use to sort what an animal eats. */
-public enum Food {
+/** A kind of food a vertebrate eats, in the words a child would use to sort it. */
+public enum VertebrateFood {
     AMPHIBIANS,
     BIRDS,
     CARRION,
