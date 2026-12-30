@@ -1,5 +1,16 @@
 package com.naturalist.console.eol;
 
+import java.util.Set;
+import com.naturalist.taxonomy.TaxonomicGenus;
+import com.naturalist.taxonomy.TaxonomicFamily;
+import com.naturalist.vertebrates.VertebrateGenusName;
+import com.naturalist.vertebrates.VertebrateGenus;
+import com.naturalist.vertebrates.VertebrateFamilyName;
+import com.naturalist.vertebrates.VertebrateFamily;
+import com.naturalist.vertebrates.VertebrateOrderName;
+import com.naturalist.vertebrates.VertebrateOrder;
+import com.naturalist.vertebrates.VertebrateQuery;
+import com.naturalist.vertebrates.VertebrateCommand;
 import com.naturalist.arachnids.ArachnidCommand;
 import com.naturalist.arachnids.ArachnidQuery;
 import com.naturalist.authority.eol.EolPageId;
@@ -48,7 +59,8 @@ class EolPageBackfillTest {
         return new EolPageBackfill(nte.get(EolHierarchyQuery.class), List.of(
                 new InsectRankPages(nte.get(InsectQuery.class), nte.get(InsectCommand.class)),
                 new PlantRankPages(nte.get(PlantQuery.class), nte.get(PlantCommand.class)),
-                new ArachnidRankPages(nte.get(ArachnidQuery.class), nte.get(ArachnidCommand.class))));
+                new ArachnidRankPages(nte.get(ArachnidQuery.class), nte.get(ArachnidCommand.class)),
+                new VertebrateRankPages(nte.get(VertebrateQuery.class), nte.get(VertebrateCommand.class))));
     }
 
     private void clearPages() {
@@ -75,14 +87,40 @@ class EolPageBackfillTest {
         assertThat(report.written()).isEqualTo(3);
     }
 
+    /** The bird is the gannet: EOL's test hierarchy also holds the mulberry, a plant genus of the same name. */
+    @Test
+    void backfill_aReptileAndABird_takeTheirPages() {
+        VertebrateCommand vertebrates = nte.get(VertebrateCommand.class);
+        VertebrateOrder squamata = nte.get(VertebrateQuery.class).orders()
+                .getByName(VertebrateOrderName.of("squamata")).orElseThrow();
+        vertebrates.orders().update(squamata.withEolPage(null));
+        VertebrateFamily corvidae = nte.get(VertebrateQuery.class).families()
+                .getByName(VertebrateFamilyName.of("corvidae")).orElseThrow();
+        VertebrateGenusName gannets = VertebrateGenusName.of("morus");
+        VertebrateFamilyName sulidae = VertebrateFamilyName.of("sulidae");
+        vertebrates.families().insert(new VertebrateFamily(sulidae, corvidae.orderName(), TaxonomicFamily.of("Sulidae"),
+                corvidae.description(), Set.of(), null, null));
+        vertebrates.genera().insert(new VertebrateGenus(gannets, sulidae, TaxonomicFamily.of("Sulidae"),
+                TaxonomicGenus.of("Morus"), corvidae.description(), Set.of(), null));
+
+        backfill().backfill();
+
+        assertThat(nte.get(VertebrateQuery.class).orders().getByName(squamata.name()).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("1704"));
+        assertThat(nte.get(VertebrateQuery.class).genera().getByName(gannets).orElseThrow().eolPage())
+                .isEqualTo(EolPageId.of("45509064"));
+    }
+
     @Test
     void backfill_aRankEolDoesNotPlace_staysWithoutAPage_countedAtInfo() {
         EolPageBackfill.Report report = backfill().backfill();
 
         assertThat(nte.get(InsectQuery.class).genera().getByName(BAGRADA).orElseThrow().eolPage()).isNull();
         assertThat(report.written()).as("every other rank already holds its page").isZero();
-        assertThat(report.unplaced()).as("the five catalogued ranks EOL's test hierarchy does not hold").isEqualTo(5);
-        assertThat(nte.counts().violations("EolPageBackfill.backfillRound.rankPlaced")).hasSize(5);
+        assertThat(report.unplaced())
+                .as("five ranks EOL's test hierarchy does not hold, and the nine bird orders, which EOL gives no page")
+                .isEqualTo(14);
+        assertThat(nte.counts().violations("EolPageBackfill.backfillRound.rankPlaced")).hasSize(14);
     }
 
     @Test

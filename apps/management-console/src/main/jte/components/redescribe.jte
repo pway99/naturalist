@@ -2,7 +2,7 @@
 @param String redescribeAction = ""
 @param String redescribeNotice = ""
 
-<%-- The admin's Redescribe button and the notice it leaves, shared by the insect, plant and arachnid rank pages.
+<%-- The admin's Redescribe button and the notice it leaves, shared by every organism's rank pages.
      Every domain console compiles the shared templates, so this one uses spring-web types only: the CSRF token is
      read the way layout/page.jte reads it, from the request attributes the app's NaturalistHeaderInterceptor
      publishes, so it stays compilable against classpaths lacking Spring Security. --%>

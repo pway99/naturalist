@@ -26,7 +26,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Gives every catalogued insect, plant and arachnid rank that holds no EOL page yet the page EOL places it on. It reads
+ * Gives every catalogued insect, plant, arachnid and vertebrate rank that holds no EOL page yet the page EOL places it on. It reads
  * the catalogues a page of each rank kind at a time, all kinds of all domains in one round, places the round's ranks
  * with one batched {@link EolHierarchyQuery.TaxonQuery#placeAll}, and writes each page through the domain's own command.
  * A rank is given a page only when EOL places its own name: one EOL does not place stays without a page, counted at
