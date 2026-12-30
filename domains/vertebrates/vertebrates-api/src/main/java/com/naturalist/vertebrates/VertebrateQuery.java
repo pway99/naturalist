@@ -35,6 +35,10 @@ public interface VertebrateQuery {
 
     ActivityQuery activities();
 
+    ObservationQuery observations();
+
+    ImageQuery images();
+
     /**
      * Every fact known of the first of {@code ranks}: its own where it has one, else the nearest recorded above it,
      * within the inheritance rules of each kind. The rest of {@code ranks} are the ones above it, nearest first, ending in
