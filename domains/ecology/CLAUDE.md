@@ -195,8 +195,8 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   Try again comes back to the page as `?error=<target|unusable|waiting|busy|photo|refused>`, so it reads the request
   once; the rate filter's `?limit=RATE` shows the rate notice. `GET …/{id}/tile` streams the TILE variant from
   `JournalSettings.PENDING_PHOTO_SPACE` to the owner alone (`private, no-store`; else an uncached 404).
-- **Rank pages read the journal.** insects-console, plants-console and arachnids-console read ecology-api (a console
-  reading another domain's api): every order, family, genus and species page shows the signed-in naturalist a section,
+- **Rank pages read the journal.** insects-console, plants-console, arachnids-console and vertebrates-console read
+  ecology-api (a console reading another domain's api): every order, family, genus and species page shows the signed-in naturalist a section,
   "Your journal (only you see this)", from `SightingQuery.forNaturalistAndParticipant(owner, ref, page)` (their own
   sightings with exactly that rank as a participant, no roll-up, newest first, paged by `?journalPage=`) and one
   `photos().forSightings(ids)` read, keeping the photos tagged with that rank. Signed out, nothing is read. Photos link

@@ -17,7 +17,7 @@ its own list.
 | `vertebrates-test-context` | The domain's queries for other modules' tests |
 | `vertebrates-console` | Pages under `/birds`, `/reptiles` and `/vertebrates` |
 
-It has no photos, journal entries or photo identification yet.
+Its photos come from naturalists, who share them from their journals. It has no photo identification yet.
 
 ## Learn more
 - [CLAUDE.md](CLAUDE.md) — the rules this model rests on

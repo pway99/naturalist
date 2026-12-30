@@ -1,5 +1,13 @@
 package com.naturalist.vertebrates;
 
+import jakarta.servlet.http.HttpServletRequest;
+import com.naturalist.vertebrates.VertebrateEntityCollections.ImageGallery;
+import com.naturalist.observation.OrganismImage;
+import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.ecology.journal.SightingPhoto;
+import com.naturalist.ecology.SightingId;
+import com.naturalist.ecology.journal.Sighting;
+import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.authority.Citation;
 import com.naturalist.authority.CitationName;
 import com.naturalist.catalog.EntityRef;
@@ -62,18 +70,27 @@ public class VertebratesController {
     /** How many orders one clade page reads at a time; every order is read. */
     private static final int CLADE_PAGE_SIZE = 1000;
 
+    /** The request attribute the app names the signed-in naturalist by. */
+    private static final String CURRENT_NATURALIST_ATTRIBUTE = "naturalist.currentNaturalistName";
+
+    /** The highest journal page that cannot overflow the read's offset; a larger one is read as the first. */
+    private static final int MAX_JOURNAL_PAGE = Integer.MAX_VALUE / PageRequest.DEFAULT_CONSOLE_PAGE_SIZE - 1;
+
     private final VertebrateQuery vertebrateQuery;
     private final TreeOfLifeQuery treeOfLifeQuery;
     private final CitationAssociationQuery citationAssociationQuery;
     private final CitationQuery citationQuery;
+    private final JournalQuery journalQuery;
     private final DescriptionRenderer descriptionRenderer = new DescriptionRenderer(List.of());
 
     VertebratesController(VertebrateQuery vertebrateQuery, TreeOfLifeQuery treeOfLifeQuery,
-                          CitationAssociationQuery citationAssociationQuery, CitationQuery citationQuery) {
+                          CitationAssociationQuery citationAssociationQuery, CitationQuery citationQuery,
+                          JournalQuery journalQuery) {
         this.vertebrateQuery = vertebrateQuery;
         this.treeOfLifeQuery = treeOfLifeQuery;
         this.citationAssociationQuery = citationAssociationQuery;
         this.citationQuery = citationQuery;
+        this.journalQuery = journalQuery;
     }
 
     // ── Lists ────────────────────────────────────────────────────────────
@@ -160,7 +177,9 @@ public class VertebratesController {
     // ── Rank pages ───────────────────────────────────────────────────────
 
     @GetMapping("/vertebrates/orders/{name}")
-    String orderDetail(@PathVariable("name") VertebrateOrderName orderName, HttpServletResponse response, Model model) {
+    String orderDetail(@PathVariable("name") VertebrateOrderName orderName,
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         Optional<VertebrateOrder> found = known("orderDetail", orderName, vertebrateQuery.orders());
         if (found.isEmpty()) {
             return notInCatalog(response, model, orderName);
@@ -170,11 +189,13 @@ public class VertebratesController {
                 .filter(observer.validState("orderDetail", Level.WARN, (s, row) -> s.namedEntity(row, "family")))
                 .map(RankView::of)
                 .toList();
-        return rankPage(RankView.of(order), order, null, null, "Families in this order", families, model);
+        return rankPage(RankView.of(order), order, null, null, "Families in this order", families, journalPage, request, model);
     }
 
     @GetMapping("/vertebrates/families/{name}")
-    String familyDetail(@PathVariable("name") VertebrateFamilyName familyName, HttpServletResponse response, Model model) {
+    String familyDetail(@PathVariable("name") VertebrateFamilyName familyName,
+                        @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                        HttpServletRequest request, HttpServletResponse response, Model model) {
         Optional<VertebrateFamily> found = known("familyDetail", familyName, vertebrateQuery.families());
         if (found.isEmpty()) {
             return notInCatalog(response, model, familyName);
@@ -185,11 +206,13 @@ public class VertebratesController {
                 .filter(observer.validState("familyDetail", Level.WARN, (s, row) -> s.namedEntity(row, "genus")))
                 .map(RankView::of)
                 .toList();
-        return rankPage(RankView.of(family), order, family, null, "Genera in this family", genera, model);
+        return rankPage(RankView.of(family), order, family, null, "Genera in this family", genera, journalPage, request, model);
     }
 
     @GetMapping("/vertebrates/genera/{name}")
-    String genusDetail(@PathVariable("name") VertebrateGenusName genusName, HttpServletResponse response, Model model) {
+    String genusDetail(@PathVariable("name") VertebrateGenusName genusName,
+                       @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         Optional<VertebrateGenus> found = known("genusDetail", genusName, vertebrateQuery.genera());
         if (found.isEmpty()) {
             return notInCatalog(response, model, genusName);
@@ -203,11 +226,13 @@ public class VertebratesController {
                 .filter(observer.validState("genusDetail", Level.WARN, (s, row) -> s.namedEntity(row, "species")))
                 .map(one -> RankView.of(one, genus))
                 .toList();
-        return rankPage(RankView.of(genus), order, family, genus, "Species in this genus", species, model);
+        return rankPage(RankView.of(genus), order, family, genus, "Species in this genus", species, journalPage, request, model);
     }
 
     @GetMapping("/vertebrates/{name}")
-    String speciesDetail(@PathVariable("name") VertebrateSpeciesName speciesName, HttpServletResponse response, Model model) {
+    String speciesDetail(@PathVariable("name") VertebrateSpeciesName speciesName,
+                         @RequestParam(name = "journalPage", defaultValue = "0") Integer journalPage,
+                         HttpServletRequest request, HttpServletResponse response, Model model) {
         Optional<VertebrateSpecies> found = known("speciesDetail", speciesName, vertebrateQuery.species());
         if (found.isEmpty()) {
             return notInCatalog(response, model, speciesName);
@@ -220,7 +245,7 @@ public class VertebratesController {
         VertebrateOrder order = family == null
                 ? null
                 : parent(vertebrateQuery.orders().getByName(family.orderName()), "order");
-        return rankPage(RankView.of(species, genus), order, family, genus, "", List.of(), model);
+        return rankPage(RankView.of(species, genus), order, family, genus, "", List.of(), journalPage, request, model);
     }
 
     /**
@@ -228,7 +253,8 @@ public class VertebratesController {
      * rank, and a rank that could not be read is null, which shortens the breadcrumb.
      */
     private String rankPage(RankView subject, @Nullable VertebrateOrder order, @Nullable VertebrateFamily family,
-                            @Nullable VertebrateGenus genus, String childrenTitle, List<RankView> children, Model model) {
+                            @Nullable VertebrateGenus genus, String childrenTitle, List<RankView> children,
+                            Integer journalPage, HttpServletRequest request, Model model) {
         List<RankView> ancestors = Stream.of(
                 order == null ? null : RankView.of(order),
                 family == null ? null : RankView.of(family),
@@ -251,8 +277,67 @@ public class VertebratesController {
         model.addAttribute("children", children.stream()
                 .sorted(Comparator.comparing(RankView::title, String.CASE_INSENSITIVE_ORDER))
                 .toList());
+        addPhotos(subject, children, model);
+        // a sighting is of a kind of animal: only a species page offers to start one
+        model.addAttribute("observable", subject.name() instanceof VertebrateSpeciesName);
+        addYourJournal(subject, journalPage, request, model);
         addDescription(model, subject.description());
         return "vertebrates/rank";
+    }
+
+    /** The photos of the page's own rank, and for each card those of its rank and every rank under it. */
+    private void addPhotos(RankView subject, List<RankView> children, Model model) {
+        MethodObserver methodObserver = observer.forMethod("addPhotos");
+        model.addAttribute("photos", vertebrateQuery.images().forParentName(subject.name()).stream()
+                // a stored image that fails its invariants is counted to fix and left out; the rest still show
+                .filter(methodObserver.validState(Level.WARN, (s, image) -> s.namedEntity(image, "image")))
+                .map(OrganismImage::photo)
+                .toList());
+        if (children.isEmpty()) {
+            return;
+        }
+        ImageGallery gallery = vertebrateQuery.images()
+                .forRankHierarchies(children.stream().map(RankView::name).collect(Collectors.toSet()));
+        model.addAttribute("childPhotos", children.stream()
+                .collect(Collectors.toMap(RankView::name, child -> gallery.forEntity(child.name()).stream()
+                        .filter(methodObserver.validState(Level.WARN, (s, image) -> s.namedEntity(image, "childImage")))
+                        .map(OrganismImage::photo)
+                        .toList())));
+    }
+
+    /**
+     * The page's private section, "Your journal (only you see this)": one page of the signed-in naturalist's own sightings
+     * with exactly this rank as a participant, and the photos of them tagged with it. Signed out, nothing is read.
+     */
+    private void addYourJournal(RankView subject, Integer journalPage, HttpServletRequest request, Model model) {
+        Object slug = request.getAttribute(CURRENT_NATURALIST_ATTRIBUTE);
+        if (!(slug instanceof String signedIn) || signedIn.isBlank()) {
+            return;
+        }
+        MethodObserver methodObserver = observer.forMethod("addYourJournal");
+        NaturalistName me = NaturalistName.of(signedIn);
+        methodObserver.state(s -> s
+                .entityName(me, "naturalist"))
+                .throwWhenInvalid();
+        int asked = methodObserver.arguments(i -> i
+                .atLeast(journalPage, 0, "journalPage")
+                .atMost(journalPage, MAX_JOURNAL_PAGE, "journalPage"))
+                .observe(Level.INFO)
+                .isNotValid() ? 0 : journalPage;
+        EntityRef rank = refOf(subject.name());
+        PageRequest pageRequest = PageRequest.console(asked);
+        Page<Sighting> rows = journalQuery.sightings().forNaturalistAndParticipant(me, rank, pageRequest);
+        Page<Sighting> sightings = methodObserver.state(s -> s.valueObject(rows, "sightingPage"))
+                .observe(Level.WARN)
+                .whenValid(() -> Pages.validRows(rows,
+                        methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "sighting"))))
+                .otherwise(() -> Pages.empty(pageRequest));
+        Set<SightingId> ids = sightings.content().stream().map(Sighting::id).collect(Collectors.toSet());
+        List<SightingPhoto> photos = ids.isEmpty() ? List.of() : journalQuery.photos().forSightings(ids).stream()
+                .filter(methodObserver.validState(Level.WARN, (s, photo) -> s.namedEntity(photo, "sightingPhoto")))
+                .filter(photo -> photo.shows().contains(rank))
+                .toList();
+        model.addAttribute("yourJournal", new VertebrateJournalSection(sightings, photos, subject.url(), rank));
     }
 
     /** The record {@code name} asks for; empty, and counted, when the name is no slug, is not held, or is held but broken. */
