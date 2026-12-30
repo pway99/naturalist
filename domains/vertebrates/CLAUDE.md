@@ -17,12 +17,13 @@ Design: [`2026-12-29-vertebrates-domain-design.md`](../../docs/plans/2026-12-29-
 ## Facts found on a rank above
 
 `VertebrateQuery.factsOf(order, ranks)` takes the ranks its caller has read, nearest first, and reads each kind of fact
-for all of them in one batch. The nearest rank that has one wins.
-`VertebrateFacts.inherited(fact)` says whether it came from above, and the page then names the rank.
+for all of them in one batch. Each collection then says which fact holds for the rank (`VertebrateFactCollection.factFor`):
+the nearest one, its own first. `VertebrateFacts.inherited(fact)` says whether it came from above, and the page then names
+the rank.
 
-**Venom is stricter.** Only `DANGEROUS` reaches the ranks below. `MILD` and `NOT_VENOMOUS` count only for the rank they
-were recorded for, since either could play down a dangerous relative. A rank's own record always wins. When sources
-disagree, record the more cautious one.
+**Venom is stricter.** Only `DANGEROUS` reaches the ranks below (`ReptileVenom.holdsBelow`). `MILD` and `NOT_VENOMOUS`
+count only for the rank they were recorded for, since either could play down a dangerous relative. A rank's own record
+always wins. When sources disagree, record the more cautious one.
 
 ## What a reptile's page must say
 
