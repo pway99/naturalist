@@ -44,7 +44,7 @@ class VertebrateFactsFactoryTest {
         VertebrateFacts facts = query.factsOf(HUMMINGBIRD).orElseThrow();
 
         assertThat(facts.group()).isEqualTo(VertebrateGroup.BIRD);
-        assertThat(facts.diet().foods()).containsExactlyInAnyOrder(Food.NECTAR, Food.INVERTEBRATES);
+        assertThat(facts.diet().foods()).containsExactlyInAnyOrder(VertebrateFood.NECTAR, VertebrateFood.INVERTEBRATES);
         assertThat(facts.activity().times()).containsExactly(ActivityTime.DAY);
         assertThat(facts.nesting().nest()).isEqualTo(NestType.CUP);
         assertThat(facts.venom()).isNull();
@@ -65,11 +65,11 @@ class VertebrateFactsFactoryTest {
     @Test
     void aFactMissingFromARankComesFromTheNearestAboveIt() {
         nte.getNamed(VertebrateDietTestEntitySource.class).insert(new VertebrateDiet(
-                VertebrateDietId.create(), VIPERS, Set.of(Food.BIRDS)));
+                VertebrateDietId.create(), VIPERS, Set.of(VertebrateFood.BIRDS)));
         assertThat(query.factsOf(RATTLESNAKES).orElseThrow().diet().subject()).isEqualTo(VIPERS);
 
         nte.getNamed(VertebrateDietTestEntitySource.class).insert(new VertebrateDiet(
-                VertebrateDietId.create(), RATTLESNAKES, Set.of(Food.MAMMALS)));
+                VertebrateDietId.create(), RATTLESNAKES, Set.of(VertebrateFood.MAMMALS)));
         VertebrateFacts genus = query.factsOf(RATTLESNAKES).orElseThrow();
         VertebrateFacts species = query.factsOf(RATTLESNAKE).orElseThrow();
 
