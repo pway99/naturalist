@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.vertebrates.VertebratesDomain;
 import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
@@ -19,7 +20,7 @@ import java.util.Set;
 
 /**
  * Stands in for the organism domains a shared photo reaches: one {@link SharedPhotoReceiver} for each domain the
- * journal fixtures and their corrections draw from (insects, plants and arachnids), each recording what it was handed.
+ * journal fixtures and their corrections draw from (insects, plants, arachnids and vertebrates), each recording what it was handed.
  * Like the real domains, a share and a withdraw are idempotent on the photo: {@link #listed()} is what each rank's page
  * would show. A test scripts the ancestors a receiver lists with {@link #listAncestors}, and one failing withdraw with
  * {@link #failNextWithdraw}. The journal's tests write no organism domain.
@@ -42,7 +43,8 @@ public final class EcologyRecordingSharedPhotoReceivers {
     private boolean failNextWithdraw;
     private EntityRef failNextShareOf;
     private final List<SharedPhotoReceiver> receivers = List.of(
-            new Recording(new InsectsDomain()), new Recording(new PlantsDomain()), new Recording(new ArachnidsDomain()));
+            new Recording(new InsectsDomain()), new Recording(new PlantsDomain()), new Recording(new ArachnidsDomain()),
+            new Recording(new VertebratesDomain()));
 
     /** The receivers, one per domain, as the app gathers its own. */
     public List<SharedPhotoReceiver> receivers() {

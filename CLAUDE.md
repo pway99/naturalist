@@ -162,8 +162,8 @@ measurements                →  framework
 authority                   →  framework
 ecology-api                 →  framework, identifiers, catalog, observation, measurements, taxonomy (a zone
                                summary orders references by rank)
-ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api (its fixtures' and codec
-                               mock's participant names), framework-test, identifiers-test
+ecology-repository-test     →  ecology-api, insects-api, plants-api, arachnids-api, vertebrates-api (its
+                               fixtures' and codec mock's participant names), framework-test, identifiers-test
 ecology-core                →  ecology-api, zone-api, sensors-api, soil-api, catalog, taxonomy,
                                identification-api (a sighting's identify row; the identification worker answers its
                                refusals), photos-api (PhotoCommand: a

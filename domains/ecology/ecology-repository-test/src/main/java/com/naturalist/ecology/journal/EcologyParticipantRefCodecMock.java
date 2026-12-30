@@ -1,5 +1,7 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.vertebrates.VertebratesDomain;
+import com.naturalist.vertebrates.VertebrateRankName;
 import com.naturalist.arachnids.ArachnidRankName;
 import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.EntityRef;
@@ -17,10 +19,10 @@ import com.naturalist.taxonomy.LinealRank;
 import org.jspecify.annotations.Nullable;
 
 /**
- * In-memory {@link ParticipantRefCodec} over the three domains the ecology fixtures draw participants from: the
+ * In-memory {@link ParticipantRefCodec} over the organism domains a participant comes from: the
  * api-only counterpart of the composition root's codec, which delegates to the domains' own resolvers. It
- * rebuilds the same {@link InsectsDomain} / {@link PlantsDomain} / {@link ArachnidsDomain} references the
- * fixtures' JSON does.
+ * rebuilds the same {@link InsectsDomain} / {@link PlantsDomain} / {@link ArachnidsDomain} / {@link VertebratesDomain}
+ * references the fixtures' JSON does.
  */
 @MockDomainService
 class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
@@ -30,6 +32,7 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
     private static final InsectsDomain INSECTS = new InsectsDomain();
     private static final PlantsDomain PLANTS = new PlantsDomain();
     private static final ArachnidsDomain ARACHNIDS = new ArachnidsDomain();
+    private static final VertebratesDomain VERTEBRATES = new VertebratesDomain();
 
     @Override
     public boolean supports(EntityRef ref) {
@@ -37,7 +40,7 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
             return false;
         }
         return ref.name() instanceof InsectRankName || ref.name() instanceof PlantRankName
-                || ref.name() instanceof ArachnidRankName;
+                || ref.name() instanceof ArachnidRankName || ref.name() instanceof VertebrateRankName;
     }
 
     @Override
@@ -45,13 +48,17 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
         observer.arguments("rankOf", i -> i
                 .valueObject(ref, "ref")
                 .isTrue(ref, r -> r.name() instanceof InsectRankName || r.name() instanceof PlantRankName
-                        || r.name() instanceof ArachnidRankName, "knownRankedName"))
+                                || r.name() instanceof ArachnidRankName || r.name() instanceof VertebrateRankName,
+                        "knownRankedName"))
                 .throwWhenInvalid();
         if (ref.name() instanceof InsectRankName insect) {
             return insect.rank().name();
         }
         if (ref.name() instanceof ArachnidRankName arachnid) {
             return arachnid.rank().name();
+        }
+        if (ref.name() instanceof VertebrateRankName vertebrate) {
+            return vertebrate.rank().name();
         }
         return ((PlantRankName) ref.name()).rank().name();
     }
@@ -62,7 +69,7 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
         if (methodObserver.arguments(i -> i
                 .notBlank(domain, "domain")
                 .isTrue(INSECTS.value().equals(domain) || PLANTS.value().equals(domain)
-                        || ARACHNIDS.value().equals(domain), "knownDomain")
+                        || ARACHNIDS.value().equals(domain) || VERTEBRATES.value().equals(domain), "knownDomain")
                 .notBlank(rank, "rank")
                 .enumValue(rank, LinealRank.class, "rank")
                 .kebabFormat(name, "name"))
@@ -88,6 +95,15 @@ class EcologyParticipantRefCodecMock implements ParticipantRefCodec {
                 return null;
             }
             return new EntityRef(ARACHNIDS, (EntityName) ArachnidRankName.of(name, linealRank));
+        }
+        if (VERTEBRATES.value().equals(domain)) {
+            if (methodObserver.state(s -> s
+                    .isTrue(linealRank, VertebrateRankName::isVertebrateRank, "vertebrateRank"))
+                    .observe(Level.WARN)
+                    .isNotValid()) {
+                return null;
+            }
+            return new EntityRef(VERTEBRATES, (EntityName) VertebrateRankName.of(name, linealRank));
         }
         if (methodObserver.state(s -> s
                 .isTrue(linealRank, PlantRankName::isPlantRank, "plantRank"))
