@@ -81,6 +81,15 @@ class SearchControllerWebMvcTest {
     }
 
     @Test
+    void search_forRattlesnake_findsItUnderBirdsAndReptiles() throws Exception {
+        mockMvc.perform(get("/search").param("q", "rattlesnake")
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Birds and reptiles")))
+                .andExpect(content().string(containsString("/vertebrates/crotalus-oreganus")));
+    }
+
+    @Test
     void search_forAraneae_returnsNothingUnderInsects() throws Exception {
         mockMvc.perform(get("/search").param("q", "araneae")
                 .with(user("naturalist").roles("ADMIN")))

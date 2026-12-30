@@ -384,6 +384,10 @@ public class InsectsController {
             // a checked kebab-case slug, which is why plain concatenation is safe
             return "redirect:/arachnids/clades/" + NamedValues.value(slug);
         }
+        if (clade.region() == CladeRegion.VERTEBRATE) {
+            // a checked kebab-case slug, which is why plain concatenation is safe
+            return "redirect:/vertebrates/clades/" + NamedValues.value(slug);
+        }
         Description description = clade.description();
         // a clade page without its description renders the rest of the page: counted, our tree to fix
         boolean described = !methodObserver.state(i -> i

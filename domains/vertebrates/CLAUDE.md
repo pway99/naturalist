@@ -1,0 +1,49 @@
+# Vertebrates Domain
+
+Conventions for the vertebrates domain: birds and reptiles today. Insects is the reference for everything not said here.
+Design: [`2026-12-29-vertebrates-domain-design.md`](../../docs/plans/2026-12-29-vertebrates-domain-design.md).
+
+## The three rules of the model
+
+1. **A shared record holds only what every vertebrate has.** `VertebrateOrder`, `VertebrateFamily`, `VertebrateGenus` and
+   `VertebrateSpecies` never grow a field that only one group can fill.
+2. **A fact is a record of its own, attached to any rank.** Diet and activity are for every group. `BirdNesting` lives in
+   `bird`; `ReptileVenom` and `ReptileBirth` in `reptile`. A new group adds a sub-package with its own facts and touches
+   no existing record.
+3. **The group is decided once, on the order** (`VertebrateOrder.group`). Nothing below it repeats the group. A page shows
+   a fact because it is recorded, never because of the group. Only three places ask the group: `VertebrateFactsFactory`
+   (which facts to read), the list pages, and a rank page's breadcrumb and safety notice.
+
+## Facts found on a rank above
+
+`VertebrateQuery.factsOf(order, ranks)` takes the ranks its caller has read, nearest first, and reads each kind of fact
+for all of them in one batch. Each collection then says which fact holds for the rank (`VertebrateFactCollection.factFor`):
+the nearest one, its own first. `VertebrateFacts.inherited(fact)` says whether it came from above, and the page then names
+the rank.
+
+**Venom is stricter.** Only `DANGEROUS` reaches the ranks below (`ReptileVenom.holdsBelow`). `MILD` and `NOT_VENOMOUS`
+count only for the rank they were recorded for, since either could play down a dangerous relative. A rank's own record
+always wins. When sources disagree, record the more cautious one.
+
+## What a reptile's page must say
+
+- A dangerous reptile's page opens with the notice, before any other fact, told by words and outline as well as colour.
+- With no venom record: "We don't know yet if this is venomous. Don't touch it." Never "not venomous" by default. A page
+  whose order could not be read says the same.
+- Every reptile page says to watch and not touch.
+
+`VertebratesPagesWebMvcTest` holds all three. Do not soften them.
+
+## Placement on the tree of life
+
+`placedIn` is a plain clade name with no foreign key. Orders carry it (`aves` or `reptilia`). A family carries one only
+where the order leaves something unsaid: Squamata holds both lizards and snakes, so a snake family names `serpentes` and a
+lizard family `reptilia`. A squamate family with none is listed "Snakes and lizards, not sorted yet", never as a lizard.
+Clade links for Vertebrata and below go to `/vertebrates/clades/{slug}` from every console.
+
+## Seed data
+
+Real animals of one region, each fact cited to a published source through library's citations. The seed is deployed: the
+same rows are in `deploy/migrations/2026-12-29-add-vertebrates.sql`. Facts are recorded only by seed data or a migration;
+there is no form and no write command yet. No bird order has an EOL page, so the page shows its other source and no
+EOL link.

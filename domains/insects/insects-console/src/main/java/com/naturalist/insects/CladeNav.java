@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
  * Where a step of the insect tree-of-life trail links to, so the breadcrumb never strands the naturalist in the
  * shared tree-of-life browser. A clade's {@link CladeStep#region() region} routes it to its in-console page: plant
  * clades cross into the <em>plants</em> console ({@code /plants/clades/{slug}}), Arachnida and the clades within it
- * into the <em>arachnids</em> console ({@code /arachnids/clades/{slug}}); the other animal clades, and the shared
+ * into the <em>arachnids</em> console ({@code /arachnids/clades/{slug}}), Vertebrata and the clades within it into the
+ * <em>vertebrates</em> console ({@code /vertebrates/clades/{slug}}); the other animal clades, and the shared
  * Eukaryota root, stay in the insects console ({@code /insects/clades/{slug}}). A plain node of EOL's tree, which no
  * clade bookmarks, has no clade page: it
  * links to its taxon page in our own EOL browser ({@code /eol/pages/{id}}), or nowhere when EOL gives it no page id.
@@ -42,7 +43,8 @@ public final class CladeNav {
         return switch (step.region()) {
             case ARACHNID -> "/arachnids/clades/" + slug;
             case PLANT -> "/plants/clades/" + slug;
-            case ANIMAL, VERTEBRATE, ROOT -> "/insects/clades/" + slug;
+            case VERTEBRATE -> "/vertebrates/clades/" + slug;
+            case ANIMAL, ROOT -> "/insects/clades/" + slug;
         };
     }
 }

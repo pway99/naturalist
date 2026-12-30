@@ -117,6 +117,8 @@
                     <li><a href="/plants">Plants</a></li>
                     <li><a href="/insects">Insects</a></li>
                     <li><a href="/arachnids">Arachnids</a></li>
+                    <li><a href="/birds">Birds</a></li>
+                    <li><a href="/reptiles">Reptiles</a></li>
                     <li><a href="/chemistry">Chemistry</a></li>
                     <li><a href="/chemistry/products">Products</a></li>
                     <li>

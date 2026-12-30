@@ -64,6 +64,13 @@ class ArachnidsOrderDetailTemplateTest {
     }
 
     @Test
+    void aVertebrateClade_redirectsToTheVertebratesConsole() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/clades/aves"))
+                .andExpect(MockMvcResultMatchers.status().is3xxRedirection())
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/vertebrates/clades/aves"));
+    }
+
+    @Test
     void aPlantClade_redirectsToThePlantsConsole() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.get("/arachnids/clades/angiosperms"))
                 .andExpect(MockMvcResultMatchers.status().is3xxRedirection())

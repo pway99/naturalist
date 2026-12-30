@@ -104,6 +104,7 @@ class SecurityConfiguration {
                                 // (they fall through to anyRequest below).
                                 .requestMatchers(HttpMethod.GET,
                                         "/insects/**", "/plants/**", "/arachnids/**",
+                                        "/birds", "/reptiles", "/vertebrates", "/vertebrates/**",
                                         "/citations/**", "/concepts/**", "/glossary/**", "/clades", "/clades/**",
                                         "/eol", "/eol/**").permitAll()
                                 // A catalogued compound's 3D model, drawn on the public relationship graph (Pat,

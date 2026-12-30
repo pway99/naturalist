@@ -111,6 +111,10 @@ domains/
                         the keeper;
                         identification-test-context serves them to other domains' tests;
                         identification-console: the shared /identify page, which records into the journal)
+  vertebrates/        — birds and reptiles, in one domain with a sub-domain for each group (fish, mammals and
+                        amphibians later): ranks that ask nothing group-specific, and facts of their own
+                        attached to any rank (vertebrates-api, -core, -repository-test, -repository-rdbms,
+                        -test-context, -console: /birds, /reptiles, /vertebrates)
 external-authorities/
   eol/                — EOL: eol-api (the Dynamic Hierarchy model and EolHierarchyQuery; EolPageId lives in identifiers),
                         eol-core, eol-repository-test, eol-repository-rdbms, eol-client,
@@ -225,6 +229,10 @@ insects-console, plants-console, arachnids-console
                                (RankPhotoQuery, through MovableRankPhotos: which photos get "Wrong organism?"), besides
                                their own api, core and the kernels and apis they read; ecology-test-context,
                                ecology-repository-test and identification-test-context in their tests only
+vertebrates-console         →  vertebrates-api, catalog, library-api (TreeOfLifeQuery, CitationQuery), spring-web,
+                               spring-webmvc, spring-context; vertebrates-, clades- and library-test-context in its
+                               tests only. It has no journal section or photos yet
+vertebrates-test-context    →  vertebrates-api, vertebrates-core, vertebrates-repository-test
 library-console, soil-console, chemistry-console
                             →  in their tests only: catalog-inmem, for the real catalog; library-console also
                                clades-test-context, clades-repository-test and insects-test-context; soil-console also
@@ -240,11 +248,11 @@ Rules:
    `biogeography`, `measurements`, `catalog`, `authority` and `eol-api`.
    Nothing else: never `language-model-api` (only a core calls the model, and no api exposes it), and never
    another domain's api, core, repository-test or repository-rdms. Who uses what today:
-   `taxonomy` in arachnids, ecology, identification, insects, library, microbes, plants and worms; `observation` in
+   `taxonomy` in arachnids, ecology, identification, insects, library, microbes, plants, vertebrates and worms; `observation` in
    arachnids, ecology, identification, insects, photos, plants and zone; `habitat` in insects; `biogeography` in
    plants; `measurements` in chemistry, ecology, microbes, sensors, soil, weather and zone; `catalog` in arachnids,
-   chemistry, ecology, identification, insects, library and plants; `authority` in clades, insects, library and `eol-api`; `eol-api` in
-   clades, identification and library. The organism apis (insects, plants, arachnids) never depend on `eol-api`: what
+   chemistry, ecology, identification, insects, library, plants and vertebrates; `authority` in clades, insects, library and `eol-api`; `eol-api` in
+   clades, identification and library. The organism apis (insects, plants, arachnids, vertebrates) never depend on `eol-api`: what
    they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly (Pat, 2026-12-17).
 2. core may import another domain's **api** only — never its core, repository-test, or
    repository-rdms.

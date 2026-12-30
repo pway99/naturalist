@@ -14,8 +14,10 @@ with `docs/briefings/insects-domain.md`.
 **Audience.** `insects` is complete and is the reference. `plants` is mid-migration
 (see [the consistency plan](2026-08-15-plants-domain-consistency-plan.md)). `arachnids`
 has a rank layer, observations and photos since 2026-12-06 (no identification yet).
+`vertebrates` has a rank layer and facts for birds and reptiles since 2026-12-29 (no photos,
+journal or identification yet; see [its design](2026-12-29-vertebrates-domain-design.md)).
 `worms` and `microbes` hold a single `*Species` record each with no rank layer.
-`fungi`, `molluscs` and `vertebrates` are empty. Five domains will each re-derive this
+`fungi` and `molluscs` are empty. Four domains will each re-derive this
 otherwise.
 
 ---
