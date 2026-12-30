@@ -15,15 +15,15 @@ import java.time.Instant;
 import java.util.function.Consumer;
 
 /**
- * The root entity of a {@link Stakeout}: what the stakeout itself is. A timed watch of one target (usually a plant or
- * a patch), when and where, for how long, and what the naturalist noted. What came to the target is the aggregate's
- * list of {@link StakeoutFind}s. Owned by {@code observedBy}.
+ * The root entity of a {@link Stakeout}: what the stakeout itself is. A timed watch of one target (an organism or a
+ * zone), when and where, for how long, and what the naturalist noted. What came to the organism, or was spotted in
+ * the zone, is the aggregate's list of {@link StakeoutFind}s. Owned by {@code observedBy}.
  */
 @AggregateRoot
 public record StakeoutInfo(
         StakeoutId id,
         NaturalistName observedBy,
-        Participant target,
+        StakeoutTarget target,
         Instant startedOn,
         Duration duration,
         @Nullable ZoneId zone,
@@ -42,13 +42,24 @@ public record StakeoutInfo(
     public static final int MAX_NOTES_LENGTH = 2000;
 
     /**
-     * A new stakeout's root, with a new id. The finds are the aggregate's: build them with
+     * A new root of an organism's stakeout, with a new id. The finds are the aggregate's: build them with
      * {@link StakeoutFind#of} on this info's id.
      */
     public static StakeoutInfo of(NaturalistName observedBy, Participant target, Instant startedOn, Duration duration,
                                   @Nullable ZoneId zone, @Nullable SubZoneName subZone, @Nullable GridCell area,
                                   @Nullable String notes) {
-        return new StakeoutInfo(StakeoutId.create(), observedBy, target, startedOn, duration, zone, subZone, area, notes);
+        return new StakeoutInfo(StakeoutId.create(), observedBy, new StakeoutTarget.OfOrganism(target), startedOn,
+                duration, zone, subZone, area, notes);
+    }
+
+    /**
+     * A new root of a zone's stakeout, with a new id. The finds are the aggregate's: build them with
+     * {@link StakeoutFind#spotted} on this info's id.
+     */
+    public static StakeoutInfo ofZone(NaturalistName observedBy, Instant startedOn, Duration duration, ZoneId zone,
+                                      @Nullable SubZoneName subZone, @Nullable String notes) {
+        return new StakeoutInfo(StakeoutId.create(), observedBy, new StakeoutTarget.OfZone(), startedOn, duration,
+                zone, subZone, null, notes);
     }
 
     @Override
@@ -63,14 +74,19 @@ public record StakeoutInfo(
                 .entityNameOrNull(subZone, "subZone")
                 .valueObjectOrNull(area, "area")
                 .whenNotNull(notes, c -> c.maxLength(notes, MAX_NOTES_LENGTH, "notes"))
-                .isTrue(subZoneHasZone(), "subZoneHasZone");
+                .isTrue(subZoneHasZone(), "subZoneHasZone")
+                .isTrue(watchedZoneGiven(), "watchedZoneGiven");
     }
 
     private boolean subZoneHasZone() {
         return subZone == null || zone != null;
     }
 
-    public StakeoutInfo withTarget(Participant target) {
+    private boolean watchedZoneGiven() {
+        return !(target instanceof StakeoutTarget.OfZone) || zone != null;
+    }
+
+    public StakeoutInfo withTarget(StakeoutTarget target) {
         return new StakeoutInfo(id, observedBy, target, startedOn, duration, zone, subZone, area, notes);
     }
 

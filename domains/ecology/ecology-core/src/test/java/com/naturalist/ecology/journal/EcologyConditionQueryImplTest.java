@@ -167,6 +167,18 @@ class EcologyConditionQueryImplTest {
     }
 
     @Test
+    void forEntries_aZoneStakeout_isLookedUpFromItsZone() {
+        reading("2026-06-01T12:00:00Z", "18.5");
+        Stakeout watched = Stakeout.of(StakeoutInfo.ofZone(PATRICK, NOON, Duration.ofMinutes(10), BACKYARD, null, null),
+                List.of());
+
+        Conditions result = conditions.forEntries(List.of(), List.of(watched)).of(watched.id());
+
+        assertThat(result.soilProfile()).isEqualTo(SoilProfileName.of("backyard"));
+        assertThat(result.soilTemperature().celsius()).isEqualTo(celsius("18.5"));
+    }
+
+    @Test
     void forEntries_aSubZoneEntryPrefersItsSubZonesSensor() {
         sensor(NORTH_PROBE, BACKYARD, NORTH, "6.0");
         reading(BACKYARD_EC, BACKYARD, null, "2026-06-01T12:00:00Z", "20.0");

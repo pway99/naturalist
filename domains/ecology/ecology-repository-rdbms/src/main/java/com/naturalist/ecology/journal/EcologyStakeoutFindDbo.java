@@ -17,7 +17,9 @@ import java.util.function.Consumer;
 
 /**
  * Persistence view of a {@link StakeoutFind}: a surrogate-UUID row holding a within-ecology key to its stakeout. The
- * visitor is a cross-domain {@link EntityRef} stored flat (no FK) and rebuilt through the {@link ParticipantRefCodec}.
+ * organism found is a cross-domain {@link EntityRef} stored flat (no FK) and rebuilt through the
+ * {@link ParticipantRefCodec}. A row with a {@code kind} is a {@link Found.Visitor}; one without is a
+ * {@link Found.Spotted}.
  */
 @DboSchema(table = "stakeout_find", primaryKey = "id",
         foreignKeys = @Fk(columns = "stakeout_id", references = "stakeout(id)"),
@@ -25,11 +27,13 @@ import java.util.function.Consumer;
 final class EcologyStakeoutFindDbo implements Dbo {
     String id;             // the StakeoutFindId's UUID as text; the mapper casts it (::uuid)
     String stakeoutId;     // the stakeout's UUID as text
-    String subjectDomain;
+    String subjectDomain;  // nullable group: the three are null together for something in words only
     String subjectRank;
     String subjectName;
-    String kind;           // InteractionKind constant name
-    Integer count;
+    String kind;           // InteractionKind constant name; null for something spotted
+    Integer count;         // nullable for something spotted
+    String words;          // nullable
+    String lookedWhere;    // nullable; LookedWhere constant name
 
     private static final Observer observer = Observer.forClass(EcologyStakeoutFindDbo.class);
 
@@ -41,12 +45,26 @@ final class EcologyStakeoutFindDbo implements Dbo {
         EcologyStakeoutFindDbo d = new EcologyStakeoutFindDbo();
         d.id = NamedValues.value(find.id()).toString();
         d.stakeoutId = NamedValues.value(find.stakeoutId()).toString();
-        EntityRef subject = find.subject();
-        d.subjectDomain = subject.domain().value();
-        d.subjectRank = codec.rankOf(subject);
-        d.subjectName = NamedValues.value(subject.name());
-        d.kind = find.kind().name();
-        d.count = find.count();
+        switch (find.found()) {
+            case Found.Visitor visitor -> {
+                d.subjectDomain = visitor.subject().domain().value();
+                d.subjectRank = codec.rankOf(visitor.subject());
+                d.subjectName = NamedValues.value(visitor.subject().name());
+                d.kind = visitor.kind().name();
+                d.count = visitor.count();
+            }
+            case Found.Spotted spotted -> {
+                EntityRef subject = spotted.subject();
+                if (subject != null) {
+                    d.subjectDomain = subject.domain().value();
+                    d.subjectRank = codec.rankOf(subject);
+                    d.subjectName = NamedValues.value(subject.name());
+                }
+                d.words = spotted.words();
+                d.lookedWhere = spotted.where() == null ? null : spotted.where().name();
+                d.count = spotted.count();
+            }
+        }
         return d;
     }
 
@@ -56,13 +74,23 @@ final class EcologyStakeoutFindDbo implements Dbo {
                 .notNull(codec, "codec"))
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
-        // a subject the codec cannot resolve reads as null: the find is invalid and its consumer decides
+        // what cannot be read makes an invalid find, and its consumer decides
+        Found found;
+        if (kind != null) {
+            // a visitor's subject the codec cannot resolve reads as null
+            found = new Found.Visitor(codec.resolve(subjectDomain, subjectRank, subjectName),
+                    Enums.named(InteractionKind.class, kind), count);
+        } else {
+            EntityRef subject = subjectDomain == null ? null : codec.resolve(subjectDomain, subjectRank, subjectName);
+            LookedWhere where = Enums.named(LookedWhere.class, lookedWhere);
+            // words alone never stand in for a stored name or place that cannot be read: saving would erase it
+            boolean unreadable = subjectDomain != null && subject == null || lookedWhere != null && where == null;
+            found = unreadable ? null : new Found.Spotted(subject, words, where, count);
+        }
         return new StakeoutFind(
                 NamedValues.read(StakeoutFindId.class, id),
                 NamedValues.read(StakeoutId.class, stakeoutId),
-                codec.resolve(subjectDomain, subjectRank, subjectName),
-                Enums.named(InteractionKind.class, kind),
-                count);
+                found);
     }
 
     @Override
@@ -70,15 +98,40 @@ final class EcologyStakeoutFindDbo implements Dbo {
         return c -> c
                 .isTrue(NamedValues.read(StakeoutFindId.class, id) != null, "id")
                 .isTrue(NamedValues.read(StakeoutId.class, stakeoutId) != null, "stakeoutId")
-                .notBlank(subjectDomain, "subjectDomain")
-                .maxLength(subjectDomain, 64, "subjectDomain")
-                .notBlank(subjectRank, "subjectRank")
-                .maxLength(subjectRank, 32, "subjectRank")
-                .notBlank(subjectName, "subjectName")
-                .maxLength(subjectName, 128, "subjectName")
-                .notBlank(kind, "kind")
-                .maxLength(kind, 32, "kind")
-                .enumValue(kind, InteractionKind.class, "kind")
-                .atLeast(count, 1, "count");
+                .isTrue(visitorOrSpotted(), "visitorOrSpotted")
+                .whenNotNull(subjectDomain, s -> s
+                        .notBlank(subjectDomain, "subjectDomain")
+                        .maxLength(subjectDomain, 64, "subjectDomain"))
+                .whenNotNull(subjectRank, s -> s
+                        .notBlank(subjectRank, "subjectRank")
+                        .maxLength(subjectRank, 32, "subjectRank"))
+                .whenNotNull(subjectName, s -> s
+                        .notBlank(subjectName, "subjectName")
+                        .maxLength(subjectName, 128, "subjectName"))
+                .whenNotNull(kind, k -> k
+                        .notBlank(kind, "kind")
+                        .maxLength(kind, 32, "kind")
+                        .enumValue(kind, InteractionKind.class, "kind"))
+                .atLeastOrNull(count, 1, "count")
+                .whenNotNull(words, w -> w
+                        .notBlank(words, "words")
+                        .maxLength(words, Found.Spotted.MAX_WORDS_LENGTH, "words"))
+                .whenNotNull(lookedWhere, l -> l
+                        .notBlank(lookedWhere, "lookedWhere")
+                        .maxLength(lookedWhere, 16, "lookedWhere")
+                        .enumValue(lookedWhere, LookedWhere.class, "lookedWhere"));
+    }
+
+    /**
+     * The table's {@code stakeout_find_visitor_or_spotted}: a visitor has a kind, a count and a whole subject, and
+     * neither words nor a place; something spotted has no kind, and a whole subject or words alone.
+     */
+    private boolean visitorOrSpotted() {
+        boolean named = subjectDomain != null && subjectRank != null && subjectName != null;
+        if (kind != null) {
+            return named && count != null && words == null && lookedWhere == null;
+        }
+        boolean unnamed = subjectDomain == null && subjectRank == null && subjectName == null;
+        return named || unnamed && words != null;
     }
 }

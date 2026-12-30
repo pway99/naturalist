@@ -57,7 +57,7 @@ interface EcologyStakeoutInfoRepositoryTest extends EntityRepositoryTest<Stakeou
         return new StakeoutInfo(
                 StakeoutId.create(),
                 TestEcologyIdentifiers.Naturalists.Patrick.name,
-                new Participant(EcologyFixtureRefs.BORAGE, null, null),
+                new StakeoutTarget.OfOrganism(new Participant(EcologyFixtureRefs.BORAGE, null, null)),
                 Instant.parse("2026-04-20T12:00:00Z"),
                 Duration.ofMinutes(5),
                 null,
@@ -76,7 +76,7 @@ interface EcologyStakeoutInfoRepositoryTest extends EntityRepositoryTest<Stakeou
         return new StakeoutInfo(
                 original.id(),
                 original.observedBy(),
-                new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null),
+                new StakeoutTarget.OfOrganism(new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null)),
                 Instant.parse("2026-04-21T09:30:00Z"),
                 Duration.ofMinutes(30),
                 TestZoneIdentifiers.Zone.Box1.id,
@@ -295,6 +295,56 @@ interface EcologyStakeoutInfoRepositoryTest extends EntityRepositoryTest<Stakeou
                 TestEcologyIdentifiers.Stakeouts.BorageBees.id,
                 TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id,
                 TestEcologyIdentifiers.Stakeouts.PipevineEggs.id);
+    }
+
+    // =========================================================================
+    // zone stakeouts
+    // =========================================================================
+
+    private static StakeoutInfo zoneEntity() {
+        return StakeoutInfo.ofZone(TestEcologyIdentifiers.Naturalists.Patrick.name,
+                Instant.parse("2026-04-22T12:00:00Z"), Duration.ofMinutes(10), TestZoneIdentifiers.Zone.Box1.id,
+                null, "under the oak");
+    }
+
+    @Test
+    default void insert_aZoneStakeout_readsBackEqual() {
+        StakeoutInfo stakeout = zoneEntity();
+
+        repository().insert(stakeout);
+
+        assertThat(repository().getByName(stakeout.id())).contains(stakeout);
+    }
+
+    /** An organism named in a zone stakeout was seen there, so the stakeout is one of its entries. */
+    @Test
+    default void getByNaturalistAndParticipants_matchesAnOrganismSpottedInAZoneStakeout() {
+        StakeoutInfo stakeout = zoneEntity();
+        repository().insert(stakeout);
+        insertFind(StakeoutFind.spotted(stakeout.id(), EcologyFixtureRefs.WHITE_CLOVER, null, null, null));
+
+        assertThat(repository().getByNaturalistAndParticipants(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.WHITE_CLOVER)))
+                .containsExactly(stakeout);
+    }
+
+    /** A find in words names no organism, and the zone is not one, so the stakeout matches no subject. */
+    @Test
+    default void getByNaturalistAndParticipants_aZoneStakeoutThatDidNotSpotIt_isLeftOut() {
+        StakeoutInfo stakeout = zoneEntity();
+        repository().insert(stakeout);
+        insertFind(StakeoutFind.spotted(stakeout.id(), null, "white clover", null, null));
+
+        assertThat(repository().getByNaturalistAndParticipants(
+                TestEcologyIdentifiers.Naturalists.Patrick.name, Set.of(EcologyFixtureRefs.WHITE_CLOVER))).isEmpty();
+    }
+
+    /**
+     * Stores a find where this adapter keeps them. The default inserts into the in-memory find source; an adapter with
+     * its own storage overrides it to insert through its find repository.
+     */
+    default void insertFind(StakeoutFind find) {
+        db.getNamed(EcologyStakeoutFindTestEntitySource.class).insert(find);
     }
 
     // =========================================================================

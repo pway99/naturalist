@@ -7,19 +7,23 @@
 @template.layout.page(title = "Stakeout", content = @`
     <h1>Stakeout</h1>
     <p>${stakeout.when()} · ${stakeout.duration()}@if(!stakeout.place().isEmpty()) · ${stakeout.place()}@endif</p>
-    <h2>What you watched</h2>
-    <p>${stakeout.target().label()}
-        @if(stakeout.target().patternHref() != null)
-            <a class="journal-small" href="${stakeout.target().patternHref()}">Patterns</a>
-        @endif
-    </p>
-    <h2>What came</h2>
+    @if(stakeout.target() != null)
+        <h2>What you watched</h2>
+        <p>${stakeout.target().label()}
+            @if(stakeout.target().patternHref() != null)
+                <a class="journal-small" href="${stakeout.target().patternHref()}">Patterns</a>
+            @endif
+        </p>
+        <h2>What came</h2>
+    @else
+        <h2>What you saw</h2>
+    @endif
     @if(stakeout.found().isEmpty())
         <p>Nothing came. That is worth knowing too.</p>
     @else
         <ul class="journal-list">
             @for(JournalViews.ParticipantLine line : stakeout.found())
-                <li>${line.label()} × ${line.count()}
+                <li>${line.label()}@if(!line.count().isEmpty()) × ${line.count()}@endif
                     @if(line.patternHref() != null)
                         <a class="journal-small" href="${line.patternHref()}">Patterns</a>
                     @endif

@@ -29,6 +29,13 @@ class EcologyStakeoutInfoEntityRepositoryRdbmsIT implements EcologyStakeoutInfoR
                 new EcologyParticipantRefCodecMock()).deleteByStakeout(stakeout);
     }
 
+    /** The finds live in Postgres here, so one is inserted through the find repository. */
+    @Override
+    public void insertFind(StakeoutFind find) {
+        new EcologyStakeoutFindEntityRepositoryRdbms(rdbms.mapper(EcologyStakeoutFindMapper.class),
+                new EcologyParticipantRefCodecMock()).insert(find);
+    }
+
     /** The stories live in Postgres here, so they are read through the story repository. */
     @Override
     public List<Story> allStories() {

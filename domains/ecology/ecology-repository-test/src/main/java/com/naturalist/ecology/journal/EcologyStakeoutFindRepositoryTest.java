@@ -47,9 +47,7 @@ interface EcologyStakeoutFindRepositoryTest extends EntityRepositoryTest<Stakeou
         return new StakeoutFind(
                 StakeoutFindId.create(),
                 TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id,
-                EcologyFixtureRefs.HONEY_BEE,
-                InteractionKind.VISITS,
-                1);
+                new Found.Visitor(EcologyFixtureRefs.HONEY_BEE, InteractionKind.VISITS, 1));
     }
 
     @Override
@@ -57,9 +55,7 @@ interface EcologyStakeoutFindRepositoryTest extends EntityRepositoryTest<Stakeou
         return new StakeoutFind(
                 StakeoutFindId.create(),
                 TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id,
-                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL,
-                InteractionKind.VISITS,
-                3);
+                new Found.Visitor(EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, InteractionKind.VISITS, 3));
     }
 
     @Override
@@ -67,9 +63,7 @@ interface EcologyStakeoutFindRepositoryTest extends EntityRepositoryTest<Stakeou
         return new StakeoutFind(
                 original.id(),
                 TestEcologyIdentifiers.Stakeouts.SchoolBorage.id,
-                EcologyFixtureRefs.HONEY_BEE,
-                InteractionKind.NECTAR_FROM,
-                9);
+                new Found.Visitor(EcologyFixtureRefs.HONEY_BEE, InteractionKind.NECTAR_FROM, 9));
     }
 
     // =========================================================================
@@ -81,12 +75,48 @@ interface EcologyStakeoutFindRepositoryTest extends EntityRepositoryTest<Stakeou
         StakeoutFind orphan = new StakeoutFind(
                 StakeoutFindId.create(),
                 TestEcologyIdentifiers.NotFound.stakeout,
-                EcologyFixtureRefs.HONEY_BEE,
-                InteractionKind.VISITS,
-                1);
+                new Found.Visitor(EcologyFixtureRefs.HONEY_BEE, InteractionKind.VISITS, 1));
 
         assertThatThrownBy(() -> repository().insert(orphan))
                 .isInstanceOf(ForeignKeyConstraintException.class);
+    }
+
+    // =========================================================================
+    // spotted finds
+    // =========================================================================
+
+    @Test
+    default void insert_spottedInWordsOnly_readsBackEqual() {
+        StakeoutFind find = StakeoutFind.spotted(TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id, null,
+                "tiny green beetle", null, null);
+
+        repository().insert(find);
+
+        assertThat(repository().getByName(find.id())).contains(find);
+    }
+
+    @Test
+    default void insert_spottedWithEveryPart_readsBackEqual() {
+        StakeoutFind find = StakeoutFind.spotted(TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id,
+                EcologyFixtureRefs.HONEY_BEE, "carrying pollen", LookedWhere.ON_A_PLANT, 2);
+
+        repository().insert(find);
+
+        assertThat(repository().getByName(find.id())).contains(find);
+    }
+
+    /** Naming a find later adds the organism; the naturalist's own words stay beside it. */
+    @Test
+    default void update_namingASpottedFind_keepsItsWords() {
+        StakeoutFind unnamed = StakeoutFind.spotted(TestEcologyIdentifiers.Stakeouts.PipevineEmpty.id, null,
+                "tiny green beetle", LookedWhere.UNDER_A_LEAF, 1);
+        repository().insert(unnamed);
+        StakeoutFind named = new StakeoutFind(unnamed.id(), unnamed.stakeoutId(), new Found.Spotted(
+                EcologyFixtureRefs.PIPEVINE_SWALLOWTAIL, "tiny green beetle", LookedWhere.UNDER_A_LEAF, 1));
+
+        repository().update(named);
+
+        assertThat(repository().getByName(unnamed.id())).contains(named);
     }
 
     // =========================================================================
@@ -120,8 +150,9 @@ interface EcologyStakeoutFindRepositoryTest extends EntityRepositoryTest<Stakeou
         assertThat(result).extracting(StakeoutFind::id)
                 .containsExactly(TestEcologyIdentifiers.Stakeouts.BorageBees.Finds.HoneyBees.id);
         assertThat(result.get(0).subject()).isEqualTo(EcologyFixtureRefs.HONEY_BEE);
-        assertThat(result.get(0).kind()).isEqualTo(InteractionKind.NECTAR_FROM);
-        assertThat(result.get(0).count()).isEqualTo(4);
+        Found.Visitor visitor = (Found.Visitor) result.get(0).found();
+        assertThat(visitor.kind()).isEqualTo(InteractionKind.NECTAR_FROM);
+        assertThat(visitor.count()).isEqualTo(4);
     }
 
     /** Several stakeouts and an unknown one, one read: each known stakeout contributes its own finds. */

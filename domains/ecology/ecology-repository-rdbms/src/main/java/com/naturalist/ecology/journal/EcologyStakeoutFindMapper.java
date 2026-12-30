@@ -18,14 +18,15 @@ import java.util.List;
 @Mapper
 interface EcologyStakeoutFindMapper {
 
-    String COLUMNS = "id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count";
+    String COLUMNS =
+            "id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count, words, looked_where";
 
     @Select("SELECT " + COLUMNS + " FROM stakeout_find WHERE id = #{id}::uuid")
     EcologyStakeoutFindDbo selectById(String id);
 
     @Select("""
             <script>
-            SELECT id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count
+            SELECT id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count, words, looked_where
             FROM stakeout_find WHERE id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             </script>
@@ -44,7 +45,7 @@ interface EcologyStakeoutFindMapper {
 
     @Select("""
             <script>
-            SELECT id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count
+            SELECT id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count, words, looked_where
             FROM stakeout_find WHERE stakeout_id IN
             <foreach item='x' collection='ids' open='(' separator=',' close=')'>#{x}::uuid</foreach>
             ORDER BY id
@@ -56,14 +57,17 @@ interface EcologyStakeoutFindMapper {
     int countStakeout(String id);
 
     @Insert("""
-            INSERT INTO stakeout_find (id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count)
-            VALUES (#{id}::uuid, #{stakeoutId}::uuid, #{subjectDomain}, #{subjectRank}, #{subjectName}, #{kind}, #{count})
+            INSERT INTO stakeout_find (id, stakeout_id, subject_domain, subject_rank, subject_name, kind, count, words,
+                looked_where)
+            VALUES (#{id}::uuid, #{stakeoutId}::uuid, #{subjectDomain}, #{subjectRank}, #{subjectName}, #{kind}, #{count},
+                #{words}, #{lookedWhere})
             """)
     void insert(EcologyStakeoutFindDbo dbo);
 
     @Update("""
             UPDATE stakeout_find SET stakeout_id = #{stakeoutId}::uuid, subject_domain = #{subjectDomain},
-                subject_rank = #{subjectRank}, subject_name = #{subjectName}, kind = #{kind}, count = #{count}
+                subject_rank = #{subjectRank}, subject_name = #{subjectName}, kind = #{kind}, count = #{count},
+                words = #{words}, looked_where = #{lookedWhere}
             WHERE id = #{id}::uuid
             """)
     int updateById(EcologyStakeoutFindDbo dbo);

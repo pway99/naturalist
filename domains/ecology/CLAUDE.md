@@ -9,12 +9,19 @@ Sub-context `journal` (package `com.naturalist.ecology.journal`) is the only one
 **Sighting** — `Entity`. What a naturalist saw at one time: one or more participants and the interactions
 among them (none for one organism), with optional zone, sub-zone, grid cell, notes and vision identification.
 **Stakeout** — `Aggregate` `(StakeoutInfo info, List<StakeoutFind> finds)`. A timed watch (1 minute to 4 hours) of
-one target and what came to it, recorded, revised and deleted as a unit. No finds means "watched, saw nothing", and
-that is data.
+one target, an organism or a zone, and what came to the organism or was spotted in the zone, recorded, revised and
+deleted as a unit. No finds means "watched, saw nothing", and that is data.
 **StakeoutInfo** — `Entity<StakeoutId>`, the `@AggregateRoot`: who watched what, when, for how long, and where
-(zone, sub-zone, grid cell), with notes.
-**StakeoutFind** — `Entity<StakeoutFindId>`. One thing that came to the target: subject, `InteractionKind` and count
-(at least 1). It carries its `StakeoutId`.
+(zone, sub-zone, grid cell), with notes. `of` builds an organism's, `ofZone` a zone's (which takes no grid cell).
+**StakeoutTarget** — sealed `ValueObject`: `OfOrganism(Participant)` or `OfZone()`. The watched zone is
+`StakeoutInfo.zone`, held once.
+**StakeoutFind** — `Entity<StakeoutFindId>` `(id, stakeoutId, Found found)`.
+**Found** — sealed `ValueObject`: `Visitor(subject, InteractionKind, count)`, one kind of visitor to a watched
+organism (count at least 1), or `Spotted(subject?, words?, LookedWhere?, count?)`, something seen in a watched zone:
+named from the catalogue, described in the naturalist's own words (at most 200 characters, never blank), or both.
+"How many" may be left out, and naming it later keeps the words.
+**LookedWhere** — closed enum: `UNDER_A_LEAF`, `ON_A_PLANT`, `IN_THE_SOIL`, `ON_THE_GROUND`, `IN_A_TREE`,
+`IN_THE_AIR`; `label()` for display. A spotted find records where they looked, not an interaction.
 **Story** — `Entity`. The naturalist's own plain-text account (title, body), linked to their sightings and stakeouts.
 **Participant** — `ValueObject`. A catalogue entry at any rank as an `EntityRef`, with optional count and stage.
 **Interaction** — `ValueObject`. `(subject, InteractionKind, object)` between two participants of one sighting.
@@ -34,8 +41,12 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
 - `Entity` ids are UUIDv7 (`SightingId`, `StakeoutId`, `StakeoutFindId`, `StoryId`, `SightingPhotoId`, in
   `domains/identifiers`) and never cross a domain boundary by value.
 - Invariants are named for the rule they state (`participantsDistinct`, `targetNotFound`, ...), so a refusal
-  is countable by name. A `Stakeout` holds its finds to `findsBelongToStakeout`, `targetNotFound` (the target is not
-  among them) and `findsDistinct` (one find per subject and kind).
+  is countable by name. A `Stakeout` holds its finds to `findsBelongToStakeout`, `findsMatchTarget` (an organism's
+  holds only `Visitor`s, a zone's only `Spotted`s), `targetNotFound` (the watched organism is not among them) and
+  `findsDistinct` (one visitor per subject and kind; one spotted find per subject, words and place). A zone's
+  `StakeoutInfo` needs its zone (`watchedZoneGiven`; the sub-zone stays optional), and a `Spotted` needs an organism
+  or words (`namedOrDescribed`). `StakeoutCommand.correct` refuses to turn an organism's stakeout into a zone's or the
+  reverse (`targetKindUnchanged`).
 - **A stakeout is one aggregate.** `StakeoutCommand.record` and `correct` each run one `Transaction<Stakeout>` over the
   info and find repositories (`JournalRepository.StakeoutInfoRepository`, `StakeoutFindRepository`): record inserts the
   info and its finds, and a correction updates the info and replaces the finds. `delete` runs a
@@ -45,6 +56,18 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   still belongs to it. `JournalQuery.stakeouts()` answers whole `Stakeout`s, which `EcologyStakeoutFactory` (core,
   package-private) assembles from one read of infos and one batched read of their finds (`getByStakeouts`), never
   one read per stakeout. Finds read back in id order, the order they were recorded in.
+  `record` and `correct` ask the catalogue about the watched organism and every named find, and the zone must be one
+  the naturalist may use; a correction may keep the stored zone after it stops being shared with them.
+- **The stakeout pages.** `/journal/stakeouts/new` records an organism's stakeout and `GET` / `POST`
+  `/journal/stakeouts/zone/new` (`?zone=` chooses the zone) a zone's ("Watch a place" on `/journal`, "Watch this zone"
+  on a zone page). Both kinds are read, edited and deleted at `/journal/stakeouts/{id}` (`/edit`, `/delete`), and the
+  edit page shows that kind's form; the zone form posts `watch=zone`, which picks its handler. The zone form
+  (`ZoneStakeoutForm`) is built from the raw posted `MultiValueMap`: its rows are aligned lists of free text, and a
+  lone value bound to a `List` would be split at its commas (the other journal forms prevent that with `keepCommas`).
+  A row with nothing said is ignored. With no zone to choose, the new form asks the naturalist to add one
+  (`/zones/new?then=zone-stakeout`); when the zones cannot be read it says that instead. A watched zone is named in
+  titles only to someone who can see it (else "a zone no longer shared with you" or "an unknown zone"), from one read
+  of the names per page.
 - **A sighting photo lives in the one photo store.** `SightingPhoto.photo` is the `PhotoId` of the photo, stored once
   through the photos domain's `PhotoCommand` (private, owned by the sighting's naturalist); the journal keeps no file
   and copies no bytes (`ecology-core → photos-api`). `add` / `addAll` (and an identify row's photo) store the photo,
@@ -211,8 +234,10 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   zone reads drop a participant whose stored ref no longer resolves (counted at WARN), while the mock stores refs and
   never drops one; this difference is intended.
 - **Patterns of one participant.** For `Of(X)` a stakeout is in the pattern when X is its target or among its
-  finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it. Only
-  stakeouts that targeted X give rates ("visitors per 10 minutes"). `Between` counts only stakeouts of the object.
+  finds; X counts as seen on a stakeout that targeted it (even an empty one) and on a stakeout that found it, a
+  zone's included (a find with no count stands for one). Only stakeouts that targeted X give rates ("visitors per 10
+  minutes"), so a zone's never gives one. `Between` counts only stakeouts of the object, and a zone's records no
+  interaction, so it is never in one. A find in words only is in no pattern.
 - **The journal is one list.** `/journal` pages newest first across sightings, stakeouts and stories with a keyset cursor
   (`JournalCursor`: instant, then id); each kind answers `olderThan(owner, cursor, limit)`. The merge lives in core:
   `JournalQuery.timeline().page(owner, cursor, size)` (`EcologyTimelineQueryImpl`) answers a `JournalTimeline` of
@@ -222,3 +247,5 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
   (`Pattern.entries()`, newest first, from the pattern's own reads). The participant picker's search, the codec's
   `supports` filter and the cap are `ParticipantQuery.search(term, limit)` (`EcologyParticipantQueryImpl`), which
   answers `ParticipantCandidate`s (reference and stored rank).
+- **Zone stakeouts in a hosted database.** A hosted database needs
+  `deploy/migrations/2026-12-29-zone-stakeouts.sql` run before this ships.

@@ -8,6 +8,7 @@ import com.naturalist.ecology.StakeoutId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.test.context.Wired;
+import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -77,6 +78,17 @@ class EcologyTimelineQueryImplTest {
 
         assertThat(timeline.entries()).extracting(JournalEntry::id).containsExactly(latest, stakeout, story, sighting);
         assertThat(timeline.older()).isNull();
+    }
+
+    @Test
+    void page_listsAZoneStakeout() {
+        StakeoutInfo watched = StakeoutInfo.ofZone(ROSA, Instant.parse("2026-05-01T18:00:00Z"), Duration.ofMinutes(10),
+                TestZoneIdentifiers.Zone.Backyard.id, null, null);
+        nte.getNamed(EcologyStakeoutInfoTestEntitySource.class).insert(watched);
+
+        JournalTimeline timeline = journal.timeline().page(ROSA, null, 10);
+
+        assertThat(timeline.entries()).extracting(JournalEntry::id).containsExactly(watched.id());
     }
 
     @Test

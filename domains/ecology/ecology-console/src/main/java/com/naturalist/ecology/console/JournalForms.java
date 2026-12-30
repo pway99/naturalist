@@ -38,10 +38,11 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * Reads the journal's forms. A form posts plain strings, which Spring binds to one of the three form records. Its
- * invariants say which fields are wrong on their own, for the metrics; its {@code read} turns the texts into the values a command takes, or into
- * the sentences that tell the naturalist what to fix. It never throws on what a visitor typed, and it says what
- * is wrong in words: no constraint name leaves it.
+ * Reads the journal's forms. A form posts plain strings, which Spring binds to one of the three form records. A form's
+ * invariants say which fields are wrong on their own, for the metrics; its {@code read} turns the texts into the values
+ * a command takes, or into the sentences that tell the naturalist what to fix. It never throws on what a visitor typed,
+ * and it says what is wrong in words: no constraint name leaves it. The zone stakeout's form ({@link ZoneStakeoutForm})
+ * is read the same way, with the field readers here, but is built from the raw posted values.
  *
  * <p>An organism travels through a form as one string, {@code domain|rank|name}, which the controller's codec
  * turns back into the typed reference.
@@ -213,21 +214,7 @@ final class JournalForms {
             List<String> errors = new ArrayList<>();
             Instant started = when(text(startedOn), "Say when the stakeout began.", errors);
 
-            Duration duration = null;
-            try {
-                long parsed = Long.parseLong(text(minutes).trim());
-                if (parsed < StakeoutInfo.MIN_DURATION.toMinutes() || parsed > StakeoutInfo.MAX_DURATION.toMinutes()) {
-                    // a length outside the allowed range, checked before it becomes a Duration, which would overflow
-                    methodObserver.refused("minutesInRange").observe(Level.INFO);
-                    errors.add("A stakeout lasts from 1 minute to 4 hours.");
-                } else {
-                    duration = Duration.ofMinutes(parsed);
-                }
-            } catch (NumberFormatException unreadable) {
-                // a minutes field that is not a number: the form says so, and the naturalist types it again
-                methodObserver.refused("minutesReadable").observe(Level.INFO);
-                errors.add("Say how many minutes you watched.");
-            }
+            Duration duration = JournalForms.duration(text(minutes), methodObserver, errors);
 
             Participant target = null;
             String watched = text(targetRef);
@@ -478,7 +465,36 @@ final class JournalForms {
         return row < values.size() ? values.get(row) : "";
     }
 
-    private static @Nullable Instant when(String posted, String missing, List<String> errors) {
+    /** The minutes posted, as a stakeout's length; {@code methodObserver} is the reading form's, which counts. */
+    static @Nullable Duration duration(String posted, MethodObserver methodObserver, List<String> errors) {
+        observer.arguments("duration", i -> i
+                .notNull(posted, "posted")
+                .notNull(methodObserver, "methodObserver")
+                .notNull(errors, "errors"))
+                .throwWhenInvalid();
+        try {
+            long parsed = Long.parseLong(posted.trim());
+            if (parsed < StakeoutInfo.MIN_DURATION.toMinutes() || parsed > StakeoutInfo.MAX_DURATION.toMinutes()) {
+                // a length outside the allowed range, checked before it becomes a Duration, which would overflow
+                methodObserver.refused("minutesInRange").observe(Level.INFO);
+                errors.add("A stakeout lasts from 1 minute to 4 hours.");
+                return null;
+            }
+            return Duration.ofMinutes(parsed);
+        } catch (NumberFormatException unreadable) {
+            // a minutes field that is not a number: the form says so, and the naturalist types it again
+            methodObserver.refused("minutesReadable").observe(Level.INFO);
+            errors.add("Say how many minutes you watched.");
+            return null;
+        }
+    }
+
+    static @Nullable Instant when(String posted, String missing, List<String> errors) {
+        observer.arguments("when", i -> i
+                .notNull(posted, "posted")
+                .notNull(missing, "missing")
+                .notNull(errors, "errors"))
+                .throwWhenInvalid();
         String text = posted.strip();
         if (text.isEmpty()) {
             errors.add(missing);
@@ -506,7 +522,10 @@ final class JournalForms {
         return parsed;
     }
 
-    private static @Nullable Integer positive(String text) {
+    static @Nullable Integer positive(String text) {
+        observer.arguments("positive", i -> i
+                .notNull(text, "text"))
+                .throwWhenInvalid();
         try {
             int parsed = Integer.parseInt(text.strip());
             return parsed >= 1 ? parsed : null;
@@ -549,7 +568,11 @@ final class JournalForms {
         return id == null ? Optional.empty() : Optional.of(ZoneId.of(id));
     }
 
-    private static @Nullable ZoneId zone(String posted, List<String> errors) {
+    static @Nullable ZoneId zone(String posted, List<String> errors) {
+        observer.arguments("zone", i -> i
+                .notNull(posted, "posted")
+                .notNull(errors, "errors"))
+                .throwWhenInvalid();
         String text = posted.strip();
         if (text.isEmpty()) {
             return null;
@@ -563,7 +586,11 @@ final class JournalForms {
         return ZoneId.of(id);
     }
 
-    private static @Nullable SubZoneName subZone(String posted, @Nullable ZoneId zone, List<String> errors) {
+    static @Nullable SubZoneName subZone(String posted, @Nullable ZoneId zone, List<String> errors) {
+        observer.arguments("subZone", i -> i
+                .notNull(posted, "posted")
+                .notNull(errors, "errors"))
+                .throwWhenInvalid();
         String text = posted.strip();
         if (text.isEmpty()) {
             return null;
@@ -579,7 +606,11 @@ final class JournalForms {
         return SubZoneName.of(text);
     }
 
-    private static @Nullable String notes(String posted, int max, List<String> errors) {
+    static @Nullable String notes(String posted, int max, List<String> errors) {
+        observer.arguments("notes", i -> i
+                .notNull(posted, "posted")
+                .notNull(errors, "errors"))
+                .throwWhenInvalid();
         String text = posted.strip();
         if (text.isEmpty()) {
             return null;

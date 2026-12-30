@@ -35,6 +35,10 @@ import java.util.function.Predicate;
  * object, its finds match when they have the interaction's subject and kind, and it counts as seen only when it
  * found a match. A stakeout that found nothing still adds watched time and counts toward {@link Pattern#enough()}.
  *
+ * <p>A zone's stakeout has no target, so it never gives a rate. An organism spotted in one counts as seen on it, as
+ * {@code Of}, whether or not a number was given: a find without a count stands for one. It records no interaction, so
+ * it is never in a {@code Between} pattern.
+ *
  * <p>Dates are the garden's own: {@value JournalSettings#GARDEN_ZONE_ID}. "Seen" ({@code firstSeen}, {@code lastSeen})
  * is every matching sighting and every stakeout the subject was seen on: for {@code Of}, a stakeout that targeted it (even
  * one that found nothing) or found it; for {@code Between}, a stakeout that found a match.
@@ -121,12 +125,13 @@ class EcologyPatternQueryImpl implements PatternQuery {
     }
 
     private static boolean targeted(PatternSubject subject, Stakeout stakeout) {
-        return stakeoutTarget(subject).equals(stakeout.target().subject());
+        return stakeoutTarget(subject).equals(stakeout.target().organism());
     }
 
     private static boolean foundAmong(PatternSubject subject, Stakeout stakeout) {
         return switch (subject) {
-            case PatternSubject.Of of -> stakeout.finds().stream().anyMatch(found -> found.subject().equals(of.participant()));
+            case PatternSubject.Of of -> stakeout.finds().stream()
+                    .anyMatch(found -> of.participant().equals(found.subject()));
             case PatternSubject.Between between -> false;
         };
     }
@@ -139,7 +144,7 @@ class EcologyPatternQueryImpl implements PatternQuery {
     private static boolean seenOn(PatternSubject subject, Stakeout stakeout) {
         return switch (subject) {
             case PatternSubject.Of of -> targeted(subject, stakeout) || stakeout.finds().stream()
-                    .anyMatch(found -> found.subject().equals(of.participant()) && found.count() > 0);
+                    .anyMatch(find -> of.participant().equals(find.subject()) && counted(find.found()) > 0);
             case PatternSubject.Between between -> finds(subject, stakeout) > 0;
         };
     }
@@ -156,17 +161,23 @@ class EcologyPatternQueryImpl implements PatternQuery {
     /** What the stakeout found that the subject is about: every find for {@code Of}, the matching ones for {@code Between}. */
     private static int finds(PatternSubject subject, Stakeout stakeout) {
         int total = 0;
-        for (StakeoutFind found : stakeout.finds()) {
+        for (StakeoutFind find : stakeout.finds()) {
             boolean matching = switch (subject) {
                 case PatternSubject.Of of -> true;
-                case PatternSubject.Between between ->
-                    found.subject().equals(between.subject()) && found.kind() == between.kind();
+                case PatternSubject.Between between -> find.found() instanceof Found.Visitor visitor
+                        && between.subject().equals(visitor.subject()) && visitor.kind() == between.kind();
             };
             if (matching) {
-                total += found.count();
+                total += counted(find.found());
             }
         }
         return total;
+    }
+
+    /** How many a find stands for: one when the naturalist named no number. */
+    private static int counted(Found found) {
+        Integer count = found.count();
+        return count == null ? 1 : count;
     }
 
     private static LocalDate gardenDate(Instant instant) {

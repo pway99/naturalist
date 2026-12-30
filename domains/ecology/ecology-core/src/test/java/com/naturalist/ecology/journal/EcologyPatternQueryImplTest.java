@@ -406,6 +406,61 @@ class EcologyPatternQueryImplTest {
         assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
     }
 
+    @Test
+    void of_anOrganismSpottedInAZoneStakeout_isSeenButGivesNoRate() {
+        StakeoutId watched = zoneStakeout("2026-05-03T18:00:00Z", spotted(CLOVER, 2));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(CLOVER));
+
+        assertThat(pattern.stakeouts()).containsExactly(watched);
+        assertThat(pattern.entries()).extracting(JournalEntry::id).containsExactly(watched);
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        assertThat(pattern.stakeoutRatesBySoil()).isEmpty();
+    }
+
+    @Test
+    void of_spottedWithoutACount_countsAsSeen() {
+        zoneStakeout("2026-05-03T18:00:00Z", spotted(CLOVER, null));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, new PatternSubject.Of(CLOVER));
+
+        assertThat(pattern.firstSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+        assertThat(pattern.lastSeen()).isEqualTo(LocalDate.of(2026, 5, 3));
+    }
+
+    @Test
+    void between_aZoneStakeout_isNotConsidered() {
+        zoneStakeout("2026-05-03T18:00:00Z", spotted(BEE, 3), spotted(CLOVER, 1));
+
+        Pattern pattern = patterns.forNaturalist(PATRICK, BEE_ON_CLOVER);
+
+        assertThat(pattern.stakeouts()).isEmpty();
+        assertThat(pattern.entries()).isEmpty();
+        assertThat(pattern.firstSeen()).isNull();
+        assertThat(pattern.stakeoutRatesBySoil()).isEmpty();
+    }
+
+    /** Patrick's stakeout of the backyard, which has a soil profile, with what was spotted there. */
+    private StakeoutId zoneStakeout(String at, Spotted... spotted) {
+        StakeoutInfo info = StakeoutInfo.ofZone(PATRICK, Instant.parse(at), Duration.ofMinutes(10), BACKYARD, null,
+                null);
+        nte.getNamed(EcologyStakeoutInfoTestEntitySource.class).insert(info);
+        for (Spotted each : spotted) {
+            nte.getNamed(EcologyStakeoutFindTestEntitySource.class)
+                    .insert(StakeoutFind.spotted(info.id(), each.subject(), null, null, each.count()));
+        }
+        return info.id();
+    }
+
+    /** Something spotted, before it has the stakeout's id. */
+    private record Spotted(EntityRef subject, Integer count) {
+    }
+
+    private static Spotted spotted(EntityRef subject, Integer count) {
+        return new Spotted(subject, count);
+    }
+
     private StakeoutId stakeout(NaturalistName owner, EntityRef target, String at, int minutes, ZoneId zone,
                                 Found... found) {
         StakeoutInfo info = StakeoutInfo.of(owner, new Participant(target, null, null), Instant.parse(at),

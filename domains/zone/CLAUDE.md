@@ -127,7 +127,8 @@ substrate type, sun exposure, aspect, area, summer thermal risk.
 ## zone-console
 
 `/zones` (`ZonesController`): the viewer's own zones and those other naturalists share with everyone; `/zones/new`
-adds one (with optional photos, and `then=sighting|stakeout` to go on to a journal form); `/zones/{zone}` is a zone's
-page, with the owner's controls (`POST .../name`, `.../type`, `.../sharing`) and its gallery (`POST .../photos`,
+adds one (with optional photos, and `then=sighting|stakeout|zone-stakeout` to go on to a journal form);
+`/zones/{zone}` is a zone's page, with "Watch this zone" (`/journal/stakeouts/zone/new?zone=`), the owner's controls
+(`POST .../name`, `.../type`, `.../sharing`) and its gallery (`POST .../photos`,
 `POST .../photos/{photo}/delete`; the photos themselves are served at `/photos/{id}` by the photos domain). A malformed id, a missing zone, a zone
 the viewer cannot see and a change by someone who is not the owner are all the same `404`.

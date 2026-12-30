@@ -63,7 +63,8 @@ class JournalTemplateTest {
         String html = render("ecology/placeFields.jte", Map.of("places", new JournalViews.PlaceChoices(true,
                         "backyard", "backyard-north", List.of(new JournalViews.Choice("backyard", "backyard"),
                                 new JournalViews.Choice("box-1", "box 1")),
-                        List.of(new JournalViews.SubZoneChoice("backyard-north", "backyard north", "backyard")), true),
+                        List.of(new JournalViews.SubZoneChoice("backyard-north", "backyard north", "backyard")),
+                        true, false),
                 "then", "sighting"));
 
         assertThat(html).contains("<select name=\"zone\">").contains("<select name=\"subZone\">")
@@ -75,9 +76,9 @@ class JournalTemplateTest {
     @Test
     void placeFields_offerToAddAZone_onlyWhenAsked() {
         String offered = render("ecology/placeFields.jte", Map.of("places",
-                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), true), "then", "sighting"));
+                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), true, false), "then", "sighting"));
         String edit = render("ecology/placeFields.jte", Map.of("places",
-                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), false), "then", "sighting"));
+                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), false, false), "then", "sighting"));
 
         assertThat(offered).contains("href=\"/zones/new?then=sighting\"");
         assertThat(edit).doesNotContain("Add a zone");
@@ -86,7 +87,7 @@ class JournalTemplateTest {
     @Test
     void placeFields_withNoZones_saysSoInOneLine() {
         String html = render("ecology/placeFields.jte", Map.of("places",
-                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), false)));
+                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), false, false)));
 
         assertThat(html).contains("Your garden has no zones yet, so conditions can't be looked up.")
                 .doesNotContain("<select");
@@ -125,7 +126,7 @@ class JournalTemplateTest {
     private static JournalViews.SightingForm sightingForm(boolean photos) {
         return new JournalViews.SightingForm("/journal/sightings/new", "Record a sighting", "/journal",
                 "2026-01-02T10:00", List.of(), List.of(),
-                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), false), "", List.of(), List.of(), photos,
-                false, "");
+                new JournalViews.PlaceChoices(false, "", "", List.of(), List.of(), false, false), "", List.of(), List.of(),
+                photos, false, "");
     }
 }

@@ -3,9 +3,12 @@
     "id": "026ec000-0001-7000-8000-ec0200000001",
     "observedBy": "patrick-way",
     "target": {
-      "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
-      "count": null,
-      "stage": null
+      "type": "ORGANISM",
+      "participant": {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "count": null,
+        "stage": null
+      }
     },
     "startedOn": "2026-04-06T20:20:00Z",
     "duration": "PT10M",
@@ -18,9 +21,12 @@
     "id": "026ec000-0002-7000-8000-ec0200000002",
     "observedBy": "patrick-way",
     "target": {
-      "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
-      "count": null,
-      "stage": null
+      "type": "ORGANISM",
+      "participant": {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
+        "count": null,
+        "stage": null
+      }
     },
     "startedOn": "2026-04-07T19:00:00Z",
     "duration": "PT15M",
@@ -33,9 +39,12 @@
     "id": "026ec000-0003-7000-8000-ec0200000003",
     "observedBy": "patrick-way",
     "target": {
-      "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
-      "count": null,
-      "stage": null
+      "type": "ORGANISM",
+      "participant": {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "aristolochia-californica"},
+        "count": null,
+        "stage": null
+      }
     },
     "startedOn": "2026-04-09T20:45:00Z",
     "duration": "PT20M",
@@ -48,9 +57,12 @@
     "id": "026ec000-0004-7000-8000-ec0200000004",
     "observedBy": "delia-durrell",
     "target": {
-      "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
-      "count": null,
-      "stage": null
+      "type": "ORGANISM",
+      "participant": {
+        "subject": {"domain": "plants", "rank": "SPECIES", "name": "borago-officinalis"},
+        "count": null,
+        "stage": null
+      }
     },
     "startedOn": "2026-05-02T17:45:00Z",
     "duration": "PT10M",

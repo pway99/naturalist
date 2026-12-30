@@ -213,12 +213,13 @@ public interface JournalCommand {
     interface StakeoutCommand {
 
         /**
-         * Records a stakeout the naturalist made: its info and its finds, written as a unit. Build it with
-         * {@link StakeoutInfo#of}, {@link StakeoutFind#of} on the info's id, and {@link Stakeout#of}; it must be the
+         * Records a stakeout the naturalist made: its info and its finds, written as a unit. Build an organism's with
+         * {@link StakeoutInfo#of} and {@link StakeoutFind#of} on the info's id, a zone's with
+         * {@link StakeoutInfo#ofZone} and {@link StakeoutFind#spotted}, then {@link Stakeout#of}; it must be the
          * naturalist's own ({@code recordedByObserver}). Blank notes are stored as none.
          *
-         * @throws UnknownParticipantException if the target or a find is not in the catalogue
-         * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
+         * @throws UnknownParticipantException if the watched organism or a named find is not in the catalogue
+         * @throws UnknownZoneException        if the naturalist may not use the zone, or the sub-zone is not in it
          */
         StakeoutId record(NaturalistName naturalist, Stakeout stakeout);
 
@@ -226,7 +227,9 @@ public interface JournalCommand {
          * Replaces a stored stakeout with the corrected one, as a unit: its info is updated and its finds replaced.
          * Same id, same owner.
          *
-         * @throws EntryNotFoundException if no stakeout has the id, or it is not the viewer's
+         * @throws EntryNotFoundException      if no stakeout has the id, or it is not the viewer's
+         * @throws InvariantViolationException if the correction turns an organism's stakeout into a zone's, or the
+         *                                     reverse ({@code targetKindUnchanged})
          */
         void correct(NaturalistName viewer, Stakeout corrected);
 
@@ -235,7 +238,9 @@ public interface JournalCommand {
          * {@link SightingCommand#correct(NaturalistName, SightingId, UnaryOperator)} does for a sighting.
          *
          * @throws EntryNotFoundException      if no stakeout has the id, or it is not the viewer's
-         * @throws UnknownParticipantException if the target or a find is not in the catalogue
+         * @throws InvariantViolationException if the change turns an organism's stakeout into a zone's, or the
+         *                                     reverse ({@code targetKindUnchanged})
+         * @throws UnknownParticipantException if the watched organism or a named find is not in the catalogue
          * @throws UnknownZoneException        if the zone is unknown, or the sub-zone is not in the zone
          */
         void correct(NaturalistName viewer, StakeoutId id, UnaryOperator<Stakeout> change);
