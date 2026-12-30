@@ -1,6 +1,7 @@
 package com.naturalist.ecology.console;
 
 import com.naturalist.test.observability.ObserverCount;
+import com.naturalist.catalog.EntityRef;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.SightingId;
@@ -11,17 +12,22 @@ import com.naturalist.ecology.journal.EcologyStoryTestEntitySource;
 import com.naturalist.ecology.journal.EcologyStakeoutInfoTestEntitySource;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.ecology.journal.Participant;
+import com.naturalist.ecology.journal.LookedWhere;
 import com.naturalist.ecology.journal.Stakeout;
 import com.naturalist.ecology.journal.Sighting;
 import com.naturalist.ecology.journal.Story;
 import com.naturalist.ecology.journal.StakeoutInfo;
+import com.naturalist.ecology.journal.StakeoutFind;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Level;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.test.ImageFixtures;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.zone.TestZoneIdentifiers;
+import com.naturalist.zone.ZoneId;
+import com.naturalist.zone.ZoneName;
 import com.naturalist.zone.ZoneSharing;
+import com.naturalist.zone.ZoneType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -35,8 +41,12 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -792,6 +802,340 @@ class JournalControllerWebMvcTest {
     private void okOnGet(String path) throws Exception {
         mockMvc.perform(get(path).requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(status().isOk());
+    }
+
+    // ---- zone stakeouts --------------------------------------------------------------------------------------
+
+    private static final String ZONE_STAKEOUT_NEW = "/journal/stakeouts/zone/new";
+
+    @Test
+    void recordZoneStakeout_landsOnItsPage_showingWordsNameAndPlace() throws Exception {
+        String href = mockMvc.perform(post(ZONE_STAKEOUT_NEW).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "10")
+                .param("zone", BACKYARD).param("notes", "quiet morning")
+                .param("spottedWords", "tiny beetle, eating a leaf", "")
+                .param("spottedRef", "", HONEY_BEE)
+                .param("spottedTyped", "", "apis mellifera")
+                .param("spottedWhere", "UNDER_A_LEAF", "")
+                .param("spottedCount", "", "3"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(href).matches("/journal/stakeouts/[0-9a-f-]{36}");
+        assertThat(page(href)).contains("What you saw", "tiny beetle, eating a leaf, under a leaf",
+                "apis mellifera × 3", "10 minutes", "Backyard", "quiet morning", "/journal/patterns?subject=")
+                .doesNotContain("under a leaf ×", "What you watched", "Nothing came");
+    }
+
+    @Test
+    void recordZoneStakeout_withNothingSeen_saysThatIsWorthKnowing() throws Exception {
+        String href = mockMvc.perform(post(ZONE_STAKEOUT_NEW).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "10")
+                .param("zone", BACKYARD)
+                .param("spottedWords", "").param("spottedRef", "").param("spottedTyped", "")
+                .param("spottedWhere", "").param("spottedCount", ""))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(page(href)).contains("Nothing came. That is worth knowing too.");
+    }
+
+    @Test
+    void zoneStakeoutForm_isDrawnBlank_withOneRow() throws Exception {
+        String form = page(ZONE_STAKEOUT_NEW);
+
+        assertThat(form).contains("Watch a place", "name=\"watch\" value=\"zone\"", "value=\"10\"",
+                "Look under a leaf, dig in the soil, look up into the trees.", "In your words",
+                "maxlength=\"200\"", "name=\"spottedTyped\"", "Where you looked", "Under a leaf",
+                "Add something you saw", "href=\"/zones/new?then=zone-stakeout\"")
+                .containsPattern("name=\"spottedCount\" min=\"1\" value=\"\"");
+        // the row the page opens with, and the one the script adds
+        assertThat(Pattern.compile("name=\"spottedWords\"").matcher(form).results().count()).isEqualTo(2);
+    }
+
+    @Test
+    void zoneStakeoutForm_preselectsAVisibleZoneFromTheQuery() throws Exception {
+        assertThat(page(ZONE_STAKEOUT_NEW + "?zone=" + BACKYARD))
+                .containsPattern("value=\"" + BACKYARD + "\"\\s+selected");
+        assertThat(page(ZONE_STAKEOUT_NEW + "?zone=" + DELIAS_POND)).doesNotContain("Pond", DELIAS_POND);
+    }
+
+    @Test
+    void zoneStakeoutForm_withNoZones_asksForOneFirst() throws Exception {
+        // the garden's zones are shared with everyone, until their owner takes that back
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(PATRICK_NAME, TestZoneIdentifiers.Zone.Backyard.id, ZoneSharing.PRIVATE);
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(PATRICK_NAME, TestZoneIdentifiers.Zone.Box1.id, ZoneSharing.PRIVATE);
+        String form = mockMvc.perform(get(ZONE_STAKEOUT_NEW).requestAttr(CURRENT_NATURALIST, "new-naturalist"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(form).contains("href=\"/zones/new?then=zone-stakeout\"", "Add a zone")
+                .doesNotContain("spottedWords", "name=\"minutes\"", "action=\"" + ZONE_STAKEOUT_NEW);
+    }
+
+    @Test
+    void zoneStakeoutForm_refusedWithNoZones_asksForOneFirst() throws Exception {
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(PATRICK_NAME, TestZoneIdentifiers.Zone.Backyard.id, ZoneSharing.PRIVATE);
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(PATRICK_NAME, TestZoneIdentifiers.Zone.Box1.id, ZoneSharing.PRIVATE);
+
+        mockMvc.perform(post(ZONE_STAKEOUT_NEW).requestAttr(CURRENT_NATURALIST, "new-naturalist")
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "10"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Add a zone first, then you can watch it.")))
+                .andExpect(content().string(not(containsString("conditions can"))));
+    }
+
+    @Test
+    void zoneStakeoutForm_refused_keepsEveryRowAsTyped() throws Exception {
+        String again = mockMvc.perform(post(ZONE_STAKEOUT_NEW).requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "25")
+                .param("zone", BACKYARD)
+                .param("spottedWords", "tiny beetle, eating a leaf", "")
+                .param("spottedRef", "", "")
+                .param("spottedTyped", "", "beetle")
+                .param("spottedWhere", "IN_THE_SOIL", "")
+                .param("spottedCount", "lots", "2"))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(again).contains("value=\"tiny beetle, eating a leaf\"", "value=\"beetle\"", "value=\"lots\"",
+                "value=\"2\"", "value=\"25\"",
+                "from the list, or put it in your own words.",
+                "How many you saw must be a whole number, 1 or more, or left blank.")
+                .containsPattern("value=\"IN_THE_SOIL\"\\s+selected");
+        assertThat(counts.violations("JournalController.recordZoneStakeout.formReadable")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+    }
+
+    @Test
+    void editZoneStakeoutForm_isRefilled_andPostedUnchangedKeepsEverything() throws Exception {
+        StakeoutInfo info = StakeoutInfo.ofZone(PATRICK_NAME, Instant.parse("2026-06-01T17:00:00Z"),
+                Duration.ofMinutes(25), TestZoneIdentifiers.Zone.Backyard.id,
+                TestZoneIdentifiers.SubZone.BackyardNorth.name, "quiet morning");
+        StakeoutId id = JournalControllerTestConfig.ECOLOGY.journalCommand().stakeouts().record(PATRICK_NAME,
+                Stakeout.of(info, List.of(
+                        StakeoutFind.spotted(info.id(), JournalControllerTestConfig.HONEY_BEE, "small, striped",
+                                LookedWhere.IN_THE_AIR, 3),
+                        StakeoutFind.spotted(info.id(), null, "tiny beetle, eating a leaf",
+                                LookedWhere.UNDER_A_LEAF, null))));
+        Stakeout before = storedStakeout(id);
+        String href = "/journal/stakeouts/" + NamedValues.value(id);
+
+        String form = page(href + "/edit");
+
+        assertThat(form).contains("Edit this stakeout", "action=\"" + href + "/edit\"",
+                "name=\"watch\" value=\"zone\"", "name=\"spottedRef\" value=\"" + HONEY_BEE + "\"",
+                "value=\"apis mellifera\"", "value=\"small, striped\"", "value=\"3\"",
+                "value=\"tiny beetle, eating a leaf\"", ">quiet morning</textarea>")
+                .containsPattern("value=\"IN_THE_AIR\"\\s+selected")
+                .containsPattern("value=\"UNDER_A_LEAF\"\\s+selected")
+                .containsPattern("value=\"" + BACKYARD + "\"\\s+selected")
+                .containsPattern("value=\"backyard-north\"\\s+selected")
+                .doesNotContain("Add a zone", "targetRef");
+        mockMvc.perform(post(href + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .params(filledFields(form, href + "/edit")))
+                .andExpect(redirectedUrl(href));
+
+        Stakeout after = storedStakeout(id);
+        assertThat(after.info()).isEqualTo(before.info());
+        assertThat(after.finds().stream().map(StakeoutFind::found))
+                .containsExactlyElementsOf(before.finds().stream().map(StakeoutFind::found).toList());
+    }
+
+    /** What a browser would post from the form with that action, as the page filled it. */
+    private static MultiValueMap<String, String> filledFields(String html, String action) {
+        int from = html.indexOf("action=\"" + action + "\"");
+        Matcher fields = Pattern.compile("<input[^>]*?name=\"(\\w+)\"[^>]*?value=\"([^\"]*)\""
+                + "|<select name=\"(\\w+)\"[^>]*>(.*?)</select>"
+                + "|<textarea name=\"(\\w+)\"[^>]*>(.*?)</textarea>", Pattern.DOTALL)
+                .matcher(html.substring(from, html.indexOf("</form>", from)));
+        Pattern selected = Pattern.compile("value=\"([^\"]*)\"\\s+selected");
+        MultiValueMap<String, String> posted = new LinkedMultiValueMap<>();
+        while (fields.find()) {
+            if (fields.group(1) != null) {
+                posted.add(fields.group(1), fields.group(2));
+            } else if (fields.group(3) != null) {
+                Matcher chosen = selected.matcher(fields.group(4));
+                posted.add(fields.group(3), chosen.find() ? chosen.group(1) : "");
+            } else {
+                posted.add(fields.group(5), fields.group(6));
+            }
+        }
+        return posted;
+    }
+
+    @Test
+    void editZoneStakeout_namesAFind_andKeepsItsWordsWhole() throws Exception {
+        String href = "/journal/stakeouts/" + NamedValues.value(backyardStakeout(PATRICK_NAME,
+                new Seen(null, "small bee, striped", null, null)));
+
+        mockMvc.perform(post(href + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "10")
+                .param("zone", BACKYARD)
+                .param("spottedWords", "small bee, striped").param("spottedRef", HONEY_BEE)
+                .param("spottedTyped", "apis mellifera").param("spottedWhere", "").param("spottedCount", ""))
+                .andExpect(redirectedUrl(href));
+
+        assertThat(page(href)).contains("apis mellifera (small bee, striped)");
+    }
+
+    @Test
+    void zoneStakeout_readsInTheJournalByItsZonesName() throws Exception {
+        ZoneId frontYard = JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .add(PATRICK_NAME, ZoneName.of("Front Yard"), ZoneType.BORDER);
+        stakeoutIn(PATRICK_NAME, frontYard, new Seen(null, "ants", LookedWhere.ON_THE_GROUND, null));
+
+        assertThat(page("/journal")).contains("Watched Front Yard for 10 minutes", "ants, on the ground",
+                "href=\"" + ZONE_STAKEOUT_NEW + "\"", "Watch a place");
+    }
+
+    @Test
+    void zoneStakeout_isTitledByItsZone_onThePatternAndStoryPages() throws Exception {
+        StakeoutId id = backyardStakeout(PATRICK_NAME,
+                new Seen(JournalControllerTestConfig.HONEY_BEE, null, null, null));
+
+        assertThat(page("/journal/patterns?subject=" + URLEncoder.encode(HONEY_BEE, StandardCharsets.UTF_8)))
+                .contains("Watched Backyard for 10 minutes");
+        assertThat(page("/journal/stories/new")).contains("Watched Backyard for 10 minutes");
+        String story = mockMvc.perform(post("/journal/stories/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("title", "The yard").param("body", "Bees.")
+                .param("stakeout", NamedValues.value(id).toString()))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+        assertThat(page(story)).contains("Watched Backyard for 10 minutes");
+    }
+
+    @Test
+    void zoneStakeoutInAZoneNoLongerShared_showsNoName_andStillSaves() throws Exception {
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(DELIA_NAME, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+        String href = "/journal/stakeouts/" + NamedValues.value(
+                stakeoutIn(PATRICK_NAME, TestZoneIdentifiers.Zone.DeliaPond.id));
+        JournalControllerTestConfig.ECOLOGY.zoneCommand()
+                .share(DELIA_NAME, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.PRIVATE);
+
+        assertThat(page(href)).contains("A zone no longer shared with you").doesNotContain("Pond");
+        assertThat(page("/journal")).contains("Watched a zone no longer shared with you for 10 minutes")
+                .doesNotContain("Watched A zone", "Pond");
+        assertThat(page(href + "/edit")).contains("A zone no longer shared with you").doesNotContain("Pond");
+        mockMvc.perform(post(href + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "12")
+                .param("zone", DELIAS_POND))
+                .andExpect(redirectedUrl(href));
+        assertThat(page(href)).contains("12 minutes");
+    }
+
+    @Test
+    void zoneStakeoutInAZoneTheGardenDoesNotList_isTitledAsAnUnknownZone() throws Exception {
+        StakeoutInfo info = StakeoutInfo.ofZone(PATRICK_NAME, Instant.parse("2026-06-01T17:00:00Z"),
+                Duration.ofMinutes(10), TestZoneIdentifiers.Zone.NotFound.id, null, null);
+        database.getNamed(EcologyStakeoutInfoTestEntitySource.class).insert(info);
+
+        assertThat(page("/journal")).contains("Watched an unknown zone for 10 minutes")
+                .doesNotContain("Watched Unknown zone");
+        assertThat(page("/journal/stakeouts/" + NamedValues.value(info.id()))).contains("Unknown zone");
+    }
+
+    @Test
+    void theZoneForm_postedToAnOrganismsStakeout_isRefused_andChangesNothing() throws Exception {
+        StakeoutId id = TestEcologyIdentifiers.Stakeouts.BorageBees.id;
+        Stakeout before = storedStakeout(id);
+
+        mockMvc.perform(post("/journal/stakeouts/" + BORAGE_BEES_STAKEOUT + "/edit")
+                .requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "10")
+                .param("zone", BACKYARD))
+                .andExpect(status().isUnprocessableContent());
+
+        assertThat(storedStakeout(id)).isEqualTo(before);
+    }
+
+    @Test
+    void theOrganismForm_postedToAZoneStakeout_isRefused_andChangesNothing() throws Exception {
+        StakeoutId id = backyardStakeout(PATRICK_NAME, new Seen(null, "ants", null, null));
+        Stakeout before = storedStakeout(id);
+
+        mockMvc.perform(post("/journal/stakeouts/" + NamedValues.value(id) + "/edit")
+                .requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("startedOn", "2026-06-01T10:00").param("minutes", "10").param("targetRef", BORAGE))
+                .andExpect(status().isUnprocessableContent());
+
+        assertThat(storedStakeout(id)).isEqualTo(before);
+    }
+
+    private Stakeout storedStakeout(StakeoutId id) {
+        return JournalControllerTestConfig.ECOLOGY.journalQuery().stakeouts()
+                .forNaturalistAndId(PATRICK_NAME, id).orElseThrow();
+    }
+
+    @Test
+    void anotherNaturalistsZoneStakeout_is404() throws Exception {
+        String href = "/journal/stakeouts/" + NamedValues.value(stakeoutIn(DELIA_NAME,
+                TestZoneIdentifiers.Zone.DeliaPond.id, new Seen(null, "a newt", null, null)));
+
+        notFoundOnGet(href);
+        notFoundOnGet(href + "/edit");
+        mockMvc.perform(post(href + "/edit").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("watch", "zone").param("startedOn", "2026-06-01T10:00").param("minutes", "10")
+                .param("zone", BACKYARD))
+                .andExpect(status().isNotFound());
+        notFoundOnPost(href + "/delete");
+    }
+
+    @Test
+    void zoneStakeoutForm_signedOut_goesToTheLogin() throws Exception {
+        mockMvc.perform(get(ZONE_STAKEOUT_NEW)).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(post(ZONE_STAKEOUT_NEW).param("watch", "zone")).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(post("/journal/stakeouts/" + BORAGE_BEES_STAKEOUT + "/edit").param("watch", "zone"))
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void zoneStakeout_isDeleted() throws Exception {
+        String href = "/journal/stakeouts/" + NamedValues.value(backyardStakeout(PATRICK_NAME));
+
+        mockMvc.perform(post(href + "/delete").requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(redirectedUrl("/journal"));
+
+        notFoundOnGet(href);
+    }
+
+    @Test
+    void newStakeoutForm_isUnchanged() throws Exception {
+        String form = page("/journal/stakeouts/new");
+
+        assertThat(form).contains("Record a stakeout", "What you watched", "name=\"targetRef\"", "Add a visitor",
+                "Zone (optional)", "href=\"/zones/new?then=stakeout\"")
+                .doesNotContain("spotted", "name=\"watch\"")
+                .doesNotContainPattern("<input type=\"search\"[^>]* name=");
+    }
+
+    private String page(String href) throws Exception {
+        return mockMvc.perform(get(URI.create(href)).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    /** One thing spotted, for a stored zone stakeout. */
+    private record Seen(EntityRef subject, String words, LookedWhere where, Integer count) {
+    }
+
+    private StakeoutId backyardStakeout(NaturalistName naturalist, Seen... seen) {
+        return stakeoutIn(naturalist, TestZoneIdentifiers.Zone.Backyard.id, seen);
+    }
+
+    private StakeoutId stakeoutIn(NaturalistName naturalist, ZoneId zone, Seen... seen) {
+        StakeoutInfo info = StakeoutInfo.ofZone(naturalist, Instant.parse("2026-06-01T17:00:00Z"),
+                Duration.ofMinutes(10), zone, null, null);
+        return JournalControllerTestConfig.ECOLOGY.journalCommand().stakeouts().record(naturalist,
+                Stakeout.of(info, Stream.of(seen)
+                        .map(each -> StakeoutFind.spotted(info.id(), each.subject(), each.words(), each.where(),
+                                each.count()))
+                        .toList()));
     }
 
     private void sightHoneyBeeOn(String when) throws Exception {

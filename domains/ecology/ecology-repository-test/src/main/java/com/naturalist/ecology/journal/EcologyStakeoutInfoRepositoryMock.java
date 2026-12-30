@@ -77,8 +77,8 @@ class EcologyStakeoutInfoRepositoryMock
                 .collect(Collectors.toSet());
         return testEntitySource().entityStream()
                 .filter(stakeout -> observedBy.equals(stakeout.observedBy()))
-                .filter(stakeout -> stakeout.target() != null && stakeout.target().subject() != null
-                        && subjects.contains(stakeout.target().subject()) || found.contains(stakeout.id()))
+                .filter(stakeout -> stakeout.target() != null && stakeout.target().organism() != null
+                        && subjects.contains(stakeout.target().organism()) || found.contains(stakeout.id()))
                 .toList();
     }
 

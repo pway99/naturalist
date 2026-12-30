@@ -9,6 +9,10 @@
     <p>${zone.typeLabel()} &middot; ${zone.sharingLabel()}@if(!zone.owned()) &middot; Owned by ${zone.owner()}@endif</p>
     <p><a href="/journal/zones/${zone.id()}/network">Who visits what</a>: the plants and visitors you have seen
         together here.</p>
+    !{String watchHref = "/journal/stakeouts/zone/new?zone=" + zone.id();}
+    @if(zone.next().stream().noneMatch(next -> next.href().equals(watchHref)))
+        <p><a href="${watchHref}">Watch this zone</a></p>
+    @endif
     @if(!zone.errors().isEmpty())
         <div class="error" role="alert">
             <ul>

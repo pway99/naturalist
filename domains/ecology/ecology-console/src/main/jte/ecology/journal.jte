@@ -13,6 +13,7 @@
     <p class="journal-actions">
         <a role="button" href="/journal/sightings/new">Record a sighting</a>
         <a role="button" class="secondary" href="/journal/stakeouts/new">Record a stakeout</a>
+        <a role="button" class="secondary" href="/journal/stakeouts/zone/new">Watch a place</a>
         <a role="button" class="secondary" href="/journal/stories/new">Write a story</a>
     </p>
     @if(!journal.pending().isEmpty())

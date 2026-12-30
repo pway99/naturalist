@@ -23,10 +23,13 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,8 +43,10 @@ class EcologyStakeoutCommandImplTest {
     @RegisterExtension
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
+    private final AtomicInteger catalogueAsks = new AtomicInteger();
+
     @Fake
-    Catalog catalog = EcologyTestCatalog.create();
+    Catalog catalog = counting(EcologyTestCatalog.create(), catalogueAsks);
     @Fake
     ImageStore imageStore = new FilesystemImageStore(newImageRoot(), Resilience.noOp());
     @Wired
@@ -62,6 +67,29 @@ class EcologyStakeoutCommandImplTest {
     private static StakeoutInfo info(NaturalistName naturalist, @Nullable ZoneId zone, @Nullable SubZoneName subZone) {
         return StakeoutInfo.of(naturalist, new Participant(EcologyFixtureRefs.BORAGE, null, null), WHEN,
                 Duration.ofMinutes(10), zone, subZone, null, null);
+    }
+
+    private static Catalog counting(Catalog target, AtomicInteger asks) {
+        return (Catalog) Proxy.newProxyInstance(Catalog.class.getClassLoader(), new Class<?>[]{Catalog.class},
+                (proxy, called, args) -> {
+                    asks.incrementAndGet();
+                    try {
+                        return called.invoke(target, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+    }
+
+    private static StakeoutInfo zoneInfo(NaturalistName naturalist, ZoneId zone) {
+        return StakeoutInfo.ofZone(naturalist, WHEN, Duration.ofMinutes(10), zone, null, null);
+    }
+
+    /** A recorded stakeout of the backyard with one find in words only. */
+    private StakeoutId recordedZoneStakeout() {
+        StakeoutInfo info = zoneInfo(PATRICK, TestZoneIdentifiers.Zone.Backyard.id);
+        return command.record(PATRICK, Stakeout.of(info, List.of(
+                StakeoutFind.spotted(info.id(), null, "tiny green beetle", LookedWhere.UNDER_A_LEAF, 2))));
     }
 
     private Stakeout stored(StakeoutId id) {
@@ -262,9 +290,11 @@ class EcologyStakeoutCommandImplTest {
         StakeoutId id = TestEcologyIdentifiers.Stakeouts.PipevineEggs.id;
         StakeoutFind existing = stored(id).finds().get(0);
         EcologyStakeoutFindTestEntitySource finds = nte.getNamed(EcologyStakeoutFindTestEntitySource.class);
-        finds.insert(StakeoutFind.of(id, existing.subject(), existing.kind(), existing.count()));
+        Found.Visitor visitor = (Found.Visitor) existing.found();
+        finds.insert(StakeoutFind.of(id, visitor.subject(), visitor.kind(), visitor.count()));
         assertThat(stored(id).finds())
-                .filteredOn(find -> find.subject().equals(existing.subject()) && find.kind() == existing.kind())
+                .filteredOn(find -> find.subject().equals(visitor.subject())
+                        && ((Found.Visitor) find.found()).kind() == visitor.kind())
                 .hasSize(2);
 
         command.delete(PATRICK, id);
@@ -314,5 +344,146 @@ class EcologyStakeoutCommandImplTest {
                 .isInstanceOf(UnknownZoneException.class);
 
         assertThat(stored(id).zone()).isNotEqualTo(TestZoneIdentifiers.Zone.DeliaPond.id);
+    }
+
+    @Test
+    void record_aZoneStakeout_storesItsFinds() {
+        StakeoutInfo info = zoneInfo(PATRICK, TestZoneIdentifiers.Zone.Backyard.id);
+        List<StakeoutFind> finds = List.of(
+                StakeoutFind.spotted(info.id(), EcologyFixtureRefs.HONEY_BEE, "on the flowers", LookedWhere.ON_A_PLANT, 3),
+                StakeoutFind.spotted(info.id(), null, "tiny green beetle", LookedWhere.UNDER_A_LEAF, null));
+
+        StakeoutId id = command.record(PATRICK, Stakeout.of(info, finds));
+
+        assertThat(stored(id).target()).isEqualTo(new StakeoutTarget.OfZone());
+        assertThat(stored(id).zone()).isEqualTo(TestZoneIdentifiers.Zone.Backyard.id);
+        assertThat(stored(id).finds()).containsExactlyElementsOf(finds);
+    }
+
+    @Test
+    void record_anEmptyZoneStakeout_isKept() {
+        StakeoutId id = command.record(PATRICK, Stakeout.of(
+                zoneInfo(PATRICK, TestZoneIdentifiers.Zone.Backyard.id), List.of()));
+
+        assertThat(stored(id).target()).isEqualTo(new StakeoutTarget.OfZone());
+        assertThat(stored(id).finds()).isEmpty();
+    }
+
+    @Test
+    void record_inAZoneTheNaturalistMayNotUse_throwsUnknownZone() {
+        StakeoutInfo info = zoneInfo(PATRICK, TestZoneIdentifiers.Zone.DeliaPond.id);
+
+        assertThatThrownBy(() -> command.record(PATRICK, Stakeout.of(info, List.of())))
+                .isInstanceOf(UnknownZoneException.class);
+
+        assertThat(query.stakeouts().forNaturalistAndId(PATRICK, info.id())).isEmpty();
+        assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.record.zoneExists")).hasSize(1);
+    }
+
+    @Test
+    void record_spottingAnOrganismNotInTheCatalogue_throwsUnknownParticipant() {
+        StakeoutInfo info = zoneInfo(PATRICK, TestZoneIdentifiers.Zone.Backyard.id);
+
+        assertThatThrownBy(() -> command.record(PATRICK, Stakeout.of(info, List.of(
+                StakeoutFind.spotted(info.id(), EcologyFixtureRefs.WHITE_CLOVER, null, null, 1)))))
+                .isInstanceOf(UnknownParticipantException.class);
+
+        assertThat(query.stakeouts().forNaturalistAndId(PATRICK, info.id())).isEmpty();
+        assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.record.participantsCatalogued")).hasSize(1);
+    }
+
+    @Test
+    void record_findsInWordsOnly_asksTheCatalogueNothing() {
+        recordedZoneStakeout();
+
+        assertThat(catalogueAsks).hasValue(0);
+    }
+
+    @Test
+    void correct_namingAFind_keepsItsWords() {
+        StakeoutId id = recordedZoneStakeout();
+        StakeoutFind find = stored(id).finds().get(0);
+        StakeoutFind named = new StakeoutFind(find.id(), id, new Found.Spotted(EcologyFixtureRefs.HONEY_BEE,
+                "tiny green beetle", LookedWhere.UNDER_A_LEAF, 2));
+
+        command.correct(PATRICK, id, kept -> kept.withFinds(List.of(named)));
+
+        assertThat(stored(id).finds()).containsExactly(named);
+    }
+
+    @Test
+    void correct_aZoneNoLongerShared_isAccepted() {
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.EVERYONE);
+        StakeoutId id = command.record(PATRICK, Stakeout.of(
+                zoneInfo(PATRICK, TestZoneIdentifiers.Zone.DeliaPond.id), List.of()));
+        zoneCommand.share(DELIA, TestZoneIdentifiers.Zone.DeliaPond.id, ZoneSharing.PRIVATE);
+        Stakeout kept = stored(id);
+
+        command.correct(PATRICK, kept.withInfo(kept.info().withNotes("Still there.")));
+
+        assertThat(stored(id).notes()).isEqualTo("Still there.");
+        assertThat(stored(id).zone()).isEqualTo(TestZoneIdentifiers.Zone.DeliaPond.id);
+    }
+
+    @Test
+    void correct_fromAZoneToAnOrganism_isRefused() {
+        StakeoutId id = recordedZoneStakeout();
+        Stakeout original = stored(id);
+        // neither the organism nor the zone is one the naturalist may name: the kind is refused first
+        Stakeout turned = Stakeout.of(original.info()
+                .withTarget(new StakeoutTarget.OfOrganism(new Participant(EcologyFixtureRefs.WHITE_CLOVER, null, null)))
+                .withZone(TestZoneIdentifiers.Zone.DeliaPond.id), List.of());
+
+        assertThatThrownBy(() -> command.correct(PATRICK, turned))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("targetKindUnchanged");
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> turned))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("targetKindUnchanged");
+
+        assertThat(stored(id)).isEqualTo(original);
+        assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.correct.targetKindUnchanged")).hasSize(2);
+        assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.correct.participantsCatalogued")).isEmpty();
+        assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.correct.zoneExists")).isEmpty();
+    }
+
+    @Test
+    void correct_fromAnOrganismToAZone_isRefused() {
+        StakeoutId id = TestEcologyIdentifiers.Stakeouts.BorageBees.id;
+        Stakeout original = stored(id);
+        Stakeout turned = Stakeout.of(original.info().withTarget(new StakeoutTarget.OfZone())
+                .withZone(TestZoneIdentifiers.Zone.Backyard.id), List.of());
+
+        assertThatThrownBy(() -> command.correct(PATRICK, turned))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("targetKindUnchanged");
+        assertThatThrownBy(() -> command.correct(PATRICK, id, stored -> turned))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("targetKindUnchanged");
+
+        assertThat(stored(id)).isEqualTo(original);
+        assertThat(nte.counts().violations("EcologyStakeoutCommandImpl.correct.targetKindUnchanged")).hasSize(2);
+    }
+
+    @Test
+    void correct_anotherNaturalistsZoneStakeout_throwsEntryNotFound() {
+        StakeoutId id = recordedZoneStakeout();
+        Stakeout original = stored(id);
+
+        assertThatThrownBy(() -> command.correct(DELIA, original.withInfo(original.info().withNotes("Not yours."))))
+                .isInstanceOf(EntryNotFoundException.class);
+
+        assertThat(stored(id)).isEqualTo(original);
+    }
+
+    @Test
+    void delete_aZoneStakeout_removesItsFinds() {
+        StakeoutId id = recordedZoneStakeout();
+
+        command.delete(PATRICK, id);
+
+        assertThat(query.stakeouts().forNaturalistAndId(PATRICK, id)).isEmpty();
+        assertThat(nte.getNamed(EcologyStakeoutFindTestEntitySource.class).entityStream())
+                .noneMatch(find -> find.stakeoutId().equals(id));
     }
 }

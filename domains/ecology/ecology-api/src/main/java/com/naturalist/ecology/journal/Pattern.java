@@ -31,9 +31,11 @@ import java.util.stream.Collectors;
  * @param lastSeen                  the garden-local date of the latest, or null when none
  * @param sightingsBySoil           the sightings by the soil profile of their place
  * @param sightingsBySoilTemperature the sightings by the soil temperature near them, at the reading's depth
- * @param stakeoutRatesBySoil       finds per ten minutes watched, by the soil profile of the stakeout's place
+ * @param stakeoutRatesBySoil       finds per ten minutes watched, by the soil profile of the stakeout's place, from
+ *                                  stakeouts of an organism only
  * @param sightings                 every matching sighting, with or without conditions
- * @param stakeouts                 every stakeout of the subject, including those that found nothing
+ * @param stakeouts                 every stakeout of the subject, including those that found nothing, and for one
+ *                                  participant every stakeout that found it
  * @param entries                   the sightings and stakeouts behind the counts, newest first
  *                                  ({@link JournalEntry#NEWEST_FIRST}): the page lists them, and labels a group's
  *                                  entries from them by id without a second read

@@ -1,6 +1,5 @@
 package com.naturalist.ecology.journal;
 
-import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.StakeoutId;
 import com.naturalist.naturalist.NaturalistName;
@@ -20,15 +19,15 @@ import java.util.function.Consumer;
 
 /**
  * Persistence view of a {@link StakeoutInfo}, the root of a stakeout; its finds are rows of their own
- * ({@link EcologyStakeoutFindDbo}). The target is a {@link Participant}
- * stored flat (its subject as domain / rank / name, no FK, rebuilt through the {@link ParticipantRefCodec}),
- * the duration as whole seconds.
+ * ({@link EcologyStakeoutFindDbo}). A watched organism is a {@link Participant} stored flat (its subject as domain /
+ * rank / name, no FK, rebuilt through the {@link ParticipantRefCodec}); a watched zone has no target columns, only its
+ * {@code zone_id}. The duration is whole seconds.
  */
 @DboSchema(table = "stakeout", primaryKey = "id", entity = StakeoutInfo.class)
 final class EcologyStakeoutInfoDbo implements Dbo {
     String id;               // the StakeoutId's UUID as text; the mapper casts it (::uuid)
     String observedBy;       // naturalist slug (cross-domain, no FK)
-    String targetDomain;
+    String targetDomain;     // nullable group: the three are null together for a zone
     String targetRank;
     String targetName;
     Integer targetCount;     // nullable
@@ -51,12 +50,19 @@ final class EcologyStakeoutInfoDbo implements Dbo {
         EcologyStakeoutInfoDbo d = new EcologyStakeoutInfoDbo();
         d.id = NamedValues.value(stakeout.id()).toString();
         d.observedBy = NamedValues.value(stakeout.observedBy());
-        EntityRef subject = stakeout.target().subject();
-        d.targetDomain = subject.domain().value();
-        d.targetRank = codec.rankOf(subject);
-        d.targetName = NamedValues.value(subject.name());
-        d.targetCount = stakeout.target().count();
-        d.targetStage = stakeout.target().stage();
+        switch (stakeout.target()) {
+            case StakeoutTarget.OfOrganism organism -> {
+                Participant watched = organism.participant();
+                d.targetDomain = watched.subject().domain().value();
+                d.targetRank = codec.rankOf(watched.subject());
+                d.targetName = NamedValues.value(watched.subject().name());
+                d.targetCount = watched.count();
+                d.targetStage = watched.stage();
+            }
+            // the zone is zone_id, below: the target columns stay null
+            case StakeoutTarget.OfZone zone -> {
+            }
+        }
         d.startedOn = stakeout.startedOn();
         d.durationSeconds = stakeout.duration().toSeconds();
         d.zoneId = stakeout.zone() == null ? null : NamedValues.value(stakeout.zone()).toString();
@@ -77,10 +83,14 @@ final class EcologyStakeoutInfoDbo implements Dbo {
                 .throwWhenInvalid();
         methodObserver.state(s -> s.observable(this, "row")).observe(Level.WARN);
         // a target the codec cannot resolve reads as null: the stakeout is invalid and its consumer decides
+        StakeoutTarget target = targetDomain == null
+                ? new StakeoutTarget.OfZone()
+                : new StakeoutTarget.OfOrganism(new Participant(
+                codec.resolve(targetDomain, targetRank, targetName), targetCount, targetStage));
         return new StakeoutInfo(
                 NamedValues.read(StakeoutId.class, id),
                 NaturalistName.of(observedBy),
-                new Participant(codec.resolve(targetDomain, targetRank, targetName), targetCount, targetStage),
+                target,
                 startedOn,
                 durationSeconds == null ? null : Duration.ofSeconds(durationSeconds),
                 zoneId == null ? null : NamedValues.read(ZoneId.class, zoneId),
@@ -95,12 +105,16 @@ final class EcologyStakeoutInfoDbo implements Dbo {
                 .isTrue(NamedValues.read(StakeoutId.class, id) != null, "id")
                 .kebabFormat(observedBy, "observedBy")
                 .maxLength(observedBy, NaturalistName.MAX_LENGTH, "observedBy")
-                .notBlank(targetDomain, "targetDomain")
-                .maxLength(targetDomain, 64, "targetDomain")
-                .notBlank(targetRank, "targetRank")
-                .maxLength(targetRank, 32, "targetRank")
-                .notBlank(targetName, "targetName")
-                .maxLength(targetName, 128, "targetName")
+                .isTrue(targetOrZone(), "targetOrZone")
+                .whenNotNull(targetDomain, t -> t
+                        .notBlank(targetDomain, "targetDomain")
+                        .maxLength(targetDomain, 64, "targetDomain"))
+                .whenNotNull(targetRank, t -> t
+                        .notBlank(targetRank, "targetRank")
+                        .maxLength(targetRank, 32, "targetRank"))
+                .whenNotNull(targetName, t -> t
+                        .notBlank(targetName, "targetName")
+                        .maxLength(targetName, 128, "targetName"))
                 .atLeastOrNull(targetCount, 1, "targetCount")
                 .whenNotNull(targetStage, s -> s.maxLength(targetStage, Participant.MAX_STAGE_LENGTH, "targetStage"))
                 .notNull(startedOn, "startedOn")
@@ -111,5 +125,13 @@ final class EcologyStakeoutInfoDbo implements Dbo {
                         .kebabFormat(subZoneName, "subZoneName")
                         .maxLength(subZoneName, 64, "subZoneName"))
                 .isTrue((areaLat == null) == (areaLon == null), "areaLatAndLonTogether");
+    }
+
+    /** The table's {@code stakeout_target_or_zone}: a whole target, or no part of one and a zone. */
+    private boolean targetOrZone() {
+        if (targetDomain != null) {
+            return targetRank != null && targetName != null;
+        }
+        return targetRank == null && targetName == null && targetCount == null && targetStage == null && zoneId != null;
     }
 }

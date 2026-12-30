@@ -20,13 +20,16 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * A stakeout: a naturalist settled in to see what comes to one target. The aggregate of its {@link StakeoutInfo}
- * root, what the stakeout itself is, and the {@link StakeoutFind}s, what came to the target. An empty list of finds
- * means "watched, saw nothing", and that is data. Written, revised, deleted and read as a unit.
+ * A stakeout: a naturalist settled in to watch one target, an organism or a zone. The aggregate of its
+ * {@link StakeoutInfo} root, what the stakeout itself is, and the {@link StakeoutFind}s, what came to the organism or
+ * was spotted in the zone. An empty list of finds means "watched, saw nothing", and that is data. Written, revised,
+ * deleted and read as a unit.
  *
  * <p>The rules that span the root and its finds live here: every find carries the info's id
- * ({@code findsBelongToStakeout}), the target is not among the finds ({@code targetNotFound}), and no two finds share
- * a subject and kind ({@code findsDistinct}).
+ * ({@code findsBelongToStakeout}), an organism's stakeout holds only {@link Found.Visitor}s and a zone's only
+ * {@link Found.Spotted}s ({@code findsMatchTarget}), the watched organism is not among the finds
+ * ({@code targetNotFound}), and no two visitors share a subject and kind, nor two spotted finds a subject, words and
+ * place ({@code findsDistinct}).
  */
 public record Stakeout(StakeoutInfo info, List<StakeoutFind> finds) implements Aggregate {
 
@@ -53,7 +56,7 @@ public record Stakeout(StakeoutInfo info, List<StakeoutFind> finds) implements A
         return info.observedBy();
     }
 
-    public Participant target() {
+    public StakeoutTarget target() {
         return info.target();
     }
 
@@ -87,6 +90,7 @@ public record Stakeout(StakeoutInfo info, List<StakeoutFind> finds) implements A
                 .namedEntity(info, "info")
                 .observableCollection(finds, "finds")
                 .isTrue(findsBelongToStakeout(), "findsBelongToStakeout")
+                .isTrue(findsMatchTarget(), "findsMatchTarget")
                 .isTrue(targetNotFound(), "targetNotFound")
                 .isTrue(findsDistinct(), "findsDistinct");
     }
@@ -98,12 +102,24 @@ public record Stakeout(StakeoutInfo info, List<StakeoutFind> finds) implements A
         return finds.stream().allMatch(find -> find == null || Objects.equals(info.id(), find.stakeoutId()));
     }
 
+    private boolean findsMatchTarget() {
+        if (info == null || info.target() == null || finds == null) {
+            return true;
+        }
+        Class<? extends Found> expected = switch (info.target()) {
+            case StakeoutTarget.OfOrganism organism -> Found.Visitor.class;
+            case StakeoutTarget.OfZone zone -> Found.Spotted.class;
+        };
+        return finds.stream().allMatch(find -> find == null || find.found() == null || expected.isInstance(find.found()));
+    }
+
     private boolean targetNotFound() {
         if (info == null || info.target() == null || finds == null) {
             return true;
         }
-        EntityRef target = info.target().subject();
-        return finds.stream().noneMatch(find -> find != null && find.subject() != null && find.subject().equals(target));
+        EntityRef organism = info.target().organism();
+        return organism == null
+                || finds.stream().noneMatch(find -> find != null && organism.equals(find.subject()));
     }
 
     private boolean findsDistinct() {
@@ -112,10 +128,18 @@ public record Stakeout(StakeoutInfo info, List<StakeoutFind> finds) implements A
         }
         Set<List<Object>> seen = new HashSet<>();
         for (StakeoutFind find : finds) {
-            if (find != null && !seen.add(Arrays.asList(find.subject(), find.kind()))) {
+            if (find != null && find.found() != null && !seen.add(identity(find.found()))) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** What makes two finds the same entry twice. */
+    private static List<Object> identity(Found found) {
+        return switch (found) {
+            case Found.Visitor visitor -> Arrays.asList(visitor.subject(), visitor.kind());
+            case Found.Spotted spotted -> Arrays.asList(spotted.subject(), spotted.words(), spotted.where());
+        };
     }
 }

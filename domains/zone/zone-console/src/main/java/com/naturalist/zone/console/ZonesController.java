@@ -219,6 +219,7 @@ public class ZonesController {
         return switch (next) {
             case ZoneForms.THEN_SIGHTING -> "redirect:/journal/sightings/new?zone=" + id;
             case ZoneForms.THEN_STAKEOUT -> "redirect:/journal/stakeouts/new?zone=" + id;
+            case ZoneForms.THEN_ZONE_STAKEOUT -> "redirect:/journal/stakeouts/zone/new?zone=" + id;
             default -> "redirect:/zones/" + id;
         };
     }
@@ -554,6 +555,8 @@ public class ZonesController {
                     "/journal/sightings/new?zone=" + zoneText(zone), "Record a sighting here"));
             case ZoneForms.THEN_STAKEOUT -> List.of(new ZoneViews.Next(
                     "/journal/stakeouts/new?zone=" + zoneText(zone), "Record a stakeout here"));
+            case ZoneForms.THEN_ZONE_STAKEOUT -> List.of(new ZoneViews.Next(
+                    "/journal/stakeouts/zone/new?zone=" + zoneText(zone), "Watch this zone"));
             default -> List.of();
         };
     }

@@ -29,6 +29,7 @@ final class ZoneForms {
     /** The only {@code then} values: where to go after adding a zone. Anything else is ignored. */
     static final String THEN_SIGHTING = "sighting";
     static final String THEN_STAKEOUT = "stakeout";
+    static final String THEN_ZONE_STAKEOUT = "zone-stakeout";
 
     private static final Observer observer = Observer.forClass(ZoneForms.class);
 
@@ -99,6 +100,6 @@ final class ZoneForms {
 
     /** Whether {@code then} is one of the values that means something. */
     static boolean knownThen(@Nullable String then) {
-        return THEN_SIGHTING.equals(then) || THEN_STAKEOUT.equals(then);
+        return THEN_SIGHTING.equals(then) || THEN_STAKEOUT.equals(then) || THEN_ZONE_STAKEOUT.equals(then);
     }
 }

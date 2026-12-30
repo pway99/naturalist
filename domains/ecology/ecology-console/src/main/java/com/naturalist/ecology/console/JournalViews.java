@@ -104,8 +104,9 @@ public interface JournalViews {
                         List<PhotoTile> photos, List<Link> stories, String error) {
     }
 
-    /** A stakeout's page. */
-    record StakeoutPage(String id, String when, String duration, ParticipantLine target, List<ParticipantLine> found,
+    /** A stakeout's page; {@code target} is the watched organism, null for a watched zone. */
+    record StakeoutPage(String id, String when, String duration, @Nullable ParticipantLine target,
+                        List<ParticipantLine> found,
                         String place, String notes, ConditionsBox conditions, List<Link> stories) {
     }
 
@@ -160,9 +161,11 @@ public interface JournalViews {
      * What the zone and sub-zone selects offer, with the values chosen. {@code available} is false when the garden
      * has no zones, and the form says so instead of offering the selects. {@code addZone} is true on a new entry's
      * form only: the way to add a zone leads to a new form, so an edit form does not offer it.
+     * {@code unreadable} says the zones could not be read, so none offered does not mean the garden has none.
      */
     record PlaceChoices(boolean available, String zone, String subZone, List<Choice> zones,
-                        List<SubZoneChoice> subZones, boolean addZone) {
+                        List<SubZoneChoice> subZones, boolean addZone,
+                        boolean unreadable) {
     }
 
     /**
@@ -194,6 +197,22 @@ public interface JournalViews {
     record StakeoutForm(String action, String heading, String cancelHref, String startedOn, String minutes,
                         ParticipantRow target, List<FoundRow> found, PlaceChoices places, String notes,
                         List<KindChoice> kinds, List<String> errors) {
+    }
+
+    /**
+     * One "What you saw" row of the zone stakeout form: the words, the picked organism's reference, the text of its
+     * search box, where, and how many.
+     */
+    record SpottedRow(String words, String ref, String name, String where, String count) {
+
+        /** A row nothing has been said in. */
+        public static final SpottedRow BLANK = new SpottedRow("", "", "", "", "");
+    }
+
+    /** The zone stakeout form, blank or as posted. */
+    record ZoneStakeoutView(String action, String heading, String cancelHref, String startedOn, String minutes,
+                            List<SpottedRow> spotted, PlaceChoices places, String notes, List<Choice> wheres,
+                            List<String> errors) {
     }
 
     /** One entry a story may link, with whether it does. */

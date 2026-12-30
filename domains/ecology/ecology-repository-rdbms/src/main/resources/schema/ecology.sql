@@ -105,12 +105,15 @@ CREATE TABLE sighting_photo_subject (
     UNIQUE (photo_id, subject_domain, subject_rank, subject_name)
 );
 
+-- A stakeout watches an organism (the whole target) or a zone (no target, and a zone_id). Its finds are visitors to the
+-- organism (kind and count) or things spotted in the zone (a name, the naturalist's words, or both). That a find's shape
+-- matches its stakeout's target is the aggregate's rule, not the database's.
 CREATE TABLE stakeout (
     id               UUID PRIMARY KEY,
     observed_by      VARCHAR(128) NOT NULL,                     -- naturalist slug, no FK
-    target_domain    VARCHAR(64)  NOT NULL,
-    target_rank      VARCHAR(32)  NOT NULL,
-    target_name      VARCHAR(128) NOT NULL,
+    target_domain    VARCHAR(64),                               -- the target group is null together for a zone
+    target_rank      VARCHAR(32),
+    target_name      VARCHAR(128),
     target_count     INTEGER,
     target_stage     VARCHAR(40),
     started_on       TIMESTAMPTZ  NOT NULL,
@@ -121,7 +124,11 @@ CREATE TABLE stakeout (
     area_lon         INTEGER,
     notes            TEXT,
     CONSTRAINT stakeout_area_pair CHECK ((area_lat IS NULL) = (area_lon IS NULL)),
-    CONSTRAINT stakeout_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_id IS NOT NULL)
+    CONSTRAINT stakeout_sub_zone_has_zone CHECK (sub_zone_name IS NULL OR zone_id IS NOT NULL),
+    CONSTRAINT stakeout_target_or_zone CHECK (
+        (target_domain IS NOT NULL AND target_rank IS NOT NULL AND target_name IS NOT NULL)
+        OR (target_domain IS NULL AND target_rank IS NULL AND target_name IS NULL
+            AND target_count IS NULL AND target_stage IS NULL AND zone_id IS NOT NULL))
 );
 CREATE INDEX stakeout_observed_by_idx ON stakeout (observed_by, started_on DESC);
 CREATE INDEX stakeout_target_idx ON stakeout (target_domain, target_rank, target_name);
@@ -129,11 +136,19 @@ CREATE INDEX stakeout_target_idx ON stakeout (target_domain, target_rank, target
 CREATE TABLE stakeout_find (
     id             UUID PRIMARY KEY,
     stakeout_id    UUID         NOT NULL REFERENCES stakeout (id),   -- no cascade: the finds go first
-    subject_domain VARCHAR(64)  NOT NULL,
-    subject_rank   VARCHAR(32)  NOT NULL,
-    subject_name   VARCHAR(128) NOT NULL,
-    kind           VARCHAR(32)  NOT NULL,
-    count          INTEGER      NOT NULL
+    subject_domain VARCHAR(64),                                      -- null together for something in words only
+    subject_rank   VARCHAR(32),
+    subject_name   VARCHAR(128),
+    kind           VARCHAR(32),                                      -- set for a visitor, null for something spotted
+    count          INTEGER,
+    words          VARCHAR(200),                                     -- the naturalist's own description
+    looked_where   VARCHAR(16),                                      -- LookedWhere constant name
+    CONSTRAINT stakeout_find_visitor_or_spotted CHECK (
+        (kind IS NOT NULL AND count IS NOT NULL AND words IS NULL AND looked_where IS NULL
+            AND subject_domain IS NOT NULL AND subject_rank IS NOT NULL AND subject_name IS NOT NULL)
+        OR (kind IS NULL AND (
+            (subject_domain IS NOT NULL AND subject_rank IS NOT NULL AND subject_name IS NOT NULL)
+            OR (subject_domain IS NULL AND subject_rank IS NULL AND subject_name IS NULL AND words IS NOT NULL))))
 );
 CREATE INDEX stakeout_find_stakeout_idx ON stakeout_find (stakeout_id);
 CREATE INDEX stakeout_find_subject_idx ON stakeout_find (subject_domain, subject_rank, subject_name);

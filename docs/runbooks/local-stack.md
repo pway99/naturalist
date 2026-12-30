@@ -901,3 +901,39 @@ docker compose up --build -d
 ```
 
 The administrator edits the list at `/admin/reference-sites`.
+
+## Adding zone stakeouts (one-off)
+
+A database initialized before 2026-12-29 has no `stakeout_find.words` or `stakeout_find.looked_where`, and the first
+start of a version that reads them refuses: `db-init` reports those columns as missing. Run the migration once, before
+that start, from the checkout of the new version, with the same `-f` files you start the stack with. It is one
+transaction: it lets a stakeout have no target organism and a find hold words instead of a visitor, and changes no
+stored row. A second run changes nothing.
+
+Once it has run, the previous version's `db-init` refuses the changed columns, so take a dump first. Stop the app:
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db pg_dump -U naturalist -d naturalist > temp/before-zone-stakeouts.sql
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-29-zone-stakeouts.sql
+```
+
+A successful run prints `NOTICE: stakeout and stakeout_find now hold zone stakeouts; no row was changed` and ends with
+`DO`. Then start the new version:
+
+```bash
+docker compose up --build -d
+```
+
+To go back, restore the dump as in "Giving zones an owner" and start the previous version again. Whatever was recorded
+after the dump is lost.

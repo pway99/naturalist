@@ -153,6 +153,17 @@ class ZonesControllerWebMvcTest {
     }
 
     @Test
+    void add_thenZoneStakeout_redirectsToTheZoneStakeoutForm() throws Exception {
+        String location = mockMvc.perform(post("/zones/new").requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("name", "Front Yard Meadow").param("type", "BORDER").param("then", "zone-stakeout"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(location).isEqualTo("/journal/stakeouts/zone/new?zone="
+                + NamedValues.value(storedNamed("Front Yard Meadow").id()));
+    }
+
+    @Test
     void add_thenSomewhereElse_redirectsToTheZone() throws Exception {
         String location = mockMvc.perform(post("/zones/new").requestAttr(CURRENT_NATURALIST, PATRICK)
                 .param("name", "Front Yard Meadow").param("type", "BORDER")
@@ -235,6 +246,26 @@ class ZonesControllerWebMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/journal/zones/" + BACKYARD + "/network\"")))
                 .andExpect(content().string(containsString("Who visits what")));
+    }
+
+    @Test
+    void zone_linksToWatchThisZone() throws Exception {
+        mockMvc.perform(get("/zones/" + BACKYARD).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/journal/stakeouts/zone/new?zone=" + BACKYARD
+                        + "\"")))
+                .andExpect(content().string(containsString("Watch this zone")));
+    }
+
+    @Test
+    void zoneSharedByAnother_linksToWatchThisZone() throws Exception {
+        deliaSharesHerPondWithEveryone();
+
+        mockMvc.perform(get("/zones/" + DELIAS_POND).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/journal/stakeouts/zone/new?zone=" + DELIAS_POND
+                        + "\"")))
+                .andExpect(content().string(containsString("Watch this zone")));
     }
 
     @Test
@@ -617,6 +648,23 @@ class ZonesControllerWebMvcTest {
         mockMvc.perform(get("/zones/" + id + "?then=stakeout").requestAttr(CURRENT_NATURALIST, PATRICK))
                 .andExpect(content().string(containsString("href=\"/journal/stakeouts/new?zone=" + id + "\"")))
                 .andExpect(content().string(containsString("Record a stakeout here")));
+    }
+
+    @Test
+    void add_withSkippedPhotos_andThenZoneStakeout_offersToWatchTheZoneOnce() throws Exception {
+        String location = mockMvc.perform(withPhotos("/zones/new", photo("a.txt", "not a photo".getBytes()))
+                .requestAttr(CURRENT_NATURALIST, PATRICK)
+                .param("name", "Front Yard Meadow").param("type", "BORDER").param("then", "zone-stakeout"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+
+        String id = NamedValues.value(storedNamed("Front Yard Meadow").id()).toString();
+        assertThat(location).isEqualTo("/zones/" + id + "?skipped=1&sent=1&then=zone-stakeout");
+        String page = mockMvc.perform(get(location).requestAttr(CURRENT_NATURALIST, PATRICK))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(page).containsOnlyOnce("href=\"/journal/stakeouts/zone/new?zone=" + id + "\"")
+                .containsOnlyOnce("Watch this zone");
     }
 
     @Test

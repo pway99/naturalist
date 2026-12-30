@@ -46,7 +46,7 @@
 
     <h2>While watching</h2>
     @if(pattern.stakeoutRates().isEmpty())
-        <p>No stakeouts with a soil profile.</p>
+        <p>${pattern.visitors() ? "No stakeouts of it with a soil profile." : "No stakeouts with a soil profile."}</p>
     @else
         <ul class="journal-list">
             @for(JournalViews.RateLine rate : pattern.stakeoutRates())

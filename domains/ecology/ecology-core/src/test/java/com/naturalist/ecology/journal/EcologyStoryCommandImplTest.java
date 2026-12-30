@@ -7,9 +7,12 @@ import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.test.context.Wired;
+import com.naturalist.zone.TestZoneIdentifiers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +42,17 @@ class EcologyStoryCommandImplTest {
         assertThat(stored.writtenBy()).isEqualTo(PATRICK);
         assertThat(stored.sightings()).containsExactly(TestEcologyIdentifiers.Sightings.BeeOnBorage.id);
         assertThat(stored.stakeouts()).containsExactly(TestEcologyIdentifiers.Stakeouts.BorageBees.id);
+    }
+
+    @Test
+    void write_linksAZoneStakeout() {
+        StakeoutInfo watched = StakeoutInfo.ofZone(PATRICK, Instant.parse("2026-06-01T10:00:00Z"),
+                Duration.ofMinutes(10), TestZoneIdentifiers.Zone.Backyard.id, null, null);
+        nte.getNamed(EcologyStakeoutInfoTestEntitySource.class).insert(watched);
+
+        StoryId id = command.write(PATRICK, "Ten quiet minutes", "Nothing came.", List.of(), List.of(watched.id()));
+
+        assertThat(query.stories().getByName(id).orElseThrow().stakeouts()).containsExactly(watched.id());
     }
 
     @Test

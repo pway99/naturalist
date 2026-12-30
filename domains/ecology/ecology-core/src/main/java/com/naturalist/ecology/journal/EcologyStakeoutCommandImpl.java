@@ -11,10 +11,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.List;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Records, corrects and deletes a naturalist's own stakeouts, each as a unit through a {@code Transaction<Stakeout>}:
@@ -111,6 +114,14 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
                         .isTrue(stored.id().equals(corrected.id()), "idUnchanged")
                         .isTrue(stored.observedBy().equals(corrected.observedBy()), "ownerUnchanged"))
                 .throwWhenInvalid(EntryNotFoundException::new);
+        // an organism's stakeout stays one, and a zone's likewise
+        methodObserver
+                .state(s -> s
+                        .notNull(stored.target(), "storedTargetGiven")
+                        .when(stored.target() != null, c -> c
+                                .isTrue(stored.target().getClass() == corrected.target().getClass(),
+                                        "targetKindUnchanged")))
+                .throwWhenInvalid();
         requireKnown(methodObserver, stored.observedBy(), corrected, stored.zone());
         reviseTransaction.execute(corrected);
     }
@@ -138,9 +149,12 @@ class EcologyStakeoutCommandImpl implements JournalCommand.StakeoutCommand {
 
     private void requireKnown(MethodObserver methodObserver, NaturalistName viewer, Stakeout stakeout,
                               @Nullable ZoneId keptZone) {
-        Set<EntityRef> subjects = new LinkedHashSet<>();
-        subjects.add(stakeout.target().subject());
-        stakeout.finds().forEach(each -> subjects.add(each.subject()));
+        // a zone names no organism, and a find in words only names none either
+        Set<EntityRef> subjects = Stream.concat(
+                Stream.of(stakeout.target().organism()),
+                stakeout.finds().stream().map(StakeoutFind::subject))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         Set<EntityRef> unknown = participants.unknown(subjects);
         methodObserver
                 .state(s -> s.isTrue(unknown.isEmpty(), "participantsCatalogued"))
