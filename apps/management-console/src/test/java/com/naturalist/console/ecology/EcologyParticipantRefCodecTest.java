@@ -1,5 +1,7 @@
 package com.naturalist.console.ecology;
 
+import com.naturalist.vertebrates.VertebratesDomain;
+import com.naturalist.vertebrates.VertebrateSpeciesName;
 import com.naturalist.arachnids.ArachnidSpeciesName;
 import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.catalog.DomainId;
@@ -52,6 +54,14 @@ class EcologyParticipantRefCodecTest {
         EntityRef spider = new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("misumena-vatia"));
 
         assertThat(production.supports(spider)).isTrue();
+    }
+
+    @Test
+    void codec_vertebrateRef_supported() {
+        ParticipantRefCodec production = new EcologyConfiguration().participantRefCodec(resolver);
+        EntityRef lizard = new EntityRef(new VertebratesDomain(), VertebrateSpeciesName.of("sceloporus-occidentalis"));
+
+        assertThat(production.supports(lizard)).isTrue();
     }
 
     @Test
