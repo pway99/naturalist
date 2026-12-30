@@ -42,6 +42,15 @@ public record ReptileVenom(
     /** The longest advice the store holds (the {@code reptile_venom.advice} column). */
     public static final Integer MAX_ADVICE_LENGTH = 1000;
 
+    /**
+     * Only {@link VenomStatus#DANGEROUS} does. {@code MILD} and {@code NOT_VENOMOUS} count for the rank they were recorded
+     * for and no other, since either could play down a dangerous relative.
+     */
+    @Override
+    public boolean holdsBelow() {
+        return status == VenomStatus.DANGEROUS;
+    }
+
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
