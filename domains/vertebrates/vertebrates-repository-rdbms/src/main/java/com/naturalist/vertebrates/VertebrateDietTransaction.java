@@ -67,7 +67,7 @@ class VertebrateDietTransaction {
     }
 
     private void insertValues(VertebrateDiet entity) {
-        for (Food value : entity.foods()) {
+        for (VertebrateFood value : entity.foods()) {
             mapper.insertValue(VertebrateDietFoodDbo.from(entity.id(), value));
         }
     }
