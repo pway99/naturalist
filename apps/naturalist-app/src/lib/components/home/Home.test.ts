@@ -34,6 +34,20 @@ describe('Home', () => {
 		expect(screen.getByText('6 to 11').classList.contains('hidden')).toBe(true);
 	});
 
+	it('puts the depth switch between the web and the card whose words it changes', () => {
+		const web = screen.getByRole('group', { name: /^Relationship web/ });
+		const depths = screen.getByRole('group', { name: 'Reading depth' });
+		const card = screen.getByRole('heading', { level: 2, name: "California Dutchman's pipe" });
+		expect(web.compareDocumentPosition(depths)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(depths.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it('does not preload a web from a link: a refusal would be handed to the next try', () => {
+		for (const link of document.querySelectorAll('a[href*="?focus="]')) {
+			expect(link.getAttribute('data-sveltekit-preload-data')).toBe('false');
+		}
+	});
+
 	it('offers three places to go next', () => {
 		const next = within(screen.getByRole('region', { name: 'Where to next?' }));
 		expect(next.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([

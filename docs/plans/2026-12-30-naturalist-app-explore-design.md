@@ -1,6 +1,7 @@
 # The naturalist app: explore, look, record
 
 Status: approved by Pat on 2026-12-30, in three parts. Step 1 is built, and Pat approved its three screens the same day.
+Step 2 is built, and Pat approved it the same day.
 
 Changes the direction of the [naturalist app design](2026-12-20-naturalist-app-design.md) and replaces part of the
 [shell plan](2026-12-29-naturalist-app-shell-plan.md) (see "What happens to the current plans").
@@ -195,7 +196,8 @@ Each step has its own plan, and ships alone. Logic goes to the port it belongs t
 **The app matches the mockups that started this effort (Pat),** in `docs/plans/assets/2026-12-20-naturalist-app/`. On the
 running app today the header, fonts and palette are close; the screens are not.
 
-- **Home:** the heading "Follow the thread" and its lead line, with the level switch beside it on one line; the web in the
+- **Home:** the heading "Follow the thread" and its lead line; the level switch directly above the side card, whose words it changes
+  (Pat, 2026-12-30, after trying step 2; it stood beside the heading before); the web in the
   dark panel with amber links and the legend inside; the side card at the panel's height; the coloured cards below. Labels
   do not overlap or sit under links, using the layout worked out in shell PR 3.
 - **The three cards** are fixed links to what exists (call): "Meet the insect orders", "Explore a place" (the console's

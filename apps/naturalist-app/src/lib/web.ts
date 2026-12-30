@@ -55,6 +55,48 @@ export function place(view: RelationshipView, shape: Shape): Placed[] {
 	return placed;
 }
 
+/** A circle's place and radius. */
+export interface Spot {
+	x: number;
+	y: number;
+	r: number;
+}
+
+/** Where the circles of a web are, by node id. */
+export type Spots = ReadonlyMap<string, Spot>;
+
+/** The spots of a placed web. */
+export function spotsOf(placed: Placed[], shape: Shape): Spots {
+	const frame = FRAMES[shape];
+	return new Map(placed.map(({ node, x, y, focus }) => [node.id, { x, y, r: focus ? frame.focus : frame.node }]));
+}
+
+/**
+ * Where a node sets out from: its place in `from`; else, being new, inside `origin` with no radius; else, when `origin`
+ * was not drawn either, its place in `to`.
+ */
+export function startOf(id: string, from: Spots, to: Spots, origin: string): Spot | undefined {
+	const before = from.get(id);
+	if (before) return before;
+	const inside = from.get(origin);
+	return inside ? { x: inside.x, y: inside.y, r: 0 } : to.get(id);
+}
+
+/** The nodes of `to`, and no others, on their way there: at `t` 0 where each sets out, at 1 in its place. */
+export function glide(from: Spots, to: Spots, origin: string): (t: number) => Spots {
+	const paths = [...to].map(([id, end]) => ({ id, start: startOf(id, from, to, origin) ?? end, end }));
+	return (t) => {
+		// exact at both ends
+		const mix = (a: number, b: number) => a * (1 - t) + b * t;
+		return new Map(
+			paths.map(({ id, start, end }) => [
+				id,
+				{ x: mix(start.x, end.x), y: mix(start.y, end.y), r: mix(start.r, end.r) }
+			])
+		);
+	};
+}
+
 /** A label in lines of at most 14 characters, broken at spaces only: a longer word keeps its own line. */
 export function wrapLabel(label: string): string[] {
 	const lines: string[] = [];

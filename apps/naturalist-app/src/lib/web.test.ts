@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RelationshipView } from '#lib/api/index.ts';
 import { battusWeb } from '#lib/api/fixtures/battus-web.ts';
+import { pipevine } from '#lib/api/fixtures/pipevine.ts';
 import { vanessaWeb } from '#lib/api/fixtures/vanessa-web.ts';
-import { FRAMES, LABEL_GAP, LINE_HEIGHT, labelShift, place, wrapLabel, type Shape } from './web';
+import { FRAMES, glide, LABEL_GAP, LINE_HEIGHT, labelShift, place, spotsOf, wrapLabel, type Shape } from './web';
 
 interface Box {
 	name: string;
@@ -80,4 +81,27 @@ describe('wrapLabel', () => {
 	});
 
 	it('keeps a long word whole', () => expect(wrapLabel('Pseudotsugamenziesii')).toEqual(['Pseudotsugamenziesii']));
+});
+
+describe('glide', () => {
+	const VINE = 'plants/aristolochia-californica';
+	const from = spotsOf(place(battusWeb, 'wide'), 'wide');
+	const to = spotsOf(place(pipevine, 'wide'), 'wide');
+
+	it('starts each node where it was, a new one inside the chosen node, and drops the rest', () => {
+		const vine = from.get(VINE);
+		if (!vine) throw new Error('the fixture lost the vine');
+		const start = glide(from, to, VINE)(0);
+		expect(start.get(VINE)).toEqual(vine);
+		expect(start.get('insects/battus-philenor')).toEqual({ x: 320, y: 226, r: 32 });
+		expect(start.get('plants/pipevine-larval-monitoring')).toEqual({ x: vine.x, y: vine.y, r: 0 });
+		expect([...start.keys()].sort()).toEqual(pipevine.nodes.map((n) => n.id).sort());
+	});
+
+	it('ends exactly where the new web is placed', () => expect(glide(from, to, VINE)(1)).toEqual(to));
+
+	it('starts a node in its own place when the new centre was not drawn before', () => {
+		const elsewhere = new Map([['insects/apis-mellifera', { x: 1, y: 2, r: 3 }]]);
+		expect(glide(elsewhere, to, VINE)(0)).toEqual(to);
+	});
 });

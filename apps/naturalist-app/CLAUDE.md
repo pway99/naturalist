@@ -57,6 +57,11 @@ subpath imports); the `$lib` alias is deprecated.
 - **The web has two shapes.** `FRAMES` in `src/lib/web.ts` holds the canvas, ring and label sizes of `wide` and `tall` (a
   phone). `web.test.ts` checks that no label of the recorded webs meets another label or a node in either; change the
   numbers there and nowhere else.
+- **The web re-focuses in place.** A screen gets a web from `webs.around` (`#lib/api/index.ts`), never `loadGraph`: it
+  fetches each web once in a tab, and asks again after a refusal. `routes/+page.svelte` keeps the last web until the next
+  one has arrived, so nothing on the screen is drawn anew. Choosing a circle fetches first and moves the address after,
+  with `goto(…, { reset: false })`, which keeps scroll and keyboard focus. `glide` in `src/lib/web.ts` is the one place
+  that says how circles move.
 - **Order drawings.** `OrderDrawing` (`components/orders/`) draws an insect order by its slug, and a general insect for
   one it has no drawing of. A new order's drawing is an entry in its table.
 - **The menu is `src/lib/nav.ts`.** When the app gains a screen, its entry goes from `console` to `route` there. A console

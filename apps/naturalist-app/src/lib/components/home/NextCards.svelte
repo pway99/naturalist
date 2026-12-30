@@ -29,6 +29,7 @@
 		<a
 			class="card kind-compound"
 			href={resolve(`/?focus=${encodeURIComponent('chemistry/aristolochic-acid-i')}`)}
+			data-sveltekit-preload-data="false"
 		>
 			<svg viewBox="0 0 32 32" aria-hidden="true">
 				<circle cx="16" cy="16" r="16" />

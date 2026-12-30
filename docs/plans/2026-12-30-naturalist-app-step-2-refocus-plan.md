@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by Pat on 2026-12-30, with the five choices below as recommended. Not built.
+**Status:** approved by Pat on 2026-12-30, with the five choices below as recommended. Built, and approved by Pat the same day.
 
 **Goal:** Choosing a circle in the app's web moves it to the centre with its own web, and Back retraces each stop.
 

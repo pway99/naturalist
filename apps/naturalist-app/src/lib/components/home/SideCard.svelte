@@ -14,7 +14,7 @@
 	const model = $derived(structureUrl(node));
 </script>
 
-<article class="card" aria-live="polite">
+<article class="card">
 	<span class="chip {kindClass(node.kind)}">{node.kindLabel}</span>
 	<h2>{node.label}</h2>
 	{#if node.scientificName}
@@ -22,7 +22,10 @@
 	{/if}
 
 	{#if node.photo}
-		<img class="photo" src={`/photos/${node.photo}/tile`} alt={node.label} />
+		<!-- A new element for each photo: the last one's picture never stands under the next one's name. -->
+		{#key node.photo}
+			<img class="photo" src={`/photos/${node.photo}/tile`} alt={node.label} />
+		{/key}
 	{/if}
 	{#if model}
 		<MoleculeModel url={model} label={node.label} />
@@ -32,6 +35,9 @@
 		<p class="unknown">Not catalogued yet.</p>
 	{:else if node.description}
 		<p class="description">{node.description[depth]}</p>
+	{/if}
+	{#if !isFocus && !node.focusable}
+		<p class="unknown">This one has no web of its own.</p>
 	{/if}
 
 	{#each links as link (`${link.from} ${link.label} ${link.to}`)}
@@ -48,7 +54,8 @@
 
 	<div class="actions">
 		{#if !isFocus && node.focusable}
-			<a href={resolve(`/?focus=${encodeURIComponent(node.id)}`)}>Follow this thread</a>
+			<!-- Not preloaded: a refusal kept from a passing pointer would be handed to the next try. -->
+			<a href={resolve(`/?focus=${encodeURIComponent(node.id)}`)} data-sveltekit-preload-data="false">Follow this thread</a>
 		{/if}
 		{#if cardSlug}
 			<!-- A page of this client: opened in place. -->
