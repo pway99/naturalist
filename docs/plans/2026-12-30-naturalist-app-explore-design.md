@@ -140,8 +140,9 @@ is **Explore**, and the row of places visited is **Your trail** (call).
 
 ### The four levels
 
-- One switch in the header, on every screen: Wonder, Relationships, How it works, Science (Pat). It starts on Relationships
-  and is remembered on the device, without an account (call). It replaces the switch each screen holds today.
+- One switch in the header, on every screen: Wonder, Relationships, How it works, Science (Pat). It is a small control in the bar,
+  a button or drop-down, always in reach (Pat, 2026-12-30). It starts on Relationships and is remembered on the device, without an
+  account (call). It replaces the switch each screen holds today, the one above the side card included.
 - Screens, steps and order are the same at every level; only the words change (call).
 - New text the app adds (questions, clue prompts, invitations) is written at all four levels. Text that exists at one level
   only, such as field marks, shows on organism pages at How it works and Science (call).
