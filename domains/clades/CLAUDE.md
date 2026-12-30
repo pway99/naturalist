@@ -61,7 +61,7 @@ clades-core/
 clades-test-context/
   CladesTestContext                                      — facade for other domains' tests
 clades-repository-test/
-  clades/clades.json, clades/clade-references.json      — the 32 curated clades and their 10 references
+  clades/clades.json, clades/clade-references.json      — the 37 curated clades and their 10 references
   CladeInfo/CladeReference TestEntitySource, RepositoryMock, RepositoryTest
 clades-repository-rdbms/
   clade, clade_lower_boundary                           — CladeInfo (CladeInfoTransaction writes both);

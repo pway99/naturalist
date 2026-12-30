@@ -600,7 +600,7 @@ public class PlantsController {
         if (clade.region() == CladeRegion.ARACHNID) {
             return "redirect:/arachnids/clades/" + NamedValues.value(slug);
         }
-        if (clade.region() == CladeRegion.ANIMAL) {
+        if (clade.region() == CladeRegion.ANIMAL || clade.region() == CladeRegion.VERTEBRATE) {
             return "redirect:/insects/clades/" + NamedValues.value(slug);
         }
         Description description = clade.description();

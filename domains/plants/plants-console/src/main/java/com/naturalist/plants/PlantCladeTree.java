@@ -42,7 +42,7 @@ public final class PlantCladeTree {
         String slug = NamedValues.value(step.name());
         return switch (step.region()) {
             case ARACHNID -> "/arachnids/clades/" + slug;
-            case ANIMAL -> "/insects/clades/" + slug;
+            case ANIMAL, VERTEBRATE -> "/insects/clades/" + slug;
             case PLANT, ROOT -> "/plants/clades/" + slug;
         };
     }
