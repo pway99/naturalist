@@ -68,7 +68,7 @@ public interface VertebrateEntityCollections {
         }
     }
 
-    final class DietCollection extends BehavioralCollection<VertebrateDiet> {
+    final class DietCollection extends VertebrateFactCollection<VertebrateDiet> {
 
         DietCollection(Collection<VertebrateDiet> items) {
             super(items);
@@ -83,7 +83,7 @@ public interface VertebrateEntityCollections {
         }
     }
 
-    final class ActivityCollection extends BehavioralCollection<VertebrateActivity> {
+    final class ActivityCollection extends VertebrateFactCollection<VertebrateActivity> {
 
         ActivityCollection(Collection<VertebrateActivity> items) {
             super(items);

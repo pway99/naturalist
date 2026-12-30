@@ -1,0 +1,4 @@
+com.naturalist.vertebrates.VertebratesTestContextInternal
+com.naturalist.vertebrates.bird.BirdTestContextInternal
+com.naturalist.vertebrates.reptile.ReptileTestContextInternal
+com.naturalist.vertebrates.catalog.VertebratesCatalogTestContextInternal

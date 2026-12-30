@@ -18,6 +18,7 @@
         <module>vertebrates-api</module>
         <module>vertebrates-core</module>
         <module>vertebrates-repository-test</module>
+        <module>vertebrates-test-context</module>
     </modules>
 
 </project>
