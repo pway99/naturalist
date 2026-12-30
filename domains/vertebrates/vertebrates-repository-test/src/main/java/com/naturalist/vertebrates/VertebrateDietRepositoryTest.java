@@ -39,7 +39,7 @@ interface VertebrateDietRepositoryTest extends EntityRepositoryTest<VertebrateDi
     /** For an order, which has no fact of its own in the seed data, so one fact per rank holds. */
     @Override
     default VertebrateDiet newEntity() {
-        return new VertebrateDiet(VertebrateDietId.create(), TestVertebratesIdentifiers.VertebrateOrders.Testudines.name, Set.of(Food.SEEDS));
+        return new VertebrateDiet(VertebrateDietId.create(), TestVertebratesIdentifiers.VertebrateOrders.Testudines.name, Set.of(VertebrateFood.SEEDS));
     }
 
     @Override
@@ -52,7 +52,7 @@ interface VertebrateDietRepositoryTest extends EntityRepositoryTest<VertebrateDi
         observer.arguments("modifiedEntity", i -> i
                 .namedEntity(original, "original"))
                 .throwWhenInvalid();
-        return new VertebrateDiet(original.id(), TestVertebratesIdentifiers.VertebrateOrders.Piciformes.name, Set.of(Food.FISH, Food.EGGS));
+        return new VertebrateDiet(original.id(), TestVertebratesIdentifiers.VertebrateOrders.Piciformes.name, Set.of(VertebrateFood.FISH, VertebrateFood.EGGS));
     }
 
     @Test

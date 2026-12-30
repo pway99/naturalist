@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * What a rank of vertebrates eats, at least one {@link Food}. A diet nobody has recorded is a missing record, never an
+ * What a rank of vertebrates eats, at least one {@link VertebrateFood}. A diet nobody has recorded is a missing record, never an
  * empty set.
  */
 public record VertebrateDiet(
@@ -24,7 +24,7 @@ public record VertebrateDiet(
                 @Type(value = VertebrateSpeciesName.class, name = "SPECIES")
         })
         VertebrateRankName subject,
-        Set<Food> foods
+        Set<VertebrateFood> foods
 ) implements VertebrateFact<VertebrateDietId> {
 
     @Override
