@@ -393,6 +393,43 @@ docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f
 
 A successful run prints `NOTICE: added the vertebrate sightings and photos tables` and ends with `DO`.
 
+## Correcting the armour text and the mimics (one-off)
+
+A database initialized before 2026-12-30 lacks four columns of `insect_life_stage`, and the first start of a version that
+has them refuses: `db-init` reports them as missing. Run the migration once, before that start, from the checkout of the new
+version, with the same `-f` files you start the stack with. It adds the columns, writes the short text that explains the
+pipevine swallowtail's armour, and replaces one sentence about mimics on the swallowtail's page and one on the California
+pipevine's. A text somebody has edited is left alone and named. A second run changes nothing.
+
+If the [catalogue text catch-up](../plans/2026-12-30-catalogue-text-catch-up-plan.md) is still to be run, run that first: it
+knows a text by its exact old words.
+
+Once it has run, the previous version's `db-init` refuses the new columns, so an app that is running keeps running but
+does not start again. Build and start the new version straight after.
+
+```bash
+docker compose up -d db
+```
+
+Take a dump first:
+
+```bash
+docker compose exec -T db pg_dump -U naturalist -d naturalist > temp/before-armour-text.sql
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-30-armour-text-and-mimics.sql
+```
+
+A successful run prints a `NOTICE` such as `3 texts updated, 0 already right, 0 not found` and ends with `DO`. The first two
+numbers add up to 3 (after the text catch-up, some are already right), and nothing is "not found". Then start the new version:
+
+```bash
+docker compose up --build -d
+```
+
+To go back, restore the dump `temp/before-armour-text.sql` as in "Giving zones an owner" and start the previous version again.
+
 ## Adding the life-stage compounds (one-off)
 
 A database initialized before the relationship graph has no `insect_life_stage_chemistry_compound`

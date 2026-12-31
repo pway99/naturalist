@@ -78,15 +78,16 @@ class InsectsRelationsTest {
     }
 
     @Test
-    void armourWhy_joinsStageDescriptionsInLifeOrder() {
-        Relation armour = relations.relationsTouching(Set.of(SWALLOWTAIL))
-                .filter(r -> r.label().equals("stores as armour")).findFirst().orElseThrow();
-        InsectSpeciesName species = InsectSpeciesName.of("battus-philenor");
-        Description egg = lifeStages.lifeStages().getByName(LifeStageName.of(species, LifeStageKind.EGG)).orElseThrow().description();
-        Description adult = lifeStages.lifeStages().getByName(LifeStageName.of(species, LifeStageKind.ADULT)).orElseThrow().description();
+    void armourWhy_isTheTextWrittenForIt() {
+        Description written = lifeStages.lifeStages()
+                .getByName(LifeStageName.of(InsectSpeciesName.of("battus-philenor"), LifeStageKind.LARVA)).orElseThrow()
+                .chemistryRole().description();
 
-        assertThat(armour.why().preschool()).startsWith(egg.preschool() + " ").endsWith(" " + adult.preschool());
-        assertThat(armour.why().university()).startsWith(egg.university() + " ").endsWith(" " + adult.university());
+        List<Relation> armour = relations.relationsTouching(Set.of(SWALLOWTAIL))
+                .filter(r -> r.label().equals("stores as armour")).toList();
+
+        assertThat(written).isNotNull();
+        assertThat(armour).hasSize(2).allMatch(r -> written.equals(r.why()));
     }
 
     @Test

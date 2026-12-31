@@ -41,7 +41,18 @@
 
     @if(stage.chemistryRole() != null)
         <dt>Chemistry role</dt>
-        <dd>${stage.chemistryRole().toString()}</dd>
+        <dd>
+            <div>${stage.chemistryRole().role().name()}</div>
+            @if(stage.chemistryRole().description() != null)
+                <div>${stage.chemistryRole().description().secondary()}</div>
+            @endif
+            @if(stage.chemistryRole().notes() != null)
+                <p class="aside">${stage.chemistryRole().notes()}</p>
+            @endif
+            @for(var compound : stage.chemistryRole().compounds())
+                <span class="token">${compound.value()}</span>
+            @endfor
+        </dd>
     @endif
 
     @if(stage instanceof EggStage egg)

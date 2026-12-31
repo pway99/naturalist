@@ -26,6 +26,7 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.insects.lifestage.AdultStage;
+import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.insects.lifestage.LarvaStage;
 import com.naturalist.insects.lifestage.LifeStage;
@@ -59,7 +60,8 @@ import java.util.stream.Stream;
  * The insects domain's share of the cross-domain relationship graph. It owns three links, all read from
  * the life stages: {@code larva eats} (a larva's host plants), {@code adult drinks nectar} (an adult's
  * nectar sources) and {@code stores as armour} (the compounds a stage's chemistry role names, one link per
- * parent and compound, explained by the descriptions of the stages that name it in life order).
+ * parent and compound, explained by
+ * {@link LifeStageCollection#armourDescription}).
  *
  * <h2>Inheritance</h2>
  * A stage may be attached to a genus or family. For a species in the asked refs, the links its genus and
@@ -321,27 +323,11 @@ public class InsectsRelations implements EntityRelations {
                         .add(stage));
             }
         }
-        armour.forEach((parent, byCompound) -> byCompound.forEach((compound, named) -> relations.add(
+        armour.forEach((parent, byCompound) -> byCompound.forEach((compound, lifeStages) -> relations.add(
                 new Relation(new EntityRef(INSECTS, (EntityName) parent), STORES_AS_ARMOUR,
-                        new EntityRef(CHEMISTRY, compound), inLifeOrder(named), null))));
+                        new EntityRef(CHEMISTRY, compound),
+                        LifeStageCollection.of(lifeStages).armourDescription().orElse(null), null))));
         return relations;
-    }
-
-    /** The stages' descriptions in life order (egg, larva, pupa, adult), each depth joined by a single space. */
-    private static Description inLifeOrder(List<LifeStage> named) {
-        List<Description> ordered = named.stream()
-                .sorted(Comparator.comparing(LifeStage::kind))
-                .map(LifeStage::description)
-                .toList();
-        return new Description(
-                join(ordered, Description::preschool),
-                join(ordered, Description::elementary),
-                join(ordered, Description::secondary),
-                join(ordered, Description::university));
-    }
-
-    private static String join(List<Description> descriptions, Function<Description, String> depth) {
-        return descriptions.stream().map(depth).collect(Collectors.joining(" "));
     }
 
     private static NodeSummary higherRank(EntityName name, String rank, String latin,

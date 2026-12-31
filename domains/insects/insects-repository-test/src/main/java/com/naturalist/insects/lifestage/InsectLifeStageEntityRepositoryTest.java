@@ -92,7 +92,7 @@ interface InsectLifeStageEntityRepositoryTest
                 phenology(),
                 habitat(),
                 new StageChemistryRole(StageChemistryRole.Role.ACQUISITION, RandomValue.string(),
-                        List.of(CompoundName.of("aristolochic-acid-i"))),
+                        List.of(CompoundName.of("aristolochic-acid-i")), description()),
                 description(),
                 RandomValue.string(),
                 RandomValue.string(),
@@ -109,7 +109,7 @@ interface InsectLifeStageEntityRepositoryTest
                 InsectSpeciesName.of("test-compounds-xx"),
                 phenology(),
                 habitat(),
-                new StageChemistryRole(StageChemistryRole.Role.MATERNAL_TRANSFER, null, compounds),
+                new StageChemistryRole(StageChemistryRole.Role.MATERNAL_TRANSFER, null, compounds, null),
                 description(),
                 null, null, null);
 
@@ -118,6 +118,21 @@ interface InsectLifeStageEntityRepositoryTest
         Optional<LifeStage> read = repository().getByName(name);
         assertThat(read).isPresent();
         assertThat(read.get().chemistryRole().compounds()).containsExactlyElementsOf(compounds);
+    }
+
+    @Test
+    default void chemistryRole_descriptionRoundTrips_andNoneReadsAsNull() {
+        Description written = description();
+        EggStage with = eggOf(InsectSpeciesName.of("test-" + RandomValue.string()),
+                new StageChemistryRole(StageChemistryRole.Role.ACQUISITION, null, List.of(), written));
+        EggStage without = eggOf(InsectSpeciesName.of("test-" + RandomValue.string()),
+                new StageChemistryRole(StageChemistryRole.Role.ACQUISITION, null, List.of(), null));
+
+        repository().insert(with);
+        repository().insert(without);
+
+        assertThat(repository().getByName(with.name()).orElseThrow().chemistryRole().description()).isEqualTo(written);
+        assertThat(repository().getByName(without.name()).orElseThrow().chemistryRole().description()).isNull();
     }
 
     @Test
@@ -184,9 +199,9 @@ interface InsectLifeStageEntityRepositoryTest
         CompoundName wanted = CompoundName.of("test-" + RandomValue.string());
         CompoundName unrelated = CompoundName.of("test-" + RandomValue.string());
         EggStage with = eggOf(InsectSpeciesName.of("test-" + RandomValue.string()),
-                new StageChemistryRole(StageChemistryRole.Role.ACQUISITION, null, List.of(unrelated, wanted)));
+                new StageChemistryRole(StageChemistryRole.Role.ACQUISITION, null, List.of(unrelated, wanted), null));
         EggStage without = eggOf(InsectSpeciesName.of("test-" + RandomValue.string()),
-                new StageChemistryRole(StageChemistryRole.Role.ACQUISITION, null, List.of(unrelated)));
+                new StageChemistryRole(StageChemistryRole.Role.ACQUISITION, null, List.of(unrelated), null));
         repository().insert(with);
         repository().insert(without);
 

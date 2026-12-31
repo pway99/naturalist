@@ -18,10 +18,12 @@ import com.naturalist.observability.Observer;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.plants.PlantSpeciesName;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * Single-table persistence view of the sealed {@link LifeStage} — the four permits (egg/larva/pupa/adult)
@@ -49,6 +51,10 @@ final class InsectLifeStageDbo implements Dbo {
     // StageChemistryRole (nullable; present iff chemistryRole non-null)
     String chemistryRole;
     String chemistryNotes;
+    String chemistryDescriptionPreschool;
+    String chemistryDescriptionElementary;
+    String chemistryDescriptionSecondary;
+    String chemistryDescriptionUniversity;
     // EggStage
     String eggColorProgression;
     String eggLayingPattern;
@@ -95,6 +101,13 @@ final class InsectLifeStageDbo implements Dbo {
         if (chem != null) {
             d.chemistryRole = chem.role().name();
             d.chemistryNotes = chem.notes();
+            Description armour = chem.description();
+            if (armour != null) {
+                d.chemistryDescriptionPreschool = armour.preschool();
+                d.chemistryDescriptionElementary = armour.elementary();
+                d.chemistryDescriptionSecondary = armour.secondary();
+                d.chemistryDescriptionUniversity = armour.university();
+            }
         }
         Description desc = stage.description();
         d.descriptionPreschool = desc.preschool();
@@ -204,7 +217,8 @@ final class InsectLifeStageDbo implements Dbo {
                 layersOrNone.isEmpty() ? null : layersOrNone);
         StageHabitat habitat = new StageHabitat(profile, habitatSubstrate, habitatMicroclimate, habitatSpatialNotes);
         StageChemistryRole chem = chemistryRole == null ? null
-                : new StageChemistryRole(Enums.named(StageChemistryRole.Role.class, chemistryRole), chemistryNotes, compoundsOrNone);
+                : new StageChemistryRole(Enums.named(StageChemistryRole.Role.class, chemistryRole), chemistryNotes, compoundsOrNone,
+                chemistryDescription());
         Description description = new Description(
                 descriptionPreschool, descriptionElementary, descriptionSecondary, descriptionUniversity);
 
@@ -221,6 +235,19 @@ final class InsectLifeStageDbo implements Dbo {
                     nectarSourcesOrNone, adultEcologicalRole, adultLifespan);
             default -> throw new IllegalStateException("unreachable: " + stageKind);
         };
+    }
+
+    /** The chemistry role's own description, or null when no level of it is written. */
+    private @Nullable Description chemistryDescription() {
+        return anySet(chemistryDescriptionColumns())
+                ? new Description(chemistryDescriptionPreschool, chemistryDescriptionElementary,
+                chemistryDescriptionSecondary, chemistryDescriptionUniversity)
+                : null;
+    }
+
+    private String[] chemistryDescriptionColumns() {
+        return new String[]{chemistryDescriptionPreschool, chemistryDescriptionElementary,
+                chemistryDescriptionSecondary, chemistryDescriptionUniversity};
     }
 
     private PupaStage.DiapauseRegulation diapauseRegulation() {
@@ -244,6 +271,8 @@ final class InsectLifeStageDbo implements Dbo {
                 .isTrue(isStageKind(stageKind), "isStageKind")
                 .isTrue(permitColumnsMatchStageKind(), "permitColumnsMatchStageKind")
                 .isTrue(chemistryNotesHaveRole(), "chemistryNotesHaveRole")
+                .isTrue(chemistryDescriptionHasRole(), "chemistryDescriptionHasRole")
+                .isTrue(chemistryDescriptionIsWhole(), "chemistryDescriptionIsWhole")
                 .isTrue(diapauseFieldsMatchKind(), "diapauseFieldsMatchKind")
                 .whenNotNull(diapauseKind, k -> k.isTrue(isDiapauseKind(diapauseKind), "isDiapauseKind"))
                 .notBlank(parentRank, "parentRank")
@@ -301,6 +330,17 @@ final class InsectLifeStageDbo implements Dbo {
      */
     private boolean chemistryNotesHaveRole() {
         return chemistryNotes == null || chemistryRole != null;
+    }
+
+    /** Whether a chemistry description has the {@code chemistryRole} it belongs to, as {@link #chemistryNotesHaveRole}. */
+    private boolean chemistryDescriptionHasRole() {
+        return chemistryRole != null || !anySet(chemistryDescriptionColumns());
+    }
+
+    /** Whether the chemistry description is written at all four levels, none of them blank, or at none. */
+    private boolean chemistryDescriptionIsWhole() {
+        String[] columns = chemistryDescriptionColumns();
+        return !anySet(columns) || Stream.of(columns).noneMatch(level -> level == null || level.isBlank());
     }
 
     /**
