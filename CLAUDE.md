@@ -18,11 +18,16 @@ or starts work that touches multiple plans):
 
 - `~/dev/naturalist-notes/work-tracker.md` — single index of every open effort,
   with the decided ordering. Each row points to its source-of-truth plan; the
-  tracker itself owns no scope. Live forks (`PL-N`) are in `parking-lot.md` beside it.
+  tracker itself owns no scope. Live forks and open
+  questions are GitHub Issues on `pway99/naturalist` (`gh issue list`), with the old `PL-N` number in the title
+  where there was one.
 
 **Planning status lives outside this repo.** `~/dev/naturalist-notes` is a private,
-local git repo holding the work tracker and the parking lot. Update them there and
-commit there freely. Never commit a tracker, parking-lot or status-only change to this
+local git repo holding the work tracker. Update it there and commit there freely.
+A fork or open question found mid-work becomes a GitHub Issue (labels `design-question`, `enhancement`,
+`bug`, `before-launch`), and the PR that settles it says `Fixes #N`. Issues are public: anything that would
+help someone attack the app goes in a private GitHub security advisory instead, never an issue, and no issue
+carries a credential or personal detail. Never commit a tracker or status-only change to this
 repo, and never make a commit or merge here only to update planning docs. Plans,
 designs and ADRs stay in `docs/` and are committed together with the work they
 describe. In the tracker, delete a row when its work ships (`git log` here records
