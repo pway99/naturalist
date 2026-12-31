@@ -218,4 +218,243 @@ class ObserveAndFilterTest implements RewriteTest {
                 }
                 """, null);
     }
+
+    /** A loop body in a method whose element, {@code Item}, is a record. */
+    private static String loop(String loop) {
+        return """
+                package com.naturalist.x;
+                import com.naturalist.observability.Level;
+                import com.naturalist.observability.MethodObserver;
+                import com.naturalist.observability.Observer;
+                import java.util.HashSet;
+                import java.util.List;
+                import java.util.Map;
+                import java.util.Set;
+                class C {
+                    record Item(String name, String parent) { }
+                    Observer observer;
+                    boolean save(Item item) { return true; }
+                    void m(MethodObserver methodObserver, List<Item> items, List<Item> others, List<Item> kept, Map<String, Item> byName) {
+                %s
+                    }
+                }
+                """.formatted(loop.indent(8).stripTrailing());
+    }
+
+    private void runMarked(String loop) {
+        run(loop(loop), loop("/*~~(%s)~~>*/".formatted(ObserveAndFilter.LOOP_MESSAGE) + loop));
+    }
+
+    @Test
+    void marksALoopThatOnlyChecksAndSkips() {
+        runMarked("""
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    kept.add(item);
+                }
+                """);
+    }
+
+    @Test
+    void marksASkipWithoutBraces_andTheObserverAndArgumentsForms() {
+        runMarked("""
+                for (Item item : items) {
+                    if (observer.arguments("m", i -> i.notNull(item, "item").notBlank(item.name(), "name")).observe(Level.WARN).isNotValid())
+                        continue;
+                    kept.add(item);
+                }
+                """);
+    }
+
+    @Test
+    void marksALoopThatLooksAValueUpAndChecksIt() {
+        runMarked("""
+                for (Map.Entry<String, Item> entry : byName.entrySet()) {
+                    Item item = entry.getValue();
+                    Item parent = byName.get(item.parent());
+                    if (methodObserver.state(s -> s.notNull(parent, "parent")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    kept.add(parent);
+                }
+                """);
+    }
+
+    @Test
+    void marksALoopWithALookupBetweenTwoChecks() {
+        runMarked("""
+                for (Item item : items) {
+                    Item parent = byName.get(item.parent());
+                    if (methodObserver.state(s -> s.notNull(parent, "parent")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    Item grandparent = byName.get(parent.parent());
+                    if (methodObserver.state(s -> s.notNull(grandparent, "grandparent")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    kept.add(byName.get(grandparent.name()));
+                }
+                """);
+    }
+
+    @Test
+    void marksALoopWhoseOnlyOtherExitsBelongToNestedCode() {
+        runMarked("""
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    for (Item other : others) {
+                        if (other == null) {
+                            continue;
+                        }
+                        if (other == item) {
+                            break;
+                        }
+                    }
+                    others.removeIf(other -> {
+                        return other == item;
+                    });
+                }
+                """);
+    }
+
+    @Test
+    void leavesALoopThatSkipsAgainAfterItsWork() {
+        run(loop("""
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    if (!save(item)) {
+                        continue;
+                    }
+                    kept.add(item);
+                }
+                """), null);
+    }
+
+    @Test
+    void leavesALoopThatStopsEarly() {
+        run(loop("""
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    if (kept.size() > 9) {
+                        break;
+                    }
+                    kept.add(item);
+                }
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    if (kept.size() > 9) {
+                        return;
+                    }
+                    kept.add(item);
+                }
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    if (kept.size() > 9) {
+                        throw new IllegalStateException();
+                    }
+                    kept.add(item);
+                }
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    for (Item other : others) {
+                        if (other == item) {
+                            return;
+                        }
+                    }
+                }
+                """), null);
+    }
+
+    @Test
+    void leavesALoopThatWorksBeforeItsCheck() {
+        run(loop("""
+                for (Item item : items) {
+                    Item copy = new Item(item.name(), null);
+                    if (methodObserver.state(s -> s.notNull(copy, "copy")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    kept.add(copy);
+                }
+                for (Item item : items) {
+                    Item next = others.iterator().next();
+                    if (methodObserver.state(s -> s.notNull(next, "next")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    kept.add(next);
+                }
+                for (Item item : items) {
+                    kept.add(item);
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    others.add(item);
+                }
+                """), null);
+    }
+
+    @Test
+    void leavesALoopWhoseSkipDoesMoreThanSkip() {
+        run(loop("""
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        others.add(item);
+                        continue;
+                    }
+                    kept.add(item);
+                }
+                """), null);
+    }
+
+    @Test
+    void leavesALoopThatChangesWhatItsCheckReads() {
+        run(loop("""
+                Set<String> seen = new HashSet<>();
+                for (Item item : items) {
+                    if (methodObserver.state(s -> s.isTrue(!seen.contains(item.name()), "firstOfItsName")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    seen.add(item.name());
+                }
+                for (Item item : items) {
+                    Item parent = byName.get(item.parent());
+                    if (methodObserver.state(s -> s.notNull(parent, "parent")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    byName.put(item.name(), item);
+                }
+                """), null);
+    }
+
+    @Test
+    void leavesAnIndexedLoopAndOneThatObservesNothing() {
+        run(loop("""
+                for (int index = 0; index < items.size(); index++) {
+                    Item item = items.get(index);
+                    if (methodObserver.state(s -> s.notNull(item, "item")).observe(Level.WARN).isNotValid()) {
+                        continue;
+                    }
+                    kept.add(item);
+                }
+                for (Item item : items) {
+                    if (item == null) {
+                        continue;
+                    }
+                    kept.add(item);
+                }
+                """), null);
+    }
 }

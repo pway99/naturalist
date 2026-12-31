@@ -176,22 +176,12 @@ class InsectDescriptionCommandImpl implements InsectCommand.DescriptionCommand {
     private static Map<InsectRankName, Stored> placeholders(Set<InsectRankName> ranks, Map<InsectRankName, Stored> stored,
                                                             MethodObserver methodObserver) {
         Map<InsectRankName, Stored> placeholders = new LinkedHashMap<InsectRankName, Stored>();
-        for (InsectRankName rank : ranks) {
-            Stored found = stored.get(rank);
-            if (methodObserver.state(s -> s
-                    .notNull(found, "rankCatalogued"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            if (methodObserver.state(s -> s
-                    .isTrue(found.description().isPlaceholderText(), "isPlaceholder"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            placeholders.put(rank, found);
-        }
+        ranks.stream()
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .notNull(stored.get(rank), "rankCatalogued")))
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .isTrue(stored.get(rank).description().isPlaceholderText(), "isPlaceholder")))
+                .forEach(rank -> placeholders.put(rank, stored.get(rank)));
         return placeholders;
     }
 

@@ -62,14 +62,12 @@ class EolTraitAttributions {
                 .collect(Collectors.toMap(EolTraitMetadata::name, Function.identity(), (first, second) -> first));
 
         Map<EolTraitName, EolAttribution> attributions = new LinkedHashMap<>();
-        for (EolTrait trait : valid) {
-            EolResource resource = resourcesByName.get(trait.resource());
-            if (methodObserver.state(i -> i.notNull(resource, "resourceFound"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                continue;
-            }
-            EolAttribution attribution = EolAttribution.of(trait, resource, metadataByName);
+        List<EolTrait> withResource = valid.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, trait) -> s
+                        .notNull(resourcesByName.get(trait.resource()), "resourceFound")))
+                .toList();
+        for (EolTrait trait : withResource) {
+            EolAttribution attribution = EolAttribution.of(trait, resourcesByName.get(trait.resource()), metadataByName);
             // handed on as built; its consumer decides
             methodObserver.state(i -> i.readModel(attribution, "attribution"))
                     .observe(Level.WARN);

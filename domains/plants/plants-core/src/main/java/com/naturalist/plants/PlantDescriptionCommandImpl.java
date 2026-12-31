@@ -176,22 +176,12 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
     private static Map<PlantRankName, Stored<?>> placeholders(Set<PlantRankName> ranks, Map<PlantRankName, Stored<?>> stored,
                                                               MethodObserver methodObserver) {
         Map<PlantRankName, Stored<?>> placeholders = new LinkedHashMap<PlantRankName, Stored<?>>();
-        for (PlantRankName rank : ranks) {
-            Stored<?> found = stored.get(rank);
-            if (methodObserver.state(s -> s
-                    .notNull(found, "rankCatalogued"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            if (methodObserver.state(s -> s
-                    .isTrue(found.description().isPlaceholderText(), "isPlaceholder"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            placeholders.put(rank, found);
-        }
+        ranks.stream()
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .notNull(stored.get(rank), "rankCatalogued")))
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .isTrue(stored.get(rank).description().isPlaceholderText(), "isPlaceholder")))
+                .forEach(rank -> placeholders.put(rank, stored.get(rank)));
         return placeholders;
     }
 

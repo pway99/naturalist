@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.StreamSupport;
 
 /**
  * Wraps occurrences of glossary terms in free text with an inline definition
@@ -64,17 +65,13 @@ public final class GlossaryLinker {
         MethodObserver methodObserver = observer.forMethod("of");
         methodObserver.arguments(i -> i.notNull(terms, "terms")).throwWhenInvalid();
         ArrayList<GlossaryLinker.Entry> list = new ArrayList<Entry>();
-        for (GlossaryTerm term : terms) {
-            // an invalid stored term is counted and left out, so the rest still link
-            if (methodObserver.arguments(i -> i
-                    .namedEntity(term, "term"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                continue;
-            }
-            String example = term.example() == null ? "" : term.example();
-            list.add(new Entry(term.term().strip(), NamedValues.value(term.name()), term.definition(), example));
-        }
+        // an invalid stored term is counted and left out, so the rest still link
+        StreamSupport.stream(terms.spliterator(), false)
+                .filter(methodObserver.validArguments(Level.WARN, (i, term) -> i.namedEntity(term, "term")))
+                .forEach(term -> {
+                    String example = term.example() == null ? "" : term.example();
+                    list.add(new Entry(term.term().strip(), NamedValues.value(term.name()), term.definition(), example));
+                });
         // Longest term first so a multi-word term wins over the words inside it.
         list.sort(Comparator.comparingInt((Entry e) -> e.term().length()).reversed());
         return list.isEmpty() ? NONE : new GlossaryLinker(List.copyOf(list));

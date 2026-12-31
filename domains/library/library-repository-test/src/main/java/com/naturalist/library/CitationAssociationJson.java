@@ -82,16 +82,10 @@ record CitationAssociationJson(
                     .notNull(dtos, "json"))
                     .throwWhenInvalid();
             List<CitationAssociation> entities = new ArrayList<>(dtos.size());
-            for (CitationAssociationJson dto : dtos) {
-                // a null line is counted and left out; the rest of the catalog still loads
-                if (methodObserver.state(i -> i
-                        .notNull(dto, "dto"))
-                        .observe(Level.WARN)
-                        .isNotValid()) {
-                    continue;
-                }
-                entities.add(dto.toEntity(resolver));
-            }
+            // a null line is counted and left out; the rest of the catalog still loads
+            dtos.stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, dto) -> s.notNull(dto, "dto")))
+                    .forEach(dto -> entities.add(dto.toEntity(resolver)));
             return entities;
         } catch (IOException e) {
             methodObserver.noticeError("jsonParse", e, Handling.WRAPPED);

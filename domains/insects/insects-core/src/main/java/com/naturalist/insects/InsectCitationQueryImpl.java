@@ -104,20 +104,14 @@ class InsectCitationQueryImpl implements InsectQuery.CitationQuery {
             resolved.put(c.name(), c);
         }
 
-        List<InsectCitations.RankedCitation> citations = new ArrayList<>();
-        for (PendingCitation p : pending) {
-            Citation citation = resolved.get(p.citationName());
-            // A dangling association (its citation is gone), or one whose citation is invalid, is counted and left out.
-            if (methodObserver.state(s -> s
-                    .namedEntity(citation, "citationResolved"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                continue;
-            }
-            citations.add(new InsectCitations.RankedCitation(citation, p.attachedAt(), p.note()));
-        }
+        // A dangling association (its citation is gone), or one whose citation is invalid, is counted and left out.
+        List<InsectCitations.RankedCitation> citations = pending.stream()
+                .filter(methodObserver.validState(Level.WARN, (s, p) -> s
+                        .namedEntity(resolved.get(p.citationName()), "citationResolved")))
+                .map(p -> new InsectCitations.RankedCitation(resolved.get(p.citationName()), p.attachedAt(), p.note()))
+                .toList();
 
-        InsectCitations view = new InsectCitations(subject, List.copyOf(citations));
+        InsectCitations view = new InsectCitations(subject, citations);
         methodObserver.state(s -> s.observable(view, "citationView")).observe(Level.WARN);
         return view;
     }

@@ -39,16 +39,14 @@ public record BackReferencesViewModel(List<Group> groups) {
                 .isNotValid()) {
             return new BackReferencesViewModel(List.of());
         }
-        List<Group> built = new ArrayList<>(grouped.size());
-        for (Map.Entry<DomainId, List<EntityRef>> entry : grouped.entrySet()) {
-            // a group with no domain or no ref list is counted and left out
-            if (methodObserver.arguments(s -> s
-                    .valueObject(entry.getKey(), "domain")
-                    .notNull(entry.getValue(), "refs"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                continue;
-            }
+        // a group with no domain or no ref list is counted and left out
+        List<Map.Entry<DomainId, List<EntityRef>>> valid = grouped.entrySet().stream()
+                .filter(methodObserver.validArguments(Level.WARN, (i, entry) -> i
+                        .valueObject(entry.getKey(), "domain")
+                        .notNull(entry.getValue(), "refs")))
+                .toList();
+        List<Group> built = new ArrayList<>(valid.size());
+        for (Map.Entry<DomainId, List<EntityRef>> entry : valid) {
             List<Link> links = new ArrayList<>();
             // a bad ref is counted and left out, and the group's others are listed
             List<EntityRef> refs = entry.getValue().stream()

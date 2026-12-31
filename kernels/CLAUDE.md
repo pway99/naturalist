@@ -386,6 +386,11 @@ both: `m.validArguments(nodes, "nodes", Level.WARN, (i, node) -> i.valueObject(n
 null collection under its own label and answers a stream of the valid elements, empty for a null one. `Pages.validRows` is this predicate over a `Page`. The
 `ObserveAndFilter` recipe rewrites the hand-written one-constraint form and marks any other. `BehavioralCollection`
 does not use it: its constructor drops nulls and keeps invalid elements, so the consumer decides.
+A for-each loop that opens with such a check and only a `continue` is the same filter written by hand, and the recipe
+marks it too: filter first, then `forEach`, `map` or loop over what is left. A value the check looked up
+(`genusByName.get(info.genusName())`) is looked up again after the filter. The recipe leaves a loop alone when filtering
+first could change what it does or would repeat work: it builds or computes something before the check, skips or stops
+again after it, walks by index, or does more than read what the check reads (a `seen` set it adds to).
 
 **Caught failures: `noticeError`, not a constraint.** A constraint checks a value. In a `catch` block there is nothing left
 to check: the failure has already happened, and the catch only needs to count it. Notice it with
