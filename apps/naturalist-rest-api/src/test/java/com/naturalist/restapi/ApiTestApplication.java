@@ -10,6 +10,8 @@ import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.catalog.SightingLinker;
+import com.naturalist.clues.ClueQuery;
+import com.naturalist.clues.Clues;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.fieldnotes.Description;
@@ -39,7 +41,7 @@ import java.util.stream.Stream;
 @SpringBootConfiguration
 @EnableAutoConfiguration
 @ComponentScan(basePackages = {"com.naturalist.restapi", "com.naturalist.catalog"})
-@ComponentScan(basePackages = "com.naturalist.insects", useDefaultFilters = false,
+@ComponentScan(basePackages = {"com.naturalist.insects", "com.naturalist.clues"}, useDefaultFilters = false,
         includeFilters = @ComponentScan.Filter(RestApi.class))
 public class ApiTestApplication {
 
@@ -49,6 +51,12 @@ public class ApiTestApplication {
     @Bean
     InsectViewQuery insectViewQuery() {
         return InsectsTestContext.create(DATABASE).insectViewQuery();
+    }
+
+    /** No entry has clues here: the route's own tests, in clues-rest-api, read real ones. */
+    @Bean
+    ClueQuery clueQuery() {
+        return focus -> new Clues(focus, List.of(), true);
     }
 
     record Domain(String value, @Nullable String naturalKind) implements DomainId {

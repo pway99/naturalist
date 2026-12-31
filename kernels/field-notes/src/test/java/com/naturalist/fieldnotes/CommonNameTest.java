@@ -5,7 +5,10 @@ import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.Observer;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -122,5 +125,28 @@ class CommonNameTest {
 
         assertThat(parsed.label()).isEqualTo("borraja");
         assertThat(parsed.locale()).isEqualTo(Locale.forLanguageTag("es-MX"));
+    }
+
+    @Test
+    void english_isTheFirstEnglishLabelWhateverTheOrderOfTheSet() {
+        Set<CommonName> names = new LinkedHashSet<>(List.of(
+                CommonName.of("Pipevine"),
+                CommonName.of("Aristoloquia", Locale.forLanguageTag("es")),
+                CommonName.of("california pipevine", Locale.US)));
+
+        assertThat(CommonName.english(names)).contains("california pipevine");
+    }
+
+    @Test
+    void english_withoutAnEnglishName_isEmpty() {
+        assertThat(CommonName.english(Set.of(CommonName.of("borraja", Locale.forLanguageTag("es"))))).isEmpty();
+        assertThat(CommonName.english(Set.of())).isEmpty();
+        assertThat(CommonName.english(null)).isEmpty();
+    }
+
+    @Test
+    void english_leavesOutABrokenName() {
+        assertThat(CommonName.english(Set.of(new CommonName("Aardvark", null), CommonName.of("Pipevine"))))
+                .contains("Pipevine");
     }
 }

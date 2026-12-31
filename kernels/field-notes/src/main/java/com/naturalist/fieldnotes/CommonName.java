@@ -4,8 +4,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.Observer;
 
+import java.util.Comparator;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -33,6 +38,8 @@ import java.util.function.Consumer;
  */
 public record CommonName(String label, Locale locale) implements ValueObject {
 
+    private static final Observer observer = Observer.forClass(CommonName.class);
+
     /** The longest label the store holds (the {@code *_common_name.label} columns). */
     public static final Integer MAX_LABEL_LENGTH = 128;
 
@@ -48,6 +55,18 @@ public record CommonName(String label, Locale locale) implements ValueObject {
             @JsonProperty("label") String label,
             @JsonProperty("locale") Locale locale) {
         return new CommonName(label, locale);
+    }
+
+    /**
+     * The first English label, in the order of the labels so the answer does not depend on set order. Empty when there
+     * is none, and the entity is then called by its scientific name.
+     */
+    public static Optional<String> english(Set<CommonName> commonNames) {
+        return observer.validArguments("english", commonNames, "commonNames", Level.WARN,
+                (i, commonName) -> i.valueObject(commonName, "commonName"))
+                .filter(commonName -> "en".equals(commonName.locale().getLanguage()))
+                .map(CommonName::label)
+                .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
     }
 
     @Override

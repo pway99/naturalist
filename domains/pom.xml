@@ -34,6 +34,7 @@
         <module>library</module>
         <module>arachnids</module>
         <module>clades</module>
+        <module>clues</module>
         <module>worms</module>
         <module>molluscs</module>
         <module>vertebrates</module>

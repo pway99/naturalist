@@ -46,7 +46,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BinaryOperator;
@@ -264,7 +263,7 @@ public class PlantsRelations implements EntityRelations {
             PlantGenus genus = genusByName.get(info.genusName());
             String latin = genus == null ? NamedValues.value(info.name())
                     : NamedValues.value(genus.genus()) + " " + NamedValues.value(info.epithet());
-            String label = englishCommonName(info.commonNames()).orElse(latin);
+            String label = CommonName.english(info.commonNames()).orElse(latin);
             summaries.add(new NodeSummary(new EntityRef(PLANTS, info.name()), PLANT_KIND, label,
                     genus == null ? null : latin, info.description(), true, photos.get(info.name())));
         }
@@ -335,7 +334,7 @@ public class PlantsRelations implements EntityRelations {
     private static NodeSummary higherRank(EntityName name, String rank, String latin,
                                           Set<CommonName> commonNames, Description description,
                                           @Nullable PhotoId photo) {
-        String label = englishCommonName(commonNames)
+        String label = CommonName.english(commonNames)
                 .map(common -> common + " (" + rank + " " + latin + ")")
                 .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin);
         return new NodeSummary(new EntityRef(PLANTS, name), PLANT_KIND, label, latin, description, false, photo);
@@ -345,17 +344,5 @@ public class PlantsRelations implements EntityRelations {
     private static String sentenceCase(String slug) {
         String words = slug.replace('-', ' ');
         return words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
-    }
-
-    /** The first English common name, in the order of the labels so the answer does not depend on set order. */
-    private static Optional<String> englishCommonName(@Nullable Set<CommonName> commonNames) {
-        if (commonNames == null) {
-            return Optional.empty();
-        }
-        return commonNames.stream()
-                .filter(name -> name.locale() != null && "en".equals(name.locale().getLanguage()))
-                .map(CommonName::label)
-                .filter(Objects::nonNull)
-                .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
     }
 }

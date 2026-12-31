@@ -125,19 +125,35 @@ public final class RelationshipGraph {
         observer.arguments("touching", i -> i.valueObjectCollection(refs, "refs")).throwWhenInvalid();
         if (refs.isEmpty()) return new Surroundings(GraphNodeCollection.empty(), RelationCollection.empty());
 
-        List<Relation> kept = new ArrayList<>();
-        for (Relation relation : relationsFrom(Set.copyOf(refs)).relations()) {
-            if (relation.inheritedFrom() == null || refs.contains(relation.from())) {
-                kept.add(relation);
-            }
-        }
-        RelationCollection relations = deduped(kept);
+        RelationCollection relations = keptLinks(refs).relations();
         Set<EntityRef> nodeSet = new LinkedHashSet<>();
         relations.stream().forEach(relation -> {
             nodeSet.add(relation.from());
             nodeSet.add(relation.to());
         });
         return new Surroundings(describeAll(nodeSet).nodesOf(nodeSet), relations);
+    }
+
+    /**
+     * The relations {@link #touching} keeps for {@code refs}, for a caller that does not need to know what their ends
+     * are: no domain is asked to describe anything. A domain that fails or takes too long is left out, and then the
+     * links are not {@link EntityLinks#complete complete}.
+     */
+    public EntityLinks linksTouching(Set<EntityRef> refs) {
+        observer.arguments("linksTouching", i -> i.valueObjectCollection(refs, "refs")).throwWhenInvalid();
+        if (refs.isEmpty()) return new EntityLinks(RelationCollection.empty(), true);
+        return keptLinks(refs);
+    }
+
+    private EntityLinks keptLinks(Set<EntityRef> refs) {
+        Links links = relationsFrom(Set.copyOf(refs));
+        List<Relation> kept = new ArrayList<>();
+        for (Relation relation : links.relations()) {
+            if (relation.inheritedFrom() == null || refs.contains(relation.from())) {
+                kept.add(relation);
+            }
+        }
+        return new EntityLinks(deduped(kept), links.complete());
     }
 
     /** The summary of each of {@code refs} some domain describes, one call per domain; an undescribed ref is absent. */

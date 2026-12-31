@@ -93,6 +93,35 @@ class ApiSecurityTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
+    /** Only the caching is settled here: the clues themselves have a second, and {@code CluesWiringTest} reads them. */
+    @Test
+    void clues_anonymous_areServed_andCheckedAgainOnEveryVisit() throws Exception {
+        mockMvc.perform(get("/api/v1/clues").param("focus", "insects/battus-philenor"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(header().stringValues("Cache-Control", "no-cache"))
+                .andExpect(header().doesNotExist("Pragma"))
+                .andExpect(header().doesNotExist("Expires"))
+                .andExpect(jsonPath("$.focus").value("insects/battus-philenor"));
+    }
+
+    @Test
+    void clues_withoutAFocus_isAProblem404() throws Exception {
+        mockMvc.perform(get("/api/v1/clues"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("No entry with clues has that name."));
+    }
+
+    /** Only reading is public: the same path by any other method needs a sign-in. */
+    @Test
+    void clues_postAnonymous_isAProblem401() throws Exception {
+        mockMvc.perform(post("/api/v1/clues").param("focus", "insects/battus-philenor").with(csrf()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
     @Test
     void unpermittedApiPath_anonymous_isAProblem401NotARedirect() throws Exception {
         mockMvc.perform(get("/api/v1/journal"))

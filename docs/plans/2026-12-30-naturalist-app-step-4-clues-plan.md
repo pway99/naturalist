@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by Pat on 2026-12-30: all five choices as recommended, with one change to the words (an answer that is not catalogued), and one agent per task with a review after each. PR A is being built.
+**Status:** approved by Pat on 2026-12-30: all five choices as recommended, with one change to the words (an answer that is not catalogued), and one agent per task with a review after each. PR A (tasks 1 and 2) is merged; PR B (tasks 3 to 5) is built.
 
 **Goal:** Every organism the app can show offers up to three things to look for, each with a hidden answer and its source.
 
@@ -363,7 +363,9 @@ public record Clue(ClueKind kind, Description prompt, ClueAnswer answer) impleme
 /** @param ref null when not catalogued; focusable whether Explore can centre on it; invitation null when catalogued */
 public record ClueAnswer(@Nullable EntityRef ref, Boolean focusable, String label, String scientificName, Description says,
                          Integer records, @Nullable Description invitation, ClueCredit credit) implements ReadModel
-public record ClueCredit(String original, @Nullable WebAddress originalLink, WebAddress record) implements ReadModel
+/** @param collector who passed the record to EOL: Global Biotic Interactions with its paper, else the dataset's title and no link */
+public record ClueCredit(String original, @Nullable WebAddress originalLink, String collector,
+                         @Nullable WebAddress collectorLink, WebAddress record) implements ReadModel
 ```
 
 **The rules**, in this order:
@@ -400,14 +402,14 @@ and links to the first valid web address or DOI in the reference. `record` is EO
 - [ ] **Step 3: Failing `ClueQueryTest`** over the test contexts: `swallowtail_threeSourcedClues` (spider, sunflower, *Aristolochia erecta*), `honeyBee_hasClues`, `uncataloguedAnswer_isAnInvitation` (the sunflower), `compound_hasNone_complete`, `unknownSlug_hasNone_complete`,
   `recordsFail_noneAndNotComplete`, `tooSlow_noneAndNotComplete`.
 - [ ] **Step 4: Run them.** Expected: does not compile.
-- [ ] **Step 5: Implement.** The whole of `around` after the shape check runs in the named strategy `clues.lookup` (timeout and circuit breaker); a failure is noticed, counted and answered as `complete: false`. The selects stay a fixed number.
+- [ ] **Step 5: Implement.** The whole of `around` after the shape check runs in the named strategy `clues.lookup`: a circuit breaker around a timeout around a bulkhead (3 permits, 250 ms wait), so a lookup the timeout gave up on keeps its permit until its work ends; a failure is noticed, counted and answered as `complete: false`. The selects stay a fixed number.
 - [ ] **Step 6:** Tests pass, the N+1 gate included. **Step 7: Commit.**
 
 ### Task 5: The route
 
 **Files**
 - Create `domains/clues/clues-rest-api`: `CluesRestController.java`, `CluesView.java`. Compose it in `naturalist-rest-api`, as `insects-rest-api` is.
-- Modify `SecurityConfiguration.java`: `"/api/v1/clues"` joins the two public GET routes by name. Modify `ResilienceConfiguration.java`: `clues.lookup`, one second, with a breaker shaped as `catalog.fanout`'s but with one second as its slow call.
+- Modify `SecurityConfiguration.java`: `"/api/v1/clues"` joins the two public GET routes by name. `ResilienceConfiguration.java` has `clues.lookup` since task 4: one second, a breaker shaped as `catalog.fanout`'s but with one second as its slow call, and the bulkhead.
 - Regenerate `openapi/naturalist-api.json` and `src/lib/api/schema.ts`.
 - Modify the root `CLAUDE.md` (DAG) and `apps/CLAUDE.md` (members).
 - Test: `CluesRestControllerTest`, the security test, `ResilienceConfigurationTest`, `RestApiBoundaryComplianceTest`.
@@ -474,7 +476,7 @@ export const clues: { around(focus: string, fetchFn?: typeof fetch): Promise<Clu
 | Check | Expected |
 |---|---|
 | Swallowtail, Explore and species card | three clues, each with a source that opens |
-| Honey bee | no links, three clues; white clover opens in Explore; the spider opens its console page, marked |
+| Honey bee | no links, three clues; white clover opens in Explore, named "Dutch clover" (the label rule takes the first English name alphabetically); the spider opens its console page, marked |
 | California mantis, on Pat's database only | one clue; the skipper is an invitation |
 | Rose geranium | no Clues section |
 | The same page twice | the same clues |

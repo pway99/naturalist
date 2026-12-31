@@ -1,10 +1,13 @@
 package com.naturalist.console.resilience;
 
+import com.naturalist.clues.ClueQueryImpl;
 import com.naturalist.exception.UnconfiguredResilienceException;
 import com.naturalist.resilience.Resilience;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -81,6 +84,20 @@ class ResilienceConfigurationTest {
         assertThat(resilience.circuitBreaker("challenge.verify")).isNotNull();
     }
 
+    /** The clues are an extra to a page: a second is all a slow database may take of it, and three lookups at once. */
+    @Test
+    void resolvesTheCluesLookupStrategy() {
+        assertThat(resilience.timeout(ClueQueryImpl.STRATEGY)).isNotNull();
+        assertThat(resilience.circuitBreaker(ClueQueryImpl.STRATEGY)).isNotNull();
+        assertThat(resilience.bulkhead(ClueQueryImpl.STRATEGY)).isNotNull();
+
+        ResilienceConfiguration production = new ResilienceConfiguration();
+        assertThat(production.cluesLookupTimeout().duration()).isEqualTo(Duration.ofSeconds(1));
+        assertThat(production.cluesLookupCircuitBreaker().slowCallDurationThreshold()).isEqualTo(Duration.ofSeconds(1));
+        assertThat(production.cluesLookupBulkhead().maxConcurrentCalls()).isEqualTo(3);
+        assertThat(production.cluesLookupBulkhead().maxWaitDuration()).isEqualTo(Duration.ofMillis(250));
+    }
+
     @Test
     void resolvesImageStoreTimeoutAndBulkhead() {
         assertThat(resilience.timeout("image.store")).isNotNull();
@@ -92,7 +109,8 @@ class ResilienceConfigurationTest {
     @Test
     void resolvesVisionIdentificationBulkhead() {
         assertThat(resilience.bulkhead("vision.identification")).isNotNull();
-        assertThat(resilience.bulkheadNames()).containsExactlyInAnyOrder("vision.identification", "image.store", "image.store.write");
+        assertThat(resilience.bulkheadNames()).containsExactlyInAnyOrder("vision.identification", "image.store", "image.store.write",
+                "clues.lookup");
     }
 
     /** ADR-027 D5: the edge and the challenge are the front line, so these only bound CPU and mail. */

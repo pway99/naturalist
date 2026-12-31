@@ -6,6 +6,8 @@ export type {
 	RelationshipLink as GraphLink,
 	RelationshipQuestion,
 	RelationshipAnswer,
+	CluesView,
+	ClueView as Clue,
 	Description,
 	ProblemDetail as Problem,
 	InsectSpeciesView,

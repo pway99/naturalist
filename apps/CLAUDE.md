@@ -65,10 +65,10 @@ public reads), session handling and the `Catalog` and `GraphQuery` beans.
   `/app`; see "The naturalist app beside the jar" below.
 - `naturalist-rest-api/` — library, **no `main` yet** (see the second
   exception above). The JSON API under `/api/v1`: the graph route
-  (`com.naturalist.catalog.GraphRestController`, whose `AppGraphQuery` links an entry to the
-  app's page for it when a domain rest-api's `AppRefLinker` names one, and to the console page
-  otherwise; where a sighting of the entry is recorded comes from the journal's `SightingLinker`, for the
-  console's graph too), every `<domain>-rest-api` it composes (`insects-rest-api` so far), the problem shape
+  (`com.naturalist.catalog.GraphRestController`, whose `AppGraphQuery` links an entry, by the catalog
+  kernel's `AppLinks`, to the app's page for it when a domain rest-api's `AppRefLinker` names one, and to the
+  console page otherwise; where a sighting of the entry is recorded comes from the journal's `SightingLinker`, for the
+  console's graph too), every `<domain>-rest-api` it composes (`insects-rest-api` and `clues-rest-api` so far), the problem shape
   (`com.naturalist.restapi`), and the OpenAPI document and the client's TypeScript types, which
   `OpenApiDocumentTest` writes to `naturalist-app/openapi/naturalist-api.json` and
   `naturalist-app/src/lib/api/schema.ts` (`-Dnaturalist.openapi.write=true`) and fails on when either is stale. The
