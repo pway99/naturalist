@@ -4,6 +4,7 @@ import com.naturalist.catalog.AppLinks;
 import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.RelationshipNode;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
@@ -87,7 +88,7 @@ record CluesView(String focus, List<ClueView> clues, boolean complete) implement
                 .filter(methodObserver.validArguments(Level.WARN, (i, clue) -> i.readModel(clue, "clue")))
                 .map(clue -> new ClueView(slug(clue.kind()), clue.prompt(), answer(clue.answer(), links)))
                 .toList();
-        return new CluesView(clues.focus(), whole, clues.complete());
+        return new CluesView(NamedValues.value(clues.focus()), whole, clues.complete());
     }
 
     private static ClueAnswerView answer(ClueAnswer answer, AppLinks links) {

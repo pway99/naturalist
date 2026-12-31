@@ -45,7 +45,7 @@ class HomeController {
      * on to the script; any other {@code zone} is ignored ({@link ZoneScopedGraphQuery}).
      */
     @GetMapping("/")
-    String home(@RequestParam(value = "focus", required = false) String focus,
+    String home(@RequestParam(value = "focus", required = false) @Nullable GraphFocus focus,
                 @RequestParam(value = "zone", required = false) @Nullable ZoneId zone,
                 HttpServletRequest request, Model model) {
         MethodObserver methodObserver = observer.forMethod("home");
@@ -60,8 +60,7 @@ class HomeController {
         // a malformed or stale focus from outside is expected traffic (INFO), answered with the default graph;
         // a provider that resolved it to a broken ref is ours to fix (WARN), answered the same way
         boolean focusWellFormed = focus != null && !methodObserver.arguments(i -> i
-                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
+                .namedValue(focus, "focus"))
                 .observe(Level.INFO)
                 .isNotValid();
         // an entry that names nothing focusable, or resolves to a broken ref, is counted by the query

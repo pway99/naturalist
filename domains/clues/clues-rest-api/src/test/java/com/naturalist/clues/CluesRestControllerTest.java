@@ -111,7 +111,7 @@ class CluesRestControllerTest {
     void malformedFocus_is404(String focus) throws Exception {
         refused(clues(focus));
 
-        assertThat(counts.violations("CluesRestController.clues.focusShape")).hasSize(1);
+        assertThat(counts.violations("CluesRestController.clues.focus")).hasSize(1);
     }
 
     @Test

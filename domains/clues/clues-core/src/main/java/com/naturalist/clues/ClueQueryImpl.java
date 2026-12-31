@@ -30,7 +30,6 @@ import com.naturalist.resilience.Resilient;
 import com.naturalist.resilience.Timeout;
 import com.naturalist.taxonomy.LinealRank;
 import com.naturalist.taxonomy.RankName;
-import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -88,12 +87,10 @@ public class ClueQueryImpl implements ClueQuery {
     }
 
     @Override
-    public Clues around(String focus) {
+    public Clues around(GraphFocus focus) {
         MethodObserver methodObserver = observer.forMethod("around");
         methodObserver.arguments(i -> i
-                .notNull(focus, "focus")
-                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
+                .namedValue(focus, "focus"))
                 .throwWhenInvalid();
         Timeout timeout = resilience.timeout(STRATEGY);
         CircuitBreaker breaker = resilience.circuitBreaker(STRATEGY);
@@ -109,20 +106,18 @@ public class ClueQueryImpl implements ClueQuery {
         }
     }
 
-    private Clues lookup(String focus, AtomicBoolean abandoned) {
+    private Clues lookup(GraphFocus focus, AtomicBoolean abandoned) {
         // most entries of the web are no organism with an EOL page (a compound, a family): expected, and no clues
         return organism(focus)
                 .map(organism -> new Clues(focus, cluesOf(organism, abandoned), true))
                 .orElseGet(() -> new Clues(focus, List.of(), true));
     }
 
-    private Optional<CataloguedOrganism> organism(String focus) {
-        String domain = StringUtils.substringBefore(focus, "/");
-        String slug = StringUtils.substringAfter(focus, "/");
+    private Optional<CataloguedOrganism> organism(GraphFocus focus) {
         return organisms.stream()
-                .filter(pages -> pages.domain().value().equals(domain))
+                .filter(pages -> pages.domain().value().equals(focus.domain()))
                 .findFirst()
-                .flatMap(pages -> pages.species(slug));
+                .flatMap(pages -> pages.species(focus.slug()));
     }
 
     /**

@@ -9,7 +9,8 @@ language model.
 
 ## Modules
 
-- `clues-api`: `ClueQuery` and what it answers (`Clues`, `Clue`, `ClueAnswer`, `ClueCredit`, `ClueKind`).
+- `clues-api`: `ClueQuery`, asked by the catalog kernel's `GraphFocus`, and what it answers (`Clues`, `Clue`,
+  `ClueAnswer`, `ClueCredit`, `ClueKind`).
 - `clues-core`: `ClueQueryImpl`, the reads and the time limit; `ClueSelection`, which three (over plain values, no reads);
   `ClueWords`, the approved words and nothing else; `ClueCredits`, whose record it is.
 - `clues-test-context`: `CluesTestContext`, the real query over the organism domains' test catalogue and EOL's sample
