@@ -1,7 +1,9 @@
 package com.naturalist.ecology.console;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.SightingLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.journal.ParticipantQuery;
 import com.naturalist.ecology.journal.ParticipantRefCodec;
 import com.naturalist.exception.InvariantViolationException;
@@ -36,12 +38,12 @@ public class JournalSightingLinker implements SightingLinker {
     }
 
     @Override
-    public @Nullable String linkFor(EntityRef ref, String label, boolean known) {
+    public @Nullable String linkFor(EntityRef ref, DisplayName label, boolean known) {
         MethodObserver methodObserver = observer.forMethod("linkFor");
         // an entry the form cannot take is counted and left without an address, so the graph draws the rest
         if (methodObserver.arguments(i -> i
                 .valueObject(ref, "ref")
-                .notBlank(label, "label"))
+                .namedValue(label, "label"))
                 .observe(Level.WARN)
                 .isNotValid()) {
             return null;
@@ -52,12 +54,12 @@ public class JournalSightingLinker implements SightingLinker {
         if (!known) {
             // the label is ours, and the form drops one it cannot take: counted, and no address rather than one that says nothing
             if (methodObserver.arguments(i -> i
-                    .maxLength(label, JournalController.LOOKING_FOR_MAX, "label"))
+                    .maxLength(NamedValues.value(label), JournalController.LOOKING_FOR_MAX, "label"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 return null;
             }
-            return FORM + "?lookingFor=" + encoded(label);
+            return FORM + "?lookingFor=" + encoded(NamedValues.value(label));
         }
         try {
             return FORM + "?organism=" + encoded(JournalForms.posted(ref, codec.rankOf(ref)));

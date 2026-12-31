@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.arachnids.ArachnidSpecies
 @import com.naturalist.data.Page
 @import com.naturalist.arachnids.AncestorIntro
@@ -29,7 +30,7 @@
 
     <div class="entity-grid">
         @for(var s : speciesPage.content())
-            !{var label = s.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(s.name().value());}
+            !{var label = CommonName.first(s.commonNames()).map(CommonName::value).orElse(s.name().value());}
             <article>
                 <header>
                     <a href="/arachnids/${s.name().value()}">

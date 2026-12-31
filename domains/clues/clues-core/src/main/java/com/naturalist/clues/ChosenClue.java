@@ -1,8 +1,10 @@
 package com.naturalist.clues;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
+import com.naturalist.taxonomy.ScientificName;
 import java.util.function.Consumer;
 
 /**
@@ -11,7 +13,7 @@ import java.util.function.Consumer;
  * @param label          the common name, or the scientific name when it has none or is not catalogued
  * @param scientificName the catalogue's name, or EOL's for an organism not catalogued
  */
-record ChosenClue(ClueCandidate candidate, String label, String scientificName) implements ValueObject {
+record ChosenClue(ClueCandidate candidate, DisplayName label, ScientificName scientificName) implements ValueObject {
 
     ClueKind kind() {
         return candidate.kind();
@@ -21,7 +23,7 @@ record ChosenClue(ClueCandidate candidate, String label, String scientificName) 
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .valueObject(candidate, "candidate")
-                .notBlank(label, "label")
-                .notBlank(scientificName, "scientificName");
+                .namedValue(label, "label")
+                .namedValue(scientificName, "scientificName");
     }
 }

@@ -43,6 +43,7 @@ import com.naturalist.resilience.RateLimiter;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Retry;
 import com.naturalist.resilience.Timeout;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import com.naturalist.test.observability.ObserverCount;
@@ -484,7 +485,7 @@ class IdentificationCommandImplTest {
             assertThat(received.identification().confidence()).isEqualTo(0.9);
             assertThat(received.identification().evidence()).isEqualTo("what it looks like");
             assertThat(received.identification().alternatives())
-                    .containsExactly(new Identification.Candidate("Salticus scenicus", "zebra jumper", 0.07));
+                    .containsExactly(new Identification.Candidate(ScientificName.of("Salticus scenicus"), "zebra jumper", 0.07));
         });
     }
 

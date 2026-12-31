@@ -1,6 +1,7 @@
 package com.naturalist.usage;
 
 import com.naturalist.ddd.ReadModel;
+import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 
 import java.util.List;
@@ -19,12 +20,12 @@ public record UsageSnapshot(Integer dailyUsed, Integer dailyLimit, Integer month
                 .observableCollection(users, "users");
     }
 
-    public record UserUsage(String naturalist, Integer used, Integer limit) implements ReadModel {
+    public record UserUsage(NaturalistName naturalist, Integer used, Integer limit) implements ReadModel {
 
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .notBlank(naturalist, "naturalist")
+                    .entityName(naturalist, "naturalist")
                     .atLeast(used, 0, "used")
                     .atLeast(limit, 0, "limit");
         }

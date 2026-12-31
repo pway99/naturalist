@@ -1,5 +1,7 @@
 package com.naturalist.console.graph;
 
+import com.naturalist.catalog.DisplayName;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.RelationshipNode;
 import com.naturalist.catalog.RelationshipView;
 import com.naturalist.catalog.SightingLinker;
@@ -20,6 +22,7 @@ import com.naturalist.insects.InsectsDomain;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
+import com.naturalist.taxonomy.ScientificName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -41,7 +44,7 @@ class GraphViewTest {
     private final EntityRef buckeye = new EntityRef(new PlantsDomain(), PlantSpeciesName.of("aesculus-californica"));
 
     private final GraphNode focusNode = new GraphNode(swallowtail,
-            new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, null));
+            new NodeSummary(swallowtail, EntityKind.INSECT, DisplayName.of("Pipevine swallowtail"), null, null, true, null));
 
     @Test
     void of_anUncataloguedNode_readsItsSlugAsWords() {
@@ -50,14 +53,14 @@ class GraphViewTest {
 
         GraphView.Node node = view.node("plants/aesculus-californica");
         assertThat(node).isNotNull();
-        assertThat(node.label()).isEqualTo("Aesculus californica");
+        assertThat(node.label()).isEqualTo(DisplayName.of("Aesculus californica"));
         assertThat(node.known()).isFalse();
         assertThat(node.url()).isNull();
     }
 
     @Test
     void nodeOf_aBrokenSummary_throws() {
-        NodeSummary unlabelled = new NodeSummary(pipevine, "plant", null, null, null, true, null);
+        NodeSummary unlabelled = new NodeSummary(pipevine, EntityKind.PLANT, null, null, null, true, null);
 
         assertThatThrownBy(() -> GraphView.nodeOf(pipevine, unlabelled, LINKER, SIGHTINGS))
                 .isInstanceOf(InvariantViolationException.class);
@@ -106,7 +109,7 @@ class GraphViewTest {
     void entryWithAPhoto_writesItsId() {
         PhotoId photo = PhotoId.create();
         GraphNode pictured = new GraphNode(swallowtail,
-                new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, photo));
+                new NodeSummary(swallowtail, EntityKind.INSECT, DisplayName.of("Pipevine swallowtail"), null, null, true, photo));
         GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(pictured)), RelationCollection.empty(), true), LINKER);
 
         assertThat(view.nodes().getFirst().photo()).isEqualTo(photo);
@@ -122,7 +125,8 @@ class GraphViewTest {
                 new Description("p", "e", "s", "u"), null);
         Relation nectar = new Relation(swallowtail, LinkKind.DRINKS_NECTAR, buckeye, null, pipevine);
         GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode,
-                new GraphNode(pipevine, new NodeSummary(pipevine, "plant", "Pipevine", "Aristolochia californica",
+                new GraphNode(pipevine, new NodeSummary(pipevine, EntityKind.PLANT, DisplayName.of("Pipevine"),
+                        ScientificName.of("Aristolochia californica"),
                         null, true, null)),
                 new GraphNode(buckeye, null))), RelationCollection.of(List.of(eats, nectar)), true), LINKER);
 
@@ -154,7 +158,7 @@ class GraphViewTest {
     @Test
     void of_aViewWhoseFocusNodeWasLeftOut_stillDrawsTheRest() {
         GraphNode brokenFocus = new GraphNode(swallowtail,
-                new NodeSummary(swallowtail, "insect", null, null, null, true, null));
+                new NodeSummary(swallowtail, EntityKind.INSECT, null, null, null, true, null));
 
         GraphView view = view(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(brokenFocus, new GraphNode(buckeye, null))), RelationCollection.empty(), true), LINKER);

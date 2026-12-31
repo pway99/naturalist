@@ -1,5 +1,8 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
+import com.naturalist.clades.CladeName;
+import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
@@ -9,6 +12,7 @@ import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 
@@ -114,7 +118,7 @@ class InsectViewQueryImplTest {
                 .extracting(InsectRankStep::label).containsExactly("Insecta");
         assertThat(view.trees().ranks()).filteredOn(InsectRankStep::genusOrBelow)
                 .extracting(InsectRankStep::label).containsExactly("Battus", "Battus philenor");
-        assertThat(view.scientificName()).isEqualTo("Battus philenor");
+        assertThat(view.scientificName()).isEqualTo(ScientificName.of("Battus philenor"));
         assertThat(view.kindLabel()).isEqualTo("Insect");
         assertThat(view.guilds()).containsExactly("Keystone");
         assertThat(view.beneficial()).isTrue();
@@ -296,8 +300,8 @@ class InsectViewQueryImplTest {
                 .stream().collect(Collectors.toMap(InsectOrderInfo::name, Function.identity()));
         for (InsectViews.RankCard card : page.content()) {
             InsectFamilyInfo family = families.get((InsectFamilyName) card.name());
-            assertThat(card.displayName()).isEqualTo(family.displayName());
-            assertThat(card.scientificName()).isEqualTo(NamedValues.value(family.family()));
+            assertThat(card.displayName()).isEqualTo(DisplayName.of(family.displayName()));
+            assertThat(card.scientificName()).isEqualTo(ScientificName.of(NamedValues.value(family.family())));
             assertThat(card.parentName()).isEqualTo(family.orderName());
             assertThat(card.parentLabel()).isEqualTo(NamedValues.value(orders.get(family.orderName()).order()));
         }
@@ -321,8 +325,8 @@ class InsectViewQueryImplTest {
                 .stream().collect(Collectors.toMap(InsectFamilyInfo::name, Function.identity()));
         for (InsectViews.RankCard card : page.content()) {
             InsectGenusInfo genus = genera.get((InsectGenusName) card.name());
-            assertThat(card.displayName()).isEqualTo(genus.displayName());
-            assertThat(card.scientificName()).isEqualTo(NamedValues.value(genus.genus()));
+            assertThat(card.displayName()).isEqualTo(DisplayName.of(genus.displayName()));
+            assertThat(card.scientificName()).isEqualTo(ScientificName.of(NamedValues.value(genus.genus())));
             assertThat(card.parentName()).isEqualTo(genus.familyName());
             assertThat(card.parentLabel()).isEqualTo(NamedValues.value(families.get(genus.familyName()).family()));
         }
@@ -337,8 +341,8 @@ class InsectViewQueryImplTest {
                 .stream().collect(Collectors.toMap(InsectOrderInfo::name, Function.identity()));
         for (InsectViews.RankCard card : page.content()) {
             InsectOrderInfo order = orders.get((InsectOrderName) card.name());
-            assertThat(card.displayName()).isEqualTo(order.displayName());
-            assertThat(card.scientificName()).isEqualTo(NamedValues.value(order.order()));
+            assertThat(card.displayName()).isEqualTo(DisplayName.of(order.displayName()));
+            assertThat(card.scientificName()).isEqualTo(ScientificName.of(NamedValues.value(order.order())));
             assertThat(card.parentName()).isNull();
             assertThat(card.parentLabel()).isNull();
         }
@@ -351,8 +355,8 @@ class InsectViewQueryImplTest {
                 .orElseThrow().trees();
 
         assertThat(trees.clades().getFirst().label()).isEqualTo("Eukaryota");
-        assertThat(trees.clades().getLast().clade()).isEqualTo("troidini");
-        assertThat(trees.clades()).extracting(InsectCladeStep::clade).contains("insecta");
+        assertThat(trees.clades().getLast().clade()).isEqualTo(CladeName.of("troidini"));
+        assertThat(trees.clades()).extracting(InsectCladeStep::clade).contains(CladeName.of("insecta"));
         assertThat(trees.lineage().getFirst().label()).isEqualTo("Eukaryota");
         assertThat(trees.gap()).isNull();
     }
@@ -363,11 +367,12 @@ class InsectViewQueryImplTest {
 
         assertThat(view.pageNumber()).isZero();
         assertThat(view.hasMore()).isFalse();
-        assertThat(view.orders()).extracting(InsectOrderCard::slug).contains("lepidoptera", "hemiptera", "odonata");
+        assertThat(view.orders()).extracting(InsectOrderCard::slug).contains(InsectOrderName.of("lepidoptera"),
+                InsectOrderName.of("hemiptera"), InsectOrderName.of("odonata"));
         InsectOrderCard lepidoptera = order(view, "lepidoptera");
         assertThat(lepidoptera.id()).isEqualTo("insects/lepidoptera");
-        assertThat(lepidoptera.commonName()).isEqualTo("butterflies and moths");
-        assertThat(lepidoptera.scientificName()).isEqualTo("Lepidoptera");
+        assertThat(lepidoptera.commonName()).isEqualTo(CommonName.of("butterflies and moths"));
+        assertThat(lepidoptera.scientificName()).isEqualTo(ScientificName.of("Lepidoptera"));
         assertThat(lepidoptera.growth()).isEqualTo(new InsectOrderGrowth("complete", "Four stages",
                 List.of("egg", "larva", "pupa", "adult")));
         assertThat(lepidoptera.photo()).isNotNull();
@@ -383,7 +388,7 @@ class InsectViewQueryImplTest {
         InsectTrees trees = views.ordersView(PageRequest.first(100)).trees();
 
         assertThat(trees.lineage().getFirst().label()).isEqualTo("Eukaryota");
-        assertThat(trees.lineage().getLast().clade()).isEqualTo("insecta");
+        assertThat(trees.lineage().getLast().clade()).isEqualTo(CladeName.of("insecta"));
         assertThat(trees.lineage()).anyMatch(step -> step.rank() == null);
         assertThat(trees.clades()).extracting(InsectCladeStep::label)
                 .startsWith("Eukaryota").endsWith("Insecta");
@@ -391,7 +396,7 @@ class InsectViewQueryImplTest {
         InsectRankStep insecta = trees.ranks().getLast();
         assertThat(insecta.rank()).isEqualTo("Class");
         assertThat(insecta.label()).isEqualTo("Insecta");
-        assertThat(insecta.clade()).isEqualTo("insecta");
+        assertThat(insecta.clade()).isEqualTo(CladeName.of("insecta"));
         assertThat(insecta.peers()).extracting(InsectRankPeer::catalogue).contains("arachnida");
         assertThat(trees.ranks()).extracting(InsectRankStep::slug).containsOnlyNulls();
         assertThat(trees.ranks()).filteredOn(InsectRankStep::catalogueRoot)
@@ -417,6 +422,6 @@ class InsectViewQueryImplTest {
     }
 
     private static InsectOrderCard order(InsectOrdersView view, String slug) {
-        return view.orders().stream().filter(card -> card.slug().equals(slug)).findFirst().orElseThrow();
+        return view.orders().stream().filter(card -> card.slug().equals(InsectOrderName.of(slug))).findFirst().orElseThrow();
     }
 }

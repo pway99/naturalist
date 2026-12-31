@@ -1,10 +1,12 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -137,15 +139,15 @@ public interface InsectViews {
     }
 
     /** One rank-list card (order / family / genus): names, labels and the rank's subtree gallery. */
-    record RankCard(InsectRankName name, String displayName, String scientificName,
+    record RankCard(InsectRankName name, DisplayName displayName, ScientificName scientificName,
                     @Nullable InsectRankName parentName, @Nullable String parentLabel,
                     InsectEntityCollections.ImageCollection images) implements ReadModel {
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .identifier(name, "name")
-                    .notBlank(displayName, "displayName")
-                    .notBlank(scientificName, "scientificName")
+                    .namedValue(displayName, "displayName")
+                    .namedValue(scientificName, "scientificName")
                     .identifierOrNull(parentName, "parentName")
                     .behavioralCollection(images, "images");
         }

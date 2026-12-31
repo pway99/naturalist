@@ -166,7 +166,7 @@ public class PlantsCatalogContribution implements CatalogContribution {
             tokens.add(genusEpithet + " " + species);
             tokens.add(genusEpithet.charAt(0) + ". " + species);
         }
-        plant.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        plant.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 
@@ -174,7 +174,7 @@ public class PlantsCatalogContribution implements CatalogContribution {
         Stream.Builder<String> tokens = Stream.builder();
         tokens.add(NamedValues.value(orderEntity.name()));
         tokens.add(NamedValues.value(orderEntity.order()));
-        orderEntity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        orderEntity.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 
@@ -182,7 +182,7 @@ public class PlantsCatalogContribution implements CatalogContribution {
         Stream.Builder<String> tokens = Stream.builder();
         tokens.add(NamedValues.value(family.name()));
         tokens.add(NamedValues.value(family.family()));
-        family.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        family.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 
@@ -190,7 +190,7 @@ public class PlantsCatalogContribution implements CatalogContribution {
         Stream.Builder<String> tokens = Stream.builder();
         tokens.add(NamedValues.value(genusEntity.name()));
         tokens.add(NamedValues.value(genusEntity.genus()));
-        genusEntity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        genusEntity.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 }

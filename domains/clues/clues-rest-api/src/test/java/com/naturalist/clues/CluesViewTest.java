@@ -1,11 +1,13 @@
 package com.naturalist.clues;
 
 import com.naturalist.catalog.AppLinks;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.GraphFocus;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.observability.ObserverCounts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -33,7 +35,7 @@ class CluesViewTest {
 
         CluesView view = CluesView.of(clues, LINKS);
 
-        assertThat(view.clues()).extracting(clue -> clue.answer().label()).containsExactly("Bombus");
+        assertThat(view.clues()).extracting(clue -> clue.answer().label()).containsExactly(DisplayName.of("Bombus"));
         assertThat(observer.forMethod("aBrokenClue_isCountedAndLeftOut_andTheOthersStand")
                 .observable(view, "view").violations()).isEmpty();
         assertThat(counts.violationsUnder("CluesView.of")).isNotEmpty();
@@ -65,7 +67,7 @@ class CluesViewTest {
     }
 
     private static Clue clue(String label) {
-        return new Clue(ClueKind.EATS, WORDS, new ClueAnswer(null, false, label, "Bombus vosnesenskii", WORDS, 1, WORDS,
+        return new Clue(ClueKind.EATS, WORDS, new ClueAnswer(null, false, DisplayName.of(label), ScientificName.of("Bombus vosnesenskii"), WORDS, 1, WORDS,
                 new ClueCredit("A dataset", null, "A collection", null, WebAddress.of("https://eol.org/records/R1"))));
     }
 }

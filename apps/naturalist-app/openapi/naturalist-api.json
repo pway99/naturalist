@@ -589,6 +589,7 @@
             "type" : "string"
           },
           "kind" : {
+            "enum" : [ "insect", "arachnid", "vertebrate", "plant", "compound", "product", "garden-program" ],
             "type" : [ "string", "null" ]
           },
           "kindLabel" : {

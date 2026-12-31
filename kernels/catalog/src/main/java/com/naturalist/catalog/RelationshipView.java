@@ -1,11 +1,13 @@
 package com.naturalist.catalog;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -14,7 +16,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -78,7 +79,7 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
     /** The catalogued answers first, then by label; the id settles two of the same name. */
     private static final Comparator<RelationshipNode> KNOWN_THEN_LABEL =
             Comparator.comparing(RelationshipNode::known, Comparator.reverseOrder())
-                    .thenComparing(RelationshipNode::label, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(node -> NamedValues.value(node.label()), String.CASE_INSENSITIVE_ORDER)
                     .thenComparing(RelationshipNode::id);
 
     /**
@@ -95,7 +96,7 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
                 .isTrue(neighbourhood, Neighbourhood::hasItsParts, "hasItsParts"))
                 .throwWhenInvalid();
 
-        Map<EntityRef, String> labels = new HashMap<>();
+        Map<EntityRef, DisplayName> labels = new HashMap<>();
         Map<EntityRef, RelationshipNode> drawn = new LinkedHashMap<>();
         neighbourhood.nodes().stream()
                 .filter(methodObserver.validArguments(Level.WARN, (s, node) -> s.valueObject(node, "node")))
@@ -126,7 +127,7 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
     /** The questions {@code links} ask at {@code focus}, in order; a question no link answers is not asked. */
     private static List<RelationshipQuestion> questionsAt(EntityRef focus, RelationCollection links,
                                                           Map<EntityRef, RelationshipNode> drawn,
-                                                          Map<EntityRef, String> labels) {
+                                                          Map<EntityRef, DisplayName> labels) {
         List<RelationshipQuestion> questions = new ArrayList<>();
         for (Asked asked : IN_ORDER) {
             RelationCollection answering = asked.linksOf(focus, links);
@@ -178,12 +179,12 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
     }
 
     /** The owner's label when it is a node, else its slug with the first letter capitalised. */
-    private static @Nullable String inheritedLabel(@Nullable EntityRef owner, Map<EntityRef, String> labels) {
+    private static @Nullable DisplayName inheritedLabel(@Nullable EntityRef owner, Map<EntityRef, DisplayName> labels) {
         if (owner == null) return null;
-        String label = labels.get(owner);
+        DisplayName label = labels.get(owner);
         if (label != null) return label;
         String slug = owner.displayLabel();
-        return slug.isEmpty() ? slug : slug.substring(0, 1).toUpperCase(Locale.ROOT) + slug.substring(1);
+        return DisplayName.of(StringUtils.capitalize(slug));
     }
 
     @Override

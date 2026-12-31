@@ -1,5 +1,7 @@
 package com.naturalist.chemistry.catalog;
 
+import com.naturalist.catalog.DisplayName;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.LinkKind;
 import com.naturalist.catalog.NodeSummary;
@@ -10,6 +12,7 @@ import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.compound.CompoundQuery;
 import com.naturalist.chemistry.product.ProductName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -45,9 +48,9 @@ class ChemistryRelationsTest {
 
         assertThat(summaries).singleElement().satisfies(s -> {
             assertThat(s.ref()).isEqualTo(THYMOL);
-            assertThat(s.kind()).isEqualTo("compound");
-            assertThat(s.label()).isEqualTo(thymol.commonName());
-            assertThat(s.scientificName()).isEqualTo(thymol.classification().formula());
+            assertThat(s.kind()).isEqualTo(EntityKind.COMPOUND);
+            assertThat(s.label()).isEqualTo(DisplayName.of(thymol.commonName()));
+            assertThat(s.scientificName()).isEqualTo(ScientificName.of(thymol.classification().formula()));
             assertThat(s.description()).isNull();
             assertThat(s.focusable()).isTrue();
         });
@@ -59,8 +62,8 @@ class ChemistryRelationsTest {
 
         assertThat(relations.describe(Set.of(APIGUARD))).singleElement().satisfies(s -> {
             assertThat(s.ref()).isEqualTo(APIGUARD);
-            assertThat(s.kind()).isEqualTo("product");
-            assertThat(s.label()).isEqualTo("Apiguard (Véto-pharma)");
+            assertThat(s.kind()).isEqualTo(EntityKind.PRODUCT);
+            assertThat(s.label()).isEqualTo(DisplayName.of("Apiguard (Véto-pharma)"));
             assertThat(s.scientificName()).isNull();
             assertThat(s.focusable()).isTrue();
         });

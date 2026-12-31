@@ -9,6 +9,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
 import com.naturalist.test.observability.ObserverCounts;
@@ -174,7 +175,7 @@ class IdentificationPromptTest {
         assertThat(answer.identifiedRank()).isEqualTo("SPECIES");
         assertThat(answer.confidence()).isEqualTo(0.81);
         assertThat(answer.alternatives()).hasSize(1);
-        assertThat(answer.alternatives().getFirst().scientificName()).isEqualTo("Misumenoides formosipes");
+        assertThat(answer.alternatives().getFirst().scientificName()).isEqualTo(ScientificName.of("Misumenoides formosipes"));
         assertThat(answer.referenceUrl()).isNotNull();
         assertThat(NamedValues.value(answer.referenceUrl())).isEqualTo("https://eol.org/pages/1185567");
         assertThat(answer.routingNote()).startsWith("Spiders are arachnids");
@@ -340,7 +341,7 @@ class IdentificationPromptTest {
         ProposedAnswer answer = withAlternatives("[{\"name\": \"Oncopeltus fasciatus\"}]");
 
         assertThat(answer.alternatives()).singleElement().satisfies(runnerUp -> {
-            assertThat(runnerUp.scientificName()).isEqualTo("Oncopeltus fasciatus");
+            assertThat(runnerUp.scientificName()).isEqualTo(ScientificName.of("Oncopeltus fasciatus"));
             assertThat(runnerUp.confidence()).isNull();
         });
         assertThat(counts.violations("IdentificationPrompt.parseAlternatives.confidenceNumeric")).isEmpty();
@@ -352,7 +353,7 @@ class IdentificationPromptTest {
 
         assertThat(counts.violations("IdentificationPrompt.parseAlternatives.confidenceNumeric")).hasSize(1);
         assertThat(answer.alternatives()).singleElement().satisfies(runnerUp -> {
-            assertThat(runnerUp.scientificName()).isEqualTo("Oncopeltus fasciatus");
+            assertThat(runnerUp.scientificName()).isEqualTo(ScientificName.of("Oncopeltus fasciatus"));
             assertThat(runnerUp.confidence()).isNull();
         });
     }

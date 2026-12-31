@@ -15,6 +15,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
@@ -75,23 +76,10 @@ final class InsectOrdersViews {
 
     private static InsectOrderCard card(InsectOrderInfo order, InsectEntityCollections.ImageGallery gallery,
                                         Optional<Metaboly> metaboly) {
-        String slug = NamedValues.value(order.name());
-        return new InsectOrderCard("insects/" + slug, slug, commonName(order.commonNames()),
-                NamedValues.value(order.order()), order.description(), metaboly.map(InsectOrdersViews::growth).orElse(null),
+        return new InsectOrderCard("insects/" + NamedValues.value(order.name()), order.name(), CommonName.first(order.commonNames()).orElse(null),
+                ScientificName.of(NamedValues.value(order.order())), order.description(),
+                metaboly.map(InsectOrdersViews::growth).orElse(null),
                 photo(gallery.forEntity(order.name())));
-    }
-
-    /** The alphabetically first common name, as {@link InsectOrderInfo#displayName()} picks it; null when it has none. */
-    private static @Nullable String commonName(@Nullable Set<CommonName> names) {
-        if (names == null) {
-            return null;
-        }
-        return names.stream()
-                .filter(Objects::nonNull)
-                .map(CommonName::label)
-                .filter(label -> label != null && !label.isBlank())
-                .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
-                .orElse(null);
     }
 
     /** The newest photo in the order's gallery, or null when it has none. */

@@ -33,8 +33,7 @@ CREATE UNIQUE INDEX arachnid_order_eol_page_id_uq ON arachnid_order (eol_page_id
 CREATE TABLE arachnid_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES arachnid_order(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (order_id, label, locale)
+    PRIMARY KEY (order_id, label)
 );
 
 CREATE TABLE arachnid_family (
@@ -54,8 +53,7 @@ CREATE UNIQUE INDEX arachnid_family_eol_page_id_uq ON arachnid_family (eol_page_
 CREATE TABLE arachnid_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES arachnid_family(id),
     label     VARCHAR(128) NOT NULL,
-    locale    VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (family_id, label, locale)
+    PRIMARY KEY (family_id, label)
 );
 
 CREATE TABLE arachnid_genus (
@@ -74,8 +72,7 @@ CREATE UNIQUE INDEX arachnid_genus_eol_page_id_uq ON arachnid_genus (eol_page_id
 CREATE TABLE arachnid_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES arachnid_genus(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (genus_id, label, locale)
+    PRIMARY KEY (genus_id, label)
 );
 
 CREATE TABLE arachnid_species (
@@ -95,8 +92,7 @@ CREATE UNIQUE INDEX arachnid_species_eol_page_id_uq ON arachnid_species (eol_pag
 CREATE TABLE arachnid_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES arachnid_species(id),
     label      VARCHAR(128) NOT NULL,
-    locale     VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (species_id, label, locale)
+    PRIMARY KEY (species_id, label)
 );
 
 -- ── Cross-rank surrogate-UUID entities ──────────────────────────────────────────────────────

@@ -80,6 +80,7 @@ class AddVertebratesMigrationIT {
         assertThat(run("2026-12-29-add-vertebrate-clades.sql")).isNull();
         assertThat(run("2026-12-29-add-vertebrates.sql")).isNull();
         assertThat(run("2026-12-29-add-vertebrate-photos.sql")).isNull();
+        assertThat(run("2026-12-31-common-names-without-locale.sql")).as("its common names lost their locale later").isNull();
 
         execute("CREATE SCHEMA " + DECLARED);
         execute("SET LOCAL search_path TO " + DECLARED);

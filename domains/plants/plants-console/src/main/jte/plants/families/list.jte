@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.data.Page
 @import com.naturalist.plants.PlantFamily
 @import com.naturalist.plants.BreadcrumbSegment
@@ -22,7 +23,7 @@
 
     <div class="entity-grid">
         @for(var f : familiesPage.content())
-            !{var commonName = f.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(f.family().value());}
+            !{var commonName = CommonName.first(f.commonNames()).map(CommonName::value).orElse(f.family().value());}
             <article>
                 <header>
                     <a href="/plants/families/${f.name().value()}">

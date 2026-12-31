@@ -37,13 +37,7 @@
     "secondary" : "Andrena spp. (mining bees) are solitary ground-nesting bees with one of the earliest spring flight periods of any California bee genus, making them critical pollinators for early-season crops and flowering plants when colony-founding queens of social species are not yet active. Females excavate vertical burrows 10–30 cm deep with lateral cells provisioned with pollen-nectar masses (bee bread). Andrena are oligolectic — some species are highly specialised on particular plant families, though many garden residents are generalist pollinators of Rosaceae, Solanaceae, and Asteraceae. The male emergence (often 1–2 weeks before females) and nuptial flight create a brief but visible spring emergence spectacle.",
     "university" : "Genus Andrena (Hymenoptera: Andrenidae) — solitary ground-nesting bees; >300 California species. In the garden, documented in April 2026 foraging on early-season flowers and tomato blooms. Nesting biology: females excavate individual burrows in compacted bare soil; nest provisions consist of pollen-nectar masses (bee bread) oviposited directly and sealed per cell — no progressive provisioning. Pollen-host specialisation varies: some Andrena spp. are strictly oligolectic on Apiaceae or Asteraceae; generalist species forage across multiple plant families. Management relevance: bare soil patches are obligate nesting habitat — mulch coverage over the entire garden surface would eliminate nesting substrate and drive local population collapse. Andrena are strongly temperature-sensitive: flight activity ceases below 10°C; optimal foraging temperature 18–25°C."
   },
-  "commonNames" : [ {
-    "label" : "Mining Bee",
-    "locale" : "en"
-  }, {
-    "label" : "Grey Mining Bee",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Mining Bee", "Grey Mining Bee" ],
   "placedIn" : "anthophila"
 }, {
   "name" : "apis",
@@ -56,10 +50,7 @@
     "secondary" : "Genus Apis, the honey bees, family Apidae.",
     "university" : "A genus within the bee clade Anthophila, itself nested inside the apoid wasps."
   },
-  "commonNames" : [ {
-    "label" : "honey bees",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "honey bees" ],
   "placedIn" : "anthophila"
 }, {
   "name": "bagrada",
@@ -86,10 +77,7 @@
     "secondary" : "Battus (Lepidoptera: Papilionidae: Papilioninae: Troidini) is a genus of Aristolochia-specialist swallowtails restricted to the Americas. All members of Troidini (Battus, Parides, Atrophaneura, Pachliopta, Troides, Ornithoptera) are obligately monophagous on Aristolochiaceae host plants; larvae sequester host-derived aristolochic acids and retain them through pupation into adult tissues, conferring chemical defence at every life stage. The genus is the model system for the North American Battus mimicry complex — a multispecies Müllerian/Batesian mimicry ring in which palatable (Limenitis arthemis astyanax) and partially-palatable (Papilio troilus, Papilio polyxenes asterius, dark female-morph Papilio glaucus) butterflies converge on the Battus aposematic pattern of dark wings with iridescent blue scaling. In the garden, Battus philenor breeds on the planted Aristolochia californica (California Pipevine) — an irreversible ecological commitment requiring strict pesticide exclusion within the breeding zone.",
     "university" : "Genus Battus (Lepidoptera: Papilionidae: Papilioninae: Troidini) — 14 Neotropical and Nearctic species. The genus is a textbook case in Lepidoptera chemical ecology: obligate Aristolochiaceae specialisation, larval sequestration of host-plant aristolochic acids (specifically aristolochic acid I and aristolochic acid II), retention of these compounds through all life stages including adults, and the multispecies Batesian/Müllerian mimicry ring that has co-evolved around the Battus aposematic signal. Aristolochic acids are nephrotoxic and carcinogenic to vertebrates including birds (one-trial taste aversion learning is documented in naive avian predators after a single Battus encounter). The garden's breeding population of Battus philenor on planted Aristolochia californica represents a documented ecological keystone — confirmed eggs April 2026, breeding documented through multiple generations. Management constraint: pesticide exclusion zone within 3 m of all Aristolochia plantings during the full April–October Battus activity window; no broad-spectrum sprays in the same garden zone year-round to preserve nectaring adults and overwintering pupae. This is the validation species for the chemical-defence pathway in the species-level chemistry domain (see InsectSpecies.chemicalDefense)."
   },
-  "commonNames" : [ {
-    "label" : "Pipevine Swallowtail Genus",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Pipevine Swallowtail Genus" ],
   "placedIn" : "troidini"
 }, {
   "name" : "blattella",
@@ -102,10 +90,7 @@
     "secondary" : "Blattella (Blattodea: Ectobiidae) — a genus that diverged early into synanthropic indoor and strictly outdoor lineages. Blattella germanica (German cockroach) is the most economically significant indoor pest cockroach globally; Blattella vaga (field roach) is a phylogenetically close but strictly outdoor sister species occupying the soil-surface detritivore guild. In the garden, B. vaga occurs under flat stones, around the irrigation valve box, and in straw-mulched bed margins. The species does not enter buildings and does not warrant indoor control measures; outdoor population suppression would be ecologically counterproductive given its decomposer and prey-base roles.",
     "university" : "Genus Blattella (Blattodea: Blattoidea: Ectobiidae: Blattellinae) — approximately 50 described species, the majority of which are outdoor litter-dwelling decomposers. The synanthropic ancestral state hypothesis for Blattella germanica (indoor pest) places its association with human habitation in the Holocene; the outdoor sister species (B. vaga, B. asahinai) retain the ancestral ecological niche. The garden B. vaga ecology: thigmotactic (preferring physical contact with substrate), nocturnal foraging, ootheca deposition in protected soil-surface microsites. The species is a substantial component of the garden invertebrate decomposer guild and a prey item for resident reptiles (alligator lizard, fence lizard), amphibians (Pacific tree frog), and arthropod predators (carabid beetles, large salticid spiders). Pesticide implication: indoor cockroach control products (fipronil baits, pyrethroid sprays) applied to outdoor surfaces would cause significant non-target mortality across the soil-surface invertebrate community."
   },
-  "commonNames" : [ {
-    "label" : "Field Roach Genus",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Field Roach Genus" ],
   "placedIn" : "blattodea"
 }, {
   "name" : "chrysoperla",
@@ -118,10 +103,7 @@
     "secondary" : "Chrysoperla (green lacewings) are neuropteran insects exhibiting one of the most striking examples of complete metamorphosis in beneficial insects. The adult is a polyphagous nectarivore and incidental pollinator; the larva (colloquially Aphid Lion) is a voracious generalist predator of soft-bodied arthropods — aphids, mites, thrips, whitefly, and small caterpillars — consuming 200+ prey items per week. Eggs are laid on silk stalks 10–15 mm tall, a remarkable adaptive structure: newly hatched larvae are themselves predatory, and the stalk delays sibling encounters until dispersal reduces cannibalism. Adults are attracted to artificial lights and to shallow open flowers — umbellifers (Apiaceae) and alyssum are the primary nectar sources in the garden. The genus arrived in the garden naturally, indicating habitat quality sufficient to support the adult nectar requirements.",
     "university" : "Genus Chrysoperla (Neuroptera: Chrysopidae) — confirmed natural colonist in the garden, Spring 2026 (census observation #17). Larval ecology: obligate predator with suctorial mandibles delivering proteolytic saliva; prey includes Aphididae, Tetranychidae, Thysanoptera, Aleyrodidae, and lepidopteran eggs. Larval consumption rate: 200+ aphids/week (3 larval instars); camouflage behaviour — carrying debris and prey remains on dorsal setae-lined trough — is unique among Neuroptera and reduces predation risk from ants guarding aphid colonies. Egg morphology: stalked oviposition on silk pedicels prevents hatching larvae from consuming unhatched siblings before dispersal. Adult guild assignment: POLLINATOR (nectarivore visiting Apiaceae, Alyssum, Trifolium, Pelargonium) and PREDATOR (larval stage). Commercial release for IPM is well established; natural arrival in the garden confirms habitat criterion satisfaction without augmentation. Warm Central Valley climate (Sacramento Valley) supports multiple voltine cycles per season."
   },
-  "commonNames" : [ {
-    "label" : "Green Lacewing",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Green Lacewing" ],
   "placedIn" : "holometabola"
 }, {
   "name" : "colias",
@@ -134,10 +116,7 @@
     "secondary" : "Colias (Lepidoptera: Pieridae: Coliadinae) is a genus of approximately 90 species of sulphur butterflies with Holarctic distribution. Caterpillars are Fabaceae specialists, feeding on Trifolium (clovers), Medicago (alfalfa, burclover), Vicia (vetches), Astragalus (locoweeds), and related legume genera. Adult wing pigmentation combines pterins (yellow, orange, white) and melanin (dark borders); seasonal and sexual polyphenism is documented in most species. Colias eurytheme exhibits a summer form with intensified orange pterin expression and a more developed dark border, and a spring form with reduced pterin saturation. The cover crop linkage in the garden — Trifolium incarnatum (crimson clover) used for soil nitrogen fixation supports adult and larval Colias eurytheme — is an example of beneficial-by-default integration of conservation agriculture and pollinator habitat.",
     "university" : "Genus Colias (Lepidoptera: Pieridae: Coliadinae) — approximately 90 species, Holarctic distribution with strong representation in temperate grasslands, alpine meadows, and agricultural landscapes. The genus is a model system for wing-pattern pigment biochemistry: pterins synthesised de novo in pupal wing scales, modulated by photoperiod and temperature signals during pupal development, producing the documented seasonal polyphenism. Colias eurytheme (Orange Sulphur) is the dominant California Central Valley species, broadly polyvoltine (multiple generations per year) with larval host range across Trifolium, Medicago, and Vicia. In the garden, the species was photo-documented April 17 2026 nectaring on Raphanus sativus; the Trifolium incarnatum cover crop is a confirmed larval host substrate, integrating soil-improvement and pollinator-conservation agricultural functions. The Coliadinae chemical-ecology pathway differs from Pierinae (glucosinolate detoxification via nitrile-specifier protein) — Coliadinae sequester or tolerate Fabaceae alkaloids (especially quinolizidine alkaloids in lupine-feeding species) via a distinct biochemical strategy. Conservation: maintain Fabaceae cover crops and avoid broad-spectrum insecticide application during adult flight periods (March–November in the Central Valley)."
   },
-  "commonNames" : [ {
-    "label" : "Sulphur Butterfly Genus",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Sulphur Butterfly Genus" ],
   "placedIn" : "papilionoidea"
 }, {
   "name" : "drosophila",
@@ -150,10 +129,7 @@
     "secondary" : "Genus Drosophila, the fruit flies — among the most studied genera in biology.",
     "university" : "A paraphyletic genus: Zaprionus, Scaptomyza and the Hawaiian drosophilids are nested within it, so it is placed at a containing clade (Drosophilinae) larger than the genus itself."
   },
-  "commonNames" : [ {
-    "label" : "fruit flies",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "fruit flies" ],
   "placedIn" : "drosophilinae"
 }, {
   "name" : "empoasca",
@@ -166,13 +142,7 @@
     "secondary" : "Empoasca spp. (Cicadellidae: Typhlocybinae) are phloem-feeding hemipterans common on legumes, Solanaceae, and other broadleaf crops. Damage occurs through two mechanisms: direct removal of phloem contents during feeding, and salivary toxicosis — injection of enzymatic compounds that disrupt phloem sieve tube function and cause systemic chlorosis with marginal leaf necrosis (hopperburn). Adults jump or fly explosively on disturbance, making contact insecticide application largely ineffective. At population densities typical in a diverse garden supporting natural enemies, impact usually remains below economic threshold. Eggs are endophytically inserted into leaf and stem tissue; nymphs are wingless and pale green, easily mistaken for aphid crawlers. Primary natural enemies in the garden are likely Anagrus spp. (Mymaridae) egg parasitoids, which are conserved by the crimson clover cover crop reservoir.",
     "university" : "Empoasca spp. (Hemiptera: Cicadellidae: Typhlocybinae) — photo-identified to genus by the characteristic wedge-shaped body profile and uniform bright-green coloration in the garden, April 2026. Species determination requires specimen examination or COI barcoding; the California Central Valley hosts multiple Empoasca species including E. fabae (potato leafhopper) and E. filamenta. Feeding biology: stylet penetration targets phloem sieve elements via intercellular salivary sheath; saliva contains pectinase, cellulase, and proteinase activities that degrade middle lamella and trigger callose deposition in sieve plates, producing systemic hopperburn symptomatology independent of plant water status. Biological control: Anagrus spp. (Mymaridae) are obligate egg parasitoids of Cicadellidae achieving up to 80% parasitism in vineyards where floral resources support adult parasitoid nutrition — the crimson clover cover crop in the garden provides equivalent habitat function. Population presence on Trifolium incarnatum is ecologically expected; the cover crop acts as a reservoir for both Empoasca and its natural enemies, with net food-web value exceeding suppression benefit of elimination."
   },
-  "commonNames" : [ {
-    "label" : "Leafhopper",
-    "locale" : "en"
-  }, {
-    "label" : "Potato Leafhopper",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Leafhopper", "Potato Leafhopper" ],
   "placedIn" : "hemiptera"
 }, {
   "name" : "halictus",
@@ -185,13 +155,7 @@
     "secondary" : "Halictus spp. (sweat bees) are primitively eusocial bees — colonies consist of a mated queen and a small number of female workers, persisting only through one season. They are ground-nesting, excavating burrows in bare or sparsely vegetated soil. As pollinators, Halictus are polylectic (broad flower generalists) and effective cross-pollinators of Solanaceae, Asteraceae, and Cucurbitaceae. They carry pollen in scopae on the hind legs rather than in corbiculae (as honey bees do), releasing more pollen during foraging, which improves cross-pollination efficiency. In tomato cultivation, buzz pollination (sonication) — vibrational pollen release — is performed by native bees including Halictus, but not by honey bees, making native bee communities essential for tomato yield.",
     "university" : "Genus Halictus (Hymenoptera: Halictidae) — primitively eusocial, ground-nesting pollinators. In the garden, confirmed floral visitor to tomato, dill, and Asteraceae flowers, April 2026. Pollination ecology: Halictus performs buzz pollination (sonication) on tomato flowers — thoracic muscles decouple from wings and vibrate at 200–400 Hz, releasing pollen from poricidal anthers; honey bees are incapable of this behaviour. Nesting habitat: bare mineral soil or sparsely vegetated areas adjacent to flower sources — management implication: retain unvegetated soil patches at bed margins. Pesticide sensitivity: ground nests concentrate topically applied systemic insecticides; imidacloprid soil drenches are contraindicated in sweat bee habitat. Population density tracks floral resource availability — diversity of bloom periods across the season sustains populations."
   },
-  "commonNames" : [ {
-    "label" : "Sweat Bee",
-    "locale" : "en"
-  }, {
-    "label" : "Native Sweat Bee",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Sweat Bee", "Native Sweat Bee" ],
   "placedIn" : "anthophila"
 }, {
   "name" : "hippodamia",
@@ -204,10 +168,7 @@
     "secondary" : "Hippodamia (Coleoptera: Coccinellidae: Coccinellinae) — a Holarctic genus of aphidophagous lady beetles. Hippodamia convergens is the dominant species in California gardens and the species commercially packaged for IPM release. The commercial-release failure mode is well documented: overwintering aggregations in California foothills are field-collected, refrigerated, and sold to gardeners, but on warming the adults exhibit obligate post-diapause dispersal flight, abandoning release sites within 24–48 hours regardless of prey availability. Field-resident breeding populations (eggs laid on aphid-infested foliage, larval development through 4 instars in 2–3 weeks, pupation on foliage) are the only reliable Hippodamia presence pattern for biological control. Defensive alkaloid: hippodamine and convergine in adult haemolymph, reflexively bled at femoral-tibial joints on disturbance.",
     "university" : "Genus Hippodamia (Coleoptera: Coccinellidae: Coccinellinae) — circumboreal genus, dominant aphidophagous lady beetle taxon in temperate North America. In the garden, Hippodamia convergens is the confirmed breeding resident (April 2026 — adults and larvae both observed). Commercial-release context: H. convergens overwintering aggregations in the California foothills are the source of nearly all bottled lady beetles sold in North American garden centres; the post-diapause dispersal flight that triggers on temperature elevation is functionally obligate and cannot be suppressed by feeding adults before release. The behavioural shift means released adults are net exported from the garden, not retained. Conservation biocontrol — pesticide avoidance, modest aphid refugia on tolerant border plants, undisturbed overwintering microhabitat — is the only reliable management approach for Hippodamia. Larval predation rate: 200–500 aphids per individual across the larval period; adult predation rate continues at 30–50 aphids per day through reproductive lifespan."
   },
-  "commonNames" : [ {
-    "label" : "Convergent Lady Beetle Genus",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Convergent Lady Beetle Genus" ],
   "placedIn" : "holometabola"
 }, {
   "name": "libellula",
@@ -261,10 +222,7 @@
     "secondary" : "Genus Periplaneta, large cockroaches in family Blattidae.",
     "university" : "A genus of cockroaches in the strict sense, within the paraphyletic roach grade of Blattodea."
   },
-  "commonNames" : [ {
-    "label" : "large cockroaches",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "large cockroaches" ],
   "placedIn" : "blattodea"
 }, {
   "name" : "philanthus",
@@ -277,10 +235,7 @@
     "secondary" : "Genus Philanthus, beewolves, family Crabronidae.",
     "university" : "A genus of apoid wasps; the apoid wasps are paraphyletic relative to the bees."
   },
-  "commonNames" : [ {
-    "label" : "beewolves",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "beewolves" ],
   "placedIn" : "apoidea"
 }, {
   "name" : "polistes",
@@ -293,10 +248,7 @@
     "secondary" : "Genus Polistes, paper wasps, family Vespidae.",
     "university" : "A genus of social paper wasps (Vespidae: Polistinae) whose colonies are founded by one or several queens on open, single-comb paper nests."
   },
-  "commonNames" : [ {
-    "label" : "paper wasps",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "paper wasps" ],
   "placedIn" : "holometabola"
 }, {
   "name" : "reticulitermes",
@@ -309,10 +261,7 @@
     "secondary" : "Genus Reticulitermes, subterranean termites in family Rhinotermitidae.",
     "university" : "A termite genus within Termitoidae, the termite clade nested inside Blattodea."
   },
-  "commonNames" : [ {
-    "label" : "subterranean termites",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "subterranean termites" ],
   "placedIn" : "termitoidae"
 }, {
   "name" : "vanessa",
@@ -325,13 +274,7 @@
     "secondary" : "Vanessa (Lepidoptera: Nymphalidae: Nymphalini) is a small genus (5–7 species depending on classification) of globally distributed brush-footed butterflies, including the cosmopolitan Vanessa cardui (Painted Lady), Vanessa atalanta (Red Admiral), Vanessa annabella (West Coast Lady), and Vanessa virginiensis (American Lady). Vanessa cardui has the broadest natural distribution of any butterfly species on Earth, occurring on every continent except Antarctica. Larval host plants are generalist across Asteraceae (especially Cirsium, Carduus, and other thistles), Malvaceae, Boraginaceae, and other forb families, contributing to the genus's continental migratory range. North American Vanessa cardui populations exhibit periodic spring irruption events from southwestern desert breeding grounds, with above-average winter rainfall driving abundant larval host availability and subsequent multi-generation northward range expansion.",
     "university" : "Genus Vanessa (Lepidoptera: Nymphalidae: Nymphalini) — well-studied model genus for migratory Lepidoptera ecology. Vanessa cardui (Painted Lady) is the most cosmopolitan butterfly species globally, with documented intercontinental migration including the Trans-Saharan migration (Europe ↔ sub-Saharan Africa, ~12,000 km annual round-trip) and the North American spring irruption migration (Mexican-Sonoran desert breeding grounds → US west and midwest → Canada). Migration is multigenerational: individual butterflies travel substantial distances (hundreds to thousands of kilometres) but successive generations are required to complete the full migration cycle. In the garden, the April 2026 observation correlates with the 2026 Central Valley irruption event driven by above-average 2025–2026 winter precipitation in the source breeding range. Larval host generalism across Asteraceae, Malvaceae, Boraginaceae, and Urticaceae is the ecological basis for transcontinental movement: hosts are available throughout the migration corridor. Vanessa is not a documented breeding resident in the garden; observation is transient nectaring activity during migration."
   },
-  "commonNames" : [ {
-    "label" : "Lady Butterfly Genus",
-    "locale" : "en"
-  }, {
-    "label" : "Vanessa Butterfly",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Lady Butterfly Genus", "Vanessa Butterfly" ],
   "placedIn" : "papilionoidea"
 }, {
   "name" : "xylocopa",
@@ -344,9 +287,6 @@
     "secondary" : "Xylocopa (Hymenoptera: Apidae: Xylocopinae) — large-bodied, solitary, wood-nesting bees with substantial pollination significance for buzz-pollinated crops. Females excavate galleries in soft or weathered wood (cedar fence posts, dead branches, structural lumber); each gallery contains a series of brood cells partitioned by chewed-wood septa. Males of many species (including Xylocopa varipuncta, the valley carpenter bee) are golden-pubescent and lack stings entirely; females are dark blue-black with the capacity to sting but rarely do so unprovoked. Buzz pollination (sonication) is delivered by thoracic muscle decoupling at 200–400 Hz, releasing pollen from poricidal anthers — Solanaceae (tomato, eggplant, pepper) fruit set depends on this in the absence of bumble bees. Old fence posts and weathered structural wood are not pest infestation sites; they are functional pollinator habitat.",
     "university" : "Genus Xylocopa (Hymenoptera: Apidae: Xylocopinae) — approximately 500 species globally; Xylocopa varipuncta is the dominant species in the California Central Valley. In the garden, X. varipuncta is confirmed as a resident breeding population (April 2026 — multiple females and golden-pubescent males observed foraging on Solanum lycopersicum, Salvia officinalis, and Foeniculum vulgare; nest site confirmed in fence post). Pollination ecology: Xylocopa females deliver buzz pollination (sonication) on Solanaceae poricidal anthers at thoracic muscle vibration frequencies of 200–400 Hz, achieving complete pollen release per visit. Honey bees (Apis mellifera) are incapable of sonication and contribute negligible tomato fruit-set value despite ubiquitous garden presence. Nesting biology: females excavate galleries in pre-weathered or soft wood (cedar, redwood, pine); each gallery typically contains 6–10 sequential brood cells provisioned with pollen-nectar bee bread; the female persists in the gallery and provides limited extended parental care — an unusual trait among non-eusocial bees. Conservation: preserve dead wood, pithy stems, and weathered structural lumber as nesting substrate; avoid neonicotinoid systemic insecticides on bee-attractive forage."
   },
-  "commonNames" : [ {
-    "label" : "Carpenter Bee",
-    "locale" : "en"
-  } ],
+  "commonNames" : [ "Carpenter Bee" ],
   "placedIn" : "anthophila"
 } ]

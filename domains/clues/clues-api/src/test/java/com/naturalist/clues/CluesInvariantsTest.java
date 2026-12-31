@@ -1,5 +1,6 @@
 package com.naturalist.clues;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.GraphFocus;
@@ -9,6 +10,7 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.observability.Constraint;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.observability.ObserverCounts;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,7 @@ class CluesInvariantsTest {
 
     private static ClueAnswer answer(@Nullable EntityRef ref, Boolean focusable, Integer records,
                                      @Nullable Description invitation) {
-        return new ClueAnswer(ref, focusable, "Western honey bee", "Apis mellifera", WORDS, records, invitation, CREDIT);
+        return new ClueAnswer(ref, focusable, DisplayName.of("Western honey bee"), ScientificName.of("Apis mellifera"), WORDS, records, invitation, CREDIT);
     }
 
     private static Clue clue() {

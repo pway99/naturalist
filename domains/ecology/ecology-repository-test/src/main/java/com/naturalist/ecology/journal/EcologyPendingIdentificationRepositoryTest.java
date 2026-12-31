@@ -8,6 +8,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.ecology.TestEcologyIdentifiers;
 import com.naturalist.exception.InvariantViolationException;
+import com.naturalist.taxonomy.ScientificName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -74,7 +75,7 @@ interface EcologyPendingIdentificationRepositoryTest extends EntityRepositoryTes
     @Test
     default void insert_roundTripsTheAnswerTheFailureAndTheClaim() {
         PendingIdentification notKept = newEntity()
-                .asNotKept(new PendingIdentification.Answer("TOO_MANY", "a b", "c", "d", null, "e", List.of("x", "y")))
+                .asNotKept(new PendingIdentification.Answer("TOO_MANY", ScientificName.of("a b"), "c", "d", null, "e", List.of("x", "y")))
                 .withAttemptedAt(CLAIMED_AT);
         PendingIdentification failed = ghostEntity()
                 .asFailed(new PendingIdentification.Failure(PendingIdentification.Failure.Reason.BUDGET_EXHAUSTED,

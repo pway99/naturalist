@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
@@ -20,7 +21,7 @@ import java.util.function.Consumer;
  * @param genusOrBelow  whether this is a genus or a species, whose names are written in italics
  * @param peers         the other catalogues at this rank, for a ranked clade; empty otherwise
  */
-public record InsectRankStep(String rank, String label, @Nullable String clade, @Nullable String slug,
+public record InsectRankStep(String rank, String label, @Nullable CladeName clade, @Nullable String slug,
                              boolean catalogueRoot, boolean genusOrBelow,
                              List<InsectRankPeer> peers) implements ReadModel {
 
@@ -29,7 +30,7 @@ public record InsectRankStep(String rank, String label, @Nullable String clade, 
         return i -> i
                 .notBlank(rank, "rank")
                 .notBlank(label, "label")
-                .whenNotNull(clade, c -> c.notBlank(clade, "clade"))
+                .entityNameOrNull(clade, "clade")
                 .whenNotNull(slug, c -> c.notBlank(slug, "slug"))
                 .isTrue(clade == null || slug == null, "cladeOrSlug")
                 .isTrue(!catalogueRoot || clade != null, "catalogueRootIsClade")

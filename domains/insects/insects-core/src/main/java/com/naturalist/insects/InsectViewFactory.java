@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
 import com.naturalist.ddd.NamedValues;
@@ -11,6 +12,7 @@ import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -229,7 +231,8 @@ class InsectViewFactory {
         List<InsectViews.RankCard> cards = content.stream().map(e -> {
             InsectRankName parent = parentOf.apply(e);
             String label = parent == null ? null : parentLabels.getOrDefault(parent, parent.value());
-            return new InsectViews.RankCard(nameOf.apply(e), displayOf.apply(e), scientificOf.apply(e), parent, label,
+            return new InsectViews.RankCard(nameOf.apply(e), DisplayName.of(displayOf.apply(e)),
+                    ScientificName.of(scientificOf.apply(e)), parent, label,
                     gallery.forEntity(nameOf.apply(e)));
         }).toList();
         return new Page<>(cards, page.pageNumber(), page.pageSize(), page.pagesAheadKnown(), page.moreBeyondLookahead());

@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -9,6 +10,7 @@ import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
 
+import com.naturalist.taxonomy.ScientificName;
 import java.util.function.Consumer;
 
 /**
@@ -37,7 +39,7 @@ final class InsectObservationCandidateDbo implements Dbo {
         InsectObservationCandidateDbo d = new InsectObservationCandidateDbo();
         d.observationId = observationId;
         d.ordinal = ordinal;
-        d.scientificName = candidate.scientificName();
+        d.scientificName = NamedValues.value(candidate.scientificName());
         d.commonName = candidate.commonName();
         d.confidence = candidate.confidence();
         return d;
@@ -45,7 +47,7 @@ final class InsectObservationCandidateDbo implements Dbo {
 
     Identification.Candidate toCandidate() {
         observer.state("toCandidate", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new Identification.Candidate(scientificName, commonName, confidence);
+        return new Identification.Candidate(ScientificName.of(scientificName), commonName, confidence);
     }
 
     @Override

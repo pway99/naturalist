@@ -9,12 +9,14 @@ import com.naturalist.authority.eol.traits.EolTermUri;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitName;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -242,7 +244,7 @@ final class ClueSelection {
         return Optional.ofNullable(lineages.get(candidate.partner()))
                 .filter(lineage -> isAnimal(lineage) == animalAsked)
                 .map(lineage -> lineage.steps().getLast().canonicalName())
-                .map(name -> new ChosenClue(candidate, name, name));
+                .map(name -> new ChosenClue(candidate, DisplayName.of(name), ScientificName.of(name)));
     }
 
     private static boolean isAnimal(EolLineage lineage) {

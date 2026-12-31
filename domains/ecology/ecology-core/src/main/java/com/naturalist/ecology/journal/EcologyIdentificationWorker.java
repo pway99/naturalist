@@ -18,6 +18,7 @@ import com.naturalist.observation.ImageRefusedException;
 import com.naturalist.observation.ImageStore;
 import com.naturalist.observation.ImageUpload;
 import com.naturalist.observation.StoredImage;
+import com.naturalist.taxonomy.ScientificName;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 
@@ -384,8 +385,9 @@ class EcologyIdentificationWorker implements AutoCloseable {
     }
 
     /** The deepest name the model proposed, or null when it proposed none. */
-    private static @Nullable String deepestName(ProposedAnswer answer) {
-        return answer.lineage().deepestFirst().stream().findFirst().map(Map.Entry::getValue).orElse(null);
+    private static @Nullable ScientificName deepestName(ProposedAnswer answer) {
+        return answer.lineage().deepestFirst().stream().findFirst().map(Map.Entry::getValue).map(ScientificName::of)
+                .orElse(null);
     }
 
     /**

@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.arachnids.ArachnidFamily
 @import com.naturalist.arachnids.ArachnidGenus
 @import com.naturalist.arachnids.HuntingStrategy
@@ -29,7 +30,7 @@
 @param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
 @param String photoNotice = ""
 
-!{var commonName = family.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(family.family().value());}
+!{var commonName = CommonName.first(family.commonNames()).map(CommonName::value).orElse(family.family().value());}
 
 @template.layout.page(title = family.family().value(), content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -63,7 +64,7 @@
             <h2>Genera in this family</h2>
             <div class="entity-grid">
                 @for(var g : genera)
-                    !{var genusCommonName = g.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(g.genus().value());}
+                    !{var genusCommonName = CommonName.first(g.commonNames()).map(CommonName::value).orElse(g.genus().value());}
                     <article>
                         <header>
                             <a href="/arachnids/genera/${g.name().value()}">

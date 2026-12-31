@@ -64,7 +64,7 @@ interface VertebrateGenusMapper {
     // ── child reads (one batched query; project vertebrate_genus.name for grouping) ──
     @Select("""
             <script>
-            SELECT g.name AS genus_name, cn.label, cn.locale
+            SELECT g.name AS genus_name, cn.label
             FROM vertebrate_genus_common_name cn JOIN vertebrate_genus g ON g.id = cn.genus_id
             WHERE g.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -99,8 +99,8 @@ interface VertebrateGenusMapper {
 
     // ── child writes (nested-select the genus_id from the name) ──────────────
     @Insert("""
-            INSERT INTO vertebrate_genus_common_name (genus_id, label, locale)
-            SELECT id, #{label}, #{locale} FROM vertebrate_genus WHERE name = #{genusName}
+            INSERT INTO vertebrate_genus_common_name (genus_id, label)
+            SELECT id, #{label} FROM vertebrate_genus WHERE name = #{genusName}
             """)
     int insertCommonName(VertebrateGenusCommonNameDbo dbo);
 

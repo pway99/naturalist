@@ -1,6 +1,8 @@
 package com.naturalist.restapi;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.AppRefLinker;
@@ -20,6 +22,7 @@ import com.naturalist.insects.InsectViewQuery;
 import com.naturalist.insects.InsectsTestContext;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.resilience.Resilience;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -59,7 +62,7 @@ public class ApiTestApplication {
         return focus -> new Clues(focus, List.of(), true);
     }
 
-    record Domain(String value, @Nullable String naturalKind) implements DomainId {
+    record Domain(String value, @Nullable EntityKind naturalKind) implements DomainId {
     }
 
     static final class Slug extends EntityName {
@@ -73,8 +76,8 @@ public class ApiTestApplication {
         }
     }
 
-    static final DomainId INSECTS = new Domain("insects", "insect");
-    static final DomainId PLANTS = new Domain("plants", "plant");
+    static final DomainId INSECTS = new Domain("insects", EntityKind.INSECT);
+    static final DomainId PLANTS = new Domain("plants", EntityKind.PLANT);
 
     static final EntityRef SWALLOWTAIL = new EntityRef(INSECTS, new Slug("battus-philenor"));
     static final EntityRef PAPILIONIDAE = new EntityRef(INSECTS, new Slug("papilionidae"));
@@ -92,10 +95,12 @@ public class ApiTestApplication {
                 List.of(new Relation(SWALLOWTAIL, LinkKind.LARVA_EATS, PIPEVINE, eats, null),
                         new Relation(SWALLOWTAIL, LinkKind.DRINKS_NECTAR, BUCKEYE, null, null),
                         new Relation(SWALLOWTAIL, LinkKind.DRINKS_NECTAR, STARTHISTLE, null, PAPILIONIDAE)),
-                List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", eats, true,
+                List.of(new NodeSummary(SWALLOWTAIL, EntityKind.INSECT, DisplayName.of("Pipevine swallowtail"),
+                        ScientificName.of("Battus philenor"), eats, true,
                         SWALLOWTAIL_PHOTO)));
         EntityRelations plants = new Fixture(PLANTS, List.of(),
-                List.of(new NodeSummary(PIPEVINE, "plant", "California pipevine", "Aristolochia californica", null,
+                List.of(new NodeSummary(PIPEVINE, EntityKind.PLANT, DisplayName.of("California pipevine"),
+                        ScientificName.of("Aristolochia californica"), null,
                         true, null)));
         return new RelationshipGraph(List.of(insects, plants), Resilience.noOp());
     }

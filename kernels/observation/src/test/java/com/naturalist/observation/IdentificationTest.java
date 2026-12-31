@@ -3,6 +3,7 @@ package com.naturalist.observation;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,7 +18,7 @@ class IdentificationTest {
     @Test
     void validWhenConfidenceInRangeAndEvidencePresent() {
         Identification id = new Identification(0.9, "wing venation",
-                List.of(new Identification.Candidate("Danaus plexippus", null, 0.1)));
+                List.of(new Identification.Candidate(ScientificName.of("Danaus plexippus"), null, 0.1)));
 
         assertThat(id.confidence()).isEqualTo(0.9);
         assertThat(id.evidence()).isEqualTo("wing venation");
@@ -36,7 +37,7 @@ class IdentificationTest {
     @Test
     void runnerUpWithoutConfidenceIsValid() {
         MethodObserver methodObserver = observer.forMethod("runnerUpWithoutConfidenceIsValid");
-        Identification.Candidate candidate = new Identification.Candidate("Danaus gilippus", null, null);
+        Identification.Candidate candidate = new Identification.Candidate(ScientificName.of("Danaus gilippus"), null, null);
 
         assertThat(methodObserver.observable(candidate, "candidate").isNotValid()).isFalse();
     }
@@ -44,7 +45,7 @@ class IdentificationTest {
     @Test
     void runnerUpWithOutOfRangeConfidenceViolatesInvariant() {
         MethodObserver methodObserver = observer.forMethod("runnerUpWithOutOfRangeConfidenceViolatesInvariant");
-        Identification.Candidate candidate = new Identification.Candidate("Danaus gilippus", null, 1.2);
+        Identification.Candidate candidate = new Identification.Candidate(ScientificName.of("Danaus gilippus"), null, 1.2);
 
         assertThatThrownBy(() -> methodObserver.observable(candidate, "candidate").throwWhenInvalid())
                 .isInstanceOf(InvariantViolationException.class);

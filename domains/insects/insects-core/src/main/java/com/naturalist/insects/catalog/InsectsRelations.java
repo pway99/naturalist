@@ -1,6 +1,8 @@
 package com.naturalist.insects.catalog;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.LinkKind;
@@ -40,6 +42,7 @@ import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.resilience.ResilienceExempt;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -81,7 +84,6 @@ public class InsectsRelations implements EntityRelations {
     private static final DomainId PLANTS = new PlantsDomain();
     private static final DomainId CHEMISTRY = new ChemistryDomain();
 
-    private static final String KIND = "insect";
 
     private final InsectQuery.SpeciesQuery species;
     private final InsectQuery.GenusQuery genera;
@@ -233,10 +235,10 @@ public class InsectsRelations implements EntityRelations {
         List<NodeSummary> summaries = new ArrayList<>();
         for (InsectSpeciesInfo info : speciesInfos) {
             InsectGenusInfo genus = genusByName.get(info.genusName());
-            String latin = genus == null ? NamedValues.value(info.name())
-                    : NamedValues.value(genus.genus()) + " " + NamedValues.value(info.epithet());
-            String label = CommonName.english(info.commonNames()).orElse(latin);
-            summaries.add(new NodeSummary(new EntityRef(INSECTS, info.name()), KIND, label,
+            ScientificName latin = genus == null ? ScientificName.of(NamedValues.value(info.name()))
+                    : ScientificName.ofSpecies(genus.genus(), info.epithet());
+            DisplayName label = DisplayName.ofOrganism(info.commonNames(), latin);
+            summaries.add(new NodeSummary(new EntityRef(INSECTS, info.name()), EntityKind.INSECT, label,
                     genus == null ? null : latin, info.description(), true, photos.get(info.name())));
         }
         for (InsectGenusInfo info : genusInfos) {
@@ -330,9 +332,10 @@ public class InsectsRelations implements EntityRelations {
     private static NodeSummary higherRank(EntityName name, String rank, String latin,
                                           Set<CommonName> commonNames, Description description,
                                           @Nullable PhotoId photo) {
-        String label = CommonName.english(commonNames)
-                .map(common -> common + " (" + rank + " " + latin + ")")
-                .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin);
-        return new NodeSummary(new EntityRef(INSECTS, name), KIND, label, latin, description, false, photo);
+        DisplayName label = DisplayName.of(CommonName.first(commonNames)
+                .map(common -> NamedValues.value(common) + " (" + rank + " " + latin + ")")
+                .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin));
+        return new NodeSummary(new EntityRef(INSECTS, name), EntityKind.INSECT, label, ScientificName.of(latin),
+                description, false, photo);
     }
 }

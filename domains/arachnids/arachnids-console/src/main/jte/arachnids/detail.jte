@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.arachnids.ArachnidGenus
 @import com.naturalist.arachnids.ArachnidSpecies
 @import com.naturalist.arachnids.HuntingStrategy
@@ -29,7 +30,7 @@
 @param String photoNotice = ""
 
 !{var binomial = genus != null ? genus.genus().value() + " " + species.epithet().value() : species.name().value();}
-!{var commonName = species.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(null);}
+!{var commonName = CommonName.first(species.commonNames()).map(CommonName::value).orElse(null);}
 
 @template.layout.page(title = binomial, content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)

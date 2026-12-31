@@ -71,7 +71,7 @@ interface VertebrateSpeciesMapper {
     // ── child reads (one batched query each; project vertebrate_species.name for grouping) ──
     @Select("""
             <script>
-            SELECT s.name AS species_name, cn.label, cn.locale
+            SELECT s.name AS species_name, cn.label
             FROM vertebrate_species_common_name cn JOIN vertebrate_species s ON s.id = cn.species_id
             WHERE s.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -105,8 +105,8 @@ interface VertebrateSpeciesMapper {
 
     // ── child writes (nested-select the species_id from the name) ────────────
     @Insert("""
-            INSERT INTO vertebrate_species_common_name (species_id, label, locale)
-            SELECT id, #{label}, #{locale} FROM vertebrate_species WHERE name = #{speciesName}
+            INSERT INTO vertebrate_species_common_name (species_id, label)
+            SELECT id, #{label} FROM vertebrate_species WHERE name = #{speciesName}
             """)
     int insertCommonName(VertebrateSpeciesCommonNameDbo dbo);
 

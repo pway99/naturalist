@@ -11,10 +11,7 @@
       "university": "Order Araneae (Chelicerata: Arachnida) comprises over 52,000 described species in more than 130 families, and is a dominant terrestrial arthropod predator. Diagnostic synapomorphies include abdominal spinnerets with spigots connected to silk glands, male pedipalps modified as secondary copulatory organs, and cheliceral venom glands in the great majority of species. The body is tagmatised into a prosoma and opisthosoma joined by a narrow pedicel, with no antennae, and with extraoral digestion followed by suction feeding. The order divides into the Mesothelae and the Opisthothelae, the latter comprising the Mygalomorphae (including tarantulas) and the Araneomorphae, to which almost all garden spiders belong. Foraging ecology varies from capture webs to sit-and-wait ambush to cursorial pursuit, and the order exerts substantial top-down pressure on insect populations, which is why spider-friendly structure (mulch, ground cover, undisturbed margins) is a recognised conservation biological control practice."
     },
     "commonNames": [
-      {
-        "label": "spiders",
-        "locale": "en"
-      }
+      "spiders"
     ]
   },
   {
@@ -29,14 +26,8 @@
       "university": "Order Opiliones (Chelicerata: Arachnida) comprises over 6,500 described species in four suborders: Cyphophthalmi, Eupnoi, Dyspnoi and Laniatores. Diagnostic features include a broad fusion of prosoma and opisthosoma without a pedicel, a single pair of median eyes typically borne on an ocularium, paired prosomal repugnatorial (scent) glands, and the absence of both silk and venom glands. The chelicerae are three-segmented and chelate. Feeding is notable among arachnids for the ingestion of particulate food rather than strictly extraoral digestion followed by suction. Reproduction is by direct sperm transfer through a male intromittent organ, unusual among arachnids. Molecular phylogenies variously recover Opiliones as sister to the scorpion-pseudoscorpion lineage or in a clade with other apulmonate orders, and their placement remains an active question. In gardens, Eupnoi such as Phalangium opilio are generalist predators and scavengers of the soil surface and low vegetation, and contribute to the consumption of aphids, mites and small caterpillars."
     },
     "commonNames": [
-      {
-        "label": "harvestmen",
-        "locale": "en"
-      },
-      {
-        "label": "daddy longlegs",
-        "locale": "en"
-      }
+      "harvestmen",
+      "daddy longlegs"
     ]
   },
   {
@@ -51,10 +42,7 @@
       "university": "Order Pseudoscorpiones (Chelicerata: Arachnida) comprises roughly 4,000 described species in about 26 families. They are characterised by chelate pedipalps that in most groups (the Iocheirata) bear venom glands opening on the chela fingers, cheliceral silk glands with a spinneret (galea) on the movable cheliceral finger, an opisthosoma of twelve segments without a metasoma, and indirect sperm transfer via a stalked spermatophore. Embryonic development is matrotrophic: embryos in an external brood sac are supplied with a nutritive fluid secreted by the female's ovarian tissue. Phylogenomic analyses support a close relationship with scorpions, although long-branch effects have made their placement unstable. Ecologically, pseudoscorpions are cryptic predators of the soil and litter microfauna, feeding on mites, Collembola and dipteran larvae, and phoretic dispersal on winged insects is documented across several families. They are favoured by undisturbed litter, mulch and bark, the same habitat structure that supports other generalist arthropod predators."
     },
     "commonNames": [
-      {
-        "label": "pseudoscorpions",
-        "locale": "en"
-      }
+      "pseudoscorpions"
     ]
   },
   {
@@ -69,10 +57,7 @@
       "university": "Mesostigmata (Acari: Parasitiformes), sometimes ranked as an order and sometimes as a suborder within Parasitiformes, comprises more than 11,000 described species in about 110 families. The diagnostic character is a pair of lateral stigmata between coxae II and IV, typically associated with elongate peritremes. The gnathosoma bears chelate-dentate chelicerae, and the dorsal idiosoma is usually covered by one or two sclerotised shields. Most taxa are free-living predators that form a key component of soil food webs, regulating populations of Collembola, nematodes, enchytraeids and other mites. The Phytoseiidae are the best-studied arthropod biological control agents after the parasitoid wasps, with generalist and specialist species (Types I–IV in the McMurtry classification) used against Tetranychidae, Eriophyoidea and thrips. Their abundance in a garden is supported by pollen as an alternative food, plant leaf domatia and the avoidance of broad-spectrum acaricides and pyrethroids. The group also includes significant parasites, notably Dermanyssus gallinae and Varroa destructor."
     },
     "commonNames": [
-      {
-        "label": "predatory mites",
-        "locale": "en"
-      }
+      "predatory mites"
     ]
   }
 ]

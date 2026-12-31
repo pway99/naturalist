@@ -5,6 +5,7 @@ import com.naturalist.ecology.PendingIdentificationId;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class PendingIdentificationTest {
     }
 
     private static PendingIdentification.Answer answer(String reason) {
-        return new PendingIdentification.Answer(reason, "apis mellifera", "honey bee", null, null, "striped abdomen",
+        return new PendingIdentification.Answer(reason, ScientificName.of("apis mellifera"), "honey bee", null, null, "striped abdomen",
                 List.of("Animalia", "Arthropoda"));
     }
 

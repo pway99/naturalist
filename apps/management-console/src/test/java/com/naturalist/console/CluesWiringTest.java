@@ -6,6 +6,7 @@ import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.clues.ClueQuery;
 import com.naturalist.clues.ClueQueryImpl;
 import com.naturalist.clues.Clues;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.resilience.ResilienceConfig.CircuitBreakerConfig;
 import com.naturalist.resilience.ResilienceConfig.TimeoutClass;
 import com.naturalist.resilience.ResilienceConfig.TimeoutConfig;
@@ -80,7 +81,7 @@ class CluesWiringTest {
         Clues bee = clues.around(GraphFocus.of("insects/apis-mellifera"));
 
         assertThat(bee.complete()).isTrue();
-        assertThat(bee.clues()).extracting(clue -> clue.answer().scientificName())
+        assertThat(bee.clues()).extracting(clue -> NamedValues.value(clue.answer().scientificName()))
                 .containsExactly("Sceloporus occidentalis", "Trifolium repens", "Phidippus audax");
     }
 

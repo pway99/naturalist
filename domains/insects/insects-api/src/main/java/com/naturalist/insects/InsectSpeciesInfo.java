@@ -17,7 +17,6 @@ import org.jspecify.annotations.Nullable;
 
 
 import java.util.List;
-import java.util.Comparator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -149,7 +148,7 @@ public record InsectSpeciesInfo(
                 .entityName(genusName, "genusName")
                 .namedValue(epithet, "epithet")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames")
+                .namedValueCollection(commonNames, "commonNames")
                 .valueObjectOrNull(chemicalDefense, "chemicalDefense")
                 .valueObjectOrNull(voltinism, "voltinism")
                 .valueObjectOrNull(habitatProfile, "habitatProfile")
@@ -442,9 +441,7 @@ public record InsectSpeciesInfo(
                 .observe(Level.WARN)
                 .whenValid(() -> genus)
                 .otherwise(() -> null);
-        Set<CommonName> names = commonNames == null ? Set.of() : commonNames;
-        return names.stream().map(CommonName::label).filter(Objects::nonNull)
-                .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
+        return CommonName.first(commonNames).map(CommonName::value)
                 .orElseGet(() -> binomial(known));
     }
 

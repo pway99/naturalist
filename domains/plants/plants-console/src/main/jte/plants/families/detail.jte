@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.plants.PlantFamily
 @import com.naturalist.plants.PlantTaxonView
 @import java.util.List
@@ -27,7 +28,7 @@
 @param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
 @param String photoNotice = ""
 
-!{var commonName = family.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(family.family().value());}
+!{var commonName = CommonName.first(family.commonNames()).map(CommonName::value).orElse(family.family().value());}
 
 @template.layout.page(title = family.family().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -59,7 +60,7 @@
                 <li>
                     <strong>Also known as:</strong>
                     @for(var cn : family.commonNames())
-                        <span class="badge">${cn.label()}</span>
+                        <span class="badge">${cn.value()}</span>
                     @endfor
                 </li>
             @endif
@@ -75,7 +76,7 @@
                 @for(var child : children)
                     @if(child instanceof PlantTaxonView.GenusView gv)
                         !{var g = gv.genus();}
-                        !{var genusCommonName = g.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(g.genus().value());}
+                        !{var genusCommonName = CommonName.first(g.commonNames()).map(CommonName::value).orElse(g.genus().value());}
                         <article>
                             <header>
                                 <a href="/plants/genera/${g.name().value()}">

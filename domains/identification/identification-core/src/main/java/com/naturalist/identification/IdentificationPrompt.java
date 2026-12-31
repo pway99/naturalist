@@ -12,6 +12,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
 import com.naturalist.observation.Identification;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.vision.ToolResult;
 import com.naturalist.vision.ToolSchema;
 import org.apache.commons.lang3.StringUtils;
@@ -344,7 +345,7 @@ final class IdentificationPrompt {
                     "confidenceNumeric")).observe(Level.WARN);
             Double candidateConfidence = candidate.hasNonNull("confidence") && candidate.get("confidence").isNumber()
                     ? candidate.get("confidence").asDouble() : null;
-            candidates.add(new Identification.Candidate(scientificName, candidateCommonName, candidateConfidence));
+            candidates.add(new Identification.Candidate(ScientificName.of(scientificName), candidateCommonName, candidateConfidence));
         }
         return List.copyOf(candidates);
     }

@@ -10,9 +10,11 @@ import com.naturalist.arachnids.ArachnidSpeciesName;
 import com.naturalist.arachnids.ArachnidsDomain;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -42,19 +44,24 @@ class ArachnidsOrganismPagesTest {
 
     private static final CataloguedOrganism SPECIES = new CataloguedOrganism(
             new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("argiope-aurantia")), EolPageId.of("1194666"),
-            OrganismGroup.ARACHNID, "Black-and-yellow Garden Spider", "Argiope aurantia");
+            OrganismGroup.ARACHNID, DisplayName.of("Black-and-yellow Garden Spider"),
+            ScientificName.of("Argiope aurantia"));
     private static final CataloguedOrganism UNNAMED_SPECIES = new CataloguedOrganism(
             new EntityRef(new ArachnidsDomain(), ArachnidSpeciesName.of("pardosa-milvina")), EolPageId.of("1197826"),
-            OrganismGroup.ARACHNID, "Pardosa milvina", "Pardosa milvina");
+            OrganismGroup.ARACHNID, DisplayName.of("Pardosa milvina"),
+            ScientificName.of("Pardosa milvina"));
     private static final CataloguedOrganism GENUS = new CataloguedOrganism(
             new EntityRef(new ArachnidsDomain(), ArachnidGenusName.of("argiope")), EolPageId.of("89196"),
-            OrganismGroup.ARACHNID, "garden spiders", "Argiope");
+            OrganismGroup.ARACHNID, DisplayName.of("garden spiders"),
+            ScientificName.of("Argiope"));
     private static final CataloguedOrganism FAMILY = new CataloguedOrganism(
             new EntityRef(new ArachnidsDomain(), ArachnidFamilyName.of("salticidae")), EolPageId.of("186"),
-            OrganismGroup.ARACHNID, "jumping spiders", "Salticidae");
+            OrganismGroup.ARACHNID, DisplayName.of("jumping spiders"),
+            ScientificName.of("Salticidae"));
     private static final CataloguedOrganism ORDER = new CataloguedOrganism(
             new EntityRef(new ArachnidsDomain(), ArachnidOrderName.of("araneae")), EolPageId.of("166"),
-            OrganismGroup.ARACHNID, "spiders", "Araneae");
+            OrganismGroup.ARACHNID, DisplayName.of("spiders"),
+            ScientificName.of("Araneae"));
 
     @Test
     void domain_isArachnids() {

@@ -67,7 +67,7 @@ final class TypeScriptTypes {
             return union(schema.path("oneOf").values().stream().map(option -> type(option, place)).toList());
         }
         if (schema.path("type").isArray()) {
-            allowOnly(schema, place, "type", "format");
+            allowOnly(schema, place, "type", "format", "enum");
             return union(schema.path("type").values().stream()
                     .map(name -> primitive(name.asString(), schema, place)).toList());
         }
@@ -86,7 +86,7 @@ final class TypeScriptTypes {
                 yield "Record<string, " + (value.isEmpty() ? "unknown" : type(value, place + "{}")) + ">";
             }
             default -> {
-                allowOnly(schema, place, "type", "format");
+                allowOnly(schema, place, "type", "format", "enum");
                 yield primitive(schema.path("type").asString(""), schema, place);
             }
         };
@@ -102,11 +102,23 @@ final class TypeScriptTypes {
     }
 
     private static String primitive(String name, JsonNode schema, String place) {
+        if (schema.has("enum") && !Set.of("string", "null").contains(name)) {
+            throw unknown(schema, place);
+        }
         return switch (name) {
-            case "string", "boolean", "null" -> name;
+            case "string" -> schema.has("enum") ? words(schema.path("enum"), place) : name;
+            case "boolean", "null" -> name;
             case "integer", "number" -> "number";
             default -> throw unknown(schema, place);
         };
+    }
+
+    /** The words a string may be, each a type of its own. */
+    private static String words(JsonNode words, String place) {
+        if (words.isEmpty() || !words.values().stream().allMatch(JsonNode::isString)) {
+            throw unknown(words, place);
+        }
+        return union(words.values().stream().map(word -> "'" + word.asString() + "'").toList());
     }
 
     private String route(JsonNode item, String path) {

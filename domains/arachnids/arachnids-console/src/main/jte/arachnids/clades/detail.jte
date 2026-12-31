@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.arachnids.ArachnidCladeTree
 @import com.naturalist.arachnids.ArachnidOrder
 @import com.naturalist.arachnids.ArachnidCladeTrail
@@ -44,7 +45,7 @@
             <h2>Orders placed in this clade</h2>
             <div class="entity-grid">
                 @for(var o : orders)
-                    !{var commonName = o.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(o.order().value());}
+                    !{var commonName = CommonName.first(o.commonNames()).map(CommonName::value).orElse(o.order().value());}
                     <article>
                         <header>
                             <a href="/arachnids/orders/${o.name().value()}">

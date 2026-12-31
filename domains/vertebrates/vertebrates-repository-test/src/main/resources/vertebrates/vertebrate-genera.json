@@ -25,10 +25,7 @@
       "university": "Aphelocoma has been used widely to study cooperative breeding, because closely related species differ in it. The western scrub-jay was divided into California and Woodhouse's scrub-jays in 2016 on differences in genes, plumage and bill shape that follow habitat."
     },
     "commonNames": [
-      {
-        "label": "scrub-jays",
-        "locale": "en"
-      }
+      "scrub-jays"
     ],
     "eolPage": "45509982"
   },
@@ -44,10 +41,7 @@
       "university": "Turdus spread across the world by repeated flights over oceans and reached even remote islands. Its African, Eurasian and American groups do not form neat separate branches, a sign of several crossings."
     },
     "commonNames": [
-      {
-        "label": "true thrushes",
-        "locale": "en"
-      }
+      "true thrushes"
     ],
     "eolPage": "45510214"
   },
@@ -63,10 +57,7 @@
       "university": "Haemorhous was split from Carpodacus when molecular work showed that the American species are not close to the Eurasian rosefinches. Carotenoid colour in H. mexicanus and its link to diet and health is a standard example in the study of honest signals."
     },
     "commonNames": [
-      {
-        "label": "American rosefinches",
-        "locale": "en"
-      }
+      "American rosefinches"
     ],
     "eolPage": "45510332"
   },
@@ -96,10 +87,7 @@
       "university": "Mimus now includes the Galápagos mockingbirds, whose differences between islands helped to lead Darwin to the idea that species change. Song collections in M. polyglottos can exceed a hundred types and can go on growing in adults."
     },
     "commonNames": [
-      {
-        "label": "mockingbirds",
-        "locale": "en"
-      }
+      "mockingbirds"
     ],
     "eolPage": "45510148"
   },
@@ -115,10 +103,7 @@
       "university": "Sayornis is a small North American genus of tyrant flycatchers. Its songs develop normally in birds that never hear a tutor, and even in deafened birds, which made the eastern phoebe a key example of inborn song among the suboscines."
     },
     "commonNames": [
-      {
-        "label": "phoebes",
-        "locale": "en"
-      }
+      "phoebes"
     ],
     "eolPage": "45510885"
   },
@@ -162,10 +147,7 @@
       "university": "Nucifraga has one species in North America and others across Eurasia. The bond between nutcrackers and stone pines, whose large wingless seeds sit in cones that do not open by themselves, is a leading example of mutual dependence between a bird and a tree."
     },
     "commonNames": [
-      {
-        "label": "nutcrackers",
-        "locale": "en"
-      }
+      "nutcrackers"
     ],
     "eolPage": "45509997"
   },
@@ -181,10 +163,7 @@
       "university": "Bubo includes the snowy owl (B. scandiacus), once placed alone in Nyctea, which DNA shows to be close to the great horned owl. Some authors would also move the fish owls here to keep the genus monophyletic."
     },
     "commonNames": [
-      {
-        "label": "horned owls and eagle-owls",
-        "locale": "en"
-      }
+      "horned owls and eagle-owls"
     ],
     "eolPage": "45510726"
   },
@@ -242,10 +221,7 @@
       "university": "Meleagris is closest to the grouse within Phasianidae. An extinct species, M. californica, is common in the fossil beds of southern California. Archaeological and genetic work points to domestication in Mexico, with a second centre in the American south-west."
     },
     "commonNames": [
-      {
-        "label": "turkeys",
-        "locale": "en"
-      }
+      "turkeys"
     ],
     "eolPage": "45510618"
   },
@@ -261,10 +237,7 @@
       "university": "Anas was reduced when the shovelers, wigeons and several teal were moved to Spatula, Mareca and other genera. The mallard complex, with weakly separated species that hybridise freely, is a well-known problem for conservation where released mallards meet local species."
     },
     "commonNames": [
-      {
-        "label": "dabbling ducks",
-        "locale": "en"
-      }
+      "dabbling ducks"
     ],
     "eolPage": "45510553"
   },
@@ -280,10 +253,7 @@
       "university": "Sceloporus is notable for variation in chromosome number, which has been linked to its many species. Studies of S. occidentalis found that Lyme disease bacteria are killed in ticks that feed on it, although the effect on disease risk in the wild is complicated."
     },
     "commonNames": [
-      {
-        "label": "spiny lizards",
-        "locale": "en"
-      }
+      "spiny lizards"
     ],
     "eolPage": "19576"
   },
@@ -299,10 +269,7 @@
       "university": "Elgaria was separated from Gerrhonotus on anatomical and molecular grounds. Its centre of variety is Baja California and the neighbouring region. E. coerulea bears live young, and its relatives lay eggs."
     },
     "commonNames": [
-      {
-        "label": "western alligator lizards",
-        "locale": "en"
-      }
+      "western alligator lizards"
     ],
     "eolPage": "35993"
   },
@@ -332,10 +299,7 @@
       "university": "Pituophis has a rostral scale and skull suited to digging. The vibrating epiglottal keel that makes the loud hiss is unusual among snakes. How many species it should hold is still argued, since named forms often blend where they meet."
     },
     "commonNames": [
-      {
-        "label": "gopher, bull and pine snakes",
-        "locale": "en"
-      }
+      "gopher, bull and pine snakes"
     ],
     "eolPage": "35537"
   },
@@ -351,10 +315,7 @@
       "university": "Crotalus is one of two rattlesnake genera, with Sistrurus, and is most varied in the highlands of Mexico. The rattle arose once. Venoms range from mostly tissue-damaging to mostly nerve-blocking, with differences even between populations of one species. The former C. viridis complex has been split into several species, C. oreganus among them."
     },
     "commonNames": [
-      {
-        "label": "rattlesnakes",
-        "locale": "en"
-      }
+      "rattlesnakes"
     ],
     "eolPage": "15711"
   },
@@ -370,10 +331,7 @@
       "university": "Contia was thought to hold one species until C. longicaudae, the forest sharp-tailed snake, was described in 2010. It belongs to the dipsadine line, which is mostly tropical, and so is a relict in western North America."
     },
     "commonNames": [
-      {
-        "label": "sharp-tailed snakes",
-        "locale": "en"
-      }
+      "sharp-tailed snakes"
     ],
     "eolPage": "35661"
   },
@@ -389,10 +347,7 @@
       "university": "Lampropeltis has been revised heavily: the common kingsnake was divided into several species in 2009, with L. californiae among them. Resistance to pit viper venom comes from proteins in the blood. Tricoloured species are a standard case in the study of coral snake mimicry."
     },
     "commonNames": [
-      {
-        "label": "kingsnakes and milksnakes",
-        "locale": "en"
-      }
+      "kingsnakes and milksnakes"
     ],
     "eolPage": "17021"
   },
@@ -408,10 +363,7 @@
       "university": "Thamnophis belongs to Natricinae. Some populations resist tetrodotoxin through changes in their sodium channels, which lets them eat poisonous newts, and the matched rise of toxin and resistance is a leading example of an evolutionary arms race. Duvernoy's gland secretions are active on prey."
     },
     "commonNames": [
-      {
-        "label": "garter snakes",
-        "locale": "en"
-      }
+      "garter snakes"
     ],
     "eolPage": "32426"
   },
@@ -427,10 +379,7 @@
       "university": "Trachemys has a complicated taxonomy, with many named forms in Mexico, Central America and the Caribbean. T. scripta hybridises with local species where it has been released. It is widely used in research on sex determination by temperature and on surviving without oxygen in winter."
     },
     "commonNames": [
-      {
-        "label": "sliders",
-        "locale": "en"
-      }
+      "sliders"
     ],
     "eolPage": "14535"
   },
@@ -446,10 +395,7 @@
       "university": "Actinemys has been treated as one species or two, a northern A. marmorata and a south-western A. pallida, split on genetic evidence in 2014. Its placement has moved between Clemmys, Emys and Actinemys, and it is close to the European pond turtle and Blanding's turtle."
     },
     "commonNames": [
-      {
-        "label": "western pond turtles",
-        "locale": "en"
-      }
+      "western pond turtles"
     ],
     "eolPage": "2815685"
   }

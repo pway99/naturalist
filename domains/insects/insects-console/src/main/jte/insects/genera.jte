@@ -23,7 +23,7 @@
 
     <div class="entity-grid">
         @for(var card : cards.content())
-            !{var commonName = card.displayName();}
+            !{var commonName = card.displayName().value();}
             <article>
                 <header>
                     <a href="/insects/genera/${card.name().value()}">
@@ -34,7 +34,7 @@
                     <dt>family</dt>
                     <dd><a href="/insects/families/${card.parentName().value()}">${card.parentLabel()}</a></dd>
                     <dt>genus</dt>
-                    <dd><em>${card.scientificName()}</em></dd>
+                    <dd><em>${card.scientificName().value()}</em></dd>
                 </dl>
                 !{var images = card.images().stream().toList();}
                 @if(!images.isEmpty())

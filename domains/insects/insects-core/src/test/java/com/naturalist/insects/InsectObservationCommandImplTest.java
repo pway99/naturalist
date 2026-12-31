@@ -7,6 +7,7 @@ import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.TestEntitySource;
 import com.naturalist.insects.InsectEntityCollections.ObservationCollection;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -87,6 +88,6 @@ class InsectObservationCommandImplTest
                 null,
                 new Identification(0.91, "changed evidence",
                         List.of(new Identification.Candidate(
-                                "Papilio zelicaon", "Anise Swallowtail", 0.08))));
+                                ScientificName.of("Papilio zelicaon"), "Anise Swallowtail", 0.08))));
     }
 }

@@ -63,7 +63,7 @@ public record RankView(VertebrateRankName name, String scientific, List<String> 
 
     private static List<String> labels(Set<CommonName> commonNames) {
         return commonNames.stream()
-                .map(CommonName::label)
+                .map(CommonName::value)
                 .sorted(PLAIN_NAMES_FIRST)
                 .map(label -> label.substring(0, 1).toUpperCase(Locale.ROOT) + label.substring(1))
                 .toList();

@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.arachnids.ArachnidOrder
 @import com.naturalist.data.Page
 @import com.naturalist.arachnids.AncestorIntro
@@ -27,7 +28,7 @@
 
     <div class="entity-grid">
         @for(var o : ordersPage.content())
-            !{var commonName = o.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(o.order().value());}
+            !{var commonName = CommonName.first(o.commonNames()).map(CommonName::value).orElse(o.order().value());}
             <article>
                 <header>
                     <a href="/arachnids/orders/${o.name().value()}">

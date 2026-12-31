@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.clades.CladeName;
 import com.naturalist.observability.InvariantObservation;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
@@ -25,7 +26,7 @@ class InsectRankStepTest {
     @Test
     void rankedClade_cannotBeGenusOrBelow() {
         MethodObserver methodObserver = observer.forMethod("rankedClade_cannotBeGenusOrBelow");
-        InsectRankStep step = new InsectRankStep("Class", "Insecta", "insecta", null, true, true, List.of());
+        InsectRankStep step = new InsectRankStep("Class", "Insecta", CladeName.of("insecta"), null, true, true, List.of());
 
         InvariantObservation result = methodObserver.observable(step, "step");
 

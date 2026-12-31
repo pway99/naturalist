@@ -192,7 +192,7 @@ export type RelationshipNode = {
 	description: Description | null;
 	focusable: boolean;
 	id: string;
-	kind: string | null;
+	kind: 'insect' | 'arachnid' | 'vertebrate' | 'plant' | 'compound' | 'product' | 'garden-program' | null;
 	kindLabel: string;
 	known: boolean;
 	label: string;

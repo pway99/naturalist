@@ -1,5 +1,7 @@
 package com.naturalist.console.graph;
 
+import com.naturalist.catalog.DisplayName;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
@@ -9,6 +11,7 @@ import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.RelationCollection;
 import com.naturalist.catalog.RelationshipView;
 import com.naturalist.catalog.SightingLinker;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.journal.InteractionKind;
 import com.naturalist.ecology.journal.PairSeen;
 import com.naturalist.ecology.journal.ParticipantSeen;
@@ -31,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ZoneOverlayTest {
 
     private static final EntityRefLinker LINKER = ref -> "/somewhere";
-    private static final SightingLinker SIGHTINGS = (ref, label, known) -> "/seen?" + label + "&known=" + known;
+    private static final SightingLinker SIGHTINGS = (ref, label, known) -> "/seen?" + NamedValues.value(label) + "&known=" + known;
 
     @RegisterExtension
     final ObserverCounts counts = ObserverCounts.create();
@@ -44,7 +47,7 @@ class ZoneOverlayTest {
     void apply_aPartnerWithABrokenSummary_isDrawnFromItsSlug_andTheOthersAsDescribed() {
         GraphView view = GraphView.of(RelationshipView.of(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(new GraphNode(swallowtail,
-                        new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, null)))),
+                        new NodeSummary(swallowtail, EntityKind.INSECT, DisplayName.of("Pipevine swallowtail"), null, null, true, null)))),
                 RelationCollection.of(List.of()), true), LINKER, SIGHTINGS));
         ZoneSightings seen = new ZoneSightings(ZoneId.create(),
                 List.of(new ParticipantSeen(swallowtail, 2), new ParticipantSeen(pipevine, 1), new ParticipantSeen(buckeye, 1)),
@@ -52,11 +55,11 @@ class ZoneOverlayTest {
                         new PairSeen(swallowtail, buckeye, Map.of(InteractionKind.NECTAR_FROM, 1), 1)));
 
         GraphView scoped = ZoneOverlay.apply(view, new GraphView.Zone("zone", "Backyard"), seen, Map.of(
-                pipevine, new NodeSummary(pipevine, "plant", "California pipevine", null, null, true, null),
-                buckeye, new NodeSummary(buckeye, "plant", null, null, null, true, null)), LINKER, SIGHTINGS);
+                pipevine, new NodeSummary(pipevine, EntityKind.PLANT, DisplayName.of("California pipevine"), null, null, true, null),
+                buckeye, new NodeSummary(buckeye, EntityKind.PLANT, null, null, null, true, null)), LINKER, SIGHTINGS);
 
-        assertThat(scoped.node("plants/aristolochia-californica").label()).isEqualTo("California pipevine");
-        assertThat(scoped.node("plants/aesculus-californica").label()).isEqualTo("Aesculus californica");
+        assertThat(scoped.node("plants/aristolochia-californica").label()).isEqualTo(DisplayName.of("California pipevine"));
+        assertThat(scoped.node("plants/aesculus-californica").label()).isEqualTo(DisplayName.of("Aesculus californica"));
         assertThat(scoped.node("plants/aesculus-californica").known()).isFalse();
         assertThat(scoped.nodes()).extracting(GraphView.Node::sightingUrl).containsExactly(
                 "/seen?Pipevine swallowtail&known=true", "/seen?California pipevine&known=true",

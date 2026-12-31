@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.plants.PlantTaxonView
 @import com.naturalist.plants.PlantOrder
 @import java.util.List
@@ -27,7 +28,7 @@
 @param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
 @param String photoNotice = ""
 
-!{var commonName = order.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(order.order().value());}
+!{var commonName = CommonName.first(order.commonNames()).map(CommonName::value).orElse(order.order().value());}
 
 @template.layout.page(title = order.order().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -56,7 +57,7 @@
                 <li>
                     <strong>Also known as:</strong>
                     @for(var cn : order.commonNames())
-                        <span class="badge">${cn.label()}</span>
+                        <span class="badge">${cn.value()}</span>
                     @endfor
                 </li>
             @endif
@@ -72,7 +73,7 @@
                 @for(var child : children)
                     @if(child instanceof PlantTaxonView.FamilyView fv)
                         !{var f = fv.family();}
-                        !{var familyCommonName = f.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(f.family().value());}
+                        !{var familyCommonName = CommonName.first(f.commonNames()).map(CommonName::value).orElse(f.family().value());}
                         <article>
                             <header>
                                 <a href="/plants/families/${f.name().value()}">

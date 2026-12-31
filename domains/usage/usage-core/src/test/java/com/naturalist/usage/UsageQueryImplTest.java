@@ -59,6 +59,6 @@ class UsageQueryImplTest {
 
         UsageSnapshot snapshot = query.snapshot();
         assertThat(snapshot.dailyUsed()).isEqualTo(2);
-        assertThat(snapshot.users()).containsExactly(new UsageSnapshot.UserUsage("patrick-way", 2, 10));
+        assertThat(snapshot.users()).containsExactly(new UsageSnapshot.UserUsage(NaturalistName.of("patrick-way"), 2, 10));
     }
 }

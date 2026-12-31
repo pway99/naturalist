@@ -1,6 +1,7 @@
 package com.naturalist.ecology.journal;
 
 import com.naturalist.ddd.NamedValues;
+import com.naturalist.taxonomy.ScientificName;
 import java.nio.file.Files;
 import java.io.IOException;
 import com.naturalist.authority.eol.EolPageId;
@@ -224,7 +225,7 @@ class EcologyIdentificationWorkerTest {
 
         PendingIdentification settled = repository.getByName(request.id()).orElseThrow();
         assertThat(settled.status()).isEqualTo(PendingIdentification.Status.NOT_KEPT);
-        assertThat(settled.answer()).isEqualTo(new PendingIdentification.Answer("NO_RECEIVER", "Vanessa cardui",
+        assertThat(settled.answer()).isEqualTo(new PendingIdentification.Answer("NO_RECEIVER", ScientificName.of("Vanessa cardui"),
                 "painted lady", null, null, "orange wings with black and white tips",
                 List.of("Animalia", "Arthropoda", "Insecta")));
         assertThat(settled.photo()).isEqualTo(request.photo());

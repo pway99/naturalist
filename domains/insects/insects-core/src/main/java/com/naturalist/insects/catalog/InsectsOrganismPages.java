@@ -2,6 +2,7 @@ package com.naturalist.insects.catalog;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
@@ -28,6 +29,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.ResilienceExempt;
 
+import com.naturalist.taxonomy.ScientificName;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -136,28 +138,28 @@ public class InsectsOrganismPages implements OrganismPages {
         for (InsectGenusInfo info : genusByName.values()) {
             if (onPage.contains(info.name())) {
                 organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
-                        NamedValues.value(info.genus())));
+                        ScientificName.of(NamedValues.value(info.genus()))));
             }
         }
         for (InsectFamilyInfo info : familyInfos) {
             organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
-                    NamedValues.value(info.family())));
+                    ScientificName.of(NamedValues.value(info.family()))));
         }
         for (InsectOrderInfo info : orderInfos) {
             organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
-                    NamedValues.value(info.order())));
+                    ScientificName.of(NamedValues.value(info.order()))));
         }
         return organisms;
     }
 
     private static CataloguedOrganism organism(EntityName name, EolPageId page, Set<CommonName> commonNames,
-                                               String scientificName) {
+                                               ScientificName scientificName) {
         return new CataloguedOrganism(new EntityRef(INSECTS, name), page, OrganismGroup.INSECT,
-                CommonName.english(commonNames).orElse(scientificName), scientificName);
+                DisplayName.ofOrganism(commonNames, scientificName), scientificName);
     }
 
-    private static String latinName(InsectGenusInfo genus, InsectSpeciesInfo species) {
-        return NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet());
+    private static ScientificName latinName(InsectGenusInfo genus, InsectSpeciesInfo species) {
+        return ScientificName.ofSpecies(genus.genus(), species.epithet());
     }
 
     private static <NAME extends InsectRankName> Set<NAME> named(Set<InsectRankName> ranks, Class<NAME> type) {

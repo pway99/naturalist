@@ -1,5 +1,7 @@
 package com.naturalist.insects.catalog;
 
+import com.naturalist.catalog.DisplayName;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
@@ -19,6 +21,7 @@ import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.photos.PhotoId;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -127,13 +130,13 @@ class InsectsRelationsTest {
         List<NodeSummary> summaries = relations.describe(Set.of(SYRPHIDAE, SWALLOWTAIL)).toList();
 
         NodeSummary family = summaries.stream().filter(s -> s.ref().equals(SYRPHIDAE)).findFirst().orElseThrow();
-        assertThat(family.label()).isEqualTo("hoverfly (family Syrphidae)");
-        assertThat(family.kind()).isEqualTo("insect");
+        assertThat(family.label()).isEqualTo(DisplayName.of("hoverfly (family Syrphidae)"));
+        assertThat(family.kind()).isEqualTo(EntityKind.INSECT);
         assertThat(family.focusable()).isFalse();
         NodeSummary species = summaries.stream().filter(s -> s.ref().equals(SWALLOWTAIL)).findFirst().orElseThrow();
         assertThat(species.focusable()).isTrue();
-        assertThat(species.kind()).isEqualTo("insect");
-        assertThat(species.scientificName()).isEqualTo("Battus philenor");
+        assertThat(species.kind()).isEqualTo(EntityKind.INSECT);
+        assertThat(species.scientificName()).isEqualTo(ScientificName.of("Battus philenor"));
         assertThat(species.description()).isNotNull();
     }
 

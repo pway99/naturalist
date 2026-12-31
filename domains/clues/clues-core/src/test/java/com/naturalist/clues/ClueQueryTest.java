@@ -4,6 +4,7 @@ import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolHierarchyQuery;
 import com.naturalist.authority.eol.traits.EolTraitQuery;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.GraphFocus;
@@ -11,6 +12,7 @@ import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.catalog.OrganismPages;
 import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.catalog.InsectsOrganismPages;
@@ -21,6 +23,7 @@ import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.resilience.Timeout;
+import com.naturalist.taxonomy.ScientificName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -64,7 +67,7 @@ class ClueQueryTest {
     }
 
     private static List<String> names(Clues clues) {
-        return clues.clues().stream().map(clue -> clue.answer().scientificName()).toList();
+        return clues.clues().stream().map(clue -> NamedValues.value(clue.answer().scientificName())).toList();
     }
 
     @Test
@@ -126,8 +129,8 @@ class ClueQueryTest {
 
         assertThat(sunflower.ref()).isNull();
         assertThat(sunflower.focusable()).isFalse();
-        assertThat(sunflower.label()).isEqualTo("Helianthus annuus");
-        assertThat(sunflower.scientificName()).isEqualTo("Helianthus annuus");
+        assertThat(sunflower.label()).isEqualTo(DisplayName.of("Helianthus annuus"));
+        assertThat(sunflower.scientificName()).isEqualTo(ScientificName.of("Helianthus annuus"));
         assertThat(sunflower.invitation()).isEqualTo(ClueWords.invitation());
     }
 
@@ -135,7 +138,8 @@ class ClueQueryTest {
     @Test
     void aHigherRank_isNotFocusable() {
         CataloguedOrganism genus = new CataloguedOrganism(new EntityRef(new PlantsDomain(), PlantGenusName.of("trifolium")),
-                EolPageId.of("703436"), OrganismGroup.PLANT, "Clovers", "Trifolium sect. Trifolium");
+                EolPageId.of("703436"), OrganismGroup.PLANT, DisplayName.of("Clovers"),
+                ScientificName.of("Trifolium sect. Trifolium"));
         ClueQuery query = new ClueQueryImpl(List.of(nte.get(InsectsOrganismPages.class), new OnePage(genus)),
                 new RelationshipGraph(List.of(), Resilience.noOp()), nte.get(EolTraitQuery.class),
                 nte.get(EolHierarchyQuery.class), Resilience.noOp());
@@ -171,8 +175,8 @@ class ClueQueryTest {
                 assertThat(Stream.of(clue.prompt().preschool(), clue.prompt().elementary(), clue.prompt().secondary(),
                         clue.prompt().university())
                         .map(text -> text.toLowerCase(Locale.ROOT)))
-                        .noneMatch(text -> text.contains(clue.answer().label().toLowerCase(Locale.ROOT)))
-                        .noneMatch(text -> text.contains(clue.answer().scientificName().toLowerCase(Locale.ROOT))));
+                        .noneMatch(text -> text.contains(NamedValues.value(clue.answer().label()).toLowerCase(Locale.ROOT)))
+                        .noneMatch(text -> text.contains(NamedValues.value(clue.answer().scientificName()).toLowerCase(Locale.ROOT))));
     }
 
     @Test

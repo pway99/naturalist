@@ -17,9 +17,8 @@ layered rather than a single statement. Every domain api depends on this type; a
 describable entity without a `Description` is a deliberate omission worth
 questioning.
 
-**`CommonName` — a vernacular label with its locale.** A `ValueObject` pairing a
-vernacular name ("pipevine swallowtail", "borraja") with the `Locale` in which it
-is meaningful. Common names are deliberately textual and often regional, so an
+**`CommonName` — a vernacular name.** A `NamedValue<String>` holding one everyday name
+("pipevine swallowtail"). Common names are deliberately textual and often regional, so an
 entity carries a `Set<CommonName>` alongside its scientific identifiers; the
 catalog search index harvests them as additional surface forms under which the
 entity is findable. `CommonName` holds no back-pointer to the entity that owns it.

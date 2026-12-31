@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.lifestage.AdultStage;
 import com.naturalist.insects.lifestage.LifeStage;
@@ -11,6 +12,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.observation.OrganismObservation;
 import com.naturalist.taxonomy.OrganismFeatureView;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -71,8 +73,8 @@ final class InsectSpeciesViews {
         return new InsectSpeciesView(
                 "insects/" + NamedValues.value(species.name()),
                 trees,
-                insect.speciesDisplayName(),
-                insect.binomial(),
+                DisplayName.of(insect.speciesDisplayName()),
+                ScientificName.of(insect.binomial()),
                 "Insect",
                 guilds(insect.role()),
                 insect.role() != null && Boolean.TRUE.equals(insect.role().beneficial()),

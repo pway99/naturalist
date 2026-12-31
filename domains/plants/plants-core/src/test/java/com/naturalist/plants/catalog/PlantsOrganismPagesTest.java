@@ -2,6 +2,7 @@ package com.naturalist.plants.catalog;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.data.NaturalistTestExtension;
@@ -13,6 +14,7 @@ import com.naturalist.plants.PlantOrderName;
 import com.naturalist.plants.PlantQuery;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -42,19 +44,24 @@ class PlantsOrganismPagesTest {
 
     private static final CataloguedOrganism SPECIES = new CataloguedOrganism(
             new EntityRef(new PlantsDomain(), PlantSpeciesName.of("aristolochia-californica")), EolPageId.of("596608"),
-            OrganismGroup.PLANT, "California Dutchman's pipe", "Aristolochia californica");
+            OrganismGroup.PLANT, DisplayName.of("California Dutchman's pipe"),
+            ScientificName.of("Aristolochia californica"));
     private static final CataloguedOrganism UNNAMED_SPECIES = new CataloguedOrganism(
             new EntityRef(new PlantsDomain(), PlantSpeciesName.of("solanum-lycopersicum")), EolPageId.of("392557"),
-            OrganismGroup.PLANT, "Solanum lycopersicum", "Solanum lycopersicum");
+            OrganismGroup.PLANT, DisplayName.of("Solanum lycopersicum"),
+            ScientificName.of("Solanum lycopersicum"));
     private static final CataloguedOrganism GENUS = new CataloguedOrganism(
             new EntityRef(new PlantsDomain(), PlantGenusName.of("aristolochia")), EolPageId.of("39965425"),
-            OrganismGroup.PLANT, "Birthwort", "Aristolochia");
+            OrganismGroup.PLANT, DisplayName.of("Birthwort"),
+            ScientificName.of("Aristolochia"));
     private static final CataloguedOrganism FAMILY = new CataloguedOrganism(
             new EntityRef(new PlantsDomain(), PlantFamilyName.of("aristolochiaceae")), EolPageId.of("4204"),
-            OrganismGroup.PLANT, "Birthwort Family", "Aristolochiaceae");
+            OrganismGroup.PLANT, DisplayName.of("Birthwort Family"),
+            ScientificName.of("Aristolochiaceae"));
     private static final CataloguedOrganism ORDER = new CataloguedOrganism(
             new EntityRef(new PlantsDomain(), PlantOrderName.of("piperales")), EolPageId.of("4203"),
-            OrganismGroup.PLANT, "Pepper order", "Piperales");
+            OrganismGroup.PLANT, DisplayName.of("Pepper order"),
+            ScientificName.of("Piperales"));
 
     @Test
     void domain_isPlants() {

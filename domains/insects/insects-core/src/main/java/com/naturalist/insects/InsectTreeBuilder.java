@@ -113,7 +113,7 @@ final class InsectTreeBuilder {
                 view.lineage().stream().map(InsectTreeBuilder::step).toList(),
                 clades.stream()
                         .filter(step -> step.name() != null)
-                        .map(step -> new InsectCladeStep(step.displayName(), NamedValues.value(step.name()),
+                        .map(step -> new InsectCladeStep(step.displayName(), step.name(),
                                 step.kind() == CladeStep.Kind.BETWEEN_RUNGS,
                                 view.narrower().getOrDefault(step.name(), List.of()).stream()
                                         .map(InsectTreeBuilder::step)
@@ -146,7 +146,7 @@ final class InsectTreeBuilder {
                         .valueObject(step, "step")))
                 .filter(step -> step.rank().isPresent())
                 .map(step -> new InsectRankStep(step.rank().get().label(), step.displayName(),
-                        step.name() == null ? null : NamedValues.value(step.name()), null,
+                        step.name(), null,
                         INSECTA.equals(step.name()), false,
                         treeRefused || step.name() == null ? List.of() : peersOf(tree, step.name())))
                 .toList();
@@ -164,8 +164,7 @@ final class InsectTreeBuilder {
 
     private static InsectTreeStep step(CladeStep step) {
         return new InsectTreeStep(step.displayName(), step.rank().map(LinealRank::label).orElse(null),
-                step.name() == null ? null : NamedValues.value(step.name()),
-                step.node() == null ? null : NamedValues.value(step.node()));
+                step.name(), step.node());
     }
 
     /**

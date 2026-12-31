@@ -102,13 +102,13 @@ class PlantOrderTest {
                 PlantOrderName.of("lamiales"),
                 TaxonomicOrder.of("Lamiales"),
                 description(),
-                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))),
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LENGTH + 1))),
                 null, null);
 
         InvariantObservation result = methodObserver.namedEntity(order, "order");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".order.commonNames.label");
+                .containsExactly(".order.commonNames");
     }
 
     @Test

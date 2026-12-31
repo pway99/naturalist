@@ -228,7 +228,7 @@ convenience predicate.
 ### All three share
 
 - Four-level Durrell `Description`
-- `Set<CommonName>` for locale-tagged vernacular names
+- `Set<CommonName>` for vernacular names
 - `@Nullable Clade placedIn` for clade-DAG placement
 - `withPlacedIn(Clade)` mutator
 

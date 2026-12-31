@@ -1,5 +1,6 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.observability.ObserverCounts;
 import com.naturalist.observation.Identification;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ class VertebrateObservationCandidateDboTest {
 
     @Test
     void anUnscoredCandidateRoundTripsWithANullConfidenceAndCountsNothing() {
-        Identification.Candidate unscored = new Identification.Candidate("Salvia apiana", null, null);
+        Identification.Candidate unscored = new Identification.Candidate(ScientificName.of("Salvia apiana"), null, null);
 
         Identification.Candidate read = VertebrateObservationCandidateDbo.from(OBSERVATION_ID, 0, unscored).toCandidate();
 
@@ -27,7 +28,7 @@ class VertebrateObservationCandidateDboTest {
     @Test
     void aStoredConfidenceOutsideZeroToOneIsCountedAndHandedOn() {
         VertebrateObservationCandidateDbo row = VertebrateObservationCandidateDbo.from(OBSERVATION_ID, 0,
-                new Identification.Candidate("Salvia apiana", null, 0.5));
+                new Identification.Candidate(ScientificName.of("Salvia apiana"), null, 0.5));
         row.confidence = 1.5;
 
         Identification.Candidate read = row.toCandidate();

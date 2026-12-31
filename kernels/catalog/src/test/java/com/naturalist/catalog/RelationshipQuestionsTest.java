@@ -65,7 +65,7 @@ class RelationshipQuestionsTest {
     }
 
     private static GraphNode known(EntityRef ref, String label) {
-        return new GraphNode(ref, new NodeSummary(ref, "entry", label, null, null, true, null));
+        return new GraphNode(ref, new NodeSummary(ref, EntityKind.PLANT, DisplayName.of(label), null, null, true, null));
     }
 
     private static GraphNode unknown(EntityRef ref) {
@@ -191,7 +191,7 @@ class RelationshipQuestionsTest {
                 new Relation(SWALLOWTAIL, LinkKind.DRINKS_NECTAR, BORAGE, null, PAPILIONIDAE));
 
         assertThat(view.questions().getFirst().answers()).extracting(RelationshipAnswer::inherited)
-                .containsExactly("Papilionidae");
+                .containsExactly(DisplayName.of("Papilionidae"));
     }
 
     @Test

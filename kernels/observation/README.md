@@ -32,7 +32,7 @@ call: the model's `confidence`, the `evidence` (which visible features supported
 it), and the runner-up `Candidate`s it weighed but did not select. Keeping it as
 one nullable component makes "was this vision-identified?" a single null check and
 keeps machine data out of the naturalist's own `notes`. A `Candidate`'s
-`scientificName` is a plain `String`, not a typed name — an alternative may name a
+`scientificName` is a `ScientificName`, not a slug — an alternative may name a
 species absent from the catalog — so it carries no cross-entity reference.
 
 ---
