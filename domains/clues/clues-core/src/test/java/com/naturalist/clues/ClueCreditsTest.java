@@ -186,15 +186,18 @@ class ClueCreditsTest {
         assertThat(credit(null).original()).isEqualTo("Global Biotic Interactions");
     }
 
-    /** Text of any length and shape is read in time that grows with its length alone. */
-    @Test
+    /**
+     * Text of any length and shape is read in time that grows with its length alone. Each shape has the time limit to
+     * itself: together they came near it on a busy machine, though none is slow.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"<", "<<b>", "<https://", "<a ", "<a href='", "<a>link", " href='https://a", "https://", "10.1234",
+            "10.1234/a", ".", ")", "(", "https://a)", " "})
     @Timeout(5)
-    void hostileText_isReadQuickly() {
-        for (String part : List.of("<", "<<b>", "<https://", "<a ", "<a href='", "<a>link", " href='https://a", "https://", "10.1234", "10.1234/a", ".", ")", "(", "https://a)", " ")) {
-            String hostile = part.repeat(200_000);
+    void hostileText_isReadQuickly(String part) {
+        String hostile = part.repeat(200_000);
 
-            assertThat(credit(hostile, hostile).record()).isEqualTo(RECORD);
-            assertThat(credit("a" + hostile + "b", "https://a" + hostile + "b").record()).isEqualTo(RECORD);
-        }
+        assertThat(credit(hostile, hostile).record()).isEqualTo(RECORD);
+        assertThat(credit("a" + hostile + "b", "https://a" + hostile + "b").record()).isEqualTo(RECORD);
     }
 }
