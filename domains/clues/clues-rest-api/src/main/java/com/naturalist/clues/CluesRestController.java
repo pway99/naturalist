@@ -46,12 +46,10 @@ class CluesRestController {
      * for every visitor, and is checked again on every visit, so a failed lookup is not kept.
      */
     @GetMapping(value = "/api/v1/clues", produces = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<CluesView> clues(@RequestParam(value = "focus", required = false) @Nullable String focus) {
+    ResponseEntity<CluesView> clues(@RequestParam(value = "focus", required = false) @Nullable GraphFocus focus) {
         // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours
         if (observer.arguments("clues", i -> i
-                .notNull(focus, "focus")
-                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
+                .namedValue(focus, "focus"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound();

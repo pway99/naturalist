@@ -187,13 +187,14 @@ class ClueCreditsTest {
     }
 
     /**
-     * Text of any length and shape is read in time that grows with its length alone. Each shape has the time limit to
-     * itself: together they came near it on a busy machine, though none is slow.
+     * Text of any length and shape is read in time that grows with its length alone. Each shape has the limit to itself:
+     * read once it takes a fraction of a second, and read again from every character it takes far longer than the limit.
+     * It runs in a thread of its own, because a pattern at work cannot be interrupted.
      */
     @ParameterizedTest
-    @ValueSource(strings = {"<", "<<b>", "<https://", "<a ", "<a href='", "<a>link", " href='https://a", "https://", "10.1234",
-            "10.1234/a", ".", ")", "(", "https://a)", " "})
-    @Timeout(5)
+    @ValueSource(strings = {"<", "<<b>", "<https://", "<a ", "<a href='", "<a>link", " href='https://a", "https://",
+            "10.1234", "10.1234/a", ".", ")", "(", "https://a)", " "})
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void hostileText_isReadQuickly(String part) {
         String hostile = part.repeat(200_000);
 

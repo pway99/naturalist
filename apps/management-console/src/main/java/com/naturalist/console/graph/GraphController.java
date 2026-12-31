@@ -38,7 +38,7 @@ public class GraphController {
      * {@code zone} that does not apply to the viewer is ignored, and the answer is the public graph.
      */
     @GetMapping("/graph")
-    ResponseEntity<GraphView> graph(@RequestParam(value = "focus", required = false) String focus,
+    ResponseEntity<GraphView> graph(@RequestParam(value = "focus", required = false) @Nullable GraphFocus focus,
                                     @RequestParam(value = "zone", required = false) @Nullable ZoneId zone,
                                     HttpServletRequest request) {
         MethodObserver methodObserver = observer.forMethod("graph");
@@ -52,9 +52,7 @@ public class GraphController {
         @Nullable ZoneId scope = zoneReadable ? zone : null;
         // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours
         if (methodObserver.arguments(i -> i
-                .notNull(focus, "focus")
-                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
+                .namedValue(focus, "focus"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return ResponseEntity.notFound().build();

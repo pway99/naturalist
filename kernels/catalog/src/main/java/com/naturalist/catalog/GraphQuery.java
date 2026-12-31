@@ -32,17 +32,15 @@ public final class GraphQuery {
 
     /**
      * The view around the entry {@code focus} names, empty when no focusable entry has that name. The edges check
-     * the focus as given (its length and {@link GraphFocus#wellFormed shape}) before they ask; a focus that resolves
-     * to a broken ref is ours to fix, counted at WARN, and answered empty.
+     * the focus before they ask; a focus that resolves to a broken ref is ours to fix, counted at WARN, and answered
+     * empty.
      */
-    public Optional<RelationshipView> around(String focus) {
+    public Optional<RelationshipView> around(GraphFocus focus) {
         MethodObserver methodObserver = observer.forMethod("around");
         methodObserver.arguments(i -> i
-                .notNull(focus, "focus")
-                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
+                .namedValue(focus, "focus"))
                 .throwWhenInvalid();
-        Optional<EntityRef> resolved = GraphFocus.resolve(graph, focus);
+        Optional<EntityRef> resolved = graph.resolve(focus.domain(), focus.slug());
         // a stale link, or a slug no link touches: expected traffic
         if (methodObserver.state(s -> s.isPresent(resolved, "focusResolvable")).observe(Level.INFO).isNotValid()) {
             return Optional.empty();

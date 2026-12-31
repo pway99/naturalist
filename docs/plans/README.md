@@ -126,7 +126,7 @@ in [`../`](..):
 - `~/dev/naturalist-notes/work-tracker.md` — single dashboard for every open effort (a private, local repo beside this one).
 - [`../notes/pending-implementation.md`](../notes/pending-implementation.md) — prioritized backlog of work not yet
   planned.
-- `~/dev/naturalist-notes/parking-lot.md` — forks and design decisions in flight (the single landing site when a discovery diverts current work).
+- [GitHub Issues](https://github.com/pway99/naturalist/issues) — forks and design decisions in flight (the single landing site when a discovery diverts current work).
 - [`../briefings/`](../briefings/) — chat-prompt context documents (not plans).
 - [`../adr/`](../adr/) — Architecture Decision Records.
 

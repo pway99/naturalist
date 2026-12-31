@@ -1,5 +1,6 @@
 package com.naturalist.console;
 
+import com.naturalist.catalog.GraphFocus;
 import com.naturalist.catalog.OrganismPages;
 import com.naturalist.catalog.RelationshipGraph;
 import com.naturalist.clues.ClueQuery;
@@ -76,7 +77,7 @@ class CluesWiringTest {
     /** The assembled path: EOL's records, the web's links and the catalogues, inside the strategy. */
     @Test
     void aCataloguedOrganism_hasItsClues() {
-        Clues bee = clues.around("insects/apis-mellifera");
+        Clues bee = clues.around(GraphFocus.of("insects/apis-mellifera"));
 
         assertThat(bee.complete()).isTrue();
         assertThat(bee.clues()).extracting(clue -> clue.answer().scientificName())
@@ -96,7 +97,7 @@ class CluesWiringTest {
 
     @Test
     void anEntryThatIsNoOrganism_hasNone_andTheLookupIsComplete() {
-        assertThat(clues.around("chemistry/aristolochic-acid"))
-                .isEqualTo(new Clues("chemistry/aristolochic-acid", List.of(), true));
+        assertThat(clues.around(GraphFocus.of("chemistry/aristolochic-acid")))
+                .isEqualTo(new Clues(GraphFocus.of("chemistry/aristolochic-acid"), List.of(), true));
     }
 }
