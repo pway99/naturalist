@@ -117,21 +117,7 @@
         @if(!view.hasFacts())
             <p class="not-reported">EOL TraitBank holds no facts for this taxon.</p>
         @else
-            @for(var group : view.traits().groups())
-                !{int total = group.ownCount() + group.inheritedCount();}
-                <article class="eol-fact-group">
-                    <h3>${group.predicate().label() != null ? group.predicate().label() : group.predicate().uri().value()}
-                        <small>(${total})</small></h3>
-                    <ul class="eol-fact-list">
-                        @for(var entry : group.first())
-                            @template.eol.fact(entry = entry, names = view.names())
-                        @endfor
-                    </ul>
-                    @if(total > group.first().size())
-                        <p><a href="/eol/pages/${taxon.pageId().value()}/traits/${group.predicate().name().value()}">show all ${total}</a></p>
-                    @endif
-                </article>
-            @endfor
+            @template.eol.factGroups(page = taxon.pageId(), groups = view.traits().groups(), names = view.names())
         @endif
     </section>
 `)

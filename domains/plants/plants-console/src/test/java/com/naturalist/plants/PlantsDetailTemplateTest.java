@@ -5,6 +5,7 @@ import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.data.NaturalistTestExtension;
 import gg.jte.output.StringOutput;
+import com.naturalist.authority.eol.EolPageId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -32,8 +33,20 @@ class PlantsDetailTemplateTest {
             assertThat(output.toString())
                     .as("rendered output for %s", NamedValues.value(plant.name()))
                     .isNotBlank()
-                    .contains("href=\"/eol/lookup?name=");
+                    .contains(plant.eolPage() == null ? "href=\"/eol/lookup?name="
+                            : "href=\"/eol/pages/" + NamedValues.value(plant.eolPage()) + "\"");
         }
+    }
+
+    @Test
+    void detail_withAnEolPage_linksToTheFactsOnThatPage() {
+        PlantSpecies plant = nte.getNamed(PlantSpeciesTestEntitySource.class).entityStream().findFirst().orElseThrow()
+                .withEolPage(EolPageId.of("1115745"));
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("plants/detail.jte", Map.of("plant", plant), output);
+
+        assertThat(output.toString()).contains("href=\"/eol/pages/1115745\"").doesNotContain("/eol/lookup");
     }
 
     @Test

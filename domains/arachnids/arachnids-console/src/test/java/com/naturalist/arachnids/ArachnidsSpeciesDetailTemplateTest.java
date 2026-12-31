@@ -1,6 +1,9 @@
 package com.naturalist.arachnids;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.spring.console.ConsoleSliceTemplates;
+import gg.jte.output.StringOutput;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -9,6 +12,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The species page shows a spider as an arachnid, not an insect: its clade trail runs through Arachnida, it
@@ -50,7 +57,23 @@ class ArachnidsSpeciesDetailTemplateTest {
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/genera/misumessus\"")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("<strong>oblongus</strong>")))
                 .andExpect(MockMvcResultMatchers.content().string(
-                        Matchers.containsString("href=\"/eol/lookup?name=Misumessus+oblongus&amp;rank=species\"")));
+                        Matchers.containsString("href=\"/eol/pages/27210476\"")));
+    }
+
+    @Test
+    void speciesAndGenus_withAnEolPage_linkToTheFactsOnThatPage() {
+        ArachnidSpecies species = database.getNamed(ArachnidSpeciesTestEntitySource.class).entityStream()
+                .findFirst().orElseThrow().withEolPage(EolPageId.of("1253632"));
+        ArachnidGenus genus = database.getNamed(ArachnidGenusTestEntitySource.class).entityStream()
+                .findFirst().orElseThrow().withEolPage(EolPageId.of("61349"));
+        StringOutput speciesPage = new StringOutput();
+        StringOutput genusPage = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("arachnids/detail.jte", Map.of("species", species), speciesPage);
+        ConsoleSliceTemplates.create().render("arachnids/genera/detail.jte", Map.of("genus", genus), genusPage);
+
+        assertThat(speciesPage.toString()).contains("href=\"/eol/pages/1253632\"").doesNotContain("/eol/lookup");
+        assertThat(genusPage.toString()).contains("href=\"/eol/pages/61349\"").doesNotContain("/eol/lookup");
     }
 
     @Test
@@ -70,7 +93,7 @@ class ArachnidsSpeciesDetailTemplateTest {
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Ambush")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("href=\"/arachnids/misumessus-oblongus\"")))
                 .andExpect(MockMvcResultMatchers.content().string(
-                        Matchers.containsString("href=\"/eol/lookup?name=Misumessus&amp;rank=genus\"")));
+                        Matchers.containsString("href=\"/eol/pages/25636292\"")));
     }
 
     @Test

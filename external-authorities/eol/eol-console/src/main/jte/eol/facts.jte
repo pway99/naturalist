@@ -2,10 +2,9 @@
 
 @param EolFactsPage view
 
-!{var taxon = view.taxon();}
 !{String kind = view.predicate().label() != null ? view.predicate().label() : view.predicate().uri().value();}
-@template.layout.page(title = kind + " — " + taxon.canonicalName(), content = @`
-    <h1>${kind} <small>· <a href="/eol/pages/${taxon.pageId().value()}">${taxon.canonicalName()}</a></small></h1>
+@template.layout.page(title = kind + " — " + view.title(), content = @`
+    <h1>${kind} <small>· <a href="/eol/pages/${view.page().value()}">${view.title()}</a></small></h1>
     @if(view.facts().content().isEmpty())
         <p class="not-reported">No facts of this kind on this page.</p>
     @else
@@ -15,5 +14,5 @@
             @endfor
         </ul>
     @endif
-    @template.components.pager(page = view.facts(), baseUrl = "/eol/pages/" + taxon.pageId().value() + "/traits/" + view.predicate().name().value())
+    @template.components.pager(page = view.facts(), baseUrl = "/eol/pages/" + view.page().value() + "/traits/" + view.predicate().name().value())
 `)

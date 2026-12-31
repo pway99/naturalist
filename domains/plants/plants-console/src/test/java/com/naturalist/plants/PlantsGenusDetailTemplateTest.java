@@ -5,6 +5,7 @@ import com.naturalist.spring.console.ConsoleSliceTemplates;
 import gg.jte.TemplateEngine;
 import com.naturalist.data.NaturalistTestExtension;
 import gg.jte.output.StringOutput;
+import com.naturalist.authority.eol.EolPageId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -60,7 +61,30 @@ class PlantsGenusDetailTemplateTest {
         // The upward link works off the genus's own typed FK, so it renders
         // even when the parent record was not loaded.
         assertThat(output.toString()).contains("/plants/families/lamiaceae")
-                .contains("href=\"/eol/lookup?name=Thymus&amp;rank=genus\"");
+                .contains("href=\"/eol/pages/" + NamedValues.value(thymus.eolPage()) + "\"");
+    }
+
+    @Test
+    void genusDetail_withoutAnEolPage_linksToTheLookupByName() {
+        PlantGenus thymus = nte.getNamed(PlantGenusTestEntitySource.class).entityStream()
+                .filter(g -> NamedValues.value(g.name()).equals("thymus"))
+                .findFirst().orElseThrow().withEolPage(null);
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("plants/genera/detail.jte", Map.of("genus", thymus), output);
+
+        assertThat(output.toString()).contains("href=\"/eol/lookup?name=Thymus&amp;rank=genus\"");
+    }
+
+    @Test
+    void genusDetail_withAnEolPage_linksToTheFactsOnThatPage() {
+        PlantGenus genus = nte.getNamed(PlantGenusTestEntitySource.class).entityStream().findFirst().orElseThrow()
+                .withEolPage(EolPageId.of("47150398"));
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render("plants/genera/detail.jte", Map.of("genus", genus), output);
+
+        assertThat(output.toString()).contains("href=\"/eol/pages/47150398\"").doesNotContain("/eol/lookup");
     }
 
     @Test

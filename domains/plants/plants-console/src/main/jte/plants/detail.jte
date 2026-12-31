@@ -43,7 +43,7 @@
         &middot; <em>${plant.epithet().value()}</em>
     </p>
     !{var genusSlug = plant.genusName().value();}
-    @template.components.eolFacts(name = genusSlug.substring(0, 1).toUpperCase() + genusSlug.substring(1) + " " + plant.epithet().value(), rank = "species")
+    @template.components.eolFacts(name = genusSlug.substring(0, 1).toUpperCase() + genusSlug.substring(1) + " " + plant.epithet().value(), rank = "species", page = plant.eolPage() == null ? null : plant.eolPage().value())
     @if(!unshownParts.isEmpty())
         <p class="parts-unshown">Some parts of this page could not be shown just now: ${String.join(", ", unshownParts)}.</p>
     @endif

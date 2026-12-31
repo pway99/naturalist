@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.console;
 
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
 import com.naturalist.authority.eol.traits.EolTermName;
+import com.naturalist.authority.eol.traits.EolTermUri;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Pages;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Resources;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Terms;
@@ -100,6 +101,41 @@ class EolControllerWebMvcTest {
                 .andExpect(status().isNotFound());
 
         assertThat(database.counts().violations("EolController.taxon.taxonFound")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+    }
+
+    /** EOL keeps facts under pages its hierarchy does not hold (the bird orders, say): the page shows the facts alone. */
+    @Test
+    void taxon_pageOutsideTheHierarchy_showsItsFacts_andTheNameItsSourcesUse() throws Exception {
+        mockMvc.perform(get("/eol/pages/" + NamedValues.value(Pages.OutsideTheHierarchy)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("EOL page 703436")))
+                .andExpect(content().string(containsString("Trifolium repens")))
+                .andExpect(content().string(containsString("https://eol.org/pages/703436")))
+                .andExpect(content().string(containsString("geographic distribution")))
+                .andExpect(content().string(containsString("https://eol.org/records/")))
+                .andExpect(content().string(not(containsString("class=\"context-bar\""))));
+
+        assertThat(database.counts().violations("EolController.taxon.taxonFound")).singleElement()
+                .extracting(ObserverCount::level).isEqualTo("info");
+    }
+
+    @Test
+    void facts_pageOutsideTheHierarchy_listsThem() throws Exception {
+        mockMvc.perform(get("/eol/pages/" + NamedValues.value(Pages.OutsideTheHierarchy) + "/traits/"
+                + NamedValues.value(EolTermName.forUri(EolTermUri.of("http://eol.org/schema/terms/Present")))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("EOL page 703436")))
+                .andExpect(content().string(containsString("record ↗")));
+    }
+
+    @Test
+    void facts_unknownPage_isNotFound_countedAtInfo() throws Exception {
+        mockMvc.perform(get("/eol/pages/" + NamedValues.value(Pages.NotFound) + "/traits/"
+                + NamedValues.value(Terms.FirstAppearance.name)))
+                .andExpect(status().isNotFound());
+
+        assertThat(database.counts().violations("EolController.facts.factsFound")).singleElement()
                 .extracting(ObserverCount::level).isEqualTo("info");
     }
 

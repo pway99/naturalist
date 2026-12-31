@@ -10,6 +10,7 @@ import com.naturalist.observation.OrganismObservation;
 
 import com.naturalist.data.NaturalistTestExtension;
 import gg.jte.output.StringOutput;
+import com.naturalist.authority.eol.EolPageId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -69,7 +70,8 @@ class InsectsDetailTemplateTest {
     @Test
     void detail_speciesWithoutCommonName_headsWithTheBinomialNotTheSlug() {
         InsectSpeciesInfo species = nte.getNamed(InsectSpeciesTestEntitySource.class)
-                .getByName(TestInsectsIdentifiers.InsectSpecies.DrosophilaFunebris.name).orElseThrow();
+                .getByName(TestInsectsIdentifiers.InsectSpecies.DrosophilaFunebris.name).orElseThrow()
+                .withEolPage(null);
         InsectGenusInfo genus = nte.getNamed(InsectGenusTestEntitySource.class).getByName(species.genusName()).orElseThrow();
         StringOutput output = new StringOutput();
 
@@ -89,6 +91,25 @@ class InsectsDetailTemplateTest {
         assertThat(output.toString()).contains("<h1>" + species.binomial(genus) + "</h1>")
                 .doesNotContain("<h1>" + NamedValues.value(species.name()) + "</h1>")
                 .contains("href=\"/eol/lookup?name=" + species.binomial(genus).replace(' ', '+') + "&amp;rank=species\"");
+    }
+
+    /** EOL files Vanessa cardui under another name, so only the stored page finds its facts. */
+    @Test
+    void detail_withAnEolPage_linksToTheFactsOnThatPage() {
+        InsectSpeciesInfo species = nte.getNamed(InsectSpeciesTestEntitySource.class)
+                .getByName(TestInsectsIdentifiers.InsectSpecies.DrosophilaFunebris.name).orElseThrow()
+                .withEolPage(EolPageId.of("156096"));
+        InsectGenusInfo genus = nte.getNamed(InsectGenusTestEntitySource.class).getByName(species.genusName()).orElseThrow();
+        StringOutput output = new StringOutput();
+
+        ConsoleSliceTemplates.create().render(
+                "insects/detail.jte",
+                Map.of("page", InsectViews.RankPage.anonymous(Insect.empty()
+                        .withGenus(InsectGenus.of(genus))
+                        .withSpecies(InsectSpecies.of(species)))),
+                output);
+
+        assertThat(output.toString()).contains("href=\"/eol/pages/156096\"").doesNotContain("/eol/lookup");
     }
 
     @Test

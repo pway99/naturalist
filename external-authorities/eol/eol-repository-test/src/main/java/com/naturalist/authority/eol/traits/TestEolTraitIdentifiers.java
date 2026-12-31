@@ -25,6 +25,8 @@ public class TestEolTraitIdentifiers {
         public static final EolPageId DanausPlexippus = EolPageId.of("2682739");
         /** Stagmomantis californica: three own geographic distribution records. */
         public static final EolPageId Stagmomantis = EolPageId.of("396549");
+        /** Trifolium repens: one own geographic distribution record, and no taxon in the hierarchy slice. */
+        public static final EolPageId OutsideTheHierarchy = EolPageId.of("703436");
         public static final EolPageId NotFound = EolPageId.of("999999999");
     }
 

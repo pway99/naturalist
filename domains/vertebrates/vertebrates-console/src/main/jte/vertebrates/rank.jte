@@ -63,7 +63,7 @@
     @endif
 
     @if(subject.eolPage() != null)
-        @template.components.eolFacts(name = subject.scientific(), rank = subject.rankLabel().toLowerCase())
+        @template.components.eolFacts(name = subject.scientific(), rank = subject.rankLabel().toLowerCase(), page = subject.eolPage().value())
     @endif
 
     @template.vertebrates.gallery(photos = photos, alt = subject.title(), rank = subject.name(), movable = movable, photoNotice = photoNotice)

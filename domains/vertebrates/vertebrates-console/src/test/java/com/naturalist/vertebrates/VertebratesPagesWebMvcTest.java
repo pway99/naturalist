@@ -34,6 +34,13 @@ class VertebratesPagesWebMvcTest {
     @Autowired
     MockMvc mockMvc;
 
+    @Test
+    void aRankWithAnEolPage_linksToTheFactsOnThatPage() throws Exception {
+        assertThat(page("/vertebrates/sceloporus-occidentalis"))
+                .contains("href=\"/eol/pages/790717\"")
+                .doesNotContain("/eol/lookup");
+    }
+
     // ── What must never go wrong ─────────────────────────────────────────
 
     @Test
