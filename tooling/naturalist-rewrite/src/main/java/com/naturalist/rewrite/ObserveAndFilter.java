@@ -26,16 +26,19 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * same ({@code Class.method.label}, the same kind and level), so no dashboard moves.
  *
  * <p>Every other {@code filter} lambda that tests an observation's {@code isNotValid()} (several constraints, a
- * block lambda, a typed parameter) is marked for a hand edit to the same predicate.
+ * block lambda, a typed parameter) is marked for a hand edit to the same predicate. So is a for-each loop that does the
+ * same with {@code continue}: see {@link CheckAndSkipLoop} for which loops those are.
  */
 public class ObserveAndFilter extends Recipe {
 
-    private static final String OBSERVER = "com.naturalist.observability.Observer";
-    private static final String METHOD_OBSERVER = "com.naturalist.observability.MethodObserver";
+    static final String OBSERVER = "com.naturalist.observability.Observer";
+    static final String METHOD_OBSERVER = "com.naturalist.observability.MethodObserver";
     private static final String INVARIANT_OBSERVATION = "com.naturalist.observability.InvariantObservation";
     private static final String LEVEL = "com.naturalist.observability.Level";
 
     static final String MESSAGE = "observes and filters by hand: filter with validState / validArguments (M14)";
+
+    static final String LOOP_MESSAGE = "checks and skips by hand: filter the elements with validState / validArguments (M14)";
 
     /** The kernel types the templates name, so they attribute without the kernel on the classpath. */
     private static final String[] STUBS = {
@@ -76,7 +79,8 @@ public class ObserveAndFilter extends Recipe {
     public String getDescription() {
         return "Rewrites filter(x -> !mo.state(s -> s.K(x, \"l\")).observe(L).isNotValid()) to "
                 + "filter(mo.validState(L, (s, x) -> s.K(x, \"l\"))), and arguments to validArguments; marks every "
-                + "other filter lambda that tests isNotValid() for a hand edit.";
+                + "other filter lambda that tests isNotValid(), and every for-each loop that only checks its elements and "
+                + "skips the invalid ones with continue, for a hand edit.";
     }
 
     @Override
@@ -93,6 +97,13 @@ public class ObserveAndFilter extends Recipe {
                     return rewritten;
                 }
                 return testsIsNotValid(outer) ? SearchResult.found(outer, MESSAGE) : outer;
+            }
+
+            @Override
+            public J visitForEachLoop(J.ForEachLoop forEach, ExecutionContext ctx) {
+                J j = super.visitForEachLoop(forEach, ctx);
+                return j instanceof J.ForEachLoop loop && CheckAndSkipLoop.matches(loop)
+                        ? SearchResult.found(loop, LOOP_MESSAGE) : j;
             }
 
             private boolean isFilterArgument() {
