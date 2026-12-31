@@ -2,6 +2,7 @@
 	import type { InsectOrderCard, InsectOrdersView, OrdersAnswer } from '#lib/api/index.ts';
 	import PageHeading from '#lib/components/shell/PageHeading.svelte';
 	import ContextBar from '#lib/components/trees/ContextBar.svelte';
+	import { reading } from '#lib/reading.svelte.ts';
 	import { pageTitle } from '#lib/site.ts';
 	import OrderGrid from './OrderGrid.svelte';
 	import OrderSpotlight from './OrderSpotlight.svelte';
@@ -65,7 +66,7 @@
 	<ContextBar trees={first.trees} title="How do we get to insects?" />
 
 	{#if selected}
-		<OrderSpotlight order={selected} colour={colourAt(Math.max(selectedIndex, 0))} />
+		<OrderSpotlight order={selected} colour={colourAt(Math.max(selectedIndex, 0))} depth={reading.depth} />
 	{/if}
 
 	<OrderGrid {orders} complete={!hasMore} selected={selected?.slug} onpick={pick} />

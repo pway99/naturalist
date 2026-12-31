@@ -30,8 +30,8 @@
 	--wing-sky: #5f9fc4;
 	--wing-rose: #d0736f;
 	--defence: #a3441f;
-	/* the menu's dots */
-	--dot-home: #6d7d3f;
+	/* the dots of the menu and the More page */
+	--dot-explore: #6d7d3f;
 	--dot-identify: #a3441f;
 	--dot-garden: #5b6b7a;
 	--dot-soil: #6b4a2f;
@@ -39,13 +39,19 @@
 	--dot-insects: #a86512;
 	--dot-arachnids: #a8475a;
 	--dot-chemistry: #7b5ea7;
-	--dot-zones: #2f7f86;
+	--dot-places: #2f7f86;
 	--dot-journal: #1f4e79;
 	--dot-library: #6f654f;
+	--dot-vertebrates: #3f6a94;
+	--dot-more: #6a5f8f;
 	/* what the molecule viewer draws on */
 	--molecule: #ffffff;
 	--shadow: rgb(0 0 0 / 25%);
 	--scrim: rgb(30 43 36 / 80%);
+
+	/* how much of the screen the header's bar covers while the page scrolls under it */
+	--bar-height: 7rem;
+	scroll-padding-top: calc(var(--bar-height) + 0.5rem);
 
 	--display-font: 'Fraunces Variable', Georgia, serif;
 	--text-font: 'Source Sans 3 Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -98,6 +104,13 @@ a {
 
 body {
 	margin: 0;
+}
+
+/* where the menu folds behind its button (SiteHeader) */
+@media (max-width: 52rem) {
+	:root {
+		--bar-height: 4.1rem;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

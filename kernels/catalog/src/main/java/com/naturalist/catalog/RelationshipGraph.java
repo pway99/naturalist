@@ -23,6 +23,18 @@ public final class RelationshipGraph {
 
     private static final Observer observer = Observer.forClass(RelationshipGraph.class);
 
+    /** What the domains hold on the entries asked about; not complete when one of them could not answer. */
+    private record Links(List<Relation> relations, boolean complete) {
+    }
+
+    /** As {@link Links}, for what the entries are. */
+    private record Summaries(Map<EntityRef, NodeSummary> byRef, boolean complete) {
+
+        private GraphNodeCollection nodesOf(Set<EntityRef> refs) {
+            return GraphNodeCollection.of(refs.stream().map(ref -> new GraphNode(ref, byRef.get(ref))).toList());
+        }
+    }
+
     private final List<EntityRelations> providers;
     private final Resilience resilience;
 
@@ -61,19 +73,24 @@ public final class RelationshipGraph {
 
     /** Whether a link of its own, not one inherited from elsewhere, touches {@code ref}; as {@link #around} keeps them. */
     private boolean touched(EntityRef ref) {
-        for (Relation relation : relationsFrom(Set.of(ref))) {
+        for (Relation relation : relationsFrom(Set.of(ref)).relations()) {
             if (relation.inheritedFrom() == null || relation.from().equals(ref)) return true;
         }
         return false;
     }
 
+    /**
+     * The entry, its neighbours and the links among them. A domain that fails or takes too long is left out and the
+     * rest still answers, and then the neighbourhood is not {@link Neighbourhood#complete complete}.
+     */
     public Neighbourhood around(EntityRef focus) {
         observer.arguments("around", i -> i.valueObject(focus, "focus")).throwWhenInvalid();
 
         List<Relation> kept = new ArrayList<>();
         Set<EntityRef> nodeSet = new LinkedHashSet<>();
         nodeSet.add(focus);
-        for (Relation relation : relationsFrom(Set.of(focus))) {
+        Links links = relationsFrom(Set.of(focus));
+        for (Relation relation : links.relations()) {
             if (relation.inheritedFrom() == null || relation.from().equals(focus)) {
                 kept.add(relation);
                 nodeSet.add(relation.from());
@@ -83,15 +100,20 @@ public final class RelationshipGraph {
 
         Set<EntityRef> others = new LinkedHashSet<>(nodeSet);
         others.remove(focus);
+        boolean linksComplete = links.complete();
         if (!others.isEmpty()) {
-            for (Relation relation : relationsFrom(others)) {
+            Links among = relationsFrom(others);
+            linksComplete &= among.complete();
+            for (Relation relation : among.relations()) {
                 if (relation.inheritedFrom() == null && nodeSet.contains(relation.from()) && nodeSet.contains(relation.to())) {
                     kept.add(relation);
                 }
             }
         }
 
-        return new Neighbourhood(focus, nodesOf(nodeSet), deduped(kept));
+        Summaries summaries = describeAll(nodeSet);
+        return new Neighbourhood(focus, summaries.nodesOf(nodeSet), deduped(kept),
+                linksComplete && summaries.complete());
     }
 
     /**
@@ -104,7 +126,7 @@ public final class RelationshipGraph {
         if (refs.isEmpty()) return new Surroundings(GraphNodeCollection.empty(), RelationCollection.empty());
 
         List<Relation> kept = new ArrayList<>();
-        for (Relation relation : relationsFrom(Set.copyOf(refs))) {
+        for (Relation relation : relationsFrom(Set.copyOf(refs)).relations()) {
             if (relation.inheritedFrom() == null || refs.contains(relation.from())) {
                 kept.add(relation);
             }
@@ -115,14 +137,14 @@ public final class RelationshipGraph {
             nodeSet.add(relation.from());
             nodeSet.add(relation.to());
         });
-        return new Surroundings(nodesOf(nodeSet), relations);
+        return new Surroundings(describeAll(nodeSet).nodesOf(nodeSet), relations);
     }
 
     /** The summary of each of {@code refs} some domain describes, one call per domain; an undescribed ref is absent. */
     public Map<EntityRef, NodeSummary> describe(Set<EntityRef> refs) {
         observer.arguments("describe", i -> i.valueObjectCollection(refs, "refs")).throwWhenInvalid();
         if (refs.isEmpty()) return Map.of();
-        return describeAll(refs);
+        return describeAll(refs).byRef();
     }
 
     private static RelationCollection deduped(List<Relation> relations) {
@@ -133,46 +155,45 @@ public final class RelationshipGraph {
         return RelationCollection.of(deduped.values());
     }
 
-    private GraphNodeCollection nodesOf(Set<EntityRef> nodeSet) {
-        Map<EntityRef, NodeSummary> summaries = describeAll(nodeSet);
-        List<GraphNode> nodes = new ArrayList<>();
-        for (EntityRef ref : nodeSet) {
-            nodes.add(new GraphNode(ref, summaries.get(ref)));
-        }
-        return GraphNodeCollection.of(nodes);
-    }
-
-    private List<Relation> relationsFrom(Set<EntityRef> refs) {
+    private Links relationsFrom(Set<EntityRef> refs) {
         List<Relation> all = new ArrayList<>();
+        boolean complete = true;
         for (EntityRelations provider : providers) {
             List<Relation> answer = invokeQuietly("relationsTouching", () -> provider.relationsTouching(refs).toList());
-            if (answer == null) continue;
+            if (answer == null) {
+                complete = false;
+                continue;
+            }
             // a provider's broken link is counted and left out; the rest of its answer still draws
             answer.stream()
                     .filter(observer.validState("relationsFrom", Level.WARN, (s, relation) -> s.valueObject(relation, "relation")))
                     .forEach(all::add);
         }
-        return all;
+        return new Links(all, complete);
     }
 
-    private Map<EntityRef, NodeSummary> describeAll(Set<EntityRef> nodeSet) {
+    private Summaries describeAll(Set<EntityRef> nodeSet) {
         Map<String, Set<EntityRef>> byDomain = new LinkedHashMap<>();
         for (EntityRef ref : nodeSet) {
             byDomain.computeIfAbsent(ref.domain().value(), k -> new LinkedHashSet<>()).add(ref);
         }
         Map<EntityRef, NodeSummary> summaries = new LinkedHashMap<>();
+        boolean complete = true;
         for (EntityRelations provider : providers) {
             Set<EntityRef> owned = byDomain.get(provider.domain().value());
             if (owned == null) continue;
             List<NodeSummary> answer = invokeQuietly("describe", () -> provider.describe(owned).toList());
-            if (answer == null) continue;
+            if (answer == null) {
+                complete = false;
+                continue;
+            }
             answer.stream()
                     .filter(observer.validState("describeAll", Level.WARN, (s, summary) -> s
                             .valueObject(summary, "summary")
                             .whenNotNull(summary, c -> c.isTrue(owned.contains(summary.ref()), "summaryAsked"))))
                     .forEach(summary -> summaries.putIfAbsent(summary.ref(), summary));
         }
-        return summaries;
+        return new Summaries(summaries, complete);
     }
 
     /** A throwing provider is noticed and contributes nothing (null); the others still answer. */

@@ -4,8 +4,6 @@
 		label: string;
 		/** A second, smaller line. */
 		hint?: string;
-		/** Read by a screen reader after the label, and not drawn. */
-		hiddenHint?: string;
 		/** Gives the option a coloured edge while it is not chosen. */
 		marked?: boolean;
 	}
@@ -43,7 +41,6 @@
 			/>
 			<span>{option.label}</span>
 			{#if option.hint}<span class="hint">{option.hint}</span>{/if}
-			{#if option.hiddenHint}<span class="hidden">{option.hiddenHint}</span>{/if}
 		</label>
 	{/each}
 </fieldset>
@@ -75,8 +72,7 @@
 		--mark: var(--panel-soft);
 	}
 	legend,
-	input,
-	.hidden {
+	input {
 		position: absolute;
 		width: 1px;
 		height: 1px;

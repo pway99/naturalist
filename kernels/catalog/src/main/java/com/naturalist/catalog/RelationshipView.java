@@ -31,9 +31,11 @@ import static com.naturalist.observability.Rules.only;
  * @param focus     the id of the entry at the centre, {@code domain/slug}; its node comes first
  * @param questions one for each kind of link the focus has, in each direction, what leads furthest first; empty when no
  *                  link touches the focus
+ * @param complete  false when some domain could not answer: links may be missing, and an entry may be catalogued that
+ *                  is not known here, so no reader may take their absence for a fact
  */
 public record RelationshipView(String focus, List<RelationshipNode> nodes, List<RelationshipLink> links,
-                               List<RelationshipQuestion> questions)
+                               List<RelationshipQuestion> questions, boolean complete)
         implements ReadModel {
 
     private static final Observer observer = Observer.forClass(RelationshipView.class);
@@ -118,7 +120,7 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
                         !relation.from().equals(relation.to()), "linkLeadsAway")))
                 .toList());
         return new RelationshipView(RelationshipNode.idOf(neighbourhood.focus()), List.copyOf(drawn.values()), links,
-                questionsAt(neighbourhood.focus(), leadingAway, drawn, labels));
+                questionsAt(neighbourhood.focus(), leadingAway, drawn, labels), neighbourhood.complete());
     }
 
     /** The questions {@code links} ask at {@code focus}, in order; a question no link answers is not asked. */

@@ -1,7 +1,7 @@
 # The naturalist app: explore, look, record
 
 Status: approved by Pat on 2026-12-30, in three parts. Step 1 is built, and Pat approved its three screens the same day.
-Step 2 is built, and Pat approved it the same day.
+Step 2 is built, and Pat approved it the same day. Step 3 is built; Pat has not tried it yet.
 
 Changes the direction of the [naturalist app design](2026-12-20-naturalist-app-design.md) and replaces part of the
 [shell plan](2026-12-29-naturalist-app-shell-plan.md) (see "What happens to the current plans").

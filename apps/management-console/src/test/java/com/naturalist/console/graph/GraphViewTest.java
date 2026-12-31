@@ -46,7 +46,7 @@ class GraphViewTest {
     @Test
     void of_anUncataloguedNode_readsItsSlugAsWords() {
         GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode, new GraphNode(buckeye, null))),
-                RelationCollection.of(List.of(new Relation(swallowtail, LinkKind.DRINKS_NECTAR, buckeye, null, null)))), LINKER);
+                RelationCollection.of(List.of(new Relation(swallowtail, LinkKind.DRINKS_NECTAR, buckeye, null, null))), true), LINKER);
 
         GraphView.Node node = view.node("plants/aesculus-californica");
         assertThat(node).isNotNull();
@@ -69,7 +69,7 @@ class GraphViewTest {
         GraphView view = view(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(focusNode, new GraphNode(buckeye, null), new GraphNode(nowhere, null))),
                 RelationCollection.of(List.of(new Relation(swallowtail, LinkKind.DRINKS_NECTAR, buckeye, null, null),
-                        new Relation(swallowtail, LinkKind.PROTECTED_BY, nowhere, null, null)))), LINKER);
+                        new Relation(swallowtail, LinkKind.PROTECTED_BY, nowhere, null, null))), true), LINKER);
 
         assertThat(view.node("plants/aesculus-californica").focusable()).isTrue();
         assertThat(view.node("fungi/amanita-muscaria").focusable()).isFalse();
@@ -82,7 +82,7 @@ class GraphViewTest {
         Relation unlabelled = new Relation(swallowtail, null, pipevine, null, null);
 
         GraphView view = view(new Neighbourhood(swallowtail,
-                GraphNodeCollection.of(List.of(focusNode, new GraphNode(pipevine, null))), RelationCollection.of(List.of(drawn, dangling, unlabelled))), LINKER);
+                GraphNodeCollection.of(List.of(focusNode, new GraphNode(pipevine, null))), RelationCollection.of(List.of(drawn, dangling, unlabelled)), true), LINKER);
 
         assertThat(view.links()).extracting(GraphView.Link::label).containsExactly("larva eats");
         assertThat(view.nodes()).hasSize(2);
@@ -97,7 +97,7 @@ class GraphViewTest {
 
     @Test
     void node_null_isNoNode() {
-        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode)), RelationCollection.empty()), LINKER);
+        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode)), RelationCollection.empty(), true), LINKER);
 
         assertThat(view.node(null)).isNull();
     }
@@ -107,7 +107,7 @@ class GraphViewTest {
         PhotoId photo = PhotoId.create();
         GraphNode pictured = new GraphNode(swallowtail,
                 new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, photo));
-        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(pictured)), RelationCollection.empty()), LINKER);
+        GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(pictured)), RelationCollection.empty(), true), LINKER);
 
         assertThat(view.nodes().getFirst().photo()).isEqualTo(photo);
         assertThat(view.nodes().getFirst().withSeenHere(2).photo()).isEqualTo(photo);
@@ -124,7 +124,7 @@ class GraphViewTest {
         GraphView view = view(new Neighbourhood(swallowtail, GraphNodeCollection.of(List.of(focusNode,
                 new GraphNode(pipevine, new NodeSummary(pipevine, "plant", "Pipevine", "Aristolochia californica",
                         null, true, null)),
-                new GraphNode(buckeye, null))), RelationCollection.of(List.of(eats, nectar))), LINKER);
+                new GraphNode(buckeye, null))), RelationCollection.of(List.of(eats, nectar)), true), LINKER);
 
         // an unscoped view writes nothing of the zone overlay, and no address for what cannot be recorded
         assertThat(JsonMapper.builder().build().writeValueAsString(view)).isEqualTo(SNAPSHOT);
@@ -157,7 +157,7 @@ class GraphViewTest {
                 new NodeSummary(swallowtail, "insect", null, null, null, true, null));
 
         GraphView view = view(new Neighbourhood(swallowtail,
-                GraphNodeCollection.of(List.of(brokenFocus, new GraphNode(buckeye, null))), RelationCollection.empty()), LINKER);
+                GraphNodeCollection.of(List.of(brokenFocus, new GraphNode(buckeye, null))), RelationCollection.empty(), true), LINKER);
 
         assertThat(view.focus()).isEqualTo("insects/battus-philenor");
         assertThat(view.nodes()).extracting(GraphView.Node::id).containsExactly("plants/aesculus-californica");
@@ -165,7 +165,7 @@ class GraphViewTest {
 
     @Test
     void of_aViewWithoutItsLinks_isRefused() {
-        assertThatThrownBy(() -> GraphView.of(new RelationshipView("insects/battus-philenor", List.of(), null, List.of())))
+        assertThatThrownBy(() -> GraphView.of(new RelationshipView("insects/battus-philenor", List.of(), null, List.of(), true)))
                 .isInstanceOf(InvariantViolationException.class).hasMessageContaining("view.links");
     }
 

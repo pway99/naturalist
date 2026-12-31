@@ -45,7 +45,7 @@ class ZoneOverlayTest {
         GraphView view = GraphView.of(RelationshipView.of(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(new GraphNode(swallowtail,
                         new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, null)))),
-                RelationCollection.of(List.of())), LINKER, SIGHTINGS));
+                RelationCollection.of(List.of()), true), LINKER, SIGHTINGS));
         ZoneSightings seen = new ZoneSightings(ZoneId.create(),
                 List.of(new ParticipantSeen(swallowtail, 2), new ParticipantSeen(pipevine, 1), new ParticipantSeen(buckeye, 1)),
                 List.of(new PairSeen(swallowtail, pipevine, Map.of(InteractionKind.NECTAR_FROM, 1), 1),

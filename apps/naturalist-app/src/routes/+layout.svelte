@@ -23,7 +23,7 @@
 
 <style>
 	.skip {
-		position: absolute;
+		position: fixed;
 		z-index: 3;
 		left: 1rem;
 		top: -4rem;

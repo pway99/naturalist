@@ -3,6 +3,8 @@
 	import { SITE_NAME } from '#lib/site.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import ConsoleMark from './ConsoleMark.svelte';
+	import LevelPicker from './LevelPicker.svelte';
 
 	/** The page's path inside the app: `/`, `/insects/battus-philenor`. */
 	let { path }: { path: string } = $props();
@@ -12,6 +14,13 @@
 	afterNavigate(() => (open = false));
 	const current = $derived(currentEntry(path));
 	let button: HTMLButtonElement | undefined = $state();
+	let header: HTMLElement | undefined = $state();
+
+	// The open menu lies over the page: it closes when the visitor turns to the page, by keyboard or by a press.
+	const outside = (target: EventTarget | null) => target instanceof Node && !header?.contains(target);
+	function closeFrom(target: EventTarget | null) {
+		if (outside(target)) open = false;
+	}
 
 	function closeOnEscape(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || !open) return;
@@ -20,17 +29,18 @@
 	}
 </script>
 
-<svelte:window onkeydown={closeOnEscape} />
+<svelte:window onkeydown={closeOnEscape} onpointerdown={(event) => closeFrom(event.target)} />
 
-<header>
+<header bind:this={header} onfocusout={(event) => closeFrom(event.relatedTarget)}>
 	<div class="inside">
 		<a class="name" href={resolve('/')}>
 			<svg viewBox="0 0 32 32" aria-hidden="true">
 				<circle cx="16" cy="16" r="16" />
 				<path d="M16 11v12M16 15c-2-5-8-5-8-1s6 4 8 1c2-5 8-5 8-1s-6 4-8 1" />
 			</svg>
-			{SITE_NAME}
+			<span class="words">{SITE_NAME}</span>
 		</a>
+		<LevelPicker />
 		<button
 			bind:this={button}
 			type="button"
@@ -53,8 +63,7 @@
 							<!-- A console page, outside the client: a full page load. -->
 							<a href={entry.console} rel="external">
 								{entry.label}
-								<span class="out" aria-hidden="true">↗</span>
-								<span class="hidden">(opens the console)</span>
+								<ConsoleMark />
 							</a>
 						{/if}
 					</li>
@@ -65,7 +74,11 @@
 </header>
 
 <style>
+	/* It stays in reach while the page scrolls; app.css holds its height for what scrolls under it. */
 	header {
+		position: sticky;
+		z-index: 2;
+		top: 0;
 		background: var(--header);
 		border-bottom: 1px solid var(--pill-bar);
 	}
@@ -74,7 +87,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.6rem 1.5rem;
+		gap: 0.6rem 0.75rem;
 		max-width: 80rem;
 		margin: 0 auto;
 		padding: 0.9rem 2rem 0.6rem;
@@ -82,6 +95,8 @@
 	.name {
 		display: flex;
 		align-items: center;
+		/* the level and the menu button stand together at the right */
+		margin-right: auto;
 		gap: 0.6rem;
 		color: var(--ink);
 		font-family: var(--display-font);
@@ -154,18 +169,6 @@
 		background: var(--card);
 		font-weight: 600;
 	}
-	.out {
-		font-size: 0.75rem;
-		color: var(--ink-soft);
-	}
-	.hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 	@media (max-width: 52rem) {
 		.inside {
 			padding: 0.6rem 1rem;
@@ -181,7 +184,19 @@
 			margin-left: 0;
 		}
 		nav.open {
+			/* it hangs from the bar, over the page: opening or closing it moves nothing under a finger */
+			position: absolute;
+			top: 100%;
+			right: 0;
+			left: 0;
 			display: block;
+			box-sizing: border-box;
+			background: var(--header);
+			border-bottom: 1px solid var(--pill-bar);
+			padding: 0 1rem 0.6rem;
+			/* a long menu scrolls by itself: the bar does not move */
+			max-height: calc(100dvh - var(--bar-height));
+			overflow-y: auto;
 		}
 		ul {
 			flex-direction: column;
@@ -192,18 +207,15 @@
 			font-size: 1.05rem;
 		}
 	}
-	/* The mark, the name and the button fit one line of a phone. */
+	/* The mark, the level and the button fit one line of a phone: the name is read by a screen reader only. */
 	@media (max-width: 40rem) {
-		.inside {
-			column-gap: 0.5rem;
-		}
-		.name {
-			gap: 0.4rem;
-			font-size: 1.1rem;
-		}
-		.name svg {
-			width: 1.6rem;
-			height: 1.6rem;
+		.words {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	}
 </style>

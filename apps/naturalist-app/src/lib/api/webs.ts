@@ -1,4 +1,4 @@
-import { loadGraph, type GraphAnswer } from './graph';
+import { isPartial, loadGraph, type GraphAnswer } from './graph';
 
 /** The webs already seen, so that moving back to one asks the server nothing. */
 export class Webs {
@@ -10,13 +10,13 @@ export class Webs {
 		this.#load = load;
 	}
 
-	/** The web around `focus`, or the one the server features when none is given. A refusal is not kept. */
+	/** The web around `focus`, or the one the server features when none is given. A refusal is not kept, nor a web with parts missing. */
 	around(focus?: string, fetchFn?: typeof fetch): Promise<GraphAnswer> {
 		const asked = focus ?? '';
 		const kept = this.#kept.get(asked);
 		if (kept) return kept;
 		const answer = this.#load(focus, fetchFn).then((got) => {
-			if (got.kind === 'view') this.#kept.set(got.view.focus, answer);
+			if (got.kind === 'view' && !isPartial(got.view)) this.#kept.set(got.view.focus, answer);
 			else this.#kept.delete(asked);
 			return got;
 		});
