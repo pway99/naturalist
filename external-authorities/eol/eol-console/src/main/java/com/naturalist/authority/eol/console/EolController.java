@@ -99,7 +99,7 @@ public class EolController {
                 .isPresent(found, "taxonFound"))
                 .observe(Level.INFO)
                 .isNotValid()) {
-            return notFound(response, model, "No EOL page " + NamedValues.value(pageId), "/eol");
+            return unplaced(pageId, model, response);
         }
         EolTaxon taxon = found.get();
         if (methodObserver.state(i -> i
@@ -140,6 +140,41 @@ public class EolController {
     }
 
     /**
+     * A page the hierarchy does not hold: its facts alone, since EOL keeps facts under pages outside its hierarchy; one
+     * without facts either is a 404.
+     */
+    private String unplaced(EolPageId pageId, Model model, HttpServletResponse response) {
+        MethodObserver methodObserver = observer.forMethod("unplaced");
+        String missing = "No EOL page " + NamedValues.value(pageId);
+        Optional<EolPageTraits> facts = traits.pageTraits().forPage(pageId);
+        if (methodObserver.state(i -> i
+                .isPresent(facts, "factsFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, missing, "/eol");
+        }
+        EolPageTraits read = facts.get();
+        if (methodObserver.state(i -> i
+                .readModel(read, "pageTraits"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notFound(response, model, missing, "/eol");
+        }
+        List<EolPageTraits.Entry> entries = read.groups().stream()
+                .flatMap(group -> group.first().stream())
+                .toList();
+        EolUnplacedPage view = new EolUnplacedPage(read, EolNames.of(read.terms(), pages.pages(entries)));
+        if (methodObserver.state(i -> i
+                .readModel(view, "view"))
+                .observe(Level.WARN)
+                .isNotValid()) {
+            return notFound(response, model, missing, "/eol");
+        }
+        model.addAttribute("view", view);
+        return "eol/unplaced";
+    }
+
+    /**
      * The clade and rank rows over {@code lineage}, as the tree of life lays our clades on it; null, counted at WARN,
      * when the view it answers fails its own invariants: the page renders without the rows.
      */
@@ -154,7 +189,10 @@ public class EolController {
         return EolContextBar.of(tree);
     }
 
-    /** Every fact of one kind on a page, own first; {@code term} is the predicate's slug. */
+    /**
+     * Every fact of one kind on a page, own first; {@code term} is the predicate's slug. A page the hierarchy does not
+     * hold shows its facts too, and is a 404 when it has none of that kind.
+     */
     @GetMapping("/pages/{pageId}/traits/{term}")
     String facts(@PathVariable(required = false) EolPageId pageId, @PathVariable EolTermName term,
                  @RequestParam(defaultValue = "0") Integer page, Model model, HttpServletResponse response) {
@@ -170,15 +208,15 @@ public class EolController {
         Optional<EolTaxon> found = hierarchy.taxa().byPageId(pageId);
         Optional<EolTerm> predicate = traits.terms().getByName(term);
         if (methodObserver.state(i -> i
-                .isPresent(found, "taxonFound")
                 .isPresent(predicate, "termFound"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return notFound(response, model, "No such EOL facts", found.isPresent() ? back : "/eol");
         }
+        EolTaxon taxon = found.orElse(null);
         // a stored taxon or term that fails its invariants is our own data out of step
         if (methodObserver.state(i -> i
-                .namedEntity(found.get(), "taxon")
+                .namedEntityOrNull(taxon, "taxon")
                 .namedEntity(predicate.get(), "predicate"))
                 .observe(Level.WARN)
                 .isNotValid()) {
@@ -191,6 +229,12 @@ public class EolController {
                 .whenValid(() -> Pages.validRows(traitRows,
                         methodObserver.validState(Level.WARN, (s, row) -> s.namedEntity(row, "trait"))))
                 .otherwise(() -> Pages.empty(request));
+        if (taxon == null && methodObserver.state(i -> i
+                .notEmpty(read.content(), "factsFound"))
+                .observe(Level.INFO)
+                .isNotValid()) {
+            return notFound(response, model, "No such EOL facts", "/eol");
+        }
         AttributionCollection attributions = read.content().isEmpty()
                 ? AttributionCollection.empty()
                 : traits.traits().attributions(TraitCollection.of(read.content()));
@@ -209,7 +253,7 @@ public class EolController {
         }
         Page<EolPageTraits.Entry> facts = new Page<>(entries, read.pageNumber(), read.pageSize(),
                 read.pagesAheadKnown(), read.moreBeyondLookahead());
-        EolFactsPage view = new EolFactsPage(found.get(), predicate.get(), facts,
+        EolFactsPage view = new EolFactsPage(pageId, taxon, predicate.get(), facts,
                 EolNames.of(pages.terms(entries), pages.pages(entries)));
         if (methodObserver.state(i -> i
                 .readModel(view, "view"))

@@ -67,7 +67,8 @@ class InsectsGeneraTemplateTest {
                 output);
 
         assertThat(output.toString()).isNotBlank()
-                .contains("href=\"/eol/lookup?name=" + NamedValues.value(anyGenus.genus()) + "&amp;rank=genus\"");
+                .contains("href=\"/eol/pages/" + NamedValues.value(anyGenus.eolPage()) + "\"")
+                .doesNotContain("/eol/lookup");
     }
 
     @Test

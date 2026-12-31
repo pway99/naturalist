@@ -33,6 +33,8 @@ eol-console           — the /eol pages (an adapter): taxon pages with their at
                         A taxon page carries the catalogue's two-row context bar (EolContextBar), read off
                         library's TreeOfLifeQuery.outlineOf(lineage): our clades link back to their clade pages,
                         plain nodes to /eol/pages. Links out to eol.org and partners open in a new tab
+                        A page the imported hierarchy does not hold but TraitBank has facts for (the bird orders)
+                        shows those facts alone (EolUnplacedPage); one with neither is a 404
 apps/eol-importer     — loads a release into Postgres; see apps/CLAUDE.md
 ```
 

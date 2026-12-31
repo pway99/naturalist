@@ -67,7 +67,7 @@
 
     <h1>${commonName}</h1>
     @if(!binomial.isBlank())
-        @template.components.eolFacts(name = binomial, rank = "species")
+        @template.components.eolFacts(name = binomial, rank = "species", page = species.eolPage() == null ? null : species.eolPage().value())
     @endif
     @template.components.graphLink(domain = "insects", slug = species.name().value())
 
