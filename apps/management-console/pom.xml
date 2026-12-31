@@ -268,6 +268,11 @@
             <groupId>com.naturalist</groupId>
             <artifactId>garden-repository-rdbms</artifactId>
         </dependency>
+        <!-- The clues of the naturalist app's organism pages, drawn from EOL's records and the organism domains. -->
+        <dependency>
+            <groupId>com.naturalist</groupId>
+            <artifactId>clues-core</artifactId>
+        </dependency>
         <!-- The shared /identify page and the pipeline behind it, which hands each photo to the organism domain whose
              IdentificationReceiver anchors it. -->
         <dependency>
@@ -487,8 +492,8 @@
             <artifactId>usage-test-context</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- The EOL page backfill's test places the four organism catalogues on EOL's test hierarchy. Arachnids
-             has no test-context facade, and the vertebrates' one gives no command: each core's test-jar registers the
+        <!-- The EOL page backfill's test places the four organism catalogues on EOL's test hierarchy. The
+             arachnids' and the vertebrates' test-context facades give no command: each core's test-jar registers the
              contexts. -->
         <dependency>
             <groupId>com.naturalist</groupId>

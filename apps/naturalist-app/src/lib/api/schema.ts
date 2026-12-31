@@ -1,5 +1,37 @@
 // Written by OpenApiDocumentTest (apps/naturalist-rest-api) from the API's read models. Do not edit.
 
+export type ClueAnswerView = {
+	credit: ClueCredit;
+	focusable: boolean;
+	id: string | null;
+	invitation: Description | null;
+	label: string;
+	records: number;
+	says: Description;
+	scientificName: string;
+	url: string | null;
+};
+
+export type ClueCredit = {
+	collector: string;
+	collectorLink: string | null;
+	original: string;
+	originalLink: string | null;
+	record: string;
+};
+
+export type ClueView = {
+	answer: ClueAnswerView;
+	kind: string;
+	prompt: Description;
+};
+
+export type CluesView = {
+	clues: ClueView[];
+	complete: boolean;
+	focus: string;
+};
+
 export type Description = {
 	elementary: string;
 	preschool: string;
@@ -187,6 +219,10 @@ export type RelationshipView = {
 
 /** What each route takes and answers. */
 export type Routes = {
+	'/api/v1/clues': {
+		takes: { query: { focus?: string | null } };
+		answer: CluesView;
+	};
 	'/api/v1/graph': {
 		takes: { query: { focus?: string | null } };
 		answer: RelationshipView;

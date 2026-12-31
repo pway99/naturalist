@@ -294,10 +294,11 @@ Trait reads are not cached, so the running app sees a promoted release at once.
 
 ### Adding the index on the page a trait names (one-off)
 
-The clues, which are coming and not in the app yet, will ask which records name an organism (who eats it, who visits it). A
-database whose `eol_traits` was loaded by an importer older than this change has no index for that read. Run this
-migration before starting the new version, with the same `-f` files you start the stack with. It adds the index `trait_object_page`, changes no data, and is safe to run twice. It reads the whole
-`trait` table once, and the running app can keep reading meanwhile.
+This version serves the clues, which ask which records name an organism (who eats it, who visits it). A database whose
+`eol_traits` was loaded by an importer older than this change has no index for that read. This migration is required
+before the first start of this version. Run it with the same `-f` files you start the stack with. It adds the index
+`trait_object_page`, changes no data, and is safe to run twice. It reads the whole `trait` table once, and the running app
+can keep reading meanwhile.
 
 ```bash
 docker compose up -d db
@@ -307,12 +308,12 @@ docker compose up -d db
 docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-30-eol-trait-object-index.sql
 ```
 
-A successful run prints `NOTICE:  trait_object_page is in place` and ends with `DO`. Skipping it breaks nothing
-today; once the clues are there, each would read the whole table. And `db-init` does not report it: it compares columns,
-not indexes.
+A successful run prints `NOTICE:  trait_object_page is in place` and ends with `DO`. Without the index each
+lookup reads the whole table: it times out, the app says it could not load the clues, and the reads load the database.
+`db-init` does not report a missing index: it compares columns, not indexes.
 
-A release loaded by the new version's importer has the index already. After a `traits rollback` to an older release, run the
-migration again.
+A release loaded by this version's importer has the index already. After a `traits rollback` to a release without it, the
+migration is required again: run it at once.
 
 A database seeded before this change, other than through `2026-12-29-add-vertebrates.sql` as it is now, may lack the EOL pages
 of the nine bird orders. The backfill cannot place them, because EOL's imported tree does not hold them. This fills those

@@ -111,6 +111,9 @@ can describe. Chemistry compounds, climate thresholds, plants, organisms: all of
 **Every domain api depends on this.** If you are building a new named entity and it does
 not have a `Description`, that is a deliberate omission worth questioning.
 
+`CommonName.english(commonNames)` is the one rule for which common name labels an entry; without one, use the scientific
+name.
+
 ```java
 import com.naturalist.fieldnotes.Description;
 ```
@@ -145,6 +148,18 @@ only in narrative records.
 `OrganismRefCriteria` is what a mapper is asked with to find the rows that point at an organism: the three
 columns that store its `EntityRef`. Build it with `OrganismRefCriteria.of(ref, rank)`. Other references, such as a
 compound's, have no rank and cannot be looked up with it.
+
+`OrganismPages` answers which catalogued organism (`CataloguedOrganism`, of any rank, with its `OrganismGroup`) stands on
+an EOL page, in a fixed number of reads. Each organism core that catalogues by EOL page implements it
+(`InsectsOrganismPages`, and the same in plants, arachnids and vertebrates); the caller holds the time limit and the
+breaker the calls run in, which may be around several at once (`ClueQueryImpl` holds one of each around a whole lookup).
+
+`RelationshipGraph.linksTouching(refs)` answers the links `touching(refs)` keeps and nothing about their ends
+(`EntityLinks`), for a caller that only asks whether two entries are linked. It says whether every domain answered: a
+caller that decides from a missing link checks `complete` first.
+
+`AppLinks` is the one rule for where the naturalist app sends a reader for an entry: the app's own page (`AppRefLinker`),
+else the console's (`EntityRefLinker`), else null. It is a plain class: whoever needs it builds it from the linker beans.
 
 ### catalog-inmem  (`com.naturalist.catalog.inmem`)
 

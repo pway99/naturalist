@@ -268,6 +268,53 @@ class RelationshipGraphTest {
     }
 
     @Test
+    void linksTouching_keepsWhatTouchingKeeps_andDescribesNothing() {
+        Relation larvaEats = link(a, LinkKind.LARVA_EATS, p);
+        Relation inheritedElsewhere = new Relation(c, LinkKind.LARVA_EATS, a, null, ref(INSECTS, "a-genus"));
+        RelationshipGraph graph = graph(
+                new NotDescribing(PLANTS),
+                new Fake(INSECTS, List.of(larvaEats, larvaEats, inheritedElsewhere), List.of(), false));
+
+        EntityLinks links = graph.linksTouching(Set.of(a));
+
+        assertThat(links.relations()).isEqualTo(graph.touching(Set.of(a)).relations());
+        assertThat(links.relations().stream()).containsExactly(larvaEats);
+        assertThat(links.complete()).isTrue();
+        // one refused describe, touching's own: linksTouching asks nobody what its entries are
+        assertThat(counts.checks("RelationshipGraph.invokeQuietly.describe")).hasSize(1);
+    }
+
+    @Test
+    void linksTouching_aFailingProvider_isLeftOutAndNotComplete() {
+        Relation larvaEats = link(a, LinkKind.LARVA_EATS, p);
+        RelationshipGraph graph = graph(
+                new Fake(PLANTS, List.of(), List.of(), true),
+                new Fake(INSECTS, List.of(larvaEats), List.of(), false));
+
+        EntityLinks links = graph.linksTouching(Set.of(a));
+
+        assertThat(links.relations().stream()).containsExactly(larvaEats);
+        assertThat(links.complete()).isFalse();
+    }
+
+    @Test
+    void linksTouching_noRefs_isEmptyAndComplete() {
+        EntityLinks links = graph(new Fake(INSECTS, List.of(), List.of(), true)).linksTouching(Set.of());
+
+        assertThat(links.relations().isEmpty()).isTrue();
+        assertThat(links.complete()).isTrue();
+    }
+
+    @Test
+    void linksTouching_aBrokenRef_isRefusedAndCounted() {
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(), false));
+
+        assertThatThrownBy(() -> graph.linksTouching(Set.of(new EntityRef(INSECTS, null))))
+                .isInstanceOf(InvariantViolationException.class);
+        assertThat(counts.violationsUnder("RelationshipGraph.linksTouching")).isNotEmpty();
+    }
+
+    @Test
     void around_dedupesTheSameLinkFromBothRounds() {
         Relation larvaEats = link(a, LinkKind.LARVA_EATS, p);
         RelationshipGraph graph = graph(new Fake(INSECTS, List.of(larvaEats), List.of(), false));

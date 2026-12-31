@@ -501,6 +501,11 @@
             </dependency>
             <dependency>
                 <groupId>com.naturalist</groupId>
+                <artifactId>arachnids-test-context</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
                 <artifactId>arachnids-console</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -574,6 +579,27 @@
             <dependency>
                 <groupId>com.naturalist</groupId>
                 <artifactId>climate-repository-test</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- CLUES -->
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clues-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clues-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clues-rest-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.naturalist</groupId>
+                <artifactId>clues-test-context</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- FUNGI -->

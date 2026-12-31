@@ -78,8 +78,10 @@ class SecurityConfiguration {
                                 .requestMatchers("/", "/css/**", "/js/**", "/images/**", "/error",
                                         "/login", "/register", "/verify", "/reset/**", "/graph").permitAll()
                                 // The naturalist app's public reads (ADR-030): the relationship graph and the
-                                // insect cards, as the console's /graph and /insects pages are public.
-                                .requestMatchers(HttpMethod.GET, "/api/v1/graph", "/api/v1/insects/**").permitAll()
+                                // insect cards, as the console's /graph and /insects pages are public, and the
+                                // clues, which are public reference data and the same for every visitor.
+                                .requestMatchers(HttpMethod.GET, "/api/v1/graph", "/api/v1/clues", "/api/v1/insects/**")
+                                .permitAll()
                                 // The paid vision feature: identification requires the VISION entitlement.
                                 // (Anonymous callers are bounced to login; a signed-in BROWSE_ONLY
                                 // naturalist gets 403 — they lack the authority.)

@@ -1,6 +1,7 @@
 package com.naturalist.console.resilience;
 
 import com.naturalist.authority.eol.ZenodoHierarchyPublications;
+import com.naturalist.clues.ClueQueryImpl;
 import com.naturalist.metrics.prometheus.PrometheusMetricsSource;
 import com.naturalist.observation.filesystem.FilesystemImageStore;
 import com.naturalist.resilience.Resilience;
@@ -30,6 +31,14 @@ import java.util.List;
  *       timeout (a fan-out is on the request path; anything slower belongs on
  *       a worker) plus a circuit breaker so a consistently failing provider
  *       stops being called for thirty seconds before the next probe.</li>
+ *   <li><b>{@code clues.lookup}</b> — bounds the whole lookup of an organism's clues
+ *       ({@code ClueQueryImpl.STRATEGY}), a handful of reads on the request path: breaker around a one-second
+ *       timeout around a {@code BulkheadConfig} permit (3 concurrent, 250&nbsp;ms wait), no retry. The permit
+ *       is inside the timeout because a timeout does not stop the work it gives up on: an abandoned lookup keeps
+ *       its permit until its work ends, so slow lookups hold three of the pool's connections at most, besides
+ *       what {@code catalog.fanout} gave up on. Clues are an extra to a page that is whole without them, so a slow or failing
+ *       database is answered as "could not be loaded" and the page stands. The graph's own
+ *       {@code catalog.fanout} still bounds each domain's links inside it.</li>
  *   <li><b>{@code eol.hierarchy.publications}</b> — bounds the daily DH release check's Zenodo request
  *       ({@code ZenodoHierarchyPublications.STRATEGY}): a 20&nbsp;s timeout of class {@code BACKGROUND}, since the
  *       check runs on a schedule and no visitor waits on it (Pat's ruling on PL-30), over the adapter's own
@@ -155,6 +164,30 @@ public class ResilienceConfiguration {
                 80.0f,
                 Duration.ofSeconds(30),
                 5);
+    }
+
+    @Bean
+    TimeoutConfig cluesLookupTimeout() {
+        return new TimeoutConfig(ClueQueryImpl.STRATEGY, Duration.ofSeconds(1));
+    }
+
+    @Bean
+    CircuitBreakerConfig cluesLookupCircuitBreaker() {
+        return new CircuitBreakerConfig(
+                ClueQueryImpl.STRATEGY,
+                50.0f,
+                Duration.ofSeconds(1),
+                80.0f,
+                Duration.ofSeconds(30),
+                5);
+    }
+
+    @Bean
+    ResilienceConfig.BulkheadConfig cluesLookupBulkhead() {
+        // A lookup that timed out still runs, and holds a pooled connection until its query ends. Taken inside the
+        // timeout, the permit is held as long, so slow lookups take three connections at most and the graph keeps
+        // the rest. A fourth lookup waits 250 ms, time for a healthy one to end, and is then answered as not complete.
+        return new ResilienceConfig.BulkheadConfig(ClueQueryImpl.STRATEGY, 3, Duration.ofMillis(250));
     }
 
     @Bean

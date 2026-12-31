@@ -4,12 +4,11 @@ import com.naturalist.observability.Observer;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
  * The relationship graph as the naturalist app reads it: the same {@link GraphQuery} as the console's, except that an
- * entry the app has a page for links there ({@link AppRefLinker}) and every other entry links to the console page. So
+ * entry the app has a page for links there and every other entry links to the console page ({@link AppLinks}). So
  * the app opens what it can show itself, and nothing else changes for the console's own graph.
  */
 @Component
@@ -21,12 +20,7 @@ class AppGraphQuery {
 
     AppGraphQuery(RelationshipGraph graph, EntityRefLinker consoleLinker, List<AppRefLinker> appLinkers,
                   SightingLinker sightings) {
-        List<AppRefLinker> linkers = List.copyOf(appLinkers);
-        this.graphQuery = new GraphQuery(graph, ref -> linkers.stream()
-                .map(linker -> linker.appLinkFor(ref))
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElseGet(() -> consoleLinker.linkFor(ref)), sightings);
+        this.graphQuery = new GraphQuery(graph, new AppLinks(consoleLinker, appLinkers)::linkFor, sightings);
     }
 
     /** {@link GraphQuery#around}, with the app's links. */

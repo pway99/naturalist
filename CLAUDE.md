@@ -89,7 +89,7 @@ domains/
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
                       — and, for a domain the naturalist app reads, <domain>-rest-api (insects-rest-api first:
                         the species card at /api/v1/insects/species/{slug}, and the AppRefLinker that sends the
-                        app's graph to /app/insects/<slug>)
+                        app's graph to /app/insects/<slug>; clues-rest-api, the clues of an entry at /api/v1/clues)
   ecology/            — a naturalist's private journal: sightings, stakeouts and stories, and the admin's
                         review queue through which a shared journal photo reaches an organism page
                         (ecology-api, -core, -repository-test, -repository-rdbms, -test-context, -console)
@@ -97,6 +97,8 @@ domains/
                         between its rungs; clades-core also implements library's
                         TreeOfLifeQuery port over EOL's tree (Pat's ruling C, 2026-12-08),
                         and clades-test-context serves it to other domains' tests
+  clues/              — questions an organism's interaction records can answer, drawn from EOL's TraitBank and the
+                        organism domains' catalogues (clues-api, -core, -test-context, -rest-api; nothing stored, no console)
   photos/             — the one photo store: every stored photo once (Photo, PhotoId), referenced by id from
                         the journal, zones and organism pages, served at /photos/{id} and its tile to
                         whoever may see it (photos-api, -core, -repository-test, -repository-rdbms,
@@ -175,6 +177,16 @@ ecology-console             →  ecology-api, ecology-core, catalog, zone-api, o
                                submitted notice's flash attribute), spring-context
 clades-api                  →  framework, identifiers, field-notes, authority, eol-api
 clades-core                 →  clades-api, library-api, eol-api
+clues-api                   →  framework, identifiers, field-notes, catalog
+clues-core                  →  clues-api, eol-api, catalog (OrganismPages, RelationshipGraph), taxonomy (RankName: which
+                               answers are species), identifiers, field-notes, framework; insects-, plants-, arachnids-,
+                               vertebrates- and eol-test-context in its tests only
+clues-test-context          →  clues-api, clues-core, insects-, plants-, arachnids-, vertebrates- and eol-test-context,
+                               framework-test
+clues-rest-api              →  clues-api, catalog (AppLinks), field-notes, framework, spring-web, spring-webmvc,
+                               spring-context; clues-test-context in its tests only; never naturalist-rest-api, clues-core or a console
+arachnids-test-context      →  arachnids-api, arachnids-core, arachnids-repository-test, and the test contexts
+                               arachnids-core's own tests use
 eol-core                    →  eol-api
 eol-repository-test         →  eol-api
 eol-repository-rdbms        →  eol-api
@@ -182,7 +194,7 @@ eol-console                 →  eol-api, library-api (TreeOfLifeQuery: a taxon 
                                spring-web
 eol-importer                →  eol-api, eol-repository-rdbms (for the schema file), persistence
 naturalist-rest-api         →  catalog, framework, field-notes, spring-web, spring-webmvc, spring-context, springdoc,
-                               insects-rest-api (and, as they arrive, every other <domain>-rest-api and the apis its
+                               clues-rest-api, insects-rest-api (and, as they arrive, every other <domain>-rest-api and the apis its
                                cross-domain routes read); insects-test-context in its tests only; never
                                management-console or any *-console
 insects-rest-api            →  insects-api, catalog (AppRefLinker), framework, identifiers, spring-web, spring-webmvc,
@@ -253,7 +265,7 @@ Rules:
    `taxonomy` in arachnids, ecology, identification, insects, library, microbes, plants, vertebrates and worms; `observation` in
    arachnids, ecology, identification, insects, photos, plants, vertebrates and zone; `habitat` in insects; `biogeography` in
    plants; `measurements` in chemistry, ecology, microbes, sensors, soil, weather and zone; `catalog` in arachnids,
-   chemistry, ecology, identification, insects, library, plants and vertebrates; `authority` in clades, insects, library and `eol-api`; `eol-api` in
+   chemistry, clues, ecology, identification, insects, library, plants and vertebrates; `authority` in clades, insects, library and `eol-api`; `eol-api` in
    clades, identification and library. The organism apis (insects, plants, arachnids, vertebrates) never depend on `eol-api`: what
    they need of EOL is a shared named value in `identifiers` (`EolPageId`), used directly (Pat, 2026-12-17).
 2. core may import another domain's **api** only — never its core, repository-test, or
