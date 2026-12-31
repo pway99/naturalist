@@ -33,14 +33,13 @@ class EolTraitEntityRepositoryRdbmsIT implements EolTraitRepositoryTest {
     }
 
     /**
-     * The contract writes the record's association term to the in-memory source only; the database adapter refuses
-     * a term it does not hold, so that term and the contributor's are written here too, inside the test's
-     * rolled-back transaction.
+     * The database adapter refuses a term it does not hold, and the sample does not hold the contributor the contract's
+     * record names, so that term is written here, inside the test's rolled-back transaction.
      */
     @Override
     public EolTrait newEntity() {
         EolTrait entity = EolTraitRepositoryTest.super.newEntity();
-        writeTermsOf(rdbms.mapper(EolTermMapper.class), EolTraitRepositoryTest.visitsFlowersOf(), person(CONTRIBUTOR));
+        writeTermsOf(rdbms.mapper(EolTermMapper.class), person(CONTRIBUTOR));
         return entity;
     }
 

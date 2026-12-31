@@ -199,8 +199,18 @@ class AdminCatalogControllerWebMvcTest {
                 .andExpect(redirectedUrl("/admin/catalog"))
                 .andReturn().getFlashMap().get("backfill");
 
-        // every seed rank EOL's seed places already holds its page, so the shared seed is left as it was
+        // every seed rank already holds its page, so the shared seed is left as it was
         assertThat(report).asString().startsWith("0 pages written");
+    }
+
+    @Test
+    void admin_catalog_afterABackfill_showsItsNotice() throws Exception {
+        String html = mockMvc.perform(get("/admin/catalog").flashAttr("backfill", "No release is imported.")
+                .with(user("naturalist").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("<p>No release is imported.</p>");
     }
 
     @Test

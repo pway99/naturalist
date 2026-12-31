@@ -3,6 +3,7 @@ package com.naturalist.authority.eol.traits;
 import com.naturalist.authority.OnlineSource;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PageTraitsCollection;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.AttributionCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Pages;
@@ -74,7 +75,7 @@ class EolTraitQueryImplTest {
     void pageTraits_apisMellifera_groupsOwnAndInherited() {
         EolPageTraits view = query.pageTraits().forPage(Pages.ApisMellifera).orElseThrow();
 
-        assertThat(view.groups()).hasSize(13);
+        assertThat(view.groups()).hasSize(15);
         assertThat(view.groups().getFirst().predicate().uri()).isEqualTo(Terms.BodyLength.uri);
         assertThat(view.groups().getFirst().ownCount()).isEqualTo(2);
         assertThat(view.groups().getFirst().first()).hasSize(2);
@@ -286,6 +287,22 @@ class EolTraitQueryImplTest {
     void releases_findByNameSet_skipsUnknown() {
         assertThat(query.releases().findByNameSet(Set.of(TestEolTraitIdentifiers.Releases.June2026.name)).size())
                 .isEqualTo(1);
+    }
+
+    @Test
+    void partners_answerWhoIsRecordedWithThePage() {
+        PartnerCollection partners = query.traits().partners(new EolPartnerSearch(Pages.BattusPhilenor,
+                Set.of(Terms.PreyOn.uri), Set.of()));
+
+        assertThat(partners.stream()).containsExactly(new EolPartner(EolPartner.Side.OBJECT, Pages.ArgiopeAurantia,
+                Terms.PreyOn.uri, 1, EolTraitName.of("r20-pk130045329"), 0, null));
+    }
+
+    @Test
+    void partners_rejectsNull() {
+        assertThatThrownBy(() -> query.traits().partners(null)).isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("search");
+        assertThat(nte.counts().violations("EolTraitRecordQueryImpl.partners.search")).hasSize(1);
     }
 
     @Test

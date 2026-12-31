@@ -252,24 +252,21 @@ class EolTaxonQueryImpl
     }
 
     /**
-     * The same six selects at most as {@link #place}, for every proposal together: the names of all of them are matched
-     * at once and the lineages of every match read at once, then each proposal is placed over those rows alone, by
-     * the same rules.
+     * The same five selects at most as {@link #place(EolProposedLineage, EolHierarchyRelease)}, for every proposal
+     * together: the names of all of them are matched at once and the lineages of every match read at once, then each
+     * proposal is placed over those rows alone, by the same rules.
      */
     @Override
-    public Map<EolProposedLineage, EolPlacement> placeAll(Set<EolProposedLineage> proposed) {
+    public Map<EolProposedLineage, EolPlacement> placeAll(Set<EolProposedLineage> proposed, EolHierarchyRelease release) {
         MethodObserver methodObserver = observer().forMethod("placeAll");
         methodObserver.arguments(i -> i
-                .observableCollection(proposed, "proposed"))
+                .observableCollection(proposed, "proposed")
+                .namedEntity(release, "release"))
                 .throwWhenInvalid();
         Map<EolProposedLineage, EolPlacement> placements = new LinkedHashMap<>();
         if (proposed.isEmpty()) {
             return placements;
         }
-        Optional<EolHierarchyRelease> current = releases.current();
-        methodObserver.state(i -> i.isTrue(current.isPresent(), "currentRelease"))
-                .throwWhenInvalid(() -> new IllegalStateException("no EOL hierarchy release is imported"));
-        EolReleaseName release = current.orElseThrow().name();
 
         // every proposal's names, one after another; each proposal's own run is found again by its offset
         List<EolProposedLineage> lineages = List.copyOf(proposed);
@@ -285,7 +282,7 @@ class EolTaxonQueryImpl
             int from = offsets.get(at);
             int to = at + 1 < lineages.size() ? offsets.get(at + 1) : allNames.size();
             placements.put(lineages.get(at), Rules.placement(methodObserver, allNames.subList(from, to),
-                    matches.subList(from, to), lineagesByTaxon, release));
+                    matches.subList(from, to), lineagesByTaxon, release.name()));
         }
         return placements;
     }

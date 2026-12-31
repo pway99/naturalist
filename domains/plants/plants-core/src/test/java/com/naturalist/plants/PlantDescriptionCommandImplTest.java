@@ -107,7 +107,7 @@ class PlantDescriptionCommandImplTest {
         PlantOrder stored = nte.get(PlantQuery.class).orders().getByName(LAMIALES).orElseThrow();
         assertThat(stored.description().preschool()).isNotEqualTo(Description.PLACEHOLDER.preschool());
         assertThat(stored.eolPage()).isNull();
-        assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
+        assertThat(nte.counts().violations("PlantDescriptionCommandImpl.describe.pageFree")).hasSize(1);
     }
 
     @Test

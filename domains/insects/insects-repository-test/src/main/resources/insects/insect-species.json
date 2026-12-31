@@ -79,6 +79,7 @@
   },
   {
     "name": "bagrada-hilaris",
+    "eolPage": "66877727",
     "genusName": "bagrada",
     "epithet": "hilaris",
     "description": {
@@ -426,6 +427,7 @@
   "ecologicalSignificance" : null
 }, {
   "name" : "vanessa-cardui",
+  "eolPage" : "156096",
   "genusName" : "vanessa",
   "epithet" : "cardui",
   "description" : {

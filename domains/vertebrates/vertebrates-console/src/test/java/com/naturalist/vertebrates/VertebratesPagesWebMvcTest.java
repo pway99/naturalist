@@ -104,6 +104,9 @@ class VertebratesPagesWebMvcTest {
 
     @Test
     void aBirdOrderWithNoEolPage_showsItsOtherSource_andNoEolLink() throws Exception {
+        VertebrateOrderTestEntitySource orders = database.getNamed(VertebrateOrderTestEntitySource.class);
+        orders.update(orders.getByName(VertebrateOrderName.of("passeriformes")).orElseThrow().withEolPage(null));
+
         assertThat(page("/vertebrates/orders/passeriformes"))
                 .contains("<h2>Sources</h2>")
                 .contains("naturalist-citation")

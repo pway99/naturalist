@@ -101,6 +101,22 @@ public interface EolTraitEntityCollections {
         }
     }
 
+    /** Who is recorded with a page, one entry per predicate and partner. */
+    final class PartnerCollection extends BehavioralCollection<EolPartner> {
+
+        PartnerCollection(Collection<EolPartner> items) {
+            super(items);
+        }
+
+        public static PartnerCollection of(Collection<EolPartner> items) {
+            return new PartnerCollection(items);
+        }
+
+        public static PartnerCollection empty() {
+            return new PartnerCollection(List.of());
+        }
+    }
+
     final class TermCollection extends BehavioralCollection<EolTerm> {
 
         TermCollection(Collection<EolTerm> items) {

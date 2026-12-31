@@ -115,6 +115,49 @@ interface EolTraitMapper {
     int countByPageAndPredicateInWindow(@Param("pageId") Long pageId, @Param("predicate") String predicate,
                                         @Param("skip") int skip, @Param("window") int window);
 
+    /**
+     * The page-valued records the page is on either side of, counted per side, predicate and the page on the other side,
+     * most records first within each side and predicate. Each side is an arm of its own, so each reads its own index
+     * ({@code trait_page_predicate}, {@code trait_object_page}); a record of the page about itself comes from both.
+     * SUBJECT is put before OBJECT by the descending order of the words. Text is compared under the {@code C}
+     * collation, character by character, as Java compares it; {@code starts_with} takes the named sources literally.
+     */
+    @Select("""
+            <script>
+            WITH asked AS (
+                SELECT id, uri FROM eol_traits.term
+                WHERE uri IN <foreach item='u' collection='predicates' open='(' separator=',' close=')'>#{u}</foreach>
+            ), sided AS (
+                SELECT 'SUBJECT' AS side, t.object_page_id AS partner_page_id, a.uri, t.trait_pk, t.source_id
+                FROM asked a JOIN eol_traits.trait t ON t.predicate_id = a.id
+                WHERE t.page_id = #{pageId} AND t.object_page_id IS NOT NULL
+                UNION ALL
+                SELECT 'OBJECT', t.page_id, a.uri, t.trait_pk, t.source_id
+                FROM asked a JOIN eol_traits.trait t ON t.predicate_id = a.id
+                WHERE t.object_page_id = #{pageId}
+            )
+            SELECT side, partner_page_id, uri, records, first_trait, from_sources, first_from_sources FROM (
+                SELECT r.side, r.partner_page_id, r.uri, count(*) AS records, min(r.trait_pk) AS first_trait,
+                    count(*) FILTER (WHERE r.from_source) AS from_sources,
+                    min(r.trait_pk) FILTER (WHERE r.from_source) AS first_from_sources,
+                    row_number() OVER (PARTITION BY r.side, r.uri ORDER BY count(*) DESC, r.partner_page_id) AS rn
+                FROM (
+                    SELECT d.side, d.partner_page_id, d.uri, d.trait_pk COLLATE "C" AS trait_pk,
+                        <foreach item='s' collection='sources' open='(' separator=' OR ' close=')'>starts_with(s.text, #{s})</foreach>
+                        <if test='sources.isEmpty()'>FALSE</if> AS from_source
+                    FROM sided d LEFT JOIN eol_traits.source s ON s.id = d.source_id
+                ) r
+                GROUP BY r.side, r.uri, r.partner_page_id
+            ) p
+            WHERE p.rn &lt;= #{perPredicate}
+            ORDER BY p.side DESC, p.uri COLLATE "C", p.rn
+            </script>
+            """)
+    List<EolPartnerCount> selectPartners(@Param("pageId") Long pageId,
+                                         @Param("predicates") Collection<String> predicates,
+                                         @Param("sources") Collection<String> sources,
+                                         @Param("perPredicate") int perPredicate);
+
     @Select("SELECT id FROM eol_traits.trait WHERE trait_pk = #{slug}")
     Long selectIdBySlug(String slug);
 

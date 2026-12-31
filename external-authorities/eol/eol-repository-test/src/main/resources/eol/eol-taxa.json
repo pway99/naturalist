@@ -2623,5 +2623,485 @@
       "source": "patch3:000002000004",
       "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
     }
+  },
+  {
+    "name": "eol-000000493238",
+    "parent": "eol-000000489289",
+    "scientificName": "Piperales Bercht. & J.Presl",
+    "canonicalName": "Piperales",
+    "authorship": "Bercht. & J.Presl",
+    "rank": "order",
+    "pageId": "4203",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:BMH5J",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/BMH5J"
+    }
+  },
+  {
+    "name": "eol-000000493239",
+    "parent": "eol-000000493238",
+    "scientificName": "Aristolochiaceae Juss.",
+    "canonicalName": "Aristolochiaceae",
+    "authorship": "Juss.",
+    "rank": "family",
+    "pageId": "4204",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:6QB",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/6QB"
+    }
+  },
+  {
+    "name": "eol-000000890857",
+    "parent": "eol-000000890856",
+    "scientificName": "Araneomorphae",
+    "canonicalName": "Araneomorphae",
+    "authorship": null,
+    "rank": null,
+    "pageId": "3020326",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000890857",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000003400200",
+    "parent": "eol-000000493239",
+    "scientificName": "Aristolochieae Dumort. ex Spach",
+    "canonicalName": "Aristolochieae",
+    "authorship": "Dumort. ex Spach",
+    "rank": "tribe",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:KTXK7",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/KTXK7"
+    }
+  },
+  {
+    "name": "eol-000000228596",
+    "parent": "eol-000000225196",
+    "scientificName": "Asteraceae Dumort.",
+    "canonicalName": "Asteraceae",
+    "authorship": "Dumort.",
+    "rank": "family",
+    "pageId": "4206",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:622TP",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/622TP"
+    }
+  },
+  {
+    "name": "eol-000000426262",
+    "parent": "eol-000000425545",
+    "scientificName": "Brassicaceae Burnett",
+    "canonicalName": "Brassicaceae",
+    "authorship": "Burnett",
+    "rank": "family",
+    "pageId": "4219",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:C6GCC",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/C6GCC"
+    }
+  },
+  {
+    "name": "eol-000000462241",
+    "parent": "eol-000000460734",
+    "scientificName": "Fabaceae",
+    "canonicalName": "Fabaceae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "4277",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2304",
+      "source": "COL:623QT",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/623QT"
+    }
+  },
+  {
+    "name": "eol-000000493457",
+    "parent": "eol-000003400200",
+    "scientificName": "Aristolochia L.",
+    "canonicalName": "Aristolochia",
+    "authorship": "L.",
+    "rank": "genus",
+    "pageId": "39965425",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:32XC",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/32XC"
+    }
+  },
+  {
+    "name": "eol-000000891708",
+    "parent": "eol-000000890857",
+    "scientificName": "Araneidae Clerck, 1757",
+    "canonicalName": "Araneidae",
+    "authorship": "Clerck, 1757",
+    "rank": "family",
+    "pageId": "8819",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:CTR7N",
+      "furtherInformation": "https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spiderfam:0102"
+    }
+  },
+  {
+    "name": "eol-000000907352",
+    "parent": "eol-000000890857",
+    "scientificName": "Salticidae Blackwall, 1841",
+    "canonicalName": "Salticidae",
+    "authorship": "Blackwall, 1841",
+    "rank": "family",
+    "pageId": "186",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:CVNXY",
+      "furtherInformation": "https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spiderfam:0101"
+    }
+  },
+  {
+    "name": "eol-000000469634",
+    "parent": "eol-000000462241",
+    "scientificName": "Trifolium Tourn. ex L.",
+    "canonicalName": "Trifolium",
+    "authorship": "Tourn. ex L.",
+    "rank": "genus",
+    "pageId": "47117019",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2304",
+      "source": "COL:9CM9W",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:325471-2"
+    }
+  },
+  {
+    "name": "eol-000000493673",
+    "parent": "eol-000000493457",
+    "scientificName": "Aristolochia erecta L.",
+    "canonicalName": "Aristolochia erecta",
+    "authorship": "L.",
+    "rank": "species",
+    "pageId": "596606",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:GPT4",
+      "furtherInformation": "http://www.worldplants.de/?deeplink=Aristolochia-erecta"
+    }
+  },
+  {
+    "name": "eol-000000894177",
+    "parent": "eol-000000891708",
+    "scientificName": "Argiope Audouin, 1826",
+    "canonicalName": "Argiope",
+    "authorship": "Audouin, 1826",
+    "rank": "genus",
+    "pageId": "89196",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:CTRYM",
+      "furtherInformation": "https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spidergen:01443"
+    }
+  },
+  {
+    "name": "eol-000000910826",
+    "parent": "eol-000000907352",
+    "scientificName": "Phidippus C. L. Koch, 1846",
+    "canonicalName": "Phidippus",
+    "authorship": "C. L. Koch, 1846",
+    "rank": "genus",
+    "pageId": "114415",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:CVLVZ",
+      "furtherInformation": "https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spidergen:03152"
+    }
+  },
+  {
+    "name": "eol-000003362409",
+    "parent": "eol-000000228596",
+    "scientificName": "Asteroideae (Cass.) Lindl.",
+    "canonicalName": "Asteroideae",
+    "authorship": "(Cass.) Lindl.",
+    "rank": "subfamily",
+    "pageId": "57962239",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:J6T",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/J6T"
+    }
+  },
+  {
+    "name": "eol-000003368554",
+    "parent": "eol-000000426262",
+    "scientificName": "Brassicoideae Prantl & Karl",
+    "canonicalName": "Brassicoideae",
+    "authorship": "Prantl & Karl",
+    "rank": "subfamily",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:C6GDD",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/C6GDD"
+    }
+  },
+  {
+    "name": "eol-000000469935",
+    "parent": "eol-000000469634",
+    "scientificName": "Trifolium repens L.",
+    "canonicalName": "Trifolium repens",
+    "authorship": "L.",
+    "rank": "species",
+    "pageId": "703436",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-2304",
+      "source": "COL:58Q4Y",
+      "furtherInformation": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:523626-1"
+    }
+  },
+  {
+    "name": "eol-000000894222",
+    "parent": "eol-000000894177",
+    "scientificName": "Argiope aurantia Lucas, 1833",
+    "canonicalName": "Argiope aurantia",
+    "authorship": "Lucas, 1833",
+    "rank": "species",
+    "pageId": "1194666",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:GGZ8",
+      "furtherInformation": "https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spidersp:015350"
+    }
+  },
+  {
+    "name": "eol-000000910832",
+    "parent": "eol-000000910826",
+    "scientificName": "Phidippus audax (Hentz, 1845)",
+    "canonicalName": "Phidippus audax",
+    "authorship": "(Hentz, 1845)",
+    "rank": "species",
+    "pageId": "1213655",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-56185",
+      "source": "COL:4G4CD",
+      "furtherInformation": "https://wsc.nmbe.ch/lsid/urn:lsid:nmbe.ch:spidersp:035430"
+    }
+  },
+  {
+    "name": "eol-000003362437",
+    "parent": "eol-000003362409",
+    "scientificName": "Heliantheae Cass.",
+    "canonicalName": "Heliantheae",
+    "authorship": "Cass.",
+    "rank": "tribe",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:KVBCQ",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/KVBCQ"
+    }
+  },
+  {
+    "name": "eol-000003368599",
+    "parent": "eol-000003368554",
+    "scientificName": "Brassiceae DC.",
+    "canonicalName": "Brassiceae",
+    "authorship": "DC.",
+    "rank": "tribe",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:KV2RP",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/KV2RP"
+    }
+  },
+  {
+    "name": "eol-000003363752",
+    "parent": "eol-000003362437",
+    "scientificName": "Helianthinae Dumort.",
+    "canonicalName": "Helianthinae",
+    "authorship": "Dumort.",
+    "rank": "subtribe",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:KVBFN",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/KVBFN"
+    }
+  },
+  {
+    "name": "eol-000003369169",
+    "parent": "eol-000003368599",
+    "scientificName": "Brassicinae Sond.",
+    "canonicalName": "Brassicinae",
+    "authorship": "Sond.",
+    "rank": "subtribe",
+    "pageId": null,
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:KV2RS",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/KV2RS"
+    }
+  },
+  {
+    "name": "eol-000000232415",
+    "parent": "eol-000003363752",
+    "scientificName": "Helianthus L.",
+    "canonicalName": "Helianthus",
+    "authorship": "L.",
+    "rank": "genus",
+    "pageId": "44915",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:62TKF",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/62TKF"
+    }
+  },
+  {
+    "name": "eol-000000428386",
+    "parent": "eol-000003369169",
+    "scientificName": "Raphanus L.",
+    "canonicalName": "Raphanus",
+    "authorship": "L.",
+    "rank": "genus",
+    "pageId": "71296",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:C89DG",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/C89DG"
+    }
+  },
+  {
+    "name": "eol-000000232434",
+    "parent": "eol-000000232415",
+    "scientificName": "Helianthus annuus L.",
+    "canonicalName": "Helianthus annuus",
+    "authorship": "L.",
+    "rank": "species",
+    "pageId": "468106",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:3K5TS",
+      "furtherInformation": "http://www.worldplants.de/?deeplink=Helianthus-annuus"
+    }
+  },
+  {
+    "name": "eol-000000428387",
+    "parent": "eol-000000428386",
+    "scientificName": "Raphanus sativus L.",
+    "canonicalName": "Raphanus sativus",
+    "authorship": "L.",
+    "rank": "species",
+    "pageId": "51600284",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1141",
+      "source": "COL:4RJXT",
+      "furtherInformation": "http://www.worldplants.de/?deeplink=Raphanus-sativus"
+    }
+  },
+  {
+    "name": "eol-000000643864",
+    "parent": "eol-000000642290",
+    "scientificName": "Iguania",
+    "canonicalName": "Iguania",
+    "authorship": null,
+    "rank": "suborder",
+    "pageId": "2819271",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000643864",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000644223",
+    "parent": "eol-000000643864",
+    "scientificName": "Phrynosomatidae",
+    "canonicalName": "Phrynosomatidae",
+    "authorship": null,
+    "rank": "family",
+    "pageId": "8105",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL",
+      "source": "COL:e5296d7738c0ec05654c50a257c58ce7",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/625ZC"
+    }
+  },
+  {
+    "name": "eol-000000644294",
+    "parent": "eol-000000644223",
+    "scientificName": "Sceloporus Wiegmann, 1828",
+    "canonicalName": "Sceloporus",
+    "authorship": "Wiegmann, 1828",
+    "rank": "genus",
+    "pageId": "19576",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "patch3.2",
+      "source": "patch3:000000644294",
+      "furtherInformation": "https://doi.org/10.5281/zenodo.18341317"
+    }
+  },
+  {
+    "name": "eol-000000644475",
+    "parent": "eol-000000644294",
+    "scientificName": "Sceloporus occidentalis Baird & Girard, 1852",
+    "canonicalName": "Sceloporus occidentalis",
+    "authorship": "Baird & Girard, 1852",
+    "rank": "species",
+    "pageId": "790717",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-1008",
+      "source": "COL:489944a4e2afe310ce2b89d8cbd2c580",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/4V5B2"
+    }
+  },
+  {
+    "name": "eol-000001803352",
+    "parent": "eol-000001803340",
+    "scientificName": "Battus philenor (Linnaues, 1771)",
+    "canonicalName": "Battus philenor",
+    "authorship": "(Linnaues, 1771)",
+    "rank": "species",
+    "pageId": "130502",
+    "landmark": null,
+    "provenance": {
+      "datasetId": "COL-46",
+      "source": "COL:89d87581f721d4d4bf968f4678e6c6c1",
+      "furtherInformation": "https://www.catalogueoflife.org/data/taxon/L3KM"
+    }
   }
 ]

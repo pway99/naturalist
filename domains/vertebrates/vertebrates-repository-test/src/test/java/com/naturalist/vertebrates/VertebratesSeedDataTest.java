@@ -1,8 +1,10 @@
 package com.naturalist.vertebrates;
 
+import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.clades.CladeName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.TestEntitySource;
+import com.naturalist.ddd.EntityName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.vertebrates.bird.BirdNestingTestEntitySource;
 import com.naturalist.vertebrates.reptile.ReptileBirthTestEntitySource;
@@ -13,12 +15,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -113,6 +117,22 @@ class VertebratesSeedDataTest {
                 .containsEntry("thamnophis-sirtalis", VenomStatus.MILD);
     }
 
+    /** The clues join EOL's records to the catalogue by page, so a rank without one can match none of them. */
+    @Test
+    void everyRankHasAnEolPage() {
+        List<String> without = new ArrayList<>();
+        without.addAll(withoutAPage(nte.getNamed(VertebrateOrderTestEntitySource.class).entityStream(),
+                VertebrateOrder::name, VertebrateOrder::eolPage));
+        without.addAll(withoutAPage(nte.getNamed(VertebrateFamilyTestEntitySource.class).entityStream(),
+                VertebrateFamily::name, VertebrateFamily::eolPage));
+        without.addAll(withoutAPage(nte.getNamed(VertebrateGenusTestEntitySource.class).entityStream(),
+                VertebrateGenus::name, VertebrateGenus::eolPage));
+        without.addAll(withoutAPage(nte.getNamed(VertebrateSpeciesTestEntitySource.class).entityStream(),
+                VertebrateSpecies::name, VertebrateSpecies::eolPage));
+
+        assertThat(without).as("catalogued ranks without an EOL page").isEmpty();
+    }
+
     private VertebrateGroup group(VertebrateFact<?> fact) {
         return groupOf.get(orderOf.get(fact.subject()));
     }
@@ -136,6 +156,13 @@ class VertebratesSeedDataTest {
     private <F extends VertebrateFact<?>> List<String> subjects(Class<? extends TestEntitySource<?, F>> source) {
         return nte.getNamed(source).entityStream()
                 .map(fact -> fact.subject().value())
+                .toList();
+    }
+
+    private static <RANK> List<String> withoutAPage(Stream<RANK> ranks, Function<RANK, EntityName> name,
+                                                    Function<RANK, EolPageId> page) {
+        return ranks.filter(rank -> page.apply(rank) == null)
+                .map(rank -> NamedValues.value(name.apply(rank)))
                 .toList();
     }
 }

@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.AttributionCollection;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.data.AbstractEntityQuery;
 import com.naturalist.data.Page;
@@ -97,5 +98,13 @@ class EolTraitRecordQueryImpl
                 .filter(methodObserver.validArguments(Level.WARN, (i, trait) -> i.namedEntity(trait, "trait")))
                 .sorted(EolInheritedRecords.BY_NAME)
                 .toList()).values());
+    }
+
+    @Override
+    public PartnerCollection partners(EolPartnerSearch search) {
+        observer().arguments("partners", i -> i
+                .criteria(search, "search"))
+                .throwWhenInvalid();
+        return repository().partners(search);
     }
 }

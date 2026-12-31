@@ -59,9 +59,13 @@ class AddEolTraitsMigrationIT {
         assertThat(strings("SELECT count(*) FROM eol_traits.trait")).containsExactly("0");
     }
 
+    /** The index on the page a trait names came later, in a script of its own, so both scripts make the schema file. */
     @Test
-    void createsTheTablesAndIndexesOfTheSchemaFile() throws Exception {
+    void createsTheTablesAndIndexesOfTheSchemaFile_withTheObjectIndexScript() throws Exception {
         runTheScript();
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(Files.readString(EolTraitObjectIndexMigrationIT.SCRIPT, StandardCharsets.UTF_8));
+        }
         try (Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA " + EXPECTED);
             statement.execute("SET LOCAL search_path TO " + EXPECTED);

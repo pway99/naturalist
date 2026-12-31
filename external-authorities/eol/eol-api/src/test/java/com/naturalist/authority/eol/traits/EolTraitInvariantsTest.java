@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.authority.eol.traits.EolPartner.Side;
 import com.naturalist.data.TestDataHelper;
 import com.naturalist.ddd.NamedEntity;
 import com.naturalist.ddd.WebAddress;
@@ -192,5 +193,51 @@ class EolTraitInvariantsTest {
         }
         assertThat(mapper.writerFor(EolTraitValue.class).writeValueAsString(EolTraitValue.PageValue.of(PAGE)))
                 .isEqualTo("{\"kind\":\"page\",\"page\":\"1045608\"}");
+    }
+
+    private static String violations(String method, EolPartnerSearch search) {
+        return observer.forMethod(method).arguments(i -> i.criteria(search, "search")).violations().stream()
+                .map(Constraint::name).collect(Collectors.joining(","));
+    }
+
+    private static String violations(String method, EolPartner partner) {
+        return observer.forMethod(method).arguments(i -> i.readModel(partner, "partner")).violations().stream()
+                .map(Constraint::name).collect(Collectors.joining(","));
+    }
+
+    @Test
+    void partnerSearch_withNothingToReadOrCountApart_isValid() {
+        assertThat(violations("partnerSearch_withNothingToReadOrCountApart_isValid",
+                new EolPartnerSearch(PAGE, Set.of(), Set.of()))).isEmpty();
+    }
+
+    @Test
+    void partnerSearch_malformedPredicateOrBlankSource_isInvalid() {
+        assertThat(violations("partnerSearch_malformedPredicateOrBlankSource_isInvalid",
+                new EolPartnerSearch(PAGE, Set.of(EolTermUri.of("eats")),
+                        Set.of()))).contains("predicates");
+        assertThat(violations("partnerSearch_malformedPredicateOrBlankSource_isInvalid",
+                new EolPartnerSearch(PAGE, Set.of(HABITAT), Set.of(""))))
+                .as("every text starts with an empty one").contains("sourcesHaveWords");
+    }
+
+    @Test
+    void partner_countsMustAgree() {
+        assertThat(violations("partner_countsMustAgree", new EolPartner(Side.SUBJECT, PAGE, HABITAT, 2, TRAIT, 0, null))).isEmpty();
+        assertThat(violations("partner_countsMustAgree", new EolPartner(Side.SUBJECT, PAGE, HABITAT, 2, TRAIT, 2, TRAIT))).isEmpty();
+        assertThat(violations("partner_countsMustAgree",
+                new EolPartner(Side.SUBJECT, PAGE, HABITAT, 1, TRAIT, 2, TRAIT))).contains("fromSourcesWithinRecords");
+        assertThat(violations("partner_countsMustAgree",
+                new EolPartner(Side.SUBJECT, PAGE, HABITAT, 1, TRAIT, 0, TRAIT))).contains("firstFromSourcesWhenAny");
+        assertThat(violations("partner_countsMustAgree",
+                new EolPartner(Side.SUBJECT, PAGE, HABITAT, 1, TRAIT, 1, null))).contains("firstFromSourcesWhenAny");
+        assertThat(violations("partner_countsMustAgree",
+                new EolPartner(Side.SUBJECT, PAGE, HABITAT, 0, TRAIT, 0, null))).contains("records");
+    }
+
+    @Test
+    void partner_withNoSide_isInvalid() {
+        assertThat(violations("partner_withNoSide_isInvalid",
+                new EolPartner(null, PAGE, HABITAT, 1, TRAIT, 0, null))).contains("side");
     }
 }

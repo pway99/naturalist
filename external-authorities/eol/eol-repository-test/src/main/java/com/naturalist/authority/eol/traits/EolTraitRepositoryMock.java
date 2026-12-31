@@ -2,6 +2,8 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolMockPaging;
+import com.naturalist.authority.eol.traits.EolPartner.Side;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.data.AbstractTestEntityRepository;
 import com.naturalist.data.MockDomainService;
@@ -101,6 +103,38 @@ class EolTraitRepositoryMock
         methodObserver.arguments(i -> i
                 .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
+    }
+
+    @Override
+    public PartnerCollection partners(EolPartnerSearch search) {
+        observer().arguments("partners", i -> i
+                .criteria(search, "search"))
+                .throwWhenInvalid();
+        if (search.predicates().isEmpty()) return PartnerCollection.empty();
+        // one pass over the records, as the one select it stands for; a record of the page about itself has both sides
+        Map<EolMockPartners.Group, List<EolTrait>> found = new HashMap<>();
+        testEntitySource().entityStream()
+                .filter(trait -> search.predicates().contains(trait.predicate()))
+                .sorted(BY_NAME)
+                .forEach(trait -> {
+                    if (trait.value() instanceof EolTraitValue.PageValue(EolPageId named)) {
+                        if (search.page().equals(trait.page())) {
+                            found.computeIfAbsent(new EolMockPartners.Group(Side.SUBJECT, trait.predicate(), named),
+                                    group -> new ArrayList<>()).add(trait);
+                        }
+                        if (search.page().equals(named)) {
+                            found.computeIfAbsent(new EolMockPartners.Group(Side.OBJECT, trait.predicate(), trait.page()),
+                                    group -> new ArrayList<>()).add(trait);
+                        }
+                    }
+                });
+        Map<String, Integer> taken = new HashMap<>();
+        return PartnerCollection.of(found.entrySet().stream()
+                .map(entry -> EolMockPartners.partner(entry.getKey(), entry.getValue(), search.sources()))
+                .sorted(EolMockPartners.IN_ORDER)
+                .filter(partner -> taken.merge(partner.side() + " " + NamedValues.value(partner.predicate()), 1, Integer::sum)
+                        <= EolTraitQuery.TraitQuery.PARTNERS_PER_PREDICATE)
+                .toList());
     }
 
     @Override

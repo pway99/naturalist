@@ -1,5 +1,14 @@
 [
   {
+    "name": "t-01e9926c484924812a24",
+    "uri": "http://purl.obolibrary.org/obo/RO_0002439",
+    "label": "prey on",
+    "kind": "ASSOCIATION",
+    "parents": [
+      "http://purl.obolibrary.org/obo/RO_0002470"
+    ]
+  },
+  {
     "name": "t-033f131ef1d3115e3ce7",
     "uri": "http://www.wikidata.org/entity/Q1818052",
     "label": "schmidt sting pain index",
@@ -277,6 +286,13 @@
     "parents": []
   },
   {
+    "name": "t-906019c4c83e7d9dfdfe",
+    "uri": "http://purl.obolibrary.org/obo/RO_0002622",
+    "label": "visit flowers of",
+    "kind": "ASSOCIATION",
+    "parents": []
+  },
+  {
     "name": "t-9091b0b3f4e603aad95f",
     "uri": "http://eol.org/schema/terms/average",
     "label": "average",
@@ -310,6 +326,22 @@
     "label": "Japan",
     "kind": "VALUE",
     "parents": []
+  },
+  {
+    "name": "t-9c8da17a63d2c00222b9",
+    "uri": "http://purl.obolibrary.org/obo/RO_0002470",
+    "label": "eat",
+    "kind": "ASSOCIATION",
+    "parents": []
+  },
+  {
+    "name": "t-9d0114446140de020d7e",
+    "uri": "http://purl.obolibrary.org/obo/RO_0002454",
+    "label": "have host",
+    "kind": "ASSOCIATION",
+    "parents": [
+      "http://purl.obolibrary.org/obo/RO_0002303"
+    ]
   },
   {
     "name": "t-a08ef6691bb6ba7a7e61",

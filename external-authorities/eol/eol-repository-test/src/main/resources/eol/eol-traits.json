@@ -994,5 +994,255 @@
     "contributors": [],
     "determinedBy": [],
     "metadata": []
+  },
+  {
+    "name": "r20-pk128657324",
+    "page": "1045608",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002622",
+    "value": {
+      "kind": "page",
+      "page": "703436"
+    },
+    "scientificName": "Apis mellifera",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-170775854"
+    ]
+  },
+  {
+    "name": "r20-pk128670744",
+    "page": "130502",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002622",
+    "value": {
+      "kind": "page",
+      "page": "468106"
+    },
+    "scientificName": "Battus philenor",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-169658396"
+    ]
+  },
+  {
+    "name": "r20-pk128703173",
+    "page": "130502",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002470",
+    "value": {
+      "kind": "page",
+      "page": "596608"
+    },
+    "scientificName": "Battus philenor",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-170396255"
+    ]
+  },
+  {
+    "name": "r20-pk129204658",
+    "page": "130502",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002622",
+    "value": {
+      "kind": "page",
+      "page": "51600284"
+    },
+    "scientificName": "Battus philenor",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-170637122"
+    ]
+  },
+  {
+    "name": "r20-pk129481448",
+    "page": "130502",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002622",
+    "value": {
+      "kind": "page",
+      "page": "51600284"
+    },
+    "scientificName": "Battus philenor",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-169889234"
+    ]
+  },
+  {
+    "name": "r20-pk129861801",
+    "page": "1045608",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002439",
+    "value": {
+      "kind": "page",
+      "page": "1045608"
+    },
+    "scientificName": "Apis mellifera",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-169963914"
+    ]
+  },
+  {
+    "name": "r20-pk129961977",
+    "page": "790717",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002470",
+    "value": {
+      "kind": "page",
+      "page": "1045608"
+    },
+    "scientificName": "Sceloporus occidentalis",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-170363237"
+    ]
+  },
+  {
+    "name": "r20-pk129986681",
+    "page": "1213655",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002439",
+    "value": {
+      "kind": "page",
+      "page": "1045608"
+    },
+    "scientificName": "Phidippus audax",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-169320652"
+    ]
+  },
+  {
+    "name": "r20-pk130045329",
+    "page": "1194666",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002439",
+    "value": {
+      "kind": "page",
+      "page": "130502"
+    },
+    "scientificName": "Argiope aurantia",
+    "source": "http://iNaturalist.org is a place where you can record what you see in nature, meet other nature lovers, and learn about the natural world.",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-169298898"
+    ]
+  },
+  {
+    "name": "r20-pk131170444",
+    "page": "130502",
+    "resource": "resource-396",
+    "predicate": "http://purl.obolibrary.org/obo/RO_0002454",
+    "value": {
+      "kind": "page",
+      "page": "596606"
+    },
+    "scientificName": "Battus philenor",
+    "source": "Gaden S. Robinson; Phillip R. Ackery; Ian Kitching; George W Beccaloni; Luis M. Hernández (2023). HOSTS (from HOSTS - a Database of the World's Lepidopteran Hostplants) [Data set resource]. Natural History Museum. https://data.nhm.ac.uk/dataset/hosts/resource/877f387a-36a3-486c-a0c1-b8d5fb69f85a via Natural History Museum (2023). Data Portal query on 1 resources created at 2023-05-24 11:19:42.032183 PID https://doi.org/10.5519/qd.bsucrxdz",
+    "citation": null,
+    "method": null,
+    "remarks": null,
+    "sampleSize": null,
+    "sex": null,
+    "lifeStage": null,
+    "statisticalMethod": null,
+    "compilers": [],
+    "contributors": [],
+    "determinedBy": [],
+    "metadata": [
+      "reference-170707742"
+    ]
   }
 ]

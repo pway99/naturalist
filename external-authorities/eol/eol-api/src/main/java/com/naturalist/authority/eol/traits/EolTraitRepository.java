@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.InheritedTraitCollection;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.data.EntityRepository;
 import com.naturalist.data.Page;
@@ -40,6 +41,14 @@ class EolTraitRepository {
          * {@code perPredicate} is at least 1.
          */
         TraitCollection getFirstPerPredicateByPages(Set<EolPageId> pages, Integer perPredicate);
+
+        /**
+         * Who is recorded with a page: SUBJECT before OBJECT, then by predicate URI, then most records, then partner page
+         * as a number; at most {@link EolTraitQuery.TraitQuery#PARTNERS_PER_PREDICATE} of each side and predicate. A
+         * record of the page about itself counts once on each side. Records whose value is not a page are left out, and
+         * names are compared character by character. Empty, with no select, when the search has no predicate.
+         */
+        PartnerCollection partners(EolPartnerSearch search);
     }
 
     protected interface MetadataRepository extends EntityRepository<EolMetadataName, EolTraitMetadata> {

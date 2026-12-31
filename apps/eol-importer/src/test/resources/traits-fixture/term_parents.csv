@@ -1,5 +1,7 @@
 parent_uri,uri
+http://purl.obolibrary.org/obo/RO_0002470,http://purl.obolibrary.org/obo/RO_0002439
 https://eol.org/schema/terms/biting,https://eol.org/schema/terms/bitingChewing
 https://www.wikidata.org/entity/Q81875,https://www.wikidata.org/entity/Q170430
+http://purl.obolibrary.org/obo/RO_0002303,http://purl.obolibrary.org/obo/RO_0002454
 http://eol.org/schema/terms/Present,http://eol.org/schema/terms/IntroducedRange
-http://example.org/terms/nowhere,http://www.wikidata.org/entity/Q1818052
+http://example.org/terms/nowhere,http://purl.obolibrary.org/obo/RO_0002439

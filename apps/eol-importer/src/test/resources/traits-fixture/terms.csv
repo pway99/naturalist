@@ -1,4 +1,5 @@
 label,uri,kind
+prey on,http://purl.obolibrary.org/obo/RO_0002439,association
 schmidt sting pain index,http://www.wikidata.org/entity/Q1818052,measurement
 trophic guild,http://eol.org/schema/terms/TrophicGuild,measurement
 head,http://purl.obolibrary.org/obo/UBERON_0000033,metadata
@@ -38,11 +39,14 @@ days,http://purl.obolibrary.org/obo/UO_0000033,value
 catalog number,http://rs.tdwg.org/dwc/terms/catalogNumber,metadata
 female,http://purl.obolibrary.org/obo/PATO_0000383,value
 honey bee pain scale,http://eol.org/schema/terms/HoneyBeePain,measurement
+visit flowers of,http://purl.obolibrary.org/obo/RO_0002622,association
 average,http://eol.org/schema/terms/average,value
 number of public records in bold,http://eol.org/schema/terms/NumberPublicRecordsInBOLD,measurement
 Anne Thessen,https://orcid.org/0000-0002-2908-3327,value
 feeding structure,https://eol.org/schema/terms/FeedingStructure,measurement
 Japan,http://www.geonames.org/1861060,value
+eat,http://purl.obolibrary.org/obo/RO_0002470,association
+have host,http://purl.obolibrary.org/obo/RO_0002454,association
 introduced range includes,http://eol.org/schema/terms/IntroducedRange,measurement
 Sarah Miller,https://github.com/millerse,value
 onset of fertility,http://purl.obolibrary.org/obo/VT_0002683,measurement
@@ -66,4 +70,4 @@ North Pacific,http://www.marineregions.org/mrgid/1908,value
 body length,http://purl.obolibrary.org/obo/CMO_0000013,measurement
 valley,http://purl.obolibrary.org/obo/ENVO_00000100,value
 larval stage,http://purl.obolibrary.org/obo/UBERON_0000069,value
-a second row,http://www.wikidata.org/entity/Q1818052,gibberish
+a second row,http://purl.obolibrary.org/obo/RO_0002439,gibberish

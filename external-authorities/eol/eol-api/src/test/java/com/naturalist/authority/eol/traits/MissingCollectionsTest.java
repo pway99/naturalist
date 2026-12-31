@@ -38,6 +38,16 @@ class MissingCollectionsTest {
     }
 
     @Test
+    void partnerSearch_withoutPredicatesOrSources() {
+        EolPartnerSearch search = new EolPartnerSearch(EolPageId.of("1045608"), null, null);
+
+        assertThat(search.predicates()).isEmpty();
+        assertThat(search.sources()).isEmpty();
+        assertThat(counts.violations("EolPartnerSearch.constructor.predicates")).hasSize(1);
+        assertThat(counts.violations("EolPartnerSearch.constructor.sources")).hasSize(1);
+    }
+
+    @Test
     void attribution_withoutReferences() {
         EolAttribution attribution = new EolAttribution(null, null, "GloBI", null, EolLicence.CC_BY_4_0, null, null, null);
 

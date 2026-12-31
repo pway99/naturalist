@@ -106,7 +106,7 @@ class ArachnidDescriptionCommandImplTest {
         ArachnidOrder stored = nte.get(ArachnidQuery.class).orders().getByName(ARANEAE).orElseThrow();
         assertThat(stored.description().preschool()).isNotEqualTo(Description.PLACEHOLDER.preschool());
         assertThat(stored.eolPage()).isNull();
-        assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
+        assertThat(nte.counts().violations("ArachnidDescriptionCommandImpl.describe.pageFree")).hasSize(1);
     }
 
     @Test
