@@ -6,6 +6,7 @@ import com.naturalist.authority.eol.traits.EolTraitQuery;
 import com.naturalist.catalog.CataloguedOrganism;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.GraphFocus;
 import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.catalog.OrganismPages;
 import com.naturalist.catalog.RelationshipGraph;
@@ -51,7 +52,7 @@ class ClueQueryTest {
     NaturalistTestExtension nte = NaturalistTestExtension.create();
 
     private Clues around(String focus) {
-        Clues clues = nte.get(ClueQuery.class).around(focus);
+        Clues clues = nte.get(ClueQuery.class).around(GraphFocus.of(focus));
         assertThat(observer.forMethod("around").observable(clues, "clues").violations())
                 .extracting(Constraint::name).isEmpty();
         return clues;
@@ -70,7 +71,7 @@ class ClueQueryTest {
     void swallowtail_threeSourcedClues() {
         Clues clues = around(SWALLOWTAIL);
 
-        assertThat(clues.focus()).isEqualTo(SWALLOWTAIL);
+        assertThat(clues.focus()).isEqualTo(GraphFocus.of(SWALLOWTAIL));
         assertThat(clues.complete()).isTrue();
         assertThat(clues.clues()).extracting(Clue::kind)
                 .containsExactly(ClueKind.EATEN_BY, ClueKind.FLOWERS, ClueKind.YOUNG_ON);
@@ -139,7 +140,7 @@ class ClueQueryTest {
                 new RelationshipGraph(List.of(), Resilience.noOp()), nte.get(EolTraitQuery.class),
                 nte.get(EolHierarchyQuery.class), Resilience.noOp());
 
-        assertThat(query.around(HONEY_BEE).clues()).filteredOn(clue -> clue.kind() == ClueKind.FLOWERS)
+        assertThat(query.around(GraphFocus.of(HONEY_BEE)).clues()).filteredOn(clue -> clue.kind() == ClueKind.FLOWERS)
                 .singleElement().satisfies(clue -> {
             assertThat(clue.answer().ref()).isEqualTo(genus.ref());
             assertThat(clue.answer().focusable()).isFalse();
@@ -177,13 +178,13 @@ class ClueQueryTest {
     @Test
     void compound_hasNone_complete() {
         assertThat(around("chemistry/aristolochic-acid"))
-                .isEqualTo(new Clues("chemistry/aristolochic-acid", List.of(), true));
+                .isEqualTo(new Clues(GraphFocus.of("chemistry/aristolochic-acid"), List.of(), true));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"insects/no-such-insect", "nowhere/apis-mellifera", "insects/battus"})
     void unknownSlug_hasNone_complete(String focus) {
-        assertThat(around(focus)).isEqualTo(new Clues(focus, List.of(), true));
+        assertThat(around(focus)).isEqualTo(new Clues(GraphFocus.of(focus), List.of(), true));
     }
 
     @ParameterizedTest
@@ -192,7 +193,7 @@ class ClueQueryTest {
     void malformedFocus_isRefusedAndCounted(String focus) {
         ClueQuery query = nte.get(ClueQuery.class);
 
-        assertThatThrownBy(() -> query.around(focus)).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> query.around(GraphFocus.of(focus))).isInstanceOf(InvariantViolationException.class);
         assertThat(nte.counts().violationsUnder("ClueQueryImpl.around")).isNotEmpty();
     }
 
@@ -200,7 +201,7 @@ class ClueQueryTest {
     void recordsFail_noneAndNotComplete() {
         Clues clues = around(SWALLOWTAIL, Map.of(ClueQueryImpl.STRATEGY, TimeoutsResilience.failing()));
 
-        assertThat(clues).isEqualTo(new Clues(SWALLOWTAIL, List.of(), false));
+        assertThat(clues).isEqualTo(new Clues(GraphFocus.of(SWALLOWTAIL), List.of(), false));
         assertThat(nte.counts().checks("ClueQueryImpl.around.lookup"))
                 .anyMatch(count -> "swallowed".equals(count.handling()));
     }
@@ -210,7 +211,7 @@ class ClueQueryTest {
     void linksFail_noneAndNotComplete() {
         Clues clues = around(SWALLOWTAIL, Map.of(RelationshipGraph.GRAPH_FANOUT, TimeoutsResilience.failing()));
 
-        assertThat(clues).isEqualTo(new Clues(SWALLOWTAIL, List.of(), false));
+        assertThat(clues).isEqualTo(new Clues(GraphFocus.of(SWALLOWTAIL), List.of(), false));
         assertThat(nte.counts().violations("ClueQueryImpl.linkedWith.linksComplete")).hasSize(1);
     }
 
@@ -220,7 +221,7 @@ class ClueQueryTest {
                 ClueQueryImpl.STRATEGY, TimeoutsResilience.real(Duration.ofMillis(200)),
                 RelationshipGraph.GRAPH_FANOUT, TimeoutsResilience.slow(Duration.ofSeconds(30))));
 
-        assertThat(clues).isEqualTo(new Clues(SWALLOWTAIL, List.of(), false));
+        assertThat(clues).isEqualTo(new Clues(GraphFocus.of(SWALLOWTAIL), List.of(), false));
     }
 
     /** What a timeout gives up on still runs and may hold a connection, so its permit comes back only when it ends. */
@@ -231,7 +232,7 @@ class ClueQueryTest {
         TimeoutsResilience.Permits permits = new TimeoutsResilience.Permits(1);
         nte.context(CluesTestContextInternal.class).fake(Resilience.class, abandonedWhileReading(reading, released, permits));
 
-        assertThat(around(SWALLOWTAIL)).isEqualTo(new Clues(SWALLOWTAIL, List.of(), false));
+        assertThat(around(SWALLOWTAIL)).isEqualTo(new Clues(GraphFocus.of(SWALLOWTAIL), List.of(), false));
 
         assertThat(permits.free()).isZero();
         released.countDown();
@@ -251,7 +252,7 @@ class ClueQueryTest {
                 new RelationshipGraph(List.of(nte.get(InsectsRelations.class)), resilience),
                 nte.get(EolTraitQuery.class), hierarchy, resilience);
 
-        assertThat(query.around(SWALLOWTAIL).complete()).isFalse();
+        assertThat(query.around(GraphFocus.of(SWALLOWTAIL)).complete()).isFalse();
         released.countDown();
 
         assertThat(permits.comeBack()).isTrue();
@@ -274,7 +275,7 @@ class ClueQueryTest {
                 new RelationshipGraph(List.of(nte.get(InsectsRelations.class)), resilience),
                 traits, nte.get(EolHierarchyQuery.class), resilience);
 
-        assertThat(query.around(SWALLOWTAIL).complete()).isFalse();
+        assertThat(query.around(GraphFocus.of(SWALLOWTAIL)).complete()).isFalse();
         released.countDown();
 
         assertThat(permits.comeBack()).isTrue();
@@ -286,7 +287,7 @@ class ClueQueryTest {
         nte.context(CluesTestContextInternal.class).fake(Resilience.class, new TimeoutsResilience(Map.of(),
                 Map.of(ClueQueryImpl.STRATEGY, new TimeoutsResilience.Permits(0))));
 
-        assertThat(around(SWALLOWTAIL)).isEqualTo(new Clues(SWALLOWTAIL, List.of(), false));
+        assertThat(around(SWALLOWTAIL)).isEqualTo(new Clues(GraphFocus.of(SWALLOWTAIL), List.of(), false));
         assertThat(nte.counts().checks("ClueQueryImpl.around.lookup"))
                 .anyMatch(count -> "swallowed".equals(count.handling()));
     }

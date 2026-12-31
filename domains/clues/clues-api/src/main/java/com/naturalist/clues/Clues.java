@@ -1,5 +1,6 @@
 package com.naturalist.clues;
 
+import com.naturalist.catalog.GraphFocus;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
@@ -15,7 +16,7 @@ import java.util.function.Consumer;
  * @param clues    at most {@link #MOST}, in the order they are shown
  * @param complete false when the records could not be read; then having no clues says nothing about the entry
  */
-public record Clues(String focus, List<Clue> clues, Boolean complete) implements ReadModel {
+public record Clues(GraphFocus focus, List<Clue> clues, Boolean complete) implements ReadModel {
 
     /** How many clues an entry has at most. */
     public static final int MOST = 3;
@@ -41,7 +42,7 @@ public record Clues(String focus, List<Clue> clues, Boolean complete) implements
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
-                .notBlank(focus, "focus")
+                .namedValue(focus, "focus")
                 .observableCollection(clues, "clues")
                 .atMost(clues.size(), MOST, "atMostThree")
                 .notNull(complete, "complete")

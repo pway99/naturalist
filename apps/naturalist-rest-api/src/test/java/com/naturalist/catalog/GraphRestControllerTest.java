@@ -1,5 +1,6 @@
 package com.naturalist.catalog;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.restapi.ApiTestApplication;
 import com.naturalist.test.observability.ObserverCounts;
@@ -82,7 +83,7 @@ class GraphRestControllerTest {
     void graph_noFocus_answersTheFeaturedEntry() throws Exception {
         mockMvc.perform(get("/api/v1/graph"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.focus").value(GraphFocus.DEFAULT));
+                .andExpect(jsonPath("$.focus").value(NamedValues.value(GraphFocus.DEFAULT)));
 
         assertThat(counts.violationsUnder("GraphRestController.graph")).as("no focus is no bad link").isEmpty();
     }
@@ -109,7 +110,7 @@ class GraphRestControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
 
-        assertThat(counts.violations("GraphRestController.graph.focusShape")).hasSize(1);
+        assertThat(counts.violations("GraphRestController.graph.focus")).hasSize(1);
     }
 
     @Test
@@ -130,8 +131,8 @@ class GraphRestControllerTest {
     void around_aFocusNoCallerChecked_isRefused() {
         AppGraphQuery query = context.getBean(AppGraphQuery.class);
 
-        assertThatThrownBy(() -> query.around("Not A Focus")).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> query.around(GraphFocus.of("Not A Focus"))).isInstanceOf(InvariantViolationException.class);
 
-        assertThat(counts.violations("AppGraphQuery.around.focusShape")).hasSize(1);
+        assertThat(counts.violations("AppGraphQuery.around.focus")).hasSize(1);
     }
 }

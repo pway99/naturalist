@@ -1,43 +1,53 @@
 package com.naturalist.catalog;
 
-import com.naturalist.observability.Observer;
-import org.jspecify.annotations.Nullable;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.naturalist.ddd.NamedValue;
+import org.apache.commons.lang3.StringUtils;
 
-import java.util.Optional;
 import java.util.regex.Pattern;
 
-/** Reads a {@code ?focus=<domain>/<slug>} parameter, as {@code /graph} and the home page both take it. */
-public final class GraphFocus {
+/**
+ * The entry a reader asks to centre on, as a URL names it: {@code <domain>/<slug>}, both parts kebab-case. It is what an
+ * entry is called before its domain has been asked for it; the domain answers with an {@link EntityRef}. Like any named
+ * value it holds what it is given, and whoever uses it asks whether it is valid.
+ */
+public record GraphFocus(String value) implements NamedValue<String> {
 
-    private static final Observer observer = Observer.forClass(GraphFocus.class);
-
-    /** Where the home page starts when no focus, or no resolvable one, is asked for. */
-    public static final String DEFAULT = "insects/battus-philenor";
-
-    /** The longest {@code focus} either edge reads; anything longer is refused as given. */
+    /** The longest focus that is read; anything longer is not valid. */
     public static final int MAX_LENGTH = 200;
 
-    private static final Pattern SHAPE = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$");
+    private static final Pattern SHAPE = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*");
 
-    private GraphFocus() {
+    /** Where the home page starts when no focus, or no resolvable one, is asked for. */
+    public static final GraphFocus DEFAULT = GraphFocus.of("insects/battus-philenor");
+
+    public static GraphFocus of(String value) {
+        return new GraphFocus(value);
     }
 
-    /** Whether {@code focus} has the {@code <domain>/<slug>} shape, both parts kebab-case; the edges check it as given. */
-    public static boolean wellFormed(@Nullable String focus) {
-        return focus != null && SHAPE.matcher(focus).matches();
+    @Override
+    @JsonValue
+    public String value() {
+        return value;
     }
 
-    /**
-     * The entry a well-formed {@code focus} names, empty when no focusable entry has that name. The edges check
-     * the focus as given (its length and {@link #wellFormed shape}) before they ask.
-     */
-    public static Optional<EntityRef> resolve(RelationshipGraph graph, String focus) {
-        observer.arguments("resolve", i -> i
-                .notNull(graph, "graph")
-                .notNull(focus, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
-                .throwWhenInvalid();
-        int slash = focus.indexOf('/');
-        return graph.resolve(focus.substring(0, slash), focus.substring(slash + 1));
+    /** The slug of the domain that owns the entry: {@code insects}. */
+    public String domain() {
+        return StringUtils.substringBefore(value, "/");
+    }
+
+    /** The entry's own slug: {@code battus-philenor}. */
+    public String slug() {
+        return StringUtils.substringAfter(value, "/");
+    }
+
+    @Override
+    public boolean isValid() {
+        return value != null && value.length() <= MAX_LENGTH && SHAPE.matcher(value).matches();
+    }
+
+    @Override
+    public String toString() {
+        return String.valueOf(value);
     }
 }
