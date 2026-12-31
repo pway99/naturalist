@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { battusWeb } from '#lib/api/fixtures/battus-web.ts';
 import { pipevine } from '#lib/api/fixtures/pipevine.ts';
 import { webs, type GraphAnswer, type RelationshipView } from '#lib/api/index.ts';
+import { reading } from '#lib/reading.svelte.ts';
 import Page from './+page.svelte';
 
 // Svelte reads the reduced-motion query once, when svelte/motion loads, so it is answered before any import.
@@ -22,6 +23,9 @@ vi.hoisted(() => {
 		})
 	});
 });
+
+const address = vi.hoisted(() => ({ page: { url: new URL('http://localhost/app/'), state: {} } }));
+vi.mock('$app/state', () => address);
 
 const VINE = 'plants/aristolochia-californica';
 const CENTRED = "California Dutchman's pipe is now in the centre.";
@@ -54,16 +58,21 @@ async function openOnBattus() {
 }
 
 describe('The home page', () => {
+	afterEach(() => {
+		reading.depth = 'elementary';
+		address.page.state = {};
+	});
+
 	it('keeps the svg and the reading depth when the web changes', async () => {
 		const { svg, go } = await openOnBattus();
 		const before = svg();
-		await fireEvent.click(screen.getByRole('radio', { name: /Science/ }));
+		reading.depth = 'university';
 
 		await go(asked(VINE, found(pipevine)));
 
 		expect(before).not.toBeNull();
 		expect(svg()).toBe(before);
-		expect(screen.getByRole('radio', { name: /Science/, checked: true })).toBeTruthy();
+		expect(screen.getByText(pipevine.nodes[0]?.description?.university ?? 'no description')).toBeTruthy();
 		expect(card()).toBe("California Dutchman's pipe");
 		expect(status()).toBe(CENTRED);
 	});
@@ -129,6 +138,23 @@ describe('The home page', () => {
 		expect(card()).toBe('Pipevine Swallowtail');
 		expect(status()).toBe('Pipevine Swallowtail is now in the centre.');
 		expect(svg()).toBe(before);
+	});
+
+	it('keeps the trail of the web on the screen while the next is fetched, or cannot be had', async () => {
+		const stops = () => screen.queryByRole('navigation', { name: 'Your trail' })?.querySelectorAll('a').length ?? 0;
+		const { go } = await openOnBattus();
+		address.page.state = { trail: [{ id: 'insects/battus-philenor', label: 'Pipevine Swallowtail' }] };
+		await go(asked(VINE, found(pipevine)));
+		expect(stops()).toBe(1);
+
+		address.page.state = {};
+		await go(asked('insects/apis-mellifera', new Promise(() => {})));
+		expect(stops()).toBe(1);
+		await go(asked('insects/apis-mellifera', { kind: 'failed' }));
+		expect(stops()).toBe(1);
+
+		await go(asked(undefined, found(battusWeb)));
+		expect(stops()).toBe(0);
 	});
 
 	it('drops an answer that comes too late', async () => {

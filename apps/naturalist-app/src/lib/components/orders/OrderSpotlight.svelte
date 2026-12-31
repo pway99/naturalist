@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { InsectOrderCard } from '#lib/api/index.ts';
+	import type { Depth } from '#lib/depth.ts';
 	import { resolve } from '$app/paths';
 	import type { CardColour } from './colours.ts';
 	import OrderDrawing from './OrderDrawing.svelte';
 
-	let { order, colour }: { order: InsectOrderCard; colour: CardColour } = $props();
+	let { order, colour, depth }: { order: InsectOrderCard; colour: CardColour; depth: Depth } = $props();
 </script>
 
 <section class="spotlight" aria-labelledby="spotlight-heading" aria-live="polite">
@@ -21,7 +22,7 @@
 		{#if !order.commonName}
 			<p class="missing">No common name in the catalogue yet.</p>
 		{/if}
-		<p class="description">{order.description.preschool}</p>
+		<p class="description">{order.description[depth]}</p>
 		{#if order.growth}
 			<p class="growth">{order.growth.label}: {order.growth.stages.join(', ')}.</p>
 		{:else}

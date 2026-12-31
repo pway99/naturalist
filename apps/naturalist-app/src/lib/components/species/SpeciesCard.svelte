@@ -1,18 +1,70 @@
 <script lang="ts">
-	import type { InsectSpeciesView } from '#lib/api/index.ts';
-	import DepthPills from '#lib/components/home/DepthPills.svelte';
+	import { webs, type InsectSpeciesView, type RelationshipView } from '#lib/api/index.ts';
+	import { awaitArrival } from '#lib/arrival.ts';
+	import { plainClick } from '#lib/clicks.ts';
+	import Questions from '#lib/components/explore/Questions.svelte';
+	import SeenOne from '#lib/components/explore/SeenOne.svelte';
 	import { kindClass } from '#lib/components/home/kinds.ts';
 	import ContextBar from '#lib/components/trees/ContextBar.svelte';
-	import { DEFAULT_DEPTH, type Depth } from '#lib/depth.ts';
+	import { reading } from '#lib/reading.svelte.ts';
 	import { pageTitle } from '#lib/site.ts';
+	import { onward, type Stop } from '#lib/trail.ts';
+	import { labelOf, notDrawn } from '#lib/web.ts';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import PhotoViewer from './PhotoViewer.svelte';
 	import StageArmour from './StageArmour.svelte';
 
 	let { card }: { card: InsectSpeciesView } = $props();
 
-	// View state only (ADR-030 D3): how deep to read.
-	let depth: Depth = $state(DEFAULT_DEPTH);
+	const depth = $derived(reading.depth);
+
+	// The same web Explore draws, for its questions. Without it the card is whole and only they are missing.
+	let web: RelationshipView | undefined = $state.raw();
+	// The answer being fetched, and the one that could not be had.
+	let pending: { id: string } | undefined = $state.raw();
+	let failed: string | undefined = $state();
+
+	$effect(() => {
+		let late = false;
+		web = undefined;
+		void webs.around(card.id).then((answer) => {
+			if (!late && answer.kind === 'view') web = answer.view;
+		});
+		return () => {
+			late = true;
+		};
+	});
+
+	const centre = $derived(web?.nodes.find((node) => node.id === web?.focus));
+	const says = $derived(web && failed !== undefined ? notDrawn(labelOf(web, failed), card.commonName) : undefined);
+
+	/** Opens Explore around `id`, with the stops that led there. */
+	const explore = (id: string, trail: Stop[], options: { reset?: boolean } = {}) =>
+		goto(resolve(`/?focus=${encodeURIComponent(id)}`), { ...options, state: { trail }, persistState: true });
+
+	/** Leaves for Explore once the answer's web is here: while it cannot be had, the visitor stays and is told. */
+	async function follow(id: string) {
+		if (id === pending?.id) return;
+		const choice = { id };
+		pending = choice;
+		failed = undefined;
+		const answer = await webs.around(id);
+		// another question was asked meanwhile, or the visitor left
+		if (pending !== choice) return;
+		pending = undefined;
+		if (answer.kind === 'view') {
+			// Explore takes the reader to the answer's card itself, as it does for its own questions
+			awaitArrival(id);
+			const trail = onward(page.state.trail ?? [], { id: card.id, label: card.commonName });
+			await explore(id, trail, { reset: false });
+		} else failed = id;
+	}
+
+	beforeNavigate(() => {
+		pending = undefined;
+	});
 	// Whether anything goes beside the armour: with nothing, it takes the full width.
 	const hasFacts = $derived(card.nectarSources.length > 0 || card.fieldMarks.length > 0 || card.broods !== null);
 </script>
@@ -40,7 +92,6 @@
 			</div>
 			<h1>{card.commonName}</h1>
 			<p class="scientific"><i>{card.scientificName}</i></p>
-			<DepthPills bind:depth />
 			<p class="description">{card.description[depth]}</p>
 			{#if card.sightingNote}
 				<aside class="sighting">
@@ -49,10 +100,26 @@
 				</aside>
 			{/if}
 			<div class="actions">
-				<a class="primary" href={resolve(`/?focus=${encodeURIComponent(card.id)}`)}>See how it connects</a>
+				<a
+					class="primary"
+					href={resolve(`/?focus=${encodeURIComponent(card.id)}`)}
+					onclick={plainClick(() => explore(card.id, page.state.trail ?? []))}>See how it connects</a
+				>
 			</div>
 		</div>
 	</div>
+
+	{#if web}
+		<Questions
+			view={web}
+			{depth}
+			onfollow={follow}
+			pending={pending?.id}
+			refused={failed !== undefined && says ? { id: failed, says } : undefined}
+		/>
+		<SeenOne sightingUrl={centre?.sightingUrl ?? null} />
+	{/if}
+	<p class="said" role="status">{says ?? ''}</p>
 
 	<ContextBar trees={card.trees} title="Where it sits in the tree of life" linkCatalogue />
 
@@ -186,6 +253,16 @@
 	.sighting p {
 		margin: 0;
 		line-height: 1.5;
+	}
+	/* read by a screen reader only: the question says the same to the eye */
+	.said {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.actions {
 		margin-top: 1rem;

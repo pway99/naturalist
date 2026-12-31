@@ -51,21 +51,38 @@ subpath imports); the `$lib` alias is deprecated.
   that, and holds each text pair to 4.5:1 and each shape and focus ring to 3:1. A new pair of colours gets a row there.
   Each `kind-*` class carries its kind's colours: `--kind-colour`, `--kind-on-panel` for the dark panel, and `--kind-soft`,
   the pastel behind a chip or a card. The focus ring is drawn once, in `app.css`, from `--focus`; `Panel` turns it amber.
-- **Shared pieces** are in `src/lib/components/shell/`: `SiteHeader`, `PageHeading`, `Panel` (the dark panel) and
-  `PillSwitch`. A choice of one from a few is always a `PillSwitch`: native radios, so the keyboard works by itself.
-  An option's `hint` is a second line; its `hiddenHint` (the ages of a reading depth) is read by a screen reader only.
+- **Shared pieces** are in `src/lib/components/shell/`: `SiteHeader`, `PageHeading`, `Panel` (the dark panel),
+  `PillSwitch`, `LevelPicker` and `ConsoleMark` (the ↗ beside a link to a console page). A choice of one from a few is a
+  `PillSwitch`: native radios, so the keyboard works by itself. An option's `hint` is a second line. The reading level is the
+  one exception, a native `<select>`, because it has to fit the header's bar on a phone.
+- **One reading level.** `reading` (`src/lib/reading.svelte.ts`) holds it for every screen and remembers it on the device; a
+  screen passes `reading.depth` down as `depth`. Only `LevelPicker`, in the header, sets it.
+- **The bar covers the top.** The header is sticky; `--bar-height` (`app.css`) is its height, and `scroll-padding-top` keeps what
+  is scrolled or focused clear of it. Something else sticky allows for it too.
 - **The web has two shapes.** `FRAMES` in `src/lib/web.ts` holds the canvas, ring and label sizes of `wide` and `tall` (a
   phone). `web.test.ts` checks that no label of the recorded webs meets another label or a node in either; change the
   numbers there and nowhere else.
 - **The web re-focuses in place.** A screen gets a web from `webs.around` (`#lib/api/index.ts`), never `loadGraph`: it
-  fetches each web once in a tab, and asks again after a refusal. `routes/+page.svelte` keeps the last web until the next
+  fetches each web once in a tab, and asks again after a refusal or a web that is not `complete`. `routes/+page.svelte` keeps the last web until the next
   one has arrived, so nothing on the screen is drawn anew. Choosing a circle fetches first and moves the address after,
-  with `goto(…, { reset: false })`, which keeps scroll and keyboard focus. `glide` in `src/lib/web.ts` is the one place
+  with `goto(…, { reset: false })`, which keeps scroll and keyboard focus; `move` in `Home.svelte` is the one way. `glide` in `src/lib/web.ts` is the one place
   that says how circles move.
+- **Questions are the server's.** `Questions` (`components/explore/`) draws `view.questions` as they come: which, their order and
+  their words are decided there, and so is `sightingUrl`, without which "Have you seen one?" is absent. The client's own four-level
+  words are in `src/lib/invitations.ts`, approved by Pat. Explore and the species card share these pieces.
+- **An absence is a fact only in a complete web.** `isPartial(view)`, from `view.complete`, says when a domain could not answer the server in time. Then nothing is
+  called unexplored or uncatalogued in words; `Questions` says that something is missing.
+- **The trail is in the browser's history.** Each move passes `state: { trail }` with `persistState: true` (`src/lib/trail.ts`,
+  `App.PageState`), so Back, Forward and a refresh keep it right; nothing else stores it.
+- **Where a move leaves the reader.** A question or a stop: at the next card's heading (`arrive` in `SideCard`), from another page too
+  (`src/lib/arrival.ts`). A circle: in the web, which `Home.svelte` holds still on the screen while the card above it changes height.
+- **A link with a move of its own** is a real link with `plainClick` (`src/lib/clicks.ts`): a modifier key still opens a tab, and a double
+  click moves once.
 - **Order drawings.** `OrderDrawing` (`components/orders/`) draws an insect order by its slug, and a general insect for
   one it has no drawing of. A new order's drawing is an entry in its table.
-- **The menu is `src/lib/nav.ts`.** When the app gains a screen, its entry goes from `console` to `route` there. A console
-  entry loads as a whole page and is marked ↗. `src/lib/site.ts` holds the site's name and `pageTitle`.
+- **The menu is `src/lib/nav.ts`:** `ENTRIES`, the six in the header, and `MORE`, the rest, each with a line, on the More page.
+  When the app gains a screen, its entry goes from `console` to `route` there; a screen under More is also named in More's
+  `covers`. A console entry loads as a whole page and is marked ↗. `src/lib/site.ts` holds the site's name and `pageTitle`.
 - **An animation never decides whether content can be read.** It may move or emphasise what is already visible; no
   keyframe hides text (`motion.test.ts`). Motion stops under `prefers-reduced-motion`.
 

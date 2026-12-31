@@ -134,6 +134,11 @@ export function labelOf(view: RelationshipView, id: string): string {
 	return view.nodes.find((node) => node.id === id)?.label ?? id;
 }
 
+/** What is said when the web around an entry could not be had. `name` is missing when nothing on the screen names it. */
+export function notDrawn(name: string | undefined, centre: string): string {
+	return `${name ? `The web around ${name}` : 'That web'} could not be drawn just now. You are still at ${centre}.`;
+}
+
 /** The kinds present, once each, in the payload's own words. */
 export function kindsIn(view: RelationshipView): { kind: string | null; kindLabel: string }[] {
 	const seen = new Map<string, { kind: string | null; kindLabel: string }>();

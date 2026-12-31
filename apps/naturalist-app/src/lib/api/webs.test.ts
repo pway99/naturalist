@@ -31,4 +31,20 @@ describe('Webs', () => {
 		expect(await webs.around('insects/battus-philenor')).toEqual(refusal);
 		expect(await webs.around('insects/battus-philenor')).toBe(view);
 	});
+
+	it('keeps a web from a server that does not say whether it is complete', async () => {
+		const older = { ...battusWeb, complete: undefined as unknown as boolean };
+		load.mockResolvedValueOnce({ kind: 'view', view: older });
+		await webs.around();
+		await webs.around();
+		expect(load).toHaveBeenCalledOnce();
+	});
+
+	it('shows a web the server could not complete, and asks again', async () => {
+		const partial: GraphAnswer = { kind: 'view', view: { ...battusWeb, links: [], questions: [], complete: false } };
+		load.mockResolvedValueOnce(partial);
+		expect(await webs.around()).toBe(partial);
+		expect(await webs.around('insects/battus-philenor')).toBe(view);
+		expect(await webs.around()).toBe(view);
+	});
 });

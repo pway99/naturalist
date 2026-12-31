@@ -16,12 +16,13 @@ export default defineConfig({
 		svelteTesting()
 	],
 	// `npm run dev` beside the Spring app on 8080 (start it first): the API, photos, molecules, the login pages and the
-	// console pages the menu leads to are its, on one origin, so the session cookie and the CSRF check see the page's own (ADR-030 D8). No changeOrigin.
+	// console pages the client links to are its, on one origin, so the session cookie and the CSRF check see the page's own (ADR-030 D8). No changeOrigin.
 	server: {
 		proxy: Object.fromEntries(
 			[
 				...['/api', '/photos', '/js', '/css', '/images', '/login', '/logout', '/sign-in'],
-				...['/identify', '/garden', '/soil', '/plants', '/arachnids', '/chemistry', '/zones', '/journal', '/clades']
+				...['/identify', '/garden', '/soil', '/plants', '/arachnids', '/chemistry', '/zones', '/journal', '/clades'],
+				...['/insects', '/vertebrates']
 			].map((path) => [path, 'http://localhost:8080'])
 		)
 	},

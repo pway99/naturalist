@@ -33,7 +33,7 @@ vi.mock('$app/navigation', () => ({
 	beforeNavigate: (callback: () => void) => navigation.leaving.push(callback)
 }));
 
-const address = vi.hoisted(() => ({ page: { url: new URL('http://localhost/app/') } }));
+const address = vi.hoisted(() => ({ page: { url: new URL('http://localhost/app/'), state: {} } }));
 vi.mock('$app/state', () => address);
 
 const VINE = 'plants/aristolochia-californica';
@@ -91,7 +91,9 @@ describe('Choosing a circle', () => {
 		expect(navigation.goto).toHaveBeenCalledExactlyOnceWith('/app/?focus=plants%2Faristolochia-californica', {
 			reset: false,
 			replace: false,
-			refreshAll: false
+			refreshAll: false,
+			state: { trail: [{ id: 'insects/battus-philenor', label: 'Pipevine Swallowtail' }] },
+			persistState: true
 		});
 	});
 
@@ -161,7 +163,10 @@ describe('Choosing a circle', () => {
 		expect(navigation.goto).toHaveBeenCalledExactlyOnceWith('/app/?focus=plants%2Faristolochia-californica', {
 			reset: false,
 			replace: true,
-			refreshAll: true
+			refreshAll: true,
+			// the stop is loaded again, with the trail it had
+			state: {},
+			persistState: true
 		});
 	});
 
@@ -196,5 +201,91 @@ describe('Choosing a circle', () => {
 		expect(status()).toBe('Showing Raphanus sativus.');
 		expect(screen.getByRole('status').classList.contains('hidden')).toBe(true);
 		expect(screen.getByText('This one has no web of its own.')).toBeTruthy();
+	});
+
+	it('a question refused keeps the centre on its card, says so where it was asked, and asks again', async () => {
+		render(Home, { view: battusWeb });
+		const question = () => screen.getByRole('link', { name: 'What do its young eat?' });
+
+		await fireEvent.click(question());
+		await answerTo(VINE, { kind: 'failed' });
+
+		expect(card()).toBe('Pipevine Swallowtail');
+		expect(navigation.goto).not.toHaveBeenCalled();
+		const says =
+			"The web around California Dutchman's pipe could not be drawn just now. You are still at Pipevine Swallowtail.";
+		expect(status()).toBe(says);
+		expect(within(question().closest('.card') as HTMLElement).getByText(says)).toBeTruthy();
+
+		await fireEvent.click(question());
+		expect(asked.map((a) => a.focus)).toEqual([VINE, VINE]);
+		expect(status()).not.toMatch(/could not be drawn/);
+	});
+
+	it('says nothing of the last centre between the choice and the new web', async () => {
+		navigation.goto.mockImplementationOnce(async () => navigation.leaving.forEach((callback) => callback()));
+		const { rerender } = render(Home, { view: battusWeb });
+
+		await fireEvent.click(node(VINE_NAME));
+		await answerTo(VINE, { kind: 'view', view: pipevine });
+		expect(navigation.goto).toHaveBeenCalledOnce();
+		expect(status()).toBe('');
+
+		await rerender({ view: pipevine });
+		expect(status()).toBe("California Dutchman's pipe is now in the centre.");
+	});
+
+	it('speaks again when another navigation overtakes the move', async () => {
+		navigation.goto.mockImplementationOnce(async () => navigation.leaving.forEach((callback) => callback()));
+		render(Home, { view: battusWeb });
+		await fireEvent.click(node(VINE_NAME));
+		await answerTo(VINE, { kind: 'view', view: pipevine });
+
+		navigation.leaving.forEach((callback) => callback());
+		await tick();
+
+		expect(status()).toBe('Pipevine Swallowtail is now in the centre.');
+	});
+
+	describe('with a card of another height above the web', () => {
+		/** The web stands 80 px down under the swallowtail's card, and lower under any other. */
+		const scrolled = () => {
+			vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+				() => new DOMRect(0, card() === 'Pipevine Swallowtail' ? 80 : 570)
+			);
+			return vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+		};
+
+		it('a circle keeps the web where it was on the screen', async () => {
+			const { rerender } = render(Home, { view: battusWeb });
+			const scrollBy = scrolled();
+
+			await fireEvent.click(node(VINE_NAME));
+			await answerTo(VINE, { kind: 'view', view: pipevine });
+			await rerender({ view: pipevine });
+
+			expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 490, behavior: 'instant' });
+		});
+
+		it('so does one whose web cannot be had', async () => {
+			render(Home, { view: battusWeb });
+			const scrollBy = scrolled();
+
+			await fireEvent.click(node(VINE_NAME));
+			await answerTo(VINE, { kind: 'failed' });
+
+			expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: 490, behavior: 'instant' });
+		});
+
+		it('the browser’s Back is left to the browser', async () => {
+			const { rerender } = render(Home, { view: battusWeb });
+			const scrollBy = scrolled();
+			await fireEvent.click(node('Insect: Pipevine Swallowtail'));
+
+			navigation.leaving.forEach((callback) => callback());
+			await rerender({ view: pipevine });
+
+			expect(scrollBy).not.toHaveBeenCalled();
+		});
 	});
 });

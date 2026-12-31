@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Status:** approved by Pat on 2026-12-30, as written: choice 1 as Pat decided it, choices 2, 3 and 4 as recommended. PR A merged (PR 132); PR B
-built; PR C not started.
+merged (PR 133); PR C built, not yet tried by Pat.
 
 **Goal:** A visitor moves through the graph by answering "Where to next?", and every organism invites them outside.
 
@@ -365,7 +365,7 @@ export const reading: Reading;      // one for the app; the key is 'naturalist.l
 
 `SideCard` and `StageArmour` keep their `depth` prop; `OrderSpotlight` gains one. Screens pass `reading.depth`.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
   | Test | Asserts |
   |---|---|
@@ -376,13 +376,13 @@ export const reading: Reading;      // one for the app; the key is 'naturalist.l
   | picking Science re-words the side card, the species card and the order spotlight | each shows its `university` text |
   | the control is there with the phone's menu closed | visible, one of it |
 
-- [ ] **Step 2:** See them fail. **Step 3: Implement.** The header is `position: sticky; top: 0`, above the page and below the skip link. An open phone
+- [x] **Step 2:** See them fail. **Step 3: Implement.** The header is `position: sticky; top: 0`, above the page and below the skip link. An open phone
   menu scrolls within the screen's height. Below 40rem the name's words are hidden to the eye and stay in the link for a screen reader. The web's own `top`
   and every `scroll-margin-top` allow for the bar's height.
-- [ ] **Step 4: Tests that change:** Home's "puts the depth switch between the web and the card" and "says the ages…" go, as do the two `DepthPills` tests;
+- [x] **Step 4: Tests that change:** Home's "puts the depth switch between the web and the card" and "says the ages…" go, as do the two `DepthPills` tests;
   the header tests above replace them. `page.test.ts` "keeps the svg and the reading depth" picks Science through `reading`. `CLAUDE.md` says the level is
   the one choice that is not a `PillSwitch`, and why: it has to fit the bar.
-- [ ] **Step 5:** Client gate.
+- [x] **Step 5:** Client gate.
 
 ### Task 6: Six entries, and More
 
@@ -399,9 +399,9 @@ export const reading: Reading;      // one for the app; the key is 'naturalist.l
 | More | `/more` | | Soil | `/soil` ↗ | What the ground holds, and how it is measured. |
 | | | | Library | `/clades` ↗ | The tree of life, and where our facts come from. |
 
-- [ ] **Step 1: Failing tests:** the six entries in order, four of them the console's; `/insects`, `/insects/battus-philenor` and `/more` mark More; `/`
+- [x] **Step 1: Failing tests:** the six entries in order, four of them the console's; `/insects`, `/insects/battus-philenor` and `/more` mark More; `/`
   marks Explore; the More page lists the seven in order, each with its line, six marked as opening the console with `rel="external"`.
-- [ ] **Step 2:** See them fail. **Step 3: Implement.** `MORE` stands beside `ENTRIES` in `nav.ts`. An app entry may name further routes it covers. The
+- [x] **Step 2:** See them fail. **Step 3: Implement.** `MORE` stands beside `ENTRIES` in `nav.ts`. An app entry may name further routes it covers. The
   "eleven entries" and "nine console" tests change to the six. **Step 4:** Client gate.
 
 ### Task 7: Where to next?
@@ -428,7 +428,7 @@ export const NOT_EXPLORED: Description; export const WATCH_ONE: Description; exp
 - `sightingUrl` is the centre node's. "Record a sighting" opens it; "Watch a place" opens `/journal/stakeouts/zone/new`. Both are marked ↗. With no `sightingUrl` the
   whole block is absent.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
   | Test | Asserts |
   |---|---|
@@ -442,9 +442,9 @@ export const NOT_EXPLORED: Description; export const WATCH_ONE: Description; exp
   | a refusal keeps the web, and says so; the same question asks again | the status text of step 2 |
   | a compound has no "Have you seen one?" | |
 
-- [ ] **Step 2:** See them fail. **Step 3: Implement.** `onfollow` is `Home`'s `choose`. The questions follow the centre, never a circle that is only
+- [x] **Step 2:** See them fail. **Step 3: Implement.** `onfollow` is `Home`'s `choose`. The questions follow the centre, never a circle that is only
   selected. An opened list closes when the centre changes. Page order in the markup is choice 4's; the wide screen places the web first by grid area.
-- [ ] **Step 4:** Home's "offers three places to go next" goes with the cards it tested; the lead line becomes "Pick a question, or tap anything in the web."
+- [x] **Step 4:** Home's "offers three places to go next" goes with the cards it tested; the lead line becomes "Pick a question, or tap anything in the web."
   Client gate.
 
 ### Task 8: Your trail
@@ -467,7 +467,7 @@ export function backTo(trail: Stop[], index: number): Stop[];                   
   description. This is where a visitor reads the swallowtail's protection, since a question with one answer goes straight there.
 - After a question or a trail stop, focus goes to the card's heading, which brings it into view. A circle moves as in step 2.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
   | Test | Asserts |
   |---|---|
@@ -479,7 +479,7 @@ export function backTo(trail: Stop[], index: number): Stop[];                   
   | the card says how you got here | from the acid to the swallowtail: "Pipevine Swallowtail stores as armour Aristolochic Acid I" and its `why`, before the description |
   | a question focuses the card's heading; a circle does not | `document.activeElement` |
 
-- [ ] **Step 2:** See them fail. **Step 3: Implement.** `Refocus.test.ts` pins `goto`'s exact options: those assertions gain `state` and `persistState`, and
+- [x] **Step 2:** See them fail. **Step 3: Implement.** `Refocus.test.ts` pins `goto`'s exact options: those assertions gain `state` and `persistState`, and
   nothing else in it changes. **Step 4:** Client gate.
 
 ### Task 9: The species card, and the whole path
@@ -489,10 +489,10 @@ export function backTo(trail: Stop[], index: number): Stop[];                   
 The card asks `webs.around(card.id)`, the cache Explore already uses, so the insects API does not change (call). The questions and "Have you seen one?" follow the
 description. Choosing one opens Explore there, with this species as the last stop. "Open the card" and "See how it connects" carry the trail as well.
 
-- [ ] **Step 1: Failing tests:** the card shows the same questions as Explore; choosing one goes to `/?focus=…` with the species in the trail; when the web cannot
+- [x] **Step 1: Failing tests:** the card shows the same questions as Explore; choosing one goes to `/?focus=…` with the species in the trail; when the web cannot
   be had the card is whole and only the questions are missing; an answer for the last species never shows on the next.
-- [ ] **Step 2:** See them fail. **Step 3: Implement. Step 4:** Client gate, then `docker build --target app .`.
-- [ ] **Step 5: "Done", in a browser with no account,** at 375 px and 1280 px, against a freshly seeded scratch stack. At **each** of the four levels, by
+- [x] **Step 2:** See them fail. **Step 3: Implement. Step 4:** Client gate, then `docker build --target app .`.
+- [x] **Step 5: "Done", in a browser with no account,** at 375 px and 1280 px, against a freshly seeded scratch stack. At **each** of the four levels, by
   questions alone:
   1. Swallowtail, "What do its young eat?", to the pipevine.
   2. "What does it make?", then Aristolochic Acid I from the two answers.
@@ -501,6 +501,30 @@ description. Choosing one opens Explore there, with this species as the last sto
 - [ ] **Step 6:** Also by keyboard alone; with VoiceOver; with reduced motion; with the network off and on; on a phone or its simulator; the level kept after
   closing the browser; "Record a sighting" and "Watch a place" lead to the sign-in, then to the right form.
 - [ ] **Step 7:** Show Pat. **Step 3 is done when Pat has walked the path on a phone and says it is right.**
+
+**As built, where the plan left room:**
+
+- **A question or a trail stop that cannot be had** leaves the card as it was and says so where it was tapped; only a circle shows its own card, as in
+  step 2. On a phone the web, and its message, is far below. After Back, or "Follow this thread", the message stands above the card.
+- A status that is said twice in a row is emptied while the web is fetched again, so that a screen reader says it again.
+- **The trail stands after "Have you seen one?"**, as in the design's sketch. It changes with the web, not with the address, so it always ends at the
+  organism shown, while a web is fetched and when it cannot be had.
+- The card's top, and not only its heading, is brought under the bar after a question.
+- `scroll-padding-top` on the page stands in for a `scroll-margin-top` on each target; `--bar-height` in `app.css` holds the bar's height.
+- `Questions` takes one more property, `refused`; `SideCard` takes `from`, `onfollow` and `onopen`; a species card's question fetches the web before it
+  leaves, as Explore does.
+- The ages of the levels went with the wide switch, and so did `PillSwitch`'s `hiddenHint`, which only they used.
+- Links on the species card that are not questions (where the adults drink, the compounds a stage carries) start a new trail.
+- The dev server also passes `/insects` to the console, where an answer that is a genus or a family opens.
+- **From the fresh review.** The phone menu lies over the page and closes when the keyboard or a press leaves it, because the header is now sticky. A
+  circle holds the web still on the screen (`Home.svelte` scrolls by what it would have moved), for a browser that does not do so itself. A question
+  on the species card also takes the focus to the next card's heading (`lib/arrival.ts`, read once). The status says nothing between a choice and its web.
+- **A lookup that times out is no longer taken for a fact (Pat, 2026-12-30).** `RelationshipGraph` leaves a domain that fails or takes over 200 ms
+  (`catalog.fanout`) out of its answer, as before, but `Neighbourhood` and `RelationshipView` now say so in `complete`. When it is false the app draws what
+  came, says "Some of what we know about it could not be loaded just now. Try again in a moment." (words approved by Pat, the same at every level) in place of "not explored yet" and "not catalogued yet",
+  and does not keep the web, so the next visit asks again. The console's own graph draws as before. Still open: a timeout while the *name* is looked up
+  answers 404.
+- **Open, for Pat:** the "not catalogued yet" words at Wonder ask "Can you find one?", which would not suit a chemical. None is uncatalogued today.
 
 ## Appendix: the current "stores as armour" text
 

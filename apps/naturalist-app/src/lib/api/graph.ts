@@ -7,6 +7,11 @@ export type GraphAnswer =
 	| { kind: 'not-found' }
 	| { kind: 'failed'; problem?: Problem };
 
+/** Whether the server says that it could not gather all it knows. A server older than the client does not say. */
+export function isPartial(view: RelationshipView): boolean {
+	return view.complete === false;
+}
+
 /**
  * The relationship web around `focus` (`<domain>/<slug>`), or around the entry the server features when none is
  * given: which one is the server's call.

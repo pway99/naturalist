@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { currentEntry, ENTRIES } from './nav.ts';
+import { currentEntry, ENTRIES, MORE } from './nav.ts';
 
 const labelAt = (path: string) => currentEntry(path)?.label;
+const consoles = (entries: readonly object[]) =>
+	entries.flatMap((entry) => ('console' in entry ? [String(entry.console)] : []));
 
 describe('the menu', () => {
-	it('lists the eleven entries in the mockups’ order', () => {
+	it('lists its six entries in order', () => {
 		expect(ENTRIES.map((entry) => entry.label)).toEqual([
-			'Home',
-			'Identify',
+			'Explore',
+			'Places',
 			'Garden',
-			'Soil',
-			'Plants',
-			'Insects',
-			'Arachnids',
-			'Chemistry',
-			'Zones',
+			'Identify',
 			'My journal',
-			'Library'
+			'More'
 		]);
 	});
 
-	it('marks the entry a path belongs to', () => {
-		expect(labelAt('/')).toBe('Home');
-		expect(labelAt('/insects')).toBe('Insects');
-		expect(labelAt('/insects/battus-philenor')).toBe('Insects');
+	it.each([
+		['/', 'Explore'],
+		['/more', 'More'],
+		['/insects', 'More'],
+		['/insects/battus-philenor', 'More']
+	])('marks for %s the entry it belongs to, %s', (path, label) => {
+		expect(labelAt(path)).toBe(label);
 	});
 
 	it('marks none for a path no entry covers', () => {
@@ -32,8 +32,7 @@ describe('the menu', () => {
 	});
 
 	it('sends the entries the app has no screen for to the console', () => {
-		const addresses = ENTRIES.flatMap((entry) => ('console' in entry ? [entry.console] : []));
-		expect(addresses).toHaveLength(9);
-		for (const address of addresses) expect(address).toMatch(/^\/(?!\/|app(\/|$))/);
+		expect(consoles(ENTRIES)).toEqual(['/zones', '/garden', '/identify', '/journal']);
+		expect(consoles(MORE)).toEqual(['/plants', '/arachnids', '/vertebrates', '/chemistry', '/soil', '/clades']);
 	});
 });
