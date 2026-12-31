@@ -185,14 +185,17 @@ public record StageChemistryRole(Role role, @Nullable String notes, List<Compoun
 
 Four nullable columns: `chemistry_description_preschool`, `_elementary`, `_secondary`, `_university`, all set or all null (a `CHECK`).
 
-- [ ] **Step 1: Failing tests.** In `InsectsRelationsTest`, replacing `armourWhy_joinsStageDescriptionsInLifeOrder`, whose rule goes:
+- [ ] **Step 1: Failing tests.** In `InsectsRelationsTest`, replacing `armourWhy_joinsStageDescriptionsInLifeOrder`, whose rule goes. The choice of
+  text is `LifeStageCollection.armourDescription()` in insects-api (Pat's review, PR 132), so its tests are in `LifeStageCollectionTest`:
 
   | Test | Asserts |
   |---|---|
   | `armourWhy_isTheTextWrittenForIt` | the larva's role has a description: both armour links have exactly that `why` |
-  | `armourWhy_writtenOnTwoStages_isTheFirstInLifeOrder` | egg and larva both written: the egg's |
-  | `armourWhy_notWritten_isTheAcquiringStagesDescription` | none written: the description of the stage whose role is `ACQUISITION` |
-  | `armourWhy_notWrittenAndNoneAcquires_isTheFirstStagesDescription` | the first naming stage in life order |
+  | `armourDescription_writtenOnTwoStages_isTheFirstInLifeOrder` | egg and larva both written: the egg's |
+  | `armourDescription_notWritten_isTheAcquiringStagesDescription` | none written: the description of the stage whose role is `ACQUISITION` |
+  | `armourDescription_notWrittenAndNoneAcquires_isTheFirstStagesDescription` | the first stage with a chemistry role, in life order |
+  | `armourDescription_leavesOutAStageWithoutAChemistryRole` | an egg with no role and a larva with one: the larva's |
+  | `armourDescription_noStageHasAChemistryRole_isEmpty` | empty, and empty for no stages |
 
   In the repository contract: a role with a description round-trips, and one without reads back null. `modifiedEntity` changes it too.
 - [ ] **Step 2:** Run them; they fail to compile. **Step 3: Implement.** `inLifeOrder` and `join` go. `description` uses `valueObjectOrNull`.

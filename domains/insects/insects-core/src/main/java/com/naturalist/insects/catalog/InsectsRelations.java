@@ -26,6 +26,7 @@ import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
 import com.naturalist.insects.LifeStageName;
 import com.naturalist.insects.lifestage.AdultStage;
+import com.naturalist.insects.lifestage.InsectLifeStageEntityCollections.LifeStageCollection;
 import com.naturalist.insects.lifestage.InsectLifeStageQuery;
 import com.naturalist.insects.lifestage.LarvaStage;
 import com.naturalist.insects.lifestage.LifeStage;
@@ -59,7 +60,8 @@ import java.util.stream.Stream;
  * The insects domain's share of the cross-domain relationship graph. It owns three links, all read from
  * the life stages: {@code larva eats} (a larva's host plants), {@code adult drinks nectar} (an adult's
  * nectar sources) and {@code stores as armour} (the compounds a stage's chemistry role names, one link per
- * parent and compound, explained by the text written for that chemistry; see {@link #armourWhy}).
+ * parent and compound, explained by
+ * {@link LifeStageCollection#armourDescription}).
  *
  * <h2>Inheritance</h2>
  * A stage may be attached to a genus or family. For a species in the asked refs, the links its genus and
@@ -321,37 +323,11 @@ public class InsectsRelations implements EntityRelations {
                         .add(stage));
             }
         }
-        armour.forEach((parent, byCompound) -> byCompound.forEach((compound, named) -> relations.add(
+        armour.forEach((parent, byCompound) -> byCompound.forEach((compound, lifeStages) -> relations.add(
                 new Relation(new EntityRef(INSECTS, (EntityName) parent), STORES_AS_ARMOUR,
-                        new EntityRef(CHEMISTRY, compound), armourWhy(named), null))));
+                        new EntityRef(CHEMISTRY, compound),
+                        LifeStageCollection.of(lifeStages).armourDescription().orElse(null), null))));
         return relations;
-    }
-
-    /**
-     * What explains an armour link, from the stages that name its compound: the first text in life order (egg, larva,
-     * pupa, adult) written for the chemistry itself, else the description of the stage that acquires the compound, else
-     * that of the first stage.
-     */
-    static Description armourWhy(List<LifeStage> named) {
-        observer.arguments("armourWhy", i -> i
-                .notEmpty(named, "named")
-                .observableCollection(named, "named")
-                .whenNotNull(named, n -> n
-                        .isTrue(named.stream().allMatch(stage -> stage != null && stage.chemistryRole() != null),
-                                "everyStageHasAChemistryRole")))
-                .throwWhenInvalid();
-        List<LifeStage> inLifeOrder = named.stream()
-                .sorted(Comparator.comparing(LifeStage::kind))
-                .toList();
-        return inLifeOrder.stream()
-                .map(stage -> stage.chemistryRole().description())
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElseGet(() -> inLifeOrder.stream()
-                        .filter(stage -> stage.chemistryRole().role() == StageChemistryRole.Role.ACQUISITION)
-                        .findFirst()
-                        .orElseGet(inLifeOrder::getFirst)
-                        .description());
     }
 
     private static NodeSummary higherRank(EntityName name, String rank, String latin,
