@@ -120,22 +120,13 @@ class EolRankSourceImpl implements EolRankSource {
     private RankFactsCollection facts(MethodObserver methodObserver, Set<EolPageId> pages,
                                       Map<EolPageId, EolLineage> lineages) {
         List<EolRankFacts> facts = new ArrayList<>();
-        Set<EolPageId> inHierarchy = new LinkedHashSet<>();
-        for (EolPageId page : pages) {
-            if (methodObserver.state(s -> s
-                    .isTrue(lineages.containsKey(page), "pageInHierarchy"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            // a lineage that fails its own rules leaves its page out, as the page the hierarchy does not hold
-            if (!methodObserver.state(s -> s
-                    .readModel(lineages.get(page), "lineage"))
-                    .observe(Level.WARN)
-                    .isNotValid()) {
-                inHierarchy.add(page);
-            }
-        }
+        // a lineage that fails its own rules leaves its page out, as the page the hierarchy does not hold
+        Set<EolPageId> inHierarchy = pages.stream()
+                .filter(methodObserver.validState(Level.INFO, (s, page) -> s
+                        .isTrue(lineages.containsKey(page), "pageInHierarchy")))
+                .filter(methodObserver.validState(Level.WARN, (s, page) -> s
+                        .readModel(lineages.get(page), "lineage")))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
         if (inHierarchy.isEmpty()) {
             return RankFactsCollection.empty();
         }

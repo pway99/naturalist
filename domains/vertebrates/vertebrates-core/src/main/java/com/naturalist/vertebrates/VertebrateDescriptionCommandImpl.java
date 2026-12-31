@@ -182,22 +182,12 @@ class VertebrateDescriptionCommandImpl implements VertebrateCommand.DescriptionC
     private static Map<VertebrateRankName, Stored<?>> placeholders(Set<VertebrateRankName> ranks, Map<VertebrateRankName, Stored<?>> stored,
                                                                    MethodObserver methodObserver) {
         Map<VertebrateRankName, Stored<?>> placeholders = new LinkedHashMap<VertebrateRankName, Stored<?>>();
-        for (VertebrateRankName rank : ranks) {
-            Stored<?> found = stored.get(rank);
-            if (methodObserver.state(s -> s
-                    .notNull(found, "rankCatalogued"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            if (methodObserver.state(s -> s
-                    .isTrue(found.description().isPlaceholderText(), "isPlaceholder"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            placeholders.put(rank, found);
-        }
+        ranks.stream()
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .notNull(stored.get(rank), "rankCatalogued")))
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .isTrue(stored.get(rank).description().isPlaceholderText(), "isPlaceholder")))
+                .forEach(rank -> placeholders.put(rank, stored.get(rank)));
         return placeholders;
     }
 

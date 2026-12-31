@@ -179,22 +179,12 @@ class ArachnidDescriptionCommandImpl implements ArachnidCommand.DescriptionComma
     private static Map<ArachnidRankName, Stored<?>> placeholders(Set<ArachnidRankName> ranks, Map<ArachnidRankName, Stored<?>> stored,
                                                                  MethodObserver methodObserver) {
         Map<ArachnidRankName, Stored<?>> placeholders = new LinkedHashMap<ArachnidRankName, Stored<?>>();
-        for (ArachnidRankName rank : ranks) {
-            Stored<?> found = stored.get(rank);
-            if (methodObserver.state(s -> s
-                    .notNull(found, "rankCatalogued"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            if (methodObserver.state(s -> s
-                    .isTrue(found.description().isPlaceholderText(), "isPlaceholder"))
-                    .observe(Level.INFO)
-                    .isNotValid()) {
-                continue;
-            }
-            placeholders.put(rank, found);
-        }
+        ranks.stream()
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .notNull(stored.get(rank), "rankCatalogued")))
+                .filter(methodObserver.validState(Level.INFO, (s, rank) -> s
+                        .isTrue(stored.get(rank).description().isPlaceholderText(), "isPlaceholder")))
+                .forEach(rank -> placeholders.put(rank, stored.get(rank)));
         return placeholders;
     }
 

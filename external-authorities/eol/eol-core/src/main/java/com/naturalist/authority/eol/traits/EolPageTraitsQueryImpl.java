@@ -71,17 +71,12 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
         Map<EolPageId, Map<EolTermUri, Integer>> ownCountsByPage = new LinkedHashMap<>();
         traits.getPredicateCountsByPages(pages).forEach((page, found) -> {
             Map<EolTermUri, Integer> ownCounts = new LinkedHashMap<>();
-            for (Map.Entry<EolTermUri, Integer> counted : found.entrySet()) {
-                // a count row that cannot name a term is left out
-                if (methodObserver.state(i -> i
-                        .namedValue(counted.getKey(), "predicate")
-                        .atLeast(counted.getValue(), 1, "records"))
-                        .observe(Level.WARN)
-                        .isNotValid()) {
-                    continue;
-                }
-                ownCounts.put(counted.getKey(), counted.getValue());
-            }
+            // a count row that cannot name a term is left out
+            found.entrySet().stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, counted) -> s
+                            .namedValue(counted.getKey(), "predicate")
+                            .atLeast(counted.getValue(), 1, "records")))
+                    .forEach(counted -> ownCounts.put(counted.getKey(), counted.getValue()));
             ownCountsByPage.put(page, ownCounts);
         });
         Map<EolPageId, List<EolTrait>> inheritedByPage = inherited.ofPages(pages);
@@ -154,14 +149,12 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
             Map<EolTermUri, List<EolTrait>> inheritedByPredicate = inheritedByPredicateByPage.get(page);
             Map<EolTermUri, Integer> ownCounts = ownCountsByPage.getOrDefault(page, Map.of());
             List<EolPageTraits.Group> groups = new ArrayList<>();
-            for (EolTermUri predicate : predicatesByPage.get(page)) {
-                EolTerm term = termsByUri.get(predicate);
-                // a predicate with no stored term is our own data out of step (storage holds the foreign key)
-                if (methodObserver.state(i -> i.notNull(term, "predicateTermFound"))
-                        .observe(Level.WARN)
-                        .isNotValid()) {
-                    continue;
-                }
+            // a predicate with no stored term is our own data out of step (storage holds the foreign key)
+            List<EolTermUri> predicates = predicatesByPage.get(page).stream()
+                    .filter(methodObserver.validState(Level.WARN, (s, predicate) -> s
+                            .notNull(termsByUri.get(predicate), "predicateTermFound")))
+                    .toList();
+            for (EolTermUri predicate : predicates) {
                 List<EolPageTraits.Entry> entries = new ArrayList<>();
                 for (EolTrait trait : shown.get(predicate)) {
                     EolAttribution attribution = attributed.get(trait.name());
@@ -173,7 +166,7 @@ class EolPageTraitsQueryImpl implements EolTraitQuery.PageTraitsQuery {
                                 attribution));
                     }
                 }
-                groups.add(new EolPageTraits.Group(term, ownCounts.getOrDefault(predicate, 0),
+                groups.add(new EolPageTraits.Group(termsByUri.get(predicate), ownCounts.getOrDefault(predicate, 0),
                         inheritedByPredicate.getOrDefault(predicate, List.of()).size(), entries));
             }
             groups.sort(GROUP_ORDER);
