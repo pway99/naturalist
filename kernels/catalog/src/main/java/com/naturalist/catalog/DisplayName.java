@@ -4,11 +4,14 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import com.naturalist.ddd.NamedValue;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.CommonName;
+import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.taxonomy.ScientificName;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * What a reader is shown an entity as: {@code Pipevine swallowtail}. An organism is called by its common name, or by its
@@ -23,13 +26,19 @@ public record DisplayName(String value) implements NamedValue<String> {
         return new DisplayName(value);
     }
 
-    /** The organism's {@link CommonName#first first common name}, or its scientific name when it has none. */
+    /**
+     * The organism's {@link CommonName#first first common name}, or its scientific name when it has none. A broken common
+     * name is counted and left out: it does not cost the organism its label.
+     */
     public static DisplayName ofOrganism(Set<CommonName> commonNames, ScientificName scientificName) {
-        observer.arguments("ofOrganism", i -> i
-                .notNull(commonNames, "commonNames")
+        MethodObserver methodObserver = observer.forMethod("ofOrganism");
+        methodObserver.arguments(i -> i
                 .namedValue(scientificName, "scientificName"))
                 .throwWhenInvalid();
-        return of(CommonName.first(commonNames).map(NamedValues::value).orElseGet(() -> NamedValues.value(scientificName)));
+        Set<CommonName> known = methodObserver.validArguments(commonNames, "commonNames", Level.WARN,
+                (i, commonName) -> i.namedValue(commonName, "commonName"))
+                .collect(Collectors.toSet());
+        return of(CommonName.first(known).map(NamedValues::value).orElseGet(() -> NamedValues.value(scientificName)));
     }
 
     /** A slug read as words, for an entity no domain describes: {@code honey-bee} is shown as {@code Honey bee}. */

@@ -25,6 +25,13 @@ class DisplayNameTest {
     }
 
     @Test
+    void aBrokenCommonNameIsLeftOut() {
+        assertThat(DisplayName.ofOrganism(Set.of(CommonName.of(" ")), BATTUS_PHILENOR))
+                .isEqualTo(DisplayName.of("Battus philenor"));
+        assertThat(DisplayName.ofOrganism(null, BATTUS_PHILENOR)).isEqualTo(DisplayName.of("Battus philenor"));
+    }
+
+    @Test
     void aSlugIsReadAsWords() {
         assertThat(DisplayName.ofSlug("honey-bee")).isEqualTo(DisplayName.of("Honey bee"));
     }
