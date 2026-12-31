@@ -974,3 +974,52 @@ docker compose up --build -d
 
 To go back, restore the dump as in "Giving zones an owner" and start the previous version again. Whatever was recorded
 after the dump is lost.
+
+## Taking the private place names out of the catalogue text (one-off)
+
+A database seeded before 2026-11-25 still shows, on public pages, two private place names that were then taken out of the
+catalogue files. This migration gives each such text the words the files hold today, and renames the four seed lineages and
+six chemistry property keys that were named after the places. The schema is unchanged, so `db-init` does not refuse and the
+app can keep running. It is one transaction, and a second run changes nothing. A text somebody has edited is left alone and
+named.
+
+It does not touch naturalists' own records (sightings and observations), nor catalogue entries that a photo identification
+wrote: the files have no text for those, so any place named there stays.
+
+Run it before "Correcting the armour text and the mimics", which changes a sentence inside one of these texts.
+
+```bash
+docker compose up -d db
+```
+
+Take a dump first. It holds every table but EOL's, which are large and not touched here:
+
+```bash
+docker compose exec -T db pg_dump -U naturalist -d naturalist --clean --if-exists -t 'public.*' > temp/before-place-names.sql
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-30-catalogue-place-names.sql
+```
+
+A successful run prints a last `NOTICE` such as `359 cells updated, 0 left as edited, 0 already right, 0 with no row` and ends
+with `DO`. An `ERROR` line means nothing was changed. The pages show the new text once the app restarts:
+
+```bash
+docker compose restart app
+```
+
+To go back, stop the app, restore the dump, which replaces those tables in one transaction, and start the app again. Whatever
+was recorded after the dump is lost.
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -1 -f - < temp/before-place-names.sql
+```
+
+```bash
+docker compose start app
+```
