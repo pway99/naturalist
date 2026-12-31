@@ -5,8 +5,13 @@ import com.naturalist.observability.Constraints;
 
 import java.util.function.Consumer;
 
-/** The focus, its one-hop neighbours and the links among them; the focus node comes first. */
-public record Neighbourhood(EntityRef focus, GraphNodeCollection nodes, RelationCollection relations)
+/**
+ * The focus, its one-hop neighbours and the links among them; the focus node comes first.
+ *
+ * @param complete false when some domain could not answer for its links or its entries, so that more may be known than
+ *                 is here
+ */
+public record Neighbourhood(EntityRef focus, GraphNodeCollection nodes, RelationCollection relations, boolean complete)
         implements ReadModel {
 
     /** True when the nodes and the relations are both there, whatever state each one is in. */

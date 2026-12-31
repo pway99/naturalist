@@ -552,6 +552,9 @@
       },
       "RelationshipView" : {
         "properties" : {
+          "complete" : {
+            "type" : "boolean"
+          },
           "focus" : {
             "type" : "string"
           },
@@ -574,7 +577,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "focus", "links", "nodes", "questions" ],
+        "required" : [ "complete", "focus", "links", "nodes", "questions" ],
         "type" : "object"
       }
     }

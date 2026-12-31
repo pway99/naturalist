@@ -5,6 +5,7 @@ import type { RelationshipView } from '../index';
  * mock-data profile. `satisfies` makes a schema change that breaks it fail `npm run check`.
  */
 export const pipevine = {
+	"complete": true,
 	"focus": "plants/aristolochia-californica",
 	"nodes": [
 		{

@@ -178,6 +178,7 @@ export type RelationshipQuestion = {
 };
 
 export type RelationshipView = {
+	complete: boolean;
 	focus: string;
 	links: RelationshipLink[];
 	nodes: RelationshipNode[];

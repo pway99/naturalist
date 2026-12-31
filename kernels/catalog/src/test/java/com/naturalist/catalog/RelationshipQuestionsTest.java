@@ -74,7 +74,7 @@ class RelationshipQuestionsTest {
 
     private static RelationshipView view(EntityRef focus, List<GraphNode> nodes, Relation... links) {
         return RelationshipView.of(new Neighbourhood(focus, GraphNodeCollection.of(nodes),
-                RelationCollection.of(List.of(links))), ref -> null, (ref, label, known) -> null);
+                RelationCollection.of(List.of(links)), true), ref -> null, (ref, label, known) -> null);
     }
 
     private static boolean valid(RelationshipView view) {
@@ -260,11 +260,11 @@ class RelationshipQuestionsTest {
                 List.of(known(SWALLOWTAIL, "Pipevine swallowtail"), known(PIPEVINE, "Pipevine")),
                 link(SWALLOWTAIL, LinkKind.LARVA_EATS, PIPEVINE));
         assertThat(valid(new RelationshipView(sound.focus(), sound.nodes(), sound.links(),
-                List.of(new RelationshipQuestion("larva-eats-from", words, why, List.of(explained)))))).isFalse();
+                List.of(new RelationshipQuestion("larva-eats-from", words, why, List.of(explained))), true))).isFalse();
     }
 
     private static RelationshipView asking(RelationshipView view, List<RelationshipAnswer> answers) {
         return new RelationshipView(view.focus(), view.nodes(), view.links(),
-                List.of(new RelationshipQuestion("larva-eats-from", LinkKind.LARVA_EATS.askedOfFrom(), null, answers)));
+                List.of(new RelationshipQuestion("larva-eats-from", LinkKind.LARVA_EATS.askedOfFrom(), null, answers)), true);
     }
 }

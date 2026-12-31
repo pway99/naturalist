@@ -102,6 +102,21 @@ class RelationshipGraphTest {
         }
     }
 
+    /** Answers for its links, and fails when asked what its entries are. */
+    private record NotDescribing(DomainId domain) implements EntityRelations {
+        public Optional<EntityRef> resolve(String slug) {
+            return Optional.empty();
+        }
+
+        public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+            return Stream.empty();
+        }
+
+        public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+            throw new IllegalStateException("provider down");
+        }
+    }
+
     /** Describes every summary it holds, asked or not. */
     private record Overdescribing(DomainId domain, List<NodeSummary> summaries) implements EntityRelations {
         public Optional<EntityRef> resolve(String slug) {
@@ -218,6 +233,41 @@ class RelationshipGraphTest {
     }
 
     @Test
+    void around_everyDomainAnswered_isComplete() {
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false),
+                new Fake(PLANTS, List.of(), List.of(), false));
+
+        // the plant is a node nobody describes, which is an answer, not a missing one
+        assertThat(graph.around(a).complete()).isTrue();
+        assertThat(graph.around(p).complete()).isTrue();
+    }
+
+    /** With no link left to show, only this tells the entry apart from one the catalogue holds no link of. */
+    @Test
+    void around_aDomainThatCouldNotSayItsLinks_isNotComplete_andTheViewSaysSo() {
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(), true));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.relations().stream()).isEmpty();
+        assertThat(around.complete()).isFalse();
+        assertThat(RelationshipView.of(around, ref -> null, (ref, label, known) -> null).complete()).isFalse();
+    }
+
+    @Test
+    void around_aDomainThatCouldNotDescribeItsEntries_isNotComplete() {
+        RelationshipGraph graph = graph(
+                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false),
+                new NotDescribing(PLANTS));
+
+        Neighbourhood around = graph.around(a);
+
+        assertThat(around.relations().stream()).hasSize(1);
+        assertThat(around.complete()).isFalse();
+    }
+
+    @Test
     void around_dedupesTheSameLinkFromBothRounds() {
         Relation larvaEats = link(a, LinkKind.LARVA_EATS, p);
         RelationshipGraph graph = graph(new Fake(INSECTS, List.of(larvaEats), List.of(), false));
@@ -283,7 +333,7 @@ class RelationshipGraphTest {
     @Test
     void neighbourhood_invariantsRequireTheFocusFirstAndLinkEndsAmongTheNodes() {
         Neighbourhood broken = new Neighbourhood(a, GraphNodeCollection.of(List.of(new GraphNode(p, null), new GraphNode(a, null))),
-                RelationCollection.of(List.of(link(a, LinkKind.STORES_AS_ARMOUR, c))));
+                RelationCollection.of(List.of(link(a, LinkKind.STORES_AS_ARMOUR, c))), true);
 
         assertThat(broken.focusFirst()).isFalse();
         assertThat(broken.relationEndsAreNodes()).isFalse();
@@ -297,9 +347,9 @@ class RelationshipGraphTest {
         GraphNodeCollection nodes = GraphNodeCollection.of(List.of(new GraphNode(a, null)));
         RelationCollection broken = RelationCollection.of(List.of(link(a, null, a)));
 
-        assertThat(new Neighbourhood(a, nodes, broken).hasItsParts()).isTrue();
-        assertThat(new Neighbourhood(a, null, broken).hasItsParts()).isFalse();
-        assertThat(new Neighbourhood(a, nodes, null).hasItsParts()).isFalse();
+        assertThat(new Neighbourhood(a, nodes, broken, true).hasItsParts()).isTrue();
+        assertThat(new Neighbourhood(a, null, broken, true).hasItsParts()).isFalse();
+        assertThat(new Neighbourhood(a, nodes, null, true).hasItsParts()).isFalse();
         assertThat(new Surroundings(nodes, broken).hasItsParts()).isTrue();
         assertThat(new Surroundings(null, broken).hasItsParts()).isFalse();
         assertThat(new Surroundings(nodes, null).hasItsParts()).isFalse();
@@ -333,7 +383,7 @@ class RelationshipGraphTest {
 
     @Test
     void relationshipView_ofANeighbourhoodMissingAPart_isRefusedAndCountedOnce() {
-        Neighbourhood noRelations = new Neighbourhood(a, GraphNodeCollection.of(List.of(new GraphNode(a, null))), null);
+        Neighbourhood noRelations = new Neighbourhood(a, GraphNodeCollection.of(List.of(new GraphNode(a, null))), null, true);
 
         assertThatThrownBy(() -> RelationshipView.of(noRelations, ref -> null, (ref, label, known) -> null))
                 .isInstanceOf(InvariantViolationException.class);
@@ -345,7 +395,7 @@ class RelationshipGraphTest {
     void relationshipView_leavesOutABrokenLinkAndANullNode_andDrawsTheRest() {
         Neighbourhood neighbourhood = new Neighbourhood(a,
                 GraphNodeCollection.of(Arrays.asList(new GraphNode(a, null), new GraphNode(p, null), null)),
-                RelationCollection.of(List.of(link(a, LinkKind.LARVA_EATS, p), link(a, null, p))));
+                RelationCollection.of(List.of(link(a, LinkKind.LARVA_EATS, p), link(a, null, p))), true);
 
         RelationshipView view = RelationshipView.of(neighbourhood, ref -> null, (ref, label, known) -> null);
 

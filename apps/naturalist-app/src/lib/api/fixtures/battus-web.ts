@@ -5,6 +5,7 @@ import type { RelationshipView } from '../index';
  * `satisfies` makes a schema change that breaks it fail `npm run check`.
  */
 export const battusWeb = {
+	"complete": true,
 	"focus": "insects/battus-philenor",
 	"nodes": [
 		{
