@@ -19,13 +19,14 @@ class AppGraphQuery {
 
     private final GraphQuery graphQuery;
 
-    AppGraphQuery(RelationshipGraph graph, EntityRefLinker consoleLinker, List<AppRefLinker> appLinkers) {
+    AppGraphQuery(RelationshipGraph graph, EntityRefLinker consoleLinker, List<AppRefLinker> appLinkers,
+                  SightingLinker sightings) {
         List<AppRefLinker> linkers = List.copyOf(appLinkers);
         this.graphQuery = new GraphQuery(graph, ref -> linkers.stream()
                 .map(linker -> linker.appLinkFor(ref))
                 .filter(Objects::nonNull)
                 .findFirst()
-                .orElseGet(() -> consoleLinker.linkFor(ref)));
+                .orElseGet(() -> consoleLinker.linkFor(ref)), sightings);
     }
 
     /** {@link GraphQuery#around}, with the app's links. */

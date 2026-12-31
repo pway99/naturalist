@@ -27,30 +27,36 @@ import java.util.function.Consumer;
  * @param url            the entry's detail page, or null when no linker has one
  * @param photo          a photo of the entry, served at {@code /photos/{photo}} and its tile at
  *                       {@code /photos/{photo}/tile}, or null when it has none
+ * @param sightingUrl    where a naturalist records seeing the entry, or null when it cannot be recorded (it is no
+ *                       organism, or the form cannot take it)
  */
 public record RelationshipNode(String id, @Nullable String kind, String kindLabel, String label,
                                @Nullable String scientificName, @Nullable Description description, boolean known,
-                               boolean focusable, @Nullable String url, @Nullable PhotoId photo) implements ReadModel {
+                               boolean focusable, @Nullable String url, @Nullable PhotoId photo,
+                               @Nullable String sightingUrl) implements ReadModel {
 
     private static final Observer observer = Observer.forClass(RelationshipNode.class);
 
     /** The node for {@code ref}: as its domain describes it, or read from its slug when no domain does. */
-    public static RelationshipNode of(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker) {
+    public static RelationshipNode of(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker,
+                                      SightingLinker sightings) {
         observer.arguments("of", i -> i
                 .valueObject(ref, "ref")
                 .valueObjectOrNull(summary, "summary")
-                .notNull(linker, "linker"))
+                .notNull(linker, "linker")
+                .notNull(sightings, "sightings"))
                 .throwWhenInvalid();
         if (summary == null) {
             // not catalogued yet, and still somewhere to go: an entry of a domain that names its uncatalogued species
             // or compounds can be the focus, drawn from the links that reach it
             String kind = ref.domain().naturalKind();
-            return new RelationshipNode(idOf(ref), kind, kindLabel(kind), readable(ref.displayLabel()), null, null,
-                    false, kind != null, null, null);
+            String label = readable(ref.displayLabel());
+            return new RelationshipNode(idOf(ref), kind, kindLabel(kind), label, null, null,
+                    false, kind != null, null, null, sightings.linkFor(ref, label, false));
         }
         return new RelationshipNode(idOf(ref), summary.kind(), kindLabel(summary.kind()), summary.label(),
                 summary.scientificName(), summary.description(), true, Boolean.TRUE.equals(summary.focusable()),
-                linker.linkFor(ref), summary.photo());
+                linker.linkFor(ref), summary.photo(), sightings.linkFor(ref, summary.label(), true));
     }
 
     /** {@code domain/slug}, the id a node carries and {@code ?focus=} takes. */

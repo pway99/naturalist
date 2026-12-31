@@ -5,6 +5,8 @@ import com.naturalist.catalog.CatalogContribution;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.inmem.CatalogAssembly;
+import com.naturalist.chemistry.compound.CompoundName;
+import com.naturalist.chemistry.product.ProductName;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.insects.InsectFamilyName;
@@ -14,6 +16,7 @@ import com.naturalist.insects.InsectsDomain;
 import com.naturalist.plants.PlantGenusName;
 import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
+import com.naturalist.plants.management.PlantProgramName;
 import com.naturalist.test.context.Fake;
 import com.naturalist.test.context.Wired;
 import org.jspecify.annotations.Nullable;
@@ -96,10 +99,20 @@ class EcologyParticipantQueryImplTest {
 
     @Test
     void search_dropsADomainTheCodecDoesNotSupport() {
-        ParticipantRefCodec insectsOnly = new ParticipantRefCodec() {
+        EcologyParticipantQueryImpl query = new EcologyParticipantQueryImpl(catalog, storing("insects"),
+                nte.get(EcologySharedPhotoReceivers.class));
+
+        assertThat(query.search("bee", 10)).extracting(ParticipantCandidate::ref)
+                .containsExactlyInAnyOrder(HONEY_BEE, EASTERN_HONEY_BEE, GIANT_HONEY_BEE);
+    }
+
+    /** A codec that answers by domain, as the app's does: it knows nothing of a name's rank until asked for it. */
+    private ParticipantRefCodec storing(String... domains) {
+        Set<String> stored = Set.of(domains);
+        return new ParticipantRefCodec() {
             @Override
             public boolean supports(EntityRef ref) {
-                return ref.domain().value().equals("insects");
+                return stored.contains(ref.domain().value());
             }
 
             @Override
@@ -112,11 +125,41 @@ class EcologyParticipantQueryImplTest {
                 return codec.resolve(domain, rank, name);
             }
         };
-        EcologyParticipantQueryImpl query = new EcologyParticipantQueryImpl(catalog, insectsOnly,
+    }
+
+    @Test
+    void canBeSighted_anOrganismAtAnyRank_cataloguedOrNot() {
+        assertThat(participants.canBeSighted(HONEY_BEE)).isTrue();
+        assertThat(participants.canBeSighted(new EntityRef(new InsectsDomain(), InsectGenusName.of("apis")))).isTrue();
+        assertThat(participants.canBeSighted(
+                new EntityRef(new PlantsDomain(), PlantSpeciesName.of("aesculus-californica")))).isTrue();
+    }
+
+    @Test
+    void canBeSighted_whatIsNoOrganism_cannot() {
+        EcologyParticipantQueryImpl query = new EcologyParticipantQueryImpl(catalog,
+                storing("insects", "plants", "chemistry"), nte.get(EcologySharedPhotoReceivers.class));
+
+        assertThat(query.canBeSighted(HONEY_BEE)).isTrue();
+        assertThat(query.canBeSighted(new EntityRef(() -> "chemistry", CompoundName.of("thymol")))).isFalse();
+        assertThat(query.canBeSighted(new EntityRef(() -> "chemistry", ProductName.of("apiguard")))).isFalse();
+        assertThat(query.canBeSighted(
+                new EntityRef(new PlantsDomain(), PlantProgramName.of("pipevine-larval-monitoring")))).isFalse();
+    }
+
+    @Test
+    void canBeSighted_anOrganismOfADomainTheJournalCannotStore_cannot() {
+        EcologyParticipantQueryImpl query = new EcologyParticipantQueryImpl(catalog, storing("insects"),
                 nte.get(EcologySharedPhotoReceivers.class));
 
-        assertThat(query.search("bee", 10)).extracting(ParticipantCandidate::ref)
-                .containsExactlyInAnyOrder(HONEY_BEE, EASTERN_HONEY_BEE, GIANT_HONEY_BEE);
+        assertThat(query.canBeSighted(BEE_BALM)).isFalse();
+    }
+
+    @Test
+    void canBeSighted_aBrokenReference_isCountedAndCannot() {
+        assertThat(participants.canBeSighted(null)).isFalse();
+
+        assertThat(nte.counts().violations("EcologyParticipantQueryImpl.canBeSighted.ref")).hasSize(1);
     }
 
     @Test

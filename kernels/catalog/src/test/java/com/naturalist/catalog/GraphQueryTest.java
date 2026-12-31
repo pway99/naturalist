@@ -59,6 +59,9 @@ class GraphQueryTest {
     private static final PhotoId PHOTO = PhotoId.create();
 
     private static final EntityRefLinker LINKER = ref -> "/" + ref.domain().value() + "/" + ref.displayLabel();
+    /** Says back what it was asked, and that a fungus cannot be recorded. */
+    private static final SightingLinker SIGHTINGS = (ref, label, known) ->
+            ref.domain().value().equals("fungi") ? null : "/seen?" + label + "&known=" + known;
 
     private static EntityRef ref(DomainId domain, String slug) {
         return new EntityRef(domain, new Slug(slug));
@@ -89,23 +92,23 @@ class GraphQueryTest {
     }
 
     /**
-     * The swallowtail eats the pipevine (catalogued), drinks from the buckeye (not catalogued), lives beside a fungus
-     * whose domain names no natural kind, and is warned off the buckeye by a link it inherits from its tribe, which is
-     * no node.
+     * The swallowtail eats the pipevine (catalogued), drinks from the buckeye (not catalogued), is protected by a
+     * fungus whose domain names no natural kind, and stores the buckeye as armour by a link it inherits from its tribe,
+     * which is no node. Only the first two make sense in nature: the others are here for their shape.
      */
     private static GraphQuery query() {
         EntityRelations insects = new Provider(INSECTS,
-                List.of(new Relation(SWALLOWTAIL, "larva eats", PIPEVINE, EATS, null),
-                        new Relation(SWALLOWTAIL, "adult drinks nectar", BUCKEYE, null, null),
-                        new Relation(SWALLOWTAIL, "lives beside", MYCORRHIZA, null, null),
-                        new Relation(SWALLOWTAIL, "is warned off by", BUCKEYE, null, TROIDINI)),
+                List.of(new Relation(SWALLOWTAIL, LinkKind.LARVA_EATS, PIPEVINE, EATS, null),
+                        new Relation(SWALLOWTAIL, LinkKind.DRINKS_NECTAR, BUCKEYE, null, null),
+                        new Relation(SWALLOWTAIL, LinkKind.PROTECTED_BY, MYCORRHIZA, null, null),
+                        new Relation(SWALLOWTAIL, LinkKind.STORES_AS_ARMOUR, BUCKEYE, null, TROIDINI)),
                 List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", EATS, true,
                         PHOTO)));
         EntityRelations plants = new Provider(PLANTS, List.of(),
                 List.of(new NodeSummary(PIPEVINE, "plant", "California pipevine", "Aristolochia californica", null,
                         true, null)));
         EntityRelations fungi = new Provider(FUNGI, List.of(), List.of());
-        return new GraphQuery(new RelationshipGraph(List.of(insects, plants, fungi), Resilience.noOp()), LINKER);
+        return new GraphQuery(new RelationshipGraph(List.of(insects, plants, fungi), Resilience.noOp()), LINKER, SIGHTINGS);
     }
 
     private static RelationshipNode node(RelationshipView view, String id) {
@@ -119,7 +122,8 @@ class GraphQueryTest {
         assertThat(view.focus()).isEqualTo("insects/battus-philenor");
         RelationshipNode focus = view.nodes().getFirst();
         assertThat(focus).isEqualTo(new RelationshipNode("insects/battus-philenor", "insect", "Insect",
-                "Pipevine swallowtail", "Battus philenor", EATS, true, true, "/insects/battus-philenor", PHOTO));
+                "Pipevine swallowtail", "Battus philenor", EATS, true, true, "/insects/battus-philenor", PHOTO,
+                "/seen?Pipevine swallowtail&known=true"));
         assertThat(view.links()).contains(new RelationshipLink("insects/battus-philenor",
                 "plants/aristolochia-californica", "larva eats", EATS, null));
     }
@@ -130,10 +134,10 @@ class GraphQueryTest {
 
         assertThat(node(view, "plants/aesculus-californica")).isEqualTo(new RelationshipNode(
                 "plants/aesculus-californica", "plant", "Plant", "Aesculus californica", null, null, false, true, null,
-                null));
+                null, "/seen?Aesculus californica&known=false"));
         assertThat(node(view, "fungi/glomus-mosseae")).isEqualTo(new RelationshipNode(
                 "fungi/glomus-mosseae", null, "Entry", "Glomus mosseae", null, null, false, false, null,
-                null));
+                null, null));
     }
 
     @Test
@@ -141,7 +145,7 @@ class GraphQueryTest {
         RelationshipView view = query().around("insects/battus-philenor").orElseThrow();
 
         assertThat(view.links()).contains(new RelationshipLink("insects/battus-philenor",
-                "plants/aesculus-californica", "is warned off by", null, "Troidini"));
+                "plants/aesculus-californica", "stores as armour", null, "Troidini"));
     }
 
     @Test

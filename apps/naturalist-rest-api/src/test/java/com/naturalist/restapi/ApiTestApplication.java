@@ -5,9 +5,11 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.AppRefLinker;
 import com.naturalist.catalog.EntityRefLinker;
+import com.naturalist.catalog.LinkKind;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.catalog.RelationshipGraph;
+import com.naturalist.catalog.SightingLinker;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
 import com.naturalist.fieldnotes.Description;
@@ -79,9 +81,9 @@ public class ApiTestApplication {
         Description eats = new Description("It munches the vine.", "The caterpillar eats only pipevine.",
                 "The larva feeds on Aristolochia and stores its acids.", "Larvae sequester aristolochic acids.");
         EntityRelations insects = new Fixture(INSECTS,
-                List.of(new Relation(SWALLOWTAIL, "larva eats", PIPEVINE, eats, null),
-                        new Relation(SWALLOWTAIL, "adult drinks nectar", BUCKEYE, null, null),
-                        new Relation(SWALLOWTAIL, "adult visits", STARTHISTLE, null, PAPILIONIDAE)),
+                List.of(new Relation(SWALLOWTAIL, LinkKind.LARVA_EATS, PIPEVINE, eats, null),
+                        new Relation(SWALLOWTAIL, LinkKind.DRINKS_NECTAR, BUCKEYE, null, null),
+                        new Relation(SWALLOWTAIL, LinkKind.DRINKS_NECTAR, STARTHISTLE, null, PAPILIONIDAE)),
                 List.of(new NodeSummary(SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor", eats, true,
                         SWALLOWTAIL_PHOTO)));
         EntityRelations plants = new Fixture(PLANTS, List.of(),
@@ -101,6 +103,13 @@ public class ApiTestApplication {
     @Bean
     AppRefLinker appLinker() {
         return ref -> ref.equals(SWALLOWTAIL) ? "/app/insects/battus-philenor" : null;
+    }
+
+    /** The journal: any insect or plant can be recorded, catalogued or not. */
+    @Bean
+    SightingLinker sightingLinker() {
+        return (ref, label, known) -> known ? "/journal/sightings/new?organism=" + ref.displayLabel()
+                : "/journal/sightings/new?lookingFor=" + ref.displayLabel();
     }
 
     private record Fixture(DomainId domain, List<Relation> owned, List<NodeSummary> summaries)

@@ -138,7 +138,7 @@ import java.util.stream.Stream;
 public class JournalController {
 
     /** The longest "looking for" hint the new-sighting form shows; a longer one is dropped. */
-    private static final int LOOKING_FOR_MAX = 120;
+    static final int LOOKING_FOR_MAX = 120;
 
     private static final Observer observer = Observer.forClass(JournalController.class);
 
@@ -2239,8 +2239,7 @@ public class JournalController {
     /** The picker's offer for a candidate: its labels and the reference the forms post back. */
     private static JournalViews.ParticipantChoice choiceOf(ParticipantCandidate candidate) {
         EntityRef ref = candidate.ref();
-        String value = ref.domain().value() + JournalForms.SEPARATOR + candidate.rank() + JournalForms.SEPARATOR
-                + ref.displayLabel();
+        String value = JournalForms.posted(ref, candidate.rank());
         return new JournalViews.ParticipantChoice(ref.domain().value(), candidate.rank(), ref.displayLabel(),
                 pretty(ref) + " (" + candidate.rank().toLowerCase(Locale.ENGLISH) + ", " + ref.domain().value() + ")",
                 value);
@@ -2397,8 +2396,7 @@ public class JournalController {
     /** The posted form of a reference, {@code domain|rank|name}; null when the codec cannot say its rank. */
     private @Nullable String encode(EntityRef ref) {
         try {
-            return ref.domain().value() + JournalForms.SEPARATOR + codec.rankOf(ref) + JournalForms.SEPARATOR
-                    + ref.displayLabel();
+            return JournalForms.posted(ref, codec.rankOf(ref));
         } catch (InvariantViolationException unowned) {
             // no registered domain owns the reference (counted there): it shows by name, without a pattern link
             observer.noticeError("encode", "rankOf", unowned, Handling.SWALLOWED);

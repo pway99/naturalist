@@ -49,7 +49,7 @@ import java.util.regex.Pattern;
  */
 final class JournalForms {
 
-    static final String SEPARATOR = "|";
+    private static final String SEPARATOR = "|";
 
     private static final Observer observer = Observer.forClass(JournalForms.class);
 
@@ -425,6 +425,15 @@ final class JournalForms {
             methodObserver.refused("cursorReadable").observe(Level.INFO);
             return null;
         }
+    }
+
+    /** A reference as the forms post it: {@code domain|rank|name}. */
+    static String posted(EntityRef ref, String rank) {
+        observer.arguments("posted", i -> i
+                .valueObject(ref, "ref")
+                .notBlank(rank, "rank"))
+                .throwWhenInvalid();
+        return ref.domain().value() + SEPARATOR + rank + SEPARATOR + ref.displayLabel();
     }
 
     /** The label of an encoded reference: its name, the last segment. */

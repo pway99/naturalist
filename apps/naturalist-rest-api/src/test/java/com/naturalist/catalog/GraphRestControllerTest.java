@@ -15,6 +15,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -57,6 +58,23 @@ class GraphRestControllerTest {
                 .andExpect(jsonPath("$.nodes[?(@.id == 'plants/aesculus-californica')].focusable").value(true))
                 .andExpect(jsonPath("$.links[?(@.to == 'plants/centaurea-solstitialis')].inherited")
                         .value("Papilionidae"));
+    }
+
+    @Test
+    void graph_asksItsQuestionsInOrder_andSaysWhereASightingIsRecorded() throws Exception {
+        mockMvc.perform(get("/api/v1/graph").param("focus", "insects/battus-philenor"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[*].key", contains("larva-eats-from", "drinks-nectar-from")))
+                .andExpect(jsonPath("$.questions[0].words.preschool").value("What do its babies eat?"))
+                .andExpect(jsonPath("$.questions[0].why.preschool").value("It munches the vine."))
+                .andExpect(jsonPath("$.questions[0].answers[0].id").value("plants/aristolochia-californica"))
+                .andExpect(jsonPath("$.questions[1].answers[*].id",
+                        contains("plants/aesculus-californica", "plants/centaurea-solstitialis")))
+                .andExpect(jsonPath("$.questions[1].answers[1].inherited").value("Papilionidae"))
+                .andExpect(jsonPath("$.nodes[0].sightingUrl")
+                        .value("/journal/sightings/new?organism=battus-philenor"))
+                .andExpect(jsonPath("$.nodes[?(@.id == 'plants/aesculus-californica')].sightingUrl")
+                        .value("/journal/sightings/new?lookingFor=aesculus-californica"));
     }
 
     @Test

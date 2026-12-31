@@ -142,6 +142,12 @@ export type ProblemDetail = {
 	type?: string;
 };
 
+export type RelationshipAnswer = {
+	id: string;
+	inherited: string | null;
+	why: Description | null;
+};
+
 export type RelationshipLink = {
 	from: string;
 	inherited: string | null;
@@ -160,13 +166,22 @@ export type RelationshipNode = {
 	label: string;
 	photo: string | null;
 	scientificName: string | null;
+	sightingUrl: string | null;
 	url: string | null;
+};
+
+export type RelationshipQuestion = {
+	answers: RelationshipAnswer[];
+	key: string;
+	why: Description | null;
+	words: Description;
 };
 
 export type RelationshipView = {
 	focus: string;
 	links: RelationshipLink[];
 	nodes: RelationshipNode[];
+	questions: RelationshipQuestion[];
 };
 
 /** What each route takes and answers. */

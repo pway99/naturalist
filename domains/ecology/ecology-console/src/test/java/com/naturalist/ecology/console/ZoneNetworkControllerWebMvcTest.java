@@ -105,7 +105,7 @@ class ZoneNetworkControllerWebMvcTest {
                 .contains("seen together in 2 sightings")
                 .contains("collecting nectar from 1")
                 .contains("network/pair?first=insects%2Fapis-mellifera&amp;second=plants%2Fborago-officinalis")
-                .contains("pollinates")
+                .contains("adult drinks nectar")
                 .contains("Not seen here yet").contains("California pipevine")
                 .doesNotContain("prefer").doesNotContain("relationship");
     }
@@ -134,7 +134,7 @@ class ZoneNetworkControllerWebMvcTest {
                 .contains("/journal/sightings/" + PATRICKS_FIRST).contains("/journal/sightings/" + PATRICKS_SECOND)
                 .contains("10 Mar 2026").contains("17 Mar 2026")
                 .doesNotContain(DELIAS_IN_BOX_1)
-                .contains("Catalogue").contains("pollinates")
+                .contains("Catalogue").contains("adult drinks nectar")
                 .contains(JournalControllerTestConfig.BEE_POLLINATES_BORAGE.elementary())
                 .doesNotContain(JournalControllerTestConfig.BEE_POLLINATES_BORAGE.university());
     }

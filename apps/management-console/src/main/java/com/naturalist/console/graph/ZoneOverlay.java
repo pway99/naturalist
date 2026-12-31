@@ -4,6 +4,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.RelationshipNode;
+import com.naturalist.catalog.SightingLinker;
 import com.naturalist.ecology.journal.InteractionKind;
 import com.naturalist.ecology.journal.PairSeen;
 import com.naturalist.ecology.journal.ParticipantSeen;
@@ -80,12 +81,14 @@ public final class ZoneOverlay {
      * {@link #partnersOf partners} some domain describes, and one it does not is drawn from its slug.
      */
     public static GraphView apply(GraphView view, GraphView.Zone zone, ZoneSightings seen,
-                                  Map<EntityRef, NodeSummary> partners, EntityRefLinker linker) {
+                                  Map<EntityRef, NodeSummary> partners, EntityRefLinker linker,
+                                  SightingLinker sightings) {
         MethodObserver methodObserver = observer.forMethod("apply");
         methodObserver.arguments(i -> i
                 .notNull(zone, "zone")
                 .notNull(partners, "partners")
-                .notNull(linker, "linker"))
+                .notNull(linker, "linker")
+                .notNull(sightings, "sightings"))
                 .throwWhenInvalid();
         checkArguments(methodObserver, view, seen);
         // a summary that breaks its own rules is counted and left out: its node is drawn from its slug
@@ -119,7 +122,7 @@ public final class ZoneOverlay {
             if (far == null) continue;
             String farId = RelationshipNode.idOf(far);
             if (drawn.add(farId)) {
-                nodes.add(GraphView.nodeOf(far, described.get(far), linker)
+                nodes.add(GraphView.nodeOf(far, described.get(far), linker, sightings)
                         .withSeenHere(seenHere.getOrDefault(farId, pair.sightings())));
             }
             if (linked.add(key(view.focus(), farId))) {

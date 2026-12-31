@@ -3,6 +3,7 @@ package com.naturalist.insects.catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
+import com.naturalist.catalog.LinkKind;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.chemistry.ChemistryDomain;
@@ -82,9 +83,6 @@ public class InsectsRelations implements EntityRelations {
     private static final DomainId CHEMISTRY = new ChemistryDomain();
 
     private static final String KIND = "insect";
-    private static final String LARVA_EATS = "larva eats";
-    private static final String ADULT_DRINKS_NECTAR = "adult drinks nectar";
-    private static final String STORES_AS_ARMOUR = "stores as armour";
 
     private final InsectQuery.SpeciesQuery species;
     private final InsectQuery.GenusQuery genera;
@@ -185,7 +183,7 @@ public class InsectsRelations implements EntityRelations {
             }
             Set<InsectSpeciesName> inheritors = speciesUnder.getOrDefault(relation.from().name(), Set.of());
             for (InsectSpeciesName inheritor : inheritors) {
-                touching.add(new Relation(new EntityRef(INSECTS, inheritor), relation.label(), relation.to(),
+                touching.add(new Relation(new EntityRef(INSECTS, inheritor), relation.kind(), relation.to(),
                         relation.why(), relation.from()));
             }
         }
@@ -309,11 +307,11 @@ public class InsectsRelations implements EntityRelations {
             EntityRef from = new EntityRef(INSECTS, (EntityName) stage.parentName());
             if (stage instanceof LarvaStage larva) {
                 larva.hostPlants().forEach(plant ->
-                        relations.add(new Relation(from, LARVA_EATS, new EntityRef(PLANTS, plant), stage.description(), null)));
+                        relations.add(new Relation(from, LinkKind.LARVA_EATS, new EntityRef(PLANTS, plant), stage.description(), null)));
             }
             if (stage instanceof AdultStage adult) {
                 adult.nectarSources().forEach(plant ->
-                        relations.add(new Relation(from, ADULT_DRINKS_NECTAR, new EntityRef(PLANTS, plant), stage.description(), null)));
+                        relations.add(new Relation(from, LinkKind.DRINKS_NECTAR, new EntityRef(PLANTS, plant), stage.description(), null)));
             }
             StageChemistryRole role = stage.chemistryRole();
             if (role != null) {
@@ -324,7 +322,7 @@ public class InsectsRelations implements EntityRelations {
             }
         }
         armour.forEach((parent, byCompound) -> byCompound.forEach((compound, lifeStages) -> relations.add(
-                new Relation(new EntityRef(INSECTS, (EntityName) parent), STORES_AS_ARMOUR,
+                new Relation(new EntityRef(INSECTS, (EntityName) parent), LinkKind.STORES_AS_ARMOUR,
                         new EntityRef(CHEMISTRY, compound),
                         LifeStageCollection.of(lifeStages).armourDescription().orElse(null), null))));
         return relations;

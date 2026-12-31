@@ -437,6 +437,25 @@
         },
         "type" : "object"
       },
+      "RelationshipAnswer" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "inherited" : {
+            "type" : [ "string", "null" ]
+          },
+          "why" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Description"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "id", "inherited", "why" ],
+        "type" : "object"
+      },
       "RelationshipLink" : {
         "properties" : {
           "from" : {
@@ -496,11 +515,39 @@
           "scientificName" : {
             "type" : [ "string", "null" ]
           },
+          "sightingUrl" : {
+            "type" : [ "string", "null" ]
+          },
           "url" : {
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "description", "focusable", "id", "kind", "kindLabel", "known", "label", "photo", "scientificName", "url" ],
+        "required" : [ "description", "focusable", "id", "kind", "kindLabel", "known", "label", "photo", "scientificName", "sightingUrl", "url" ],
+        "type" : "object"
+      },
+      "RelationshipQuestion" : {
+        "properties" : {
+          "answers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RelationshipAnswer"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "why" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Description"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "words" : {
+            "$ref" : "#/components/schemas/Description"
+          }
+        },
+        "required" : [ "answers", "key", "why", "words" ],
         "type" : "object"
       },
       "RelationshipView" : {
@@ -519,9 +566,15 @@
               "$ref" : "#/components/schemas/RelationshipNode"
             },
             "type" : "array"
+          },
+          "questions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RelationshipQuestion"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "focus", "links", "nodes" ],
+        "required" : [ "focus", "links", "nodes", "questions" ],
         "type" : "object"
       }
     }

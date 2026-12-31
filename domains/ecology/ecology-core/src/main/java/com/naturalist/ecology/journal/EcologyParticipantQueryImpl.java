@@ -112,12 +112,25 @@ class EcologyParticipantQueryImpl implements ParticipantQuery {
                 .filter(methodObserver.validState(Level.WARN, (s, e) -> s.valueObject(e, "hit")))
                 .map(SearchHit::target)
                 // a domain the journal cannot store a participant from is left out, not an error
-                .filter(ref -> ref.name() instanceof RankName && codec.supports(ref))
+                .filter(this::isStorableOrganism)
                 .map(ref -> candidateOf(methodObserver, ref))
                 .flatMap(Optional::stream)
                 .distinct()
                 .limit(limit)
                 .toList();
+    }
+
+    @Override
+    public boolean canBeSighted(EntityRef ref) {
+        if (observer.arguments("canBeSighted", i -> i.valueObject(ref, "ref")).observe(Level.WARN).isNotValid()) {
+            return false;
+        }
+        return isStorableOrganism(ref);
+    }
+
+    /** The codec answers by domain, and a domain of organisms also names what is none (a garden program). */
+    private boolean isStorableOrganism(EntityRef ref) {
+        return ref.name() instanceof RankName && codec.supports(ref);
     }
 
     /** The candidate for a reference, or empty when the codec cannot say its rank. */

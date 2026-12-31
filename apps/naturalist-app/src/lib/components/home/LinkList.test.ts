@@ -28,7 +28,7 @@ describe('LinkList', () => {
 		render(LinkList, { view: pipevineWithUnknown });
 
 		expect(items()).toContain(
-			"Papilio zelicaon is warned off by California Dutchman's pipe (inherited from Papilionidae)"
+			"Papilio zelicaon larva eats California Dutchman's pipe (inherited from Papilionidae)"
 		);
 	});
 });
