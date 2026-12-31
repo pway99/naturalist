@@ -332,8 +332,8 @@ public class InsectsRelations implements EntityRelations {
     private static NodeSummary higherRank(EntityName name, String rank, String latin,
                                           Set<CommonName> commonNames, Description description,
                                           @Nullable PhotoId photo) {
-        DisplayName label = DisplayName.of(CommonName.english(commonNames)
-                .map(common -> common + " (" + rank + " " + latin + ")")
+        DisplayName label = DisplayName.of(CommonName.first(commonNames)
+                .map(common -> NamedValues.value(common) + " (" + rank + " " + latin + ")")
                 .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin));
         return new NodeSummary(new EntityRef(INSECTS, name), EntityKind.INSECT, label, ScientificName.of(latin),
                 description, false, photo);

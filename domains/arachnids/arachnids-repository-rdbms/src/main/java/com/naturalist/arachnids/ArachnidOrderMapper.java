@@ -58,7 +58,7 @@ interface ArachnidOrderMapper {
     // ── child reads (one batched query; project arachnid_order.name for grouping) ──
     @Select("""
             <script>
-            SELECT o.name AS order_name, cn.label, cn.locale
+            SELECT o.name AS order_name, cn.label
             FROM arachnid_order_common_name cn JOIN arachnid_order o ON o.id = cn.order_id
             WHERE o.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -89,8 +89,8 @@ interface ArachnidOrderMapper {
 
     // ── child writes (nested-select the order_id from the name) ──────────────
     @Insert("""
-            INSERT INTO arachnid_order_common_name (order_id, label, locale)
-            SELECT id, #{label}, #{locale} FROM arachnid_order WHERE name = #{orderName}
+            INSERT INTO arachnid_order_common_name (order_id, label)
+            SELECT id, #{label} FROM arachnid_order WHERE name = #{orderName}
             """)
     int insertCommonName(ArachnidOrderCommonNameDbo dbo);
 

@@ -23,13 +23,13 @@ public record DisplayName(String value) implements NamedValue<String> {
         return new DisplayName(value);
     }
 
-    /** The organism's {@link CommonName#english English common name}, or its scientific name when it has none. */
+    /** The organism's {@link CommonName#first first common name}, or its scientific name when it has none. */
     public static DisplayName ofOrganism(Set<CommonName> commonNames, ScientificName scientificName) {
         observer.arguments("ofOrganism", i -> i
                 .notNull(commonNames, "commonNames")
                 .namedValue(scientificName, "scientificName"))
                 .throwWhenInvalid();
-        return of(CommonName.english(commonNames).orElseGet(() -> NamedValues.value(scientificName)));
+        return of(CommonName.first(commonNames).map(NamedValues::value).orElseGet(() -> NamedValues.value(scientificName)));
     }
 
     /** A slug read as words, for an entity no domain describes: {@code honey-bee} is shown as {@code Honey bee}. */

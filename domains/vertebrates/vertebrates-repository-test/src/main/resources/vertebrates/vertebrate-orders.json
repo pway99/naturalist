@@ -10,10 +10,7 @@
       "university": "Apodiformes in the traditional sense holds Apodidae, Hemiprocnidae and Trochilidae. Molecular work nests this group inside the nightbirds, so some classifications widen the order or use Caprimulgiformes for all of them. Nocturnal ancestry on that reading means the day-active habit of swifts and hummingbirds is derived."
     },
     "commonNames": [
-      {
-        "label": "hummingbirds and swifts",
-        "locale": "en"
-      }
+      "hummingbirds and swifts"
     ],
     "placedIn": "aves",
     "eolPage": "8020"
@@ -29,14 +26,8 @@
       "university": "Passeriformes divides into Acanthisitti (New Zealand wrens), Tyranni (suboscines) and Passeri (oscines). The oscines have their deepest branches in Australasia, which points to an origin there and a later spread across the world. Syringeal muscles and the forebrain nuclei for learned song separate the oscines from most suboscines. Family limits have moved often as sequence data replaced older groupings based on bill shape."
     },
     "commonNames": [
-      {
-        "label": "perching birds",
-        "locale": "en"
-      },
-      {
-        "label": "songbirds",
-        "locale": "en"
-      }
+      "perching birds",
+      "songbirds"
     ],
     "placedIn": "aves",
     "eolPage": "1596"
@@ -52,10 +43,7 @@
       "university": "Columbiformes contains Columbidae, with the extinct dodo and Rodrigues solitaire nested inside it near the Nicobar pigeon. Genomic studies place the order near sandgrouse and mesites. Crop milk secretion is under prolactin control in both sexes, a parallel to mammalian lactation that arose on its own."
     },
     "commonNames": [
-      {
-        "label": "pigeons and doves",
-        "locale": "en"
-      }
+      "pigeons and doves"
     ],
     "placedIn": "aves",
     "eolPage": "7976"
@@ -71,10 +59,7 @@
       "university": "Piciformes comprises Pici (woodpeckers, honeyguides and the barbet and toucan lineages) and, by most treatments, Galbuli (jacamars and puffbirds). Zygodactyly and features of the flexor tendons unite the group. The toucans arose within the barbets, which is why the old barbet family has been split."
     },
     "commonNames": [
-      {
-        "label": "woodpeckers and their relatives",
-        "locale": "en"
-      }
+      "woodpeckers and their relatives"
     ],
     "placedIn": "aves",
     "eolPage": "1592"
@@ -90,10 +75,7 @@
       "university": "Strigiformes is monophyletic, with Tytonidae and Strigidae as its living families. Its place within the landbirds is hard to resolve; genomic trees put it near the hawks or near the mousebird and woodpecker lineage. Resemblance to falcons and hawks in talon and bill reflects a shared way of hunting as much as shared ancestry."
     },
     "commonNames": [
-      {
-        "label": "owls",
-        "locale": "en"
-      }
+      "owls"
     ],
     "placedIn": "aves",
     "eolPage": "696"
@@ -109,10 +91,7 @@
       "university": "Accipitriformes includes Accipitridae, Pandionidae, Sagittariidae and, in this catalogue, Cathartidae, following EOL's tree. Several world lists separate the last as Cathartiformes; the two treatments agree that they are close relatives. The likeness of falcons (Falconiformes) is convergent. Soaring members share broad, slotted wings suited to thermals."
     },
     "commonNames": [
-      {
-        "label": "hawks, eagles and vultures",
-        "locale": "en"
-      }
+      "hawks, eagles and vultures"
     ],
     "placedIn": "aves",
     "eolPage": "2942901"
@@ -128,10 +107,7 @@
       "university": "Charadriiformes resolves into the suborders Charadrii, Scolopaci and Lari. Ground nesting, cryptic eggs and precocial or semi-precocial young are widespread, and distraction displays recur in several families. Mating systems vary unusually, with polyandry and male-only care evolving more than once, which has made the order a model group for the study of parental care."
     },
     "commonNames": [
-      {
-        "label": "shorebirds, gulls and their relatives",
-        "locale": "en"
-      }
+      "shorebirds, gulls and their relatives"
     ],
     "placedIn": "aves",
     "eolPage": "2917972"
@@ -147,10 +123,7 @@
       "university": "Galliformes is sister to Anseriformes, and together they form Galloanserae, one of the two branches of Neognathae. It includes Megapodiidae, Cracidae, Numididae, Odontophoridae and Phasianidae. Strong sexual selection in the pheasant family, with its leks, trains and spurs, contrasts with the monogamy and modest dress of the New World quail."
     },
     "commonNames": [
-      {
-        "label": "landfowl",
-        "locale": "en"
-      }
+      "landfowl"
     ],
     "placedIn": "aves",
     "eolPage": "7589"
@@ -166,10 +139,7 @@
       "university": "Anseriformes comprises Anhimidae, Anseranatidae and Anatidae and is sister to Galliformes in Galloanserae. The late Cretaceous fossil Vegavis has been placed on or near this branch, which would make it evidence that crown birds had diversified before the end of the Cretaceous, although that placement is debated."
     },
     "commonNames": [
-      {
-        "label": "waterfowl",
-        "locale": "en"
-      }
+      "waterfowl"
     ],
     "placedIn": "aves",
     "eolPage": "8024"
@@ -185,10 +155,7 @@
       "university": "Squamata is sister to Rhynchocephalia, whose one survivor is the tuatara, within Lepidosauria. Molecular trees put geckos and their allies near the base and unite snakes, iguanians and anguimorphs as Toxicofera, in conflict with trees from anatomy that split Iguania from all the rest. Viviparity has arisen on the order of a hundred times here, more often than in all other vertebrates together."
     },
     "commonNames": [
-      {
-        "label": "lizards and snakes",
-        "locale": "en"
-      }
+      "lizards and snakes"
     ],
     "placedIn": "reptilia",
     "eolPage": "1704"
@@ -204,10 +171,7 @@
       "university": "Testudines divides into Cryptodira and Pleurodira. Fossils such as Eunotosaurus, Pappochelys and Odontochelys trace the shell from broadened ribs and a plastron to a full carapace. The skull has no temporal openings, yet molecular data firmly place turtles beside archosaurs, so the closed skull is a secondary state. Many species are threatened by habitat loss and collection."
     },
     "commonNames": [
-      {
-        "label": "turtles and tortoises",
-        "locale": "en"
-      }
+      "turtles and tortoises"
     ],
     "placedIn": "reptilia",
     "eolPage": "52570439"

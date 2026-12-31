@@ -83,12 +83,12 @@ class PlantGenusTest {
                 TaxonomicFamily.of("Lamiaceae"),
                 TaxonomicGenus.of("Thymus"),
                 description(),
-                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))), null);
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LENGTH + 1))), null);
 
         InvariantObservation result = methodObserver.namedEntity(genus, "genus");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".genus.commonNames.label");
+                .containsExactly(".genus.commonNames");
     }
 
     @Test

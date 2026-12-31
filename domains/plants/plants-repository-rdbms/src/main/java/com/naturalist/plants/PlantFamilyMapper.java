@@ -65,7 +65,7 @@ interface PlantFamilyMapper {
     // ── child reads (one batched query; project plant_family.name for grouping) ──
     @Select("""
             <script>
-            SELECT f.name AS family_name, cn.label, cn.locale
+            SELECT f.name AS family_name, cn.label
             FROM plant_family_common_name cn JOIN plant_family f ON f.id = cn.family_id
             WHERE f.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -99,8 +99,8 @@ interface PlantFamilyMapper {
 
     // ── child writes (nested-select the family_id from the name) ─────────────
     @Insert("""
-            INSERT INTO plant_family_common_name (family_id, label, locale)
-            SELECT id, #{label}, #{locale} FROM plant_family WHERE name = #{familyName}
+            INSERT INTO plant_family_common_name (family_id, label)
+            SELECT id, #{label} FROM plant_family WHERE name = #{familyName}
             """)
     int insertCommonName(PlantFamilyCommonNameDbo dbo);
 

@@ -54,7 +54,7 @@ public record VertebrateGenus(
                 .namedValue(genus, "genus")
                 .maxLength(genus, TaxonomicGenus::value, MAX_GENUS_LENGTH, "genus")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames")
+                .namedValueCollection(commonNames, "commonNames")
                 .namedValueOrNull(eolPage, "eolPage");
     }
 }

@@ -98,6 +98,6 @@ public record PlantSpecies(
                 .notNull(lifeCycle, "lifeCycle")
                 .notNull(nativeBioregions, "nativeBioregions")
                 .noNullElements(nativeBioregions, "nativeBioregionsKnown")
-                .valueObjectCollection(commonNames, "commonNames");
+                .namedValueCollection(commonNames, "commonNames");
     }
 }

@@ -11,7 +11,6 @@ import com.naturalist.taxonomy.LinnaeanFamily;
 import com.naturalist.taxonomy.TaxonomicFamily;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Comparator;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -75,7 +74,7 @@ public record InsectFamilyInfo(
                 .entityName(orderName, "orderName")
                 .namedValue(family, "family")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames")
+                .namedValueCollection(commonNames, "commonNames")
                 .isTrue(nameIsSlugOfFamily(), "nameIsSlugOfFamily");
     }
 
@@ -89,9 +88,7 @@ public record InsectFamilyInfo(
 
     /** The alphabetically first common name (ties broken by natural order), else the scientific name. */
     public String displayName() {
-        Set<CommonName> names = commonNames == null ? Set.of() : commonNames;
-        return names.stream().map(CommonName::label).filter(Objects::nonNull)
-                .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
+        return CommonName.first(commonNames).map(CommonName::value)
                 .orElseGet(() -> family != null ? NamedValues.value(family) : name == null ? "" : NamedValues.value(name));
     }
 }

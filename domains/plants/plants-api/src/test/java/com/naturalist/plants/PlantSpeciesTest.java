@@ -101,12 +101,12 @@ class PlantSpeciesTest {
                 GrowthHabit.VINE,
                 LifeCycle.PERENNIAL,
                 Set.of(new SacramentoValley()),
-                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))), null);
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LENGTH + 1))), null);
 
         InvariantObservation result = methodObserver.namedEntity(plant, "plant");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".plant.commonNames.label");
+                .containsExactly(".plant.commonNames");
     }
 
     private static Description description() {

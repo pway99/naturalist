@@ -7,7 +7,6 @@ import com.naturalist.taxonomy.TaxonomicSpecies;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -46,14 +45,9 @@ class PlantSpeciesEntityRepositoryRdbmsIT implements PlantSpeciesRepositoryTest 
         assertEntityEquals(repository().getByName(widest.name()).orElseThrow(), widest);
     }
 
-    /**
-     * A common name whose label and BCP-47 tag are both at {@link CommonName}'s maximum lengths; the
-     * tag is English plus private-use subtags, so it round-trips through {@link Locale}.
-     */
+    /** A common name as long as the column holds. */
     private static CommonName widestCommonName() {
-        return CommonName.of(
-                atLength(CommonName.MAX_LABEL_LENGTH),
-                Locale.forLanguageTag("en-x-aaaaaaaa-aaaaaaaa-aaaaaaaa-aaa"));
+        return CommonName.of(atLength(CommonName.MAX_LENGTH));
     }
 
     /** A unique value of exactly {@code length} characters. */

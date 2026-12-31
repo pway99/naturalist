@@ -11,7 +11,7 @@
       "university": "Apiales — Asterid clade, Campanulid lineage. Roughly 2,000 genera. The linear furanocoumarins (bergapten, xanthotoxin) that characterise Apiaceae are the substrate of the Berenbaum coevolutionary system: Papilionidae larvae tolerate them through cytochrome P450-mediated detoxification, and the escalating chemistry-tolerance arms race between the two lineages is among the best-documented in herbivory. The same compounds cause phytophotodermatitis in humans handling foliage in sunlight, a practical field hazard across the order."
     },
     "commonNames": [
-      { "label": "Carrot order", "locale": "en" }
+      "Carrot order"
     ]
   },
   {
@@ -26,7 +26,7 @@
       "university": "Boraginales — Asterid clade; placement outside Lamiales was resolved by molecular phylogenetics and remains the subject of ongoing ordinal circumscription debate. Pyrrolizidine alkaloids occur widely across the order and are hepatotoxic to mammals in quantity, constraining culinary use of foliage even where flowers are benign. Nectar chemistry is sucrose-dominant with rapid replenishment, the trait underlying the order's standing in pollinator plantings."
     },
     "commonNames": [
-      { "label": "Borage order", "locale": "en" }
+      "Borage order"
     ]
   },
   {
@@ -41,7 +41,7 @@
       "university": "Brassicales — Rosid clade, Malvid lineage. The glucosinolate pathway arose from a benzylglucosinolate origin in the order's stem lineage and diversified through repeated gene duplication in Brassicaceae. Arabidopsis thaliana, the principal plant genetic model, sits here, so the order's biochemistry is characterised in more depth than any other. The Pieridae–Brassicales system is dated to roughly contemporaneous radiations, one of the strongest available cases for escape-and-radiate coevolution."
     },
     "commonNames": [
-      { "label": "Mustard order", "locale": "en" }
+      "Mustard order"
     ]
   },
   {
@@ -56,7 +56,7 @@
       "university": "Caryophyllales — Superasterid clade. The betalain/anthocyanin distribution across the order is a long-standing systematic puzzle: the two pigment classes are mutually exclusive within a plant, and the polarity of the transition remains debated. The order also contains a disproportionate share of C4 and CAM lineages and of halophytes and extremophiles, making it a repeated testbed for studies of physiological adaptation to water and salt stress."
     },
     "commonNames": [
-      { "label": "Pink order", "locale": "en" }
+      "Pink order"
     ]
   },
   {
@@ -71,8 +71,8 @@
       "university": "Fabales — Rosid clade, Fabid lineage. Nodulation is confined to the nitrogen-fixing clade spanning Fabales, Fagales, Cucurbitales and Rosales, and whether it arose once with multiple losses or repeatedly remains contested; the predisposition hypothesis currently has the stronger support. Non-protein amino acids are widespread across the order as antiherbivore defences, including the neurotoxic ODAP of Lathyrus sativus and the osteolathyrogenic β-aminopropionitrile of ornamental sweet pea seed."
     },
     "commonNames": [
-      { "label": "Legume order", "locale": "en" },
-      { "label": "Pea order", "locale": "en" }
+      "Legume order",
+      "Pea order"
     ]
   },
   {
@@ -87,7 +87,7 @@
       "university": "Geraniales — Rosid clade. Geraniaceae is a model system for plastid genome instability, showing exceptional rates of rearrangement, gene loss and accelerated substitution relative to other angiosperms. Pelargonium in particular carries one of the largest and most rearranged plastomes known. The genus's primary radiation in the winter-rainfall Cape region accounts for its performance under Mediterranean-climate summer drought."
     },
     "commonNames": [
-      { "label": "Geranium order", "locale": "en" }
+      "Geranium order"
     ]
   },
   {
@@ -102,7 +102,7 @@
       "university": "Lamiales — Asterid clade, Lamiid lineage. Terpenoid biosynthesis proceeds through both the plastidial MEP and cytosolic MVA pathways, with the peltate glandular trichome as the site of synthesis and storage; chemotypic variation within species is often heritable and forms the basis of the culinary flavour classes. Salvia is notable for the staminal lever mechanism, a modified connective acting as a mass-triggered pollen applicator and a textbook case of floral mechanical filtering."
     },
     "commonNames": [
-      { "label": "Mint order", "locale": "en" }
+      "Mint order"
     ]
   },
   {
@@ -117,7 +117,7 @@
       "university": "Malpighiales — Rosid clade, Fabid lineage; roughly 16,000 species. The order is a standard example of a phylogenetically well-supported but morphologically undiagnosable clade, and its rapid early radiation — plausibly associated with the colonisation of tropical forest shade — leaves short backbone branches that continue to resist resolution. Passifloraceae is independently notable for cyanogenic glycoside defence and for extrafloral nectaries that recruit ant guards, alongside egg-mimic structures that deter Heliconiini oviposition."
     },
     "commonNames": [
-      { "label": "Violet order", "locale": "en" }
+      "Violet order"
     ]
   },
   {
@@ -132,7 +132,7 @@
       "university": "Piperales — magnoliid clade; its placement outside the eudicots makes the order significant for reconstructing early angiosperm floral evolution. Aristolochic acids are nitrophenanthrene carboxylic acids derived from the benzylisoquinoline alkaloid pathway, nephrotoxic and carcinogenic to mammals and broadly antifeedant to insects. Troidini (Papilionidae) sequester rather than metabolise them, retaining the compounds through pupation into the imago and into the egg via maternal transfer — one of the more complete sequestration systems documented in Lepidoptera."
     },
     "commonNames": [
-      { "label": "Pepper order", "locale": "en" }
+      "Pepper order"
     ]
   },
   {
@@ -147,7 +147,7 @@
       "university": "Poales — commelinid monocot clade. Poaceae is the principal locus of C4 photosynthesis evolution, which arose independently more than twenty times within the family and underlies the Miocene expansion of tropical grasslands. Many pooid grasses host vertically transmitted Epichloë endophytes conferring drought and herbivory resistance through ergot and loline alkaloid production — beneficial agronomically, but a genuine trade-off where lepidopteran hosting is an objective, since alkaloid-positive stands are poorer larval habitat."
     },
     "commonNames": [
-      { "label": "Grass order", "locale": "en" }
+      "Grass order"
     ]
   },
   {
@@ -162,7 +162,7 @@
       "university": "Rosales — Rosid clade, Fabid lineage; a member of the nitrogen-fixing clade, with nodulating actinorhizal lineages in Rosales though not in Rosaceae. Cyanogenic glycoside defence via amygdalin and prunasin is a two-component activated system, substrate and β-glucosidase held in separate compartments until tissue damage. Chill-hour requirement governs cultivar suitability by region and is a live constraint under declining winter chill accumulation in the Sacramento Valley."
     },
     "commonNames": [
-      { "label": "Rose order", "locale": "en" }
+      "Rose order"
     ]
   },
   {
@@ -177,8 +177,8 @@
       "university": "Sapindales — Rosid clade, Malvid lineage. Rutaceae is a principal source of furanocoumarins and acridone alkaloids, and shares furanocoumarin chemistry with Apiaceae by convergence rather than common descent — an independent origin of the same Papilionidae-relevant defence, which is why swallowtail host records span both orders. Cultivated Citrus is a hybrid complex derived from C. maxima, C. reticulata and C. medica, so species-rank identification of garden trees is frequently unsound in principle as well as in practice."
     },
     "commonNames": [
-      { "label": "Citrus order", "locale": "en" },
-      { "label": "Soapberry order", "locale": "en" }
+      "Citrus order",
+      "Soapberry order"
     ]
   },
   {
@@ -193,7 +193,7 @@
       "university": "Solanales — Asterid clade, Lamiid lineage. Solanaceae is of disproportionate importance both agriculturally and as a genetic model, with tomato, potato, pepper, tobacco and petunia all serving as reference systems. Steroidal glycoalkaloid biosynthesis proceeds from cholesterol via the GAME pathway; α-tomatine declines during ripening through glycosylation to non-bitter esculeoside A, partitioning defence to foliage and unripe fruit while ripe fruit becomes palatable — the biochemical basis for specialist herbivores such as Manduca feeding on foliage rather than fruit."
     },
     "commonNames": [
-      { "label": "Nightshade order", "locale": "en" }
+      "Nightshade order"
     ]
   },
   {
@@ -208,14 +208,8 @@
       "university": "Asterales (campanulids / euasterids II) — roughly eleven families, overwhelmingly Asteraceae (25,000+ species). Synapomorphies include the pseudanthial capitulum, a plunger-style secondary pollen-presentation mechanism, and inulin as the principal storage carbohydrate. The capitulum's success lies in modular florets marketed under a single pollinator-attraction unit, enabling rapid diversification under generalist entomophily. In the garden the order anchors the front meadow's late-season nectar and seed resources, supporting pollinators and granivorous birds."
     },
     "commonNames": [
-      {
-        "label": "Sunflower order",
-        "locale": "en"
-      },
-      {
-        "label": "Aster order",
-        "locale": "en"
-      }
+      "Sunflower order",
+      "Aster order"
     ]
   },
   {

@@ -398,11 +398,11 @@ public record Description(
 
 ### `CommonName` (field-notes)
 
-Locale-tagged vernacular name. Carried as `Set<CommonName>` on catalog
+Vernacular name. Carried as `Set<CommonName>` on catalog
 entities for search findability.
 
 ```java
-public record CommonName(String label, Locale locale) implements ValueObject
+public record CommonName(String value) implements NamedValue<String>
 ```
 
 ### Taxonomy types (taxonomy kernel)

@@ -127,7 +127,7 @@ class GraphQueryTest {
         RelationshipNode focus = view.nodes().getFirst();
         assertThat(focus).isEqualTo(new RelationshipNode("insects/battus-philenor", EntityKind.INSECT, "Insect",
                 DisplayName.of("Pipevine swallowtail"),
-                        ScientificName.of("Battus philenor"), EATS, true, true, "/insects/battus-philenor", PHOTO,
+                ScientificName.of("Battus philenor"), EATS, true, true, "/insects/battus-philenor", PHOTO,
                 "/seen?Pipevine swallowtail&known=true"));
         assertThat(view.links()).contains(new RelationshipLink("insects/battus-philenor",
                 "plants/aristolochia-californica", "larva eats", EATS, null));

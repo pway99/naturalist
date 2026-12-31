@@ -77,7 +77,7 @@ interface InsectFamilyMapper {
     // ── child reads (one batched query; project insect_family.name for grouping) ──
     @Select("""
             <script>
-            SELECT f.name AS family_name, cn.label, cn.locale
+            SELECT f.name AS family_name, cn.label
             FROM insect_family_common_name cn JOIN insect_family f ON f.id = cn.family_id
             WHERE f.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -112,8 +112,8 @@ interface InsectFamilyMapper {
 
     // ── child writes (nested-select the family_id from the name) ─────────────
     @Insert("""
-            INSERT INTO insect_family_common_name (family_id, label, locale)
-            SELECT id, #{label}, #{locale} FROM insect_family WHERE name = #{familyName}
+            INSERT INTO insect_family_common_name (family_id, label)
+            SELECT id, #{label} FROM insect_family WHERE name = #{familyName}
             """)
     int insertCommonName(InsectFamilyCommonNameDbo dbo);
 

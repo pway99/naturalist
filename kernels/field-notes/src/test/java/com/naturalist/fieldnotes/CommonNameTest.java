@@ -1,152 +1,59 @@
 package com.naturalist.fieldnotes;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.naturalist.observability.InvariantObservation;
-import com.naturalist.observability.Observer;
+import com.naturalist.ddd.NamedValues;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CommonNameTest {
 
-    private static final Observer observer = Observer.forClass(CommonNameTest.class);
-    private static final ObjectMapper mapper = new ObjectMapper();
-
     @Test
-    void wellFormedNamePassesInvariants() {
-        CommonName name = CommonName.of("pipevine swallowtail");
-
-        InvariantObservation result = observer.forMethod("wellFormedNamePassesInvariants")
-                .observable(name, "name");
-
-        assertThat(result.violations()).isEmpty();
+    void onlyANameThatSaysSomethingAndFitsTheStoreIsValid() {
+        assertThat(CommonName.of("pipevine swallowtail").isValid()).isTrue();
+        assertThat(CommonName.of("a".repeat(128)).isValid()).isTrue();
+        assertThat(CommonName.of("a".repeat(129)).isNotValid()).isTrue();
+        assertThat(CommonName.of("   ").isNotValid()).isTrue();
+        assertThat(CommonName.of("").isNotValid()).isTrue();
+        assertThat(CommonName.of(null).isNotValid()).isTrue();
     }
 
     @Test
-    void wellFormedNameWithExplicitLocalePassesInvariants() {
-        CommonName name = CommonName.of("borraja", Locale.forLanguageTag("es"));
-
-        InvariantObservation result = observer.forMethod("wellFormedNameWithExplicitLocalePassesInvariants")
-                .observable(name, "name");
-
-        assertThat(result.violations()).isEmpty();
+    void theNameIsKeptAsWritten() {
+        assertThat(NamedValues.value(CommonName.of("  pipevine swallowtail  "))).isEqualTo("  pipevine swallowtail  ");
     }
 
     @Test
-    void singleArgFactoryDefaultsToEnglish() {
-        CommonName name = CommonName.of("pipevine swallowtail");
+    void jsonIsThePlainName() throws Exception {
+        ObjectMapper json = new ObjectMapper();
+        CommonName pipe = CommonName.of("California Dutchman's pipe");
 
-        assertThat(name.locale()).isEqualTo(Locale.ENGLISH);
+        assertThat(json.writeValueAsString(pipe)).isEqualTo("\"California Dutchman's pipe\"");
+        assertThat(json.readValue("\"California Dutchman's pipe\"", CommonName.class)).isEqualTo(pipe);
     }
 
     @Test
-    void nullLabelViolatesInvariants() {
-        CommonName name = new CommonName(null, Locale.ENGLISH);
+    void first_isAlphabeticalWhateverTheOrderOfTheSet() {
+        Set<CommonName> names = new LinkedHashSet<>(List.of(CommonName.of("Pipevine"), CommonName.of("california pipevine")));
 
-        InvariantObservation result = observer.forMethod("nullLabelViolatesInvariants")
-                .observable(name, "name");
-
-        assertThat(result.violationNames())
-                .anyMatch(n -> n.endsWith(".label"));
+        assertThat(CommonName.first(names)).contains(CommonName.of("california pipevine"));
     }
 
     @Test
-    void blankLabelViolatesInvariants() {
-        CommonName name = new CommonName("   ", Locale.ENGLISH);
-
-        InvariantObservation result = observer.forMethod("blankLabelViolatesInvariants")
-                .observable(name, "name");
-
-        assertThat(result.violationNames())
-                .anyMatch(n -> n.endsWith(".label"));
+    void first_withoutAName_isEmpty() {
+        assertThat(CommonName.first(Set.of())).isEmpty();
+        assertThat(CommonName.first(null)).isEmpty();
     }
 
     @Test
-    void emptyLabelViolatesInvariants() {
-        CommonName name = new CommonName("", Locale.ENGLISH);
+    void first_leavesOutABrokenName() {
+        Set<CommonName> names = new LinkedHashSet<>(Arrays.asList(CommonName.of(" "), null, CommonName.of("Pipevine")));
 
-        InvariantObservation result = observer.forMethod("emptyLabelViolatesInvariants")
-                .observable(name, "name");
-
-        assertThat(result.violationNames())
-                .anyMatch(n -> n.endsWith(".label"));
-    }
-
-    @Test
-    void nullLocaleViolatesInvariants() {
-        CommonName name = new CommonName("pipevine", null);
-
-        InvariantObservation result = observer.forMethod("nullLocaleViolatesInvariants")
-                .observable(name, "name");
-
-        assertThat(result.violationNames())
-                .anyMatch(n -> n.endsWith(".locale"));
-    }
-
-    @Test
-    void labelDoesNotTrimAuthoredWhitespaceWithinValidLabels() {
-        CommonName name = CommonName.of("  pipevine swallowtail  ");
-
-        assertThat(name.label()).isEqualTo("  pipevine swallowtail  ");
-    }
-
-    @Test
-    void valueEqualityIsByContent() {
-        CommonName a = CommonName.of("pipevine");
-        CommonName b = CommonName.of("pipevine");
-        CommonName c = CommonName.of("pipevine", Locale.forLanguageTag("en-GB"));
-        CommonName d = CommonName.of("clover");
-
-        assertThat(a).isEqualTo(b);
-        assertThat(a).isNotEqualTo(c);
-        assertThat(a).isNotEqualTo(d);
-        assertThat(a.hashCode()).isEqualTo(b.hashCode());
-    }
-
-    @Test
-    void roundTripsThroughJsonAsObject() throws Exception {
-        CommonName original = CommonName.of("California Dutchman's pipe", Locale.ENGLISH);
-
-        String json = mapper.writeValueAsString(original);
-        CommonName parsed = mapper.readValue(json, CommonName.class);
-
-        assertThat(parsed).isEqualTo(original);
-    }
-
-    @Test
-    void deserializesBcp47LocaleTag() throws Exception {
-        CommonName parsed = mapper.readValue(
-                "{\"label\":\"borraja\",\"locale\":\"es-MX\"}", CommonName.class);
-
-        assertThat(parsed.label()).isEqualTo("borraja");
-        assertThat(parsed.locale()).isEqualTo(Locale.forLanguageTag("es-MX"));
-    }
-
-    @Test
-    void english_isTheFirstEnglishLabelWhateverTheOrderOfTheSet() {
-        Set<CommonName> names = new LinkedHashSet<>(List.of(
-                CommonName.of("Pipevine"),
-                CommonName.of("Aristoloquia", Locale.forLanguageTag("es")),
-                CommonName.of("california pipevine", Locale.US)));
-
-        assertThat(CommonName.english(names)).contains("california pipevine");
-    }
-
-    @Test
-    void english_withoutAnEnglishName_isEmpty() {
-        assertThat(CommonName.english(Set.of(CommonName.of("borraja", Locale.forLanguageTag("es"))))).isEmpty();
-        assertThat(CommonName.english(Set.of())).isEmpty();
-        assertThat(CommonName.english(null)).isEmpty();
-    }
-
-    @Test
-    void english_leavesOutABrokenName() {
-        assertThat(CommonName.english(Set.of(new CommonName("Aardvark", null), CommonName.of("Pipevine"))))
-                .contains("Pipevine");
+        assertThat(CommonName.first(names)).contains(CommonName.of("Pipevine"));
     }
 }

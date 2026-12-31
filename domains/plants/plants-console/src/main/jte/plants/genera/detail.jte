@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.plants.PlantFamily
 @import com.naturalist.plants.PlantGenus
 @import com.naturalist.plants.PlantTaxonView
@@ -32,7 +33,7 @@
 @param String photoNotice = ""
 @param List<String> unshownParts = List.of()
 
-!{var commonName = genus.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value());}
+!{var commonName = CommonName.first(genus.commonNames()).map(CommonName::value).orElse(genus.genus().value());}
 
 @template.layout.page(title = genus.genus().value(), content = @`
     @template.plants.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -72,7 +73,7 @@
                     <em>${genus.family().value()}</em>
                 </a>
                 @if(family != null && !family.commonNames().isEmpty())
-                    &middot; ${family.commonNames().stream().findFirst().map(cn -> cn.label()).orElse("")}
+                    &middot; ${CommonName.first(family.commonNames()).map(CommonName::value).orElse("")}
                 @endif
             </li>
             <li><strong>Genus:</strong> <em>${genus.genus().value()}</em></li>
@@ -80,7 +81,7 @@
                 <li>
                     <strong>Also known as:</strong>
                     @for(var cn : genus.commonNames())
-                        <span class="badge">${cn.label()}</span>
+                        <span class="badge">${cn.value()}</span>
                     @endfor
                 </li>
             @endif
@@ -96,7 +97,7 @@
                 @for(var child : children)
                     @if(child instanceof PlantTaxonView.SpeciesView sv)
                         !{var s = sv.species();}
-                        !{var speciesLabel = s.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value() + " " + s.epithet().value());}
+                        !{var speciesLabel = CommonName.first(s.commonNames()).map(CommonName::value).orElse(genus.genus().value() + " " + s.epithet().value());}
                         <article>
                             <header>
                                 <a href="/plants/${s.name().value()}">

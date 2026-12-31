@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.arachnids.ArachnidGenus
 @import com.naturalist.arachnids.ArachnidSpecies
 @import com.naturalist.arachnids.HuntingStrategy
@@ -29,7 +30,7 @@
 @param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
 @param String photoNotice = ""
 
-!{var commonName = genus.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value());}
+!{var commonName = CommonName.first(genus.commonNames()).map(CommonName::value).orElse(genus.genus().value());}
 
 @template.layout.page(title = genus.genus().value(), content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -59,7 +60,7 @@
             <h2>Species in this genus</h2>
             <div class="entity-grid">
                 @for(var s : species)
-                    !{var speciesLabel = s.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(genus.genus().value() + " " + s.epithet().value());}
+                    !{var speciesLabel = CommonName.first(s.commonNames()).map(CommonName::value).orElse(genus.genus().value() + " " + s.epithet().value());}
                     <article>
                         <header>
                             <a href="/arachnids/${s.name().value()}">

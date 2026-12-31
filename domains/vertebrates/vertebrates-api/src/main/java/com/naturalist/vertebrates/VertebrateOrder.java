@@ -54,7 +54,7 @@ public record VertebrateOrder(
                 .namedValue(order, "order")
                 .maxLength(order, TaxonomicOrder::value, MAX_ORDER_LENGTH, "order")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames")
+                .namedValueCollection(commonNames, "commonNames")
                 .entityNameOrNull(placedIn, "placedIn")
                 .namedValueOrNull(eolPage, "eolPage");
     }

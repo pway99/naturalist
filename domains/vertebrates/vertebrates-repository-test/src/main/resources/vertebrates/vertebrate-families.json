@@ -10,10 +10,7 @@
       "university": "Trochilidae shows convergence with sunbirds and other nectar feeders in bill and tongue, though the hummingbird tongue traps fluid by opening and closing along its length. Metabolic rates in hovering flight are among the highest measured in vertebrates. Bill shapes and flower shapes have shaped one another in many lineages."
     },
     "commonNames": [
-      {
-        "label": "hummingbirds",
-        "locale": "en"
-      }
+      "hummingbirds"
     ],
     "placedIn": null,
     "eolPage": "8021"
@@ -29,10 +26,7 @@
       "university": "Corvidae is an oscine family near the shrikes. Work on scrub-jays and nutcrackers has made it central to research on spatial memory and on planning in animals, including the finding that scrub-jays track what they stored, where and how long ago. Forebrain size relative to body size is high, comparable to that of parrots."
     },
     "commonNames": [
-      {
-        "label": "jays, crows and their relatives",
-        "locale": "en"
-      }
+      "jays, crows and their relatives"
     ],
     "placedIn": null,
     "eolPage": "7557"
@@ -48,10 +42,7 @@
       "university": "Turdidae in its current sense is narrower than it once was: many small chat-like birds were moved to the Old World flycatchers (Muscicapidae) on molecular evidence. The genus Turdus is one of the most widespread among songbirds and shows repeated dispersal across oceans."
     },
     "commonNames": [
-      {
-        "label": "thrushes",
-        "locale": "en"
-      }
+      "thrushes"
     ],
     "placedIn": null,
     "eolPage": "1603"
@@ -67,10 +58,7 @@
       "university": "Fringillidae includes the Hawaiian honeycreepers, a radiation from one finch-like colonist into forms with sickle, parrot and warbler bills. Darwin's finches are not members: they belong with the tanagers. Carotenoid colouring has made the family a study system for honest signals and mate choice."
     },
     "commonNames": [
-      {
-        "label": "true finches",
-        "locale": "en"
-      }
+      "true finches"
     ],
     "placedIn": null,
     "eolPage": "7548"
@@ -86,10 +74,7 @@
       "university": "Columbidae is the only living family of its order. Fruit doves of the Indo-Pacific form one of its largest radiations and are major seed dispersers on islands. Homing in domestic pigeons has been used to study sun-compass, magnetic and odour cues. Selective breeding of the rock pigeon gave Darwin his opening example in On the Origin of Species."
     },
     "commonNames": [
-      {
-        "label": "pigeons and doves",
-        "locale": "en"
-      }
+      "pigeons and doves"
     ],
     "placedIn": null,
     "eolPage": "7978"
@@ -105,10 +90,7 @@
       "university": "Mimidae is sister to the starlings (Sturnidae), another family of mimics. Vocal copying is prominent in Mimus and weaker in Toxostoma. The Galápagos mockingbirds, once placed in Nesomimus, nest within Mimus and record a colonisation from the mainland."
     },
     "commonNames": [
-      {
-        "label": "mockingbirds and thrashers",
-        "locale": "en"
-      }
+      "mockingbirds and thrashers"
     ],
     "placedIn": null,
     "eolPage": "7535"
@@ -124,10 +106,7 @@
       "university": "Tyrannidae belongs to the suboscines (Tyranni). Its greatest variety is in South America, where members fill niches held by warblers, shrikes and pipits elsewhere. Family limits are disputed, and some authors raise several of its lineages to family rank. Cryptic species told apart by voice are frequent, as in Empidonax."
     },
     "commonNames": [
-      {
-        "label": "tyrant flycatchers",
-        "locale": "en"
-      }
+      "tyrant flycatchers"
     ],
     "placedIn": null,
     "eolPage": "1601"
@@ -143,10 +122,7 @@
       "university": "Picidae includes the true woodpeckers, the piculets and the wrynecks. The hyoid apparatus is greatly extended and in some species reaches the nostril. The once popular idea that the skull works as a shock absorber has been challenged by measurements showing a stiff head, which suits efficient hammering; small brain size limits the danger."
     },
     "commonNames": [
-      {
-        "label": "woodpeckers",
-        "locale": "en"
-      }
+      "woodpeckers"
     ],
     "placedIn": null,
     "eolPage": "1595"
@@ -162,10 +138,7 @@
       "university": "Strigidae is sister to Tytonidae. The genera Strix, Bubo and Asio hold many of the familiar large owls, and molecular work placed the snowy owl inside Bubo. Ear asymmetry has arisen several times within the family. Pellets give a record of small mammal communities that is used in ecology and in the study of cave deposits."
     },
     "commonNames": [
-      {
-        "label": "typical owls",
-        "locale": "en"
-      }
+      "typical owls"
     ],
     "placedIn": null,
     "eolPage": "8660"
@@ -181,10 +154,7 @@
       "university": "Accipitridae contains several lineages once kept apart by habit, such as two separate groups of Old World vultures. The genus Accipiter in its older sense is not monophyletic and has been divided. Reversed size dimorphism, with larger females, is strongest in species that hunt agile prey such as birds."
     },
     "commonNames": [
-      {
-        "label": "hawks, eagles and kites",
-        "locale": "en"
-      }
+      "hawks, eagles and kites"
     ],
     "placedIn": null,
     "eolPage": "8016"
@@ -200,10 +170,7 @@
       "university": "Cathartidae was once linked to storks, a view not supported by genomic data, which place it beside Accipitriformes. It is ranked as its own order, Cathartiformes, in several lists. Members of the genus Cathartes find carrion by smell with enlarged olfactory bulbs, a rare ability among birds of prey."
     },
     "commonNames": [
-      {
-        "label": "New World vultures",
-        "locale": "en"
-      }
+      "New World vultures"
     ],
     "placedIn": null,
     "eolPage": "2922049"
@@ -219,10 +186,7 @@
       "university": "Charadriidae includes the plovers and the lapwings (Vanellinae). Recent molecular work found the old genus Charadrius not to be monophyletic, and several lists now divide it. Distraction displays are well studied here and depend on nest stage and on the kind of predator."
     },
     "commonNames": [
-      {
-        "label": "plovers and lapwings",
-        "locale": "en"
-      }
+      "plovers and lapwings"
     ],
     "placedIn": null,
     "eolPage": "8011"
@@ -238,10 +202,7 @@
       "university": "Phasianidae includes the grouse and turkeys, which were once given families of their own. Lekking in grouse and elaborate trains in peafowl make it a classic group for research on sexual selection. The domestic chicken descends mainly from Gallus gallus, and its genome was the first of any bird to be sequenced."
     },
     "commonNames": [
-      {
-        "label": "pheasants, grouse and turkeys",
-        "locale": "en"
-      }
+      "pheasants, grouse and turkeys"
     ],
     "placedIn": null,
     "eolPage": "7591"
@@ -257,10 +218,7 @@
       "university": "Anatidae shows frequent hybridisation between species and even genera, which blurs species limits in groups such as the mallard complex. The usual division sets the whistling ducks apart from the geese and swans and from the true ducks. Filter-feeding plates (lamellae) vary in spacing with diet across the family."
     },
     "commonNames": [
-      {
-        "label": "ducks, geese and swans",
-        "locale": "en"
-      }
+      "ducks, geese and swans"
     ],
     "placedIn": null,
     "eolPage": "8027"
@@ -276,10 +234,7 @@
       "university": "Phrynosomatidae belongs to Pleurodonta within Iguania and is most varied in the deserts of the south-west and Mexico. Sceloporus, its largest genus, shows wide variation in chromosome number and includes many live-bearing species at high altitude. Uta stansburiana is known for a three-way mating strategy with frequency-dependent success."
     },
     "commonNames": [
-      {
-        "label": "spiny lizards and their relatives",
-        "locale": "en"
-      }
+      "spiny lizards and their relatives"
     ],
     "placedIn": "reptilia",
     "eolPage": "8105"
@@ -295,10 +250,7 @@
       "university": "Anguidae falls within Anguimorpha, close to the lineage of beaded lizards and monitors. It includes Gerrhonotinae (alligator lizards), Anguinae (glass lizards and slow worms) and Diploglossinae, which some authors treat as a separate family. Repeated limb reduction makes it a useful group for studying the evolution of snake-like bodies."
     },
     "commonNames": [
-      {
-        "label": "alligator lizards and glass lizards",
-        "locale": "en"
-      }
+      "alligator lizards and glass lizards"
     ],
     "placedIn": "reptilia",
     "eolPage": "1731"
@@ -314,10 +266,7 @@
       "university": "Scincidae is the richest family of lizards, with its greatest variety in Australia and south-east Asia. Independent transitions to limblessness and to live birth are numerous, including populations of single species that differ in birth mode. Some species, such as Tiliqua rugosa, form lasting pairs, and several Egernia live in family groups."
     },
     "commonNames": [
-      {
-        "label": "skinks",
-        "locale": "en"
-      }
+      "skinks"
     ],
     "placedIn": "reptilia",
     "eolPage": "8109"
@@ -333,10 +282,7 @@
       "university": "Colubridae is used here broadly, as in EOL's tree. Many recent authors raise its subfamilies (Natricinae, Dipsadinae and others) to families, which would move the garter snakes to Natricidae and the sharp-tailed snakes to Dipsadidae. Oral glands with toxic secretions are widespread among rear-fanged lineages, and the word \"venomous\" is applied to them unevenly in the literature."
     },
     "commonNames": [
-      {
-        "label": "colubrid snakes",
-        "locale": "en"
-      }
+      "colubrid snakes"
     ],
     "placedIn": "serpentes",
     "eolPage": "1722"
@@ -352,10 +298,7 @@
       "university": "Viperidae comprises Viperinae, Crotalinae and Azemiopinae. The rotating maxilla (solenoglyphy) permits long fangs in a short jaw. Crotaline facial pits detect infrared through TRPA1 channels in a thin, richly supplied membrane. Venom is a mixture of metalloproteinases, phospholipases and other proteins that varies between and within species, which matters for treating bites."
     },
     "commonNames": [
-      {
-        "label": "vipers and pit vipers",
-        "locale": "en"
-      }
+      "vipers and pit vipers"
     ],
     "placedIn": "serpentes",
     "eolPage": "8116"
@@ -371,10 +314,7 @@
       "university": "Emydidae splits into Emydinae (pond, wood and box turtles) and Deirochelyinae (sliders, cooters, map and painted turtles). Hybrids occur among sliders where people have moved them. Trachemys scripta elegans, spread through the pet trade, is now found on most continents and is listed among the world's worst invasive species."
     },
     "commonNames": [
-      {
-        "label": "pond and box turtles",
-        "locale": "en"
-      }
+      "pond and box turtles"
     ],
     "placedIn": null,
     "eolPage": "8127"

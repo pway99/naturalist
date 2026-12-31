@@ -420,11 +420,14 @@ class MoveSpidersMigrationIT {
         return value == null || value.isNull() ? "-" : value.asText();
     }
 
-    /** A seed entry's common names, each as {@code label locale}, in the order {@link #familyCommonNames} reads them. */
+    /**
+     * A seed entry's common names, each as {@code label locale}, in the order {@link #familyCommonNames} reads them.
+     * The seed names are all English, the locale the script of that day wrote.
+     */
     private static String[] commonNames(JsonNode entry) {
         List<String> names = new ArrayList<>();
         for (JsonNode commonName : entry.get("commonNames")) {
-            names.add(commonName.get("label").asText() + " " + commonName.get("locale").asText());
+            names.add(commonName.asText() + " en");
         }
         return names.stream().sorted().toArray(String[]::new);
     }

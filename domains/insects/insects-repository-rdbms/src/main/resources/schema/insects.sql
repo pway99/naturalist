@@ -49,8 +49,7 @@ CREATE UNIQUE INDEX insect_order_eol_page_id_uq ON insect_order (eol_page_id);
 CREATE TABLE insect_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES insect_order(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (order_id, label, locale)
+    PRIMARY KEY (order_id, label)
 );
 
 CREATE TABLE insect_family (
@@ -69,8 +68,7 @@ CREATE UNIQUE INDEX insect_family_eol_page_id_uq ON insect_family (eol_page_id);
 CREATE TABLE insect_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES insect_family(id),
     label     VARCHAR(128) NOT NULL,
-    locale    VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (family_id, label, locale)
+    PRIMARY KEY (family_id, label)
 );
 
 CREATE TABLE insect_genus (
@@ -89,8 +87,7 @@ CREATE UNIQUE INDEX insect_genus_eol_page_id_uq ON insect_genus (eol_page_id);
 CREATE TABLE insect_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES insect_genus(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (genus_id, label, locale)
+    PRIMARY KEY (genus_id, label)
 );
 
 CREATE TABLE insect_species (
@@ -137,8 +134,7 @@ CREATE UNIQUE INDEX insect_species_eol_page_id_uq ON insect_species (eol_page_id
 CREATE TABLE insect_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES insect_species(id),
     label      VARCHAR(128) NOT NULL,
-    locale     VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (species_id, label, locale)
+    PRIMARY KEY (species_id, label)
 );
 CREATE TABLE insect_species_protected_stage (
     species_id BIGINT      NOT NULL REFERENCES insect_species(id),

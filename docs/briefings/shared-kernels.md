@@ -34,15 +34,14 @@ The Durrell principle: the same truth at four levels of understanding
 four levels are required — never null. Every catalog entity should carry
 one unless deliberately omitted.
 
-### `CommonName` — ValueObject
+### `CommonName` — NamedValue
 
 ```java
-public record CommonName(String label, Locale locale) implements ValueObject
+public record CommonName(String value) implements NamedValue<String>
 ```
 
-Vernacular name + BCP-47 locale. `label` must be non-blank; `locale`
-must be non-null. Factories: `CommonName.of(label)` (defaults to
-`Locale.ENGLISH`), `CommonName.of(label, locale)` (`@JsonCreator`).
+Vernacular name: non-blank, at most 128 characters. Factory:
+`CommonName.of(value)`; `CommonName.first(names)` is the one that labels.
 Entities carry `Set<CommonName>`.
 
 ---

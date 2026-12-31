@@ -17,18 +17,9 @@
       "coast-ranges"
     ],
     "commonNames": [
-      {
-        "label": "California Pipevine",
-        "locale": "en"
-      },
-      {
-        "label": "Pipevine",
-        "locale": "en"
-      },
-      {
-        "label": "California Dutchman's pipe",
-        "locale": "en"
-      }
+      "California Pipevine",
+      "Pipevine",
+      "California Dutchman's pipe"
     ]
   },
   {
@@ -46,14 +37,8 @@
     "lifeCycle": "PERENNIAL",
     "nativeBioregions": [],
     "commonNames": [
-      {
-        "label": "Scented geranium",
-        "locale": "en"
-      },
-      {
-        "label": "Rose geranium",
-        "locale": "en"
-      }
+      "Scented geranium",
+      "Rose geranium"
     ]
   },
   {
@@ -71,14 +56,8 @@
     "lifeCycle": "ANNUAL",
     "nativeBioregions": [],
     "commonNames": [
-      {
-        "label": "Crimson clover",
-        "locale": "en"
-      },
-      {
-        "label": "Italian clover",
-        "locale": "en"
-      }
+      "Crimson clover",
+      "Italian clover"
     ]
   },
   {
@@ -96,18 +75,9 @@
     "lifeCycle": "PERENNIAL",
     "nativeBioregions": [],
     "commonNames": [
-      {
-        "label": "White clover",
-        "locale": "en"
-      },
-      {
-        "label": "Dutch clover",
-        "locale": "en"
-      },
-      {
-        "label": "Ladino clover",
-        "locale": "en"
-      }
+      "White clover",
+      "Dutch clover",
+      "Ladino clover"
     ]
   },
   {
@@ -333,14 +303,8 @@
     "lifeCycle": "PERENNIAL",
     "nativeBioregions": [],
     "commonNames": [
-      {
-        "label": "Neem",
-        "locale": "en"
-      },
-      {
-        "label": "Indian lilac",
-        "locale": "en"
-      }
+      "Neem",
+      "Indian lilac"
     ]
   }
 ]

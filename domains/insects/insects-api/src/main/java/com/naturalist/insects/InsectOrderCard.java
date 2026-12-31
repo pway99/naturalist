@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.ddd.ReadModel;
+import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.photos.PhotoId;
@@ -22,7 +23,7 @@ import java.util.function.Consumer;
 public record InsectOrderCard(
         String id,
         InsectOrderName slug,
-        @Nullable String commonName,
+        @Nullable CommonName commonName,
         ScientificName scientificName,
         Description description,
         @Nullable InsectOrderGrowth growth,
@@ -34,7 +35,7 @@ public record InsectOrderCard(
         return i -> i
                 .notBlank(id, "id")
                 .entityName(slug, "slug")
-                .whenNotNull(commonName, c -> c.notBlank(commonName, "commonName"))
+                .namedValueOrNull(commonName, "commonName")
                 .namedValue(scientificName, "scientificName")
                 .valueObject(description, "description")
                 .valueObjectOrNull(growth, "growth")

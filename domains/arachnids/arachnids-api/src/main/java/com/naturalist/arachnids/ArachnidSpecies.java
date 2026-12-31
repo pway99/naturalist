@@ -67,7 +67,7 @@ public record ArachnidSpecies(
                 .namedValue(epithet, "epithet")
                 .maxLength(epithet, TaxonomicSpecies::value, MAX_EPITHET_LENGTH, "epithet")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames");
+                .namedValueCollection(commonNames, "commonNames");
     }
 
     /**

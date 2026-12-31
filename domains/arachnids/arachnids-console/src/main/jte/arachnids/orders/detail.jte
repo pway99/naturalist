@@ -1,3 +1,4 @@
+@import com.naturalist.fieldnotes.CommonName
 @import com.naturalist.arachnids.ArachnidFamily
 @import com.naturalist.arachnids.ArachnidOrder
 @import com.naturalist.observation.OrganismImage
@@ -27,7 +28,7 @@
 @param java.util.Set<com.naturalist.photos.PhotoId> movable = java.util.Set.of()
 @param String photoNotice = ""
 
-!{var commonName = order.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(order.order().value());}
+!{var commonName = CommonName.first(order.commonNames()).map(CommonName::value).orElse(order.order().value());}
 
 @template.layout.page(title = order.order().value(), content = @`
     @template.arachnids.nav(breadcrumb = breadcrumb, cladeTrail = cladeTrail)
@@ -52,7 +53,7 @@
             <h2>Families in this order</h2>
             <div class="entity-grid">
                 @for(var f : families)
-                    !{var familyCommonName = f.commonNames().stream().findFirst().map(cn -> cn.label()).orElse(f.family().value());}
+                    !{var familyCommonName = CommonName.first(f.commonNames()).map(CommonName::value).orElse(f.family().value());}
                     <article>
                         <header>
                             <a href="/arachnids/families/${f.name().value()}">

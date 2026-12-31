@@ -2,6 +2,7 @@ package com.naturalist.insects;
 
 import com.naturalist.catalog.DisplayName;
 import com.naturalist.clades.CladeName;
+import com.naturalist.fieldnotes.CommonName;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
@@ -370,7 +371,7 @@ class InsectViewQueryImplTest {
                 InsectOrderName.of("hemiptera"), InsectOrderName.of("odonata"));
         InsectOrderCard lepidoptera = order(view, "lepidoptera");
         assertThat(lepidoptera.id()).isEqualTo("insects/lepidoptera");
-        assertThat(lepidoptera.commonName()).isEqualTo("butterflies and moths");
+        assertThat(lepidoptera.commonName()).isEqualTo(CommonName.of("butterflies and moths"));
         assertThat(lepidoptera.scientificName()).isEqualTo(ScientificName.of("Lepidoptera"));
         assertThat(lepidoptera.growth()).isEqualTo(new InsectOrderGrowth("complete", "Four stages",
                 List.of("egg", "larva", "pupa", "adult")));

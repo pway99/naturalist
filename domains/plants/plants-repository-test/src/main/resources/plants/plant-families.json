@@ -11,18 +11,9 @@
       "university": "Family Apiaceae (Apiales) — approximately 3,700 species in 466 genera, distributed worldwide. Inflorescence architecture: compound umbels with proximal involucral bracts, nectar exposed at the gynoecium base for short-tongued visitors. Functional role in the garden: critical infrastructure for parasitoid Hymenoptera and Diptera retention; April–October flowering window aligns with Tachinidae and Braconidae adult emergence. Phytochemistry: rich in monoterpene essential oils (limonene, anethole, carvone) with documented oviposition-deterrent and antimicrobial activity. Border planting of Apiaceae adjacent to Solanaceae beds provides measurable improvement in parasitoid recruitment and aphid suppression."
     },
     "commonNames": [
-      {
-        "label": "Carrot Family",
-        "locale": "en"
-      },
-      {
-        "label": "Parsley Family",
-        "locale": "en"
-      },
-      {
-        "label": "Umbellifers",
-        "locale": "en"
-      }
+      "Carrot Family",
+      "Parsley Family",
+      "Umbellifers"
     ]
   },
   {
@@ -37,14 +28,8 @@
       "university": "Family Aristolochiaceae (Piperales) — approximately 600 species in 7 genera, mostly tropical and subtropical. In the garden, Aristolochia californica is the sole representative and the only catalogued keystone larval host plant. Phytochemistry: aristolochic acids I and II accumulate in vegetative tissue throughout the season; concentration is highest in young leaves. Sequestration biology: Battus philenor larvae actively sequester aristolochic acids without metabolic detoxification, retaining the toxin load through pupation and adult emergence. Conservation implication: the entire pipevine swallowtail life cycle depends on Aristolochiaceae presence — no surrogate host plant family substitutes. Pesticide treatment of any Aristolochia californica plant breaks the keystone interaction."
     },
     "commonNames": [
-      {
-        "label": "Birthwort Family",
-        "locale": "en"
-      },
-      {
-        "label": "Pipevine Family",
-        "locale": "en"
-      }
+      "Birthwort Family",
+      "Pipevine Family"
     ]
   },
   {
@@ -59,14 +44,8 @@
       "university": "Family Boraginaceae (Boraginales) — approximately 2,000 species in 146 genera. Inflorescence: scorpioid cyme; corolla typically rotate, salverform, or campanulate. Pollination biology: most species exhibit synchronous nectar production cued by daily temperature rise, with peak bee visitation in mid-morning. Phytochemistry: hepatotoxic pyrrolizidine alkaloids in vegetative tissue (a livestock concern in Echium and Symphytum; minimal in Borago officinalis foliage at culinary use rates). Functional role in the garden: Borago officinalis underwrites apian foraging during midsummer when other floral resources transition; volunteer regeneration is encouraged."
     },
     "commonNames": [
-      {
-        "label": "Borage Family",
-        "locale": "en"
-      },
-      {
-        "label": "Forget-me-not Family",
-        "locale": "en"
-      }
+      "Borage Family",
+      "Forget-me-not Family"
     ]
   },
   {
@@ -81,18 +60,9 @@
       "university": "Family Brassicaceae (Brassicales) — approximately 4,000 species in 372 genera. Defining synapomorphy: glucosinolate–myrosinase defense system, biosynthetically linked to amino-acid precursors. Inflorescence: terminal raceme, typical four-petal cruciform corolla, distinctive siliqua/silicula fruit. Functional role in the garden: Lobularia maritima provides year-round nectar at low height, supporting Syrphidae and small Hymenoptera; Raphanus sativus contributes within the cover-crop rotation. Specialist pest pressure (Pieris rapae, Plutella xylostella) is documented; the overall ecosystem balance remains positive given hoverfly recruitment from alyssum borders."
     },
     "commonNames": [
-      {
-        "label": "Mustard Family",
-        "locale": "en"
-      },
-      {
-        "label": "Cabbage Family",
-        "locale": "en"
-      },
-      {
-        "label": "Crucifers",
-        "locale": "en"
-      }
+      "Mustard Family",
+      "Cabbage Family",
+      "Crucifers"
     ]
   },
   {
@@ -107,14 +77,8 @@
       "university": "Family Caryophyllaceae (Caryophyllales) — approximately 2,200 species in 86 genera. Morphology: opposite leaves, decussate phyllotaxy, swollen articulated nodes, calyx connate or distinct. Phytochemistry: triterpenoid saponins (some species), anthocyanin pigmentation in petals. Functional role in the garden: Dianthus contributes to ornamental border floral display and minor pollinator support. The family does not warrant the keystone or biocontrol-infrastructure designation accorded to Apiaceae or Lamiaceae."
     },
     "commonNames": [
-      {
-        "label": "Pink Family",
-        "locale": "en"
-      },
-      {
-        "label": "Carnation Family",
-        "locale": "en"
-      }
+      "Pink Family",
+      "Carnation Family"
     ]
   },
   {
@@ -129,18 +93,9 @@
       "university": "Family Fabaceae (Fabales) — approximately 19,500 species in 765 genera; third-largest plant family globally. Defining feature: symbiotic nitrogen fixation via Rhizobiales bacteria in root nodules; biological N₂ inputs in the garden supplement compost and reduce fertiliser requirements. Inflorescence: papilionaceous corolla in subfamily Faboideae; characteristic legume fruit. Functional role in the garden: cover-crop rotation between vegetable cycles relies on Trifolium incarnatum and T. repens for soil-N restoration; Lathyrus odoratus contributes ornamental and pollinator value. Inoculation with appropriate Rhizobium strains is recommended in beds where Fabaceae have not previously grown."
     },
     "commonNames": [
-      {
-        "label": "Pea Family",
-        "locale": "en"
-      },
-      {
-        "label": "Legume Family",
-        "locale": "en"
-      },
-      {
-        "label": "Bean Family",
-        "locale": "en"
-      }
+      "Pea Family",
+      "Legume Family",
+      "Bean Family"
     ]
   },
   {
@@ -155,10 +110,7 @@
       "university": "Family Geraniaceae (Geraniales) — approximately 800 species in 7 genera. Pelargonium is the dominant ornamental and essential-oil genus. Phytochemistry: monoterpene biosynthesis in glandular trichomes; geraniol/citronellol/linalool composition varies by cultivar and growing conditions. Functional role in the garden: Pelargonium graveolens hedge planted along the southern border of the herb garden as ornamental and soft pest-deterrent infrastructure. Pollinator value is moderate — flowers visited by bees but not as a primary nectar source."
     },
     "commonNames": [
-      {
-        "label": "Geranium Family",
-        "locale": "en"
-      }
+      "Geranium Family"
     ]
   },
   {
@@ -173,14 +125,8 @@
       "university": "Family Lamiaceae (Lamiales) — approximately 7,200 species in 236 genera. Defining synapomorphies: tetragonal stem, opposite-decussate phyllotaxy, gynobasic style, four-lobed ovary. Phytochemistry: monoterpene biosynthesis dominates secondary metabolism; thymol from Thymus, carvacrol from Origanum, salvinorin and rosmarinic acid from Salvia. Functional role in the garden: keystone family for pollinator infrastructure during the May–October flowering window; Thymus serpyllum carpets supply nectar to Apidae and Halictidae from spring through late summer; Salvia spp. extend the bloom into autumn."
     },
     "commonNames": [
-      {
-        "label": "Mint Family",
-        "locale": "en"
-      },
-      {
-        "label": "Sage Family",
-        "locale": "en"
-      }
+      "Mint Family",
+      "Sage Family"
     ]
   },
   {
@@ -195,10 +141,7 @@
       "university": "Family Passifloraceae (Malpighiales) — approximately 750 species in 27 genera, mostly Passiflora; pantropical with Neotropical center of diversity. Floral architecture: extrapetalous corona filaments are a synapomorphy supporting specialised pollination; UV-reflective coloration directs visitor approach. Phytochemistry: cyanogenic glycosides in foliage are a documented herbivore defense and the basis for the Passiflora–Heliconius coevolutionary system. Functional role in the garden: P. edulis as food crop with secondary ornamental and pollinator value; ornamental cultivars contribute large-flowered diversity to the trellised garden walls."
     },
     "commonNames": [
-      {
-        "label": "Passion Flower Family",
-        "locale": "en"
-      }
+      "Passion Flower Family"
     ]
   },
   {
@@ -213,10 +156,7 @@
       "university": "Family Poaceae (Poales) — approximately 12,000 species in 770 genera. Defining features: distichous leaves with ligule, hollow internodes, anemophilous (wind-pollinated) flowers in spikelets aggregated into spikes/panicles. Functional role in the garden: Festuca arundinacea provides ground-cover lawn structure, supports Carabidae habitat through dense surface litter, and serves as the larval host for several Hesperiidae skippers. C3 photosynthetic pathway with cool-season activity peak; mowing height 75–100 mm preserves crown carbohydrate reserves through summer dormancy."
     },
     "commonNames": [
-      {
-        "label": "Grass Family",
-        "locale": "en"
-      }
+      "Grass Family"
     ]
   },
   {
@@ -231,10 +171,7 @@
       "university": "Family Rosaceae (Rosales) — approximately 4,800 species in 91 genera. Floral architecture: hypanthium-bearing perigynous or epigynous flowers, typically pentamerous, abundant nectar production. Phytochemistry: cyanogenic glycosides (amygdalin, prunasin) in seeds and bark of Prunus and related genera — a herbivore deterrent and a regulatory consideration in commercial nut and seed handling. Functional role in the garden: Prunus persica provides early-season pollinator nectar and stone-fruit harvest; orchard pruning cadence and disease management are documented in the orchard sub-context."
     },
     "commonNames": [
-      {
-        "label": "Rose Family",
-        "locale": "en"
-      }
+      "Rose Family"
     ]
   },
   {
@@ -249,14 +186,8 @@
       "university": "Family Rutaceae (Sapindales) — approximately 1,800 species in 154 genera. Defining feature: schizolysigenous oil cavities in leaf parenchyma and fruit pericarp, producing characteristic citrus-aromatic monoterpenes. Phytochemistry: limonoid bitter principles, furanocoumarins (psoralens) in some species — a phototoxic concern in handling. In the garden, Citrus species (cultivar identification deferred to the cultivar sub-context) provide perennial structural plantings, multi-season fruit yield, and mid-spring floral nectar. Microclimate considerations: Citrus tolerates Sacramento Valley summers without irrigation stress when sited on the warm south aspect; winter low-temperature exposure dictates protective covering during frost events."
     },
     "commonNames": [
-      {
-        "label": "Citrus Family",
-        "locale": "en"
-      },
-      {
-        "label": "Rue Family",
-        "locale": "en"
-      }
+      "Citrus Family",
+      "Rue Family"
     ]
   },
   {
@@ -271,10 +202,7 @@
       "university": "Family Solanaceae (Solanales) — approximately 2,700 species in 100 genera. Phytochemistry: tropane and steroidal alkaloids segregated by genus (atropine in Atropa, solasodine glycosides in Solanum, capsaicinoids in Capsicum). Solanum lycopersicum in the garden anchors the food-production sub-system and is the dominant Solanaceae representative; cultivar diversity (Amish Paste, San Marzano, Sungold) is documented in the cultivar sub-context. Pollination biology: buzz-pollination by Bombus and Halictus bees significantly improves fruit set over wind-driven self-pollination; native bee retention via Lamiaceae and Apiaceae flowering borders is a load-bearing management decision."
     },
     "commonNames": [
-      {
-        "label": "Nightshade Family",
-        "locale": "en"
-      }
+      "Nightshade Family"
     ]
   },
   {
@@ -289,10 +217,7 @@
       "university": "Family Violaceae (Malpighiales) — approximately 800 species in 23 genera. Floral architecture: zygomorphic flower with spurred lower petal, often with nectar guides; cleistogamous reproductive insurance is widespread in Viola. Phytochemistry: cyclotides — small disulfide-bonded cyclic peptides — are a Violaceae synapomorphy with documented insect deterrence and emerging pharmaceutical interest. Functional role in the garden: Viola odorata extends pollinator nectar availability into late winter, bridging the gap between earliest Pelargonium activity and full spring bloom; potential as a fritillary larval host warrants future ecological survey."
     },
     "commonNames": [
-      {
-        "label": "Violet Family",
-        "locale": "en"
-      }
+      "Violet Family"
     ]
   },
   {
@@ -307,18 +232,9 @@
       "university": "Family Asteraceae (Asterales) — the largest angiosperm family. Floral architecture: a capitulum bearing zygomorphic ray florets and actinomorphic disc florets within an involucre of phyllaries; syngenesious anthers form a tube through which the elongating style plunges, effecting secondary pollen presentation. Fruit: a cypsela with pappus enabling anemochory. Phytochemistry: sesquiterpene lactones (antifeedant and allelopathic), polyacetylenes, and inulin storage. Ecologically the family's generalist entomophily and staggered phenology make it a keystone nectar and pollen resource; the garden's meadow depends on it for late-season pollinator and granivore support."
     },
     "commonNames": [
-      {
-        "label": "Daisy Family",
-        "locale": "en"
-      },
-      {
-        "label": "Sunflower Family",
-        "locale": "en"
-      },
-      {
-        "label": "Aster Family",
-        "locale": "en"
-      }
+      "Daisy Family",
+      "Sunflower Family",
+      "Aster Family"
     ]
   },
   {
@@ -333,10 +249,7 @@
       "university": "Meliaceae Juss. (Sapindales) — c. 50 genera, c. 575 species, pantropical; sister to Rutaceae + Simaroubaceae within the order's limonoid-producing clade. Synapomorphies include a staminal tube and, chemically, the oxidative degradation of tirucallane/euphane triterpenes to limonoids. Azadirachtin, a highly oxidised C-seco limonoid from Azadirachta indica seed, is the most potent insect antifeedant and ecdysteroid-disrupting compound in the family and the active principle of commercial neem formulations."
     },
     "commonNames": [
-      {
-        "label": "Mahogany Family",
-        "locale": "en"
-      }
+      "Mahogany Family"
     ]
   },
   {

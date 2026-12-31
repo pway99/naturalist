@@ -111,8 +111,10 @@ can describe. Chemistry compounds, climate thresholds, plants, organisms: all of
 **Every domain api depends on this.** If you are building a new named entity and it does
 not have a `Description`, that is a deliberate omission worth questioning.
 
-`CommonName.english(commonNames)` is the one rule for which common name labels an entry; without one, use the scientific
+`CommonName.first(commonNames)` is the one rule for which common name labels an entry; without one, use the scientific
 name.
+`DisplayName.ofOrganism` (`kernels/catalog`) is both in one: a `DisplayName` is what a reader is shown, a `ScientificName`
+(`domains/identifiers`) what science calls it, and an `EntityKind` (`kernels/catalog`) what sort of thing it is.
 
 ```java
 import com.naturalist.fieldnotes.Description;

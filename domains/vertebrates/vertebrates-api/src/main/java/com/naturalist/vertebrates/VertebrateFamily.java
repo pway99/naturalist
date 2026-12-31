@@ -52,7 +52,7 @@ public record VertebrateFamily(
                 .namedValue(family, "family")
                 .maxLength(family, TaxonomicFamily::value, MAX_FAMILY_LENGTH, "family")
                 .valueObject(description, "description")
-                .valueObjectCollection(commonNames, "commonNames")
+                .namedValueCollection(commonNames, "commonNames")
                 .entityNameOrNull(placedIn, "placedIn")
                 .namedValueOrNull(eolPage, "eolPage");
     }

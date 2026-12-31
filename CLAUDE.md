@@ -90,7 +90,7 @@ kernels/
   observation-test/   — ImageFixtures: synthetic JPEG/PNG/WebP bytes with and without metadata (test-scoped by consumers)
 domains/
   identifiers/        — typed names (EntityName subclasses), typed ids (EntityId subclasses)
-                        and the named values several domains share (EolPageId)
+                        and the named values several domains share (EolPageId, ScientificName)
   <domain>/<domain>-api, <domain>-core, <domain>-repository-test
                       — and, for a domain the naturalist app reads, <domain>-rest-api (insects-rest-api first:
                         the species card at /api/v1/insects/species/{slug}, and the AppRefLinker that sends the

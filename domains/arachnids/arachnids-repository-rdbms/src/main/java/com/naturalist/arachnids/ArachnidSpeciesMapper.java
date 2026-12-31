@@ -77,7 +77,7 @@ interface ArachnidSpeciesMapper {
     // ── child reads (one batched query each; project arachnid_species.name for grouping) ──
     @Select("""
             <script>
-            SELECT s.name AS species_name, cn.label, cn.locale
+            SELECT s.name AS species_name, cn.label
             FROM arachnid_species_common_name cn JOIN arachnid_species s ON s.id = cn.species_id
             WHERE s.name IN
             <foreach item='n' collection='names' open='(' separator=',' close=')'>#{n}</foreach>
@@ -113,8 +113,8 @@ interface ArachnidSpeciesMapper {
 
     // ── child writes (nested-select the species_id from the name) ────────────
     @Insert("""
-            INSERT INTO arachnid_species_common_name (species_id, label, locale)
-            SELECT id, #{label}, #{locale} FROM arachnid_species WHERE name = #{speciesName}
+            INSERT INTO arachnid_species_common_name (species_id, label)
+            SELECT id, #{label} FROM arachnid_species WHERE name = #{speciesName}
             """)
     int insertCommonName(ArachnidSpeciesCommonNameDbo dbo);
 

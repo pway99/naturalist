@@ -76,23 +76,10 @@ final class InsectOrdersViews {
 
     private static InsectOrderCard card(InsectOrderInfo order, InsectEntityCollections.ImageGallery gallery,
                                         Optional<Metaboly> metaboly) {
-        return new InsectOrderCard("insects/" + NamedValues.value(order.name()), order.name(), commonName(order.commonNames()),
+        return new InsectOrderCard("insects/" + NamedValues.value(order.name()), order.name(), CommonName.first(order.commonNames()).orElse(null),
                 ScientificName.of(NamedValues.value(order.order())), order.description(),
                 metaboly.map(InsectOrdersViews::growth).orElse(null),
                 photo(gallery.forEntity(order.name())));
-    }
-
-    /** The alphabetically first common name, as {@link InsectOrderInfo#displayName()} picks it; null when it has none. */
-    private static @Nullable String commonName(@Nullable Set<CommonName> names) {
-        if (names == null) {
-            return null;
-        }
-        return names.stream()
-                .filter(Objects::nonNull)
-                .map(CommonName::label)
-                .filter(label -> label != null && !label.isBlank())
-                .min(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()))
-                .orElse(null);
     }
 
     /** The newest photo in the order's gallery, or null when it has none. */

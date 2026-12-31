@@ -162,7 +162,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
             tokens.add(NamedValues.value(genusEpithet) + " " + speciesEpithet);
             tokens.add(NamedValues.value(genusEpithet).charAt(0) + ". " + speciesEpithet);
         }
-        entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        entity.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 
@@ -170,7 +170,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
         Stream.Builder<String> tokens = Stream.builder();
         tokens.add(NamedValues.value(entity.name()));
         tokens.add(NamedValues.value(entity.family()));
-        entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        entity.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 
@@ -178,7 +178,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
         Stream.Builder<String> tokens = Stream.builder();
         tokens.add(NamedValues.value(entity.name()));
         tokens.add(NamedValues.value(entity.genus()));
-        entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        entity.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 
@@ -197,7 +197,7 @@ public class InsectsCatalogContribution implements CatalogContribution {
         Stream.Builder<String> tokens = Stream.builder();
         tokens.add(NamedValues.value(entity.name()));
         tokens.add(NamedValues.value(entity.order()));
-        entity.commonNames().forEach(commonName -> tokens.add(commonName.label()));
+        entity.commonNames().forEach(commonName -> tokens.add(NamedValues.value(commonName)));
         return tokens.build();
     }
 }

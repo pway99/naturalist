@@ -40,8 +40,7 @@ CREATE UNIQUE INDEX vertebrate_order_eol_page_id_uq ON vertebrate_order (eol_pag
 CREATE TABLE vertebrate_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES vertebrate_order(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (order_id, label, locale)
+    PRIMARY KEY (order_id, label)
 );
 
 CREATE TABLE vertebrate_family (
@@ -60,8 +59,7 @@ CREATE UNIQUE INDEX vertebrate_family_eol_page_id_uq ON vertebrate_family (eol_p
 CREATE TABLE vertebrate_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES vertebrate_family(id),
     label     VARCHAR(128) NOT NULL,
-    locale    VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (family_id, label, locale)
+    PRIMARY KEY (family_id, label)
 );
 
 CREATE TABLE vertebrate_genus (
@@ -80,8 +78,7 @@ CREATE UNIQUE INDEX vertebrate_genus_eol_page_id_uq ON vertebrate_genus (eol_pag
 CREATE TABLE vertebrate_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES vertebrate_genus(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (genus_id, label, locale)
+    PRIMARY KEY (genus_id, label)
 );
 
 CREATE TABLE vertebrate_species (
@@ -99,8 +96,7 @@ CREATE UNIQUE INDEX vertebrate_species_eol_page_id_uq ON vertebrate_species (eol
 CREATE TABLE vertebrate_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES vertebrate_species(id),
     label      VARCHAR(128) NOT NULL,
-    locale     VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (species_id, label, locale)
+    PRIMARY KEY (species_id, label)
 );
 
 -- ── Facts, each about one rank ─────────────────────────────────────────────────────────────

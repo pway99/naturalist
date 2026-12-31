@@ -44,8 +44,7 @@ CREATE UNIQUE INDEX plant_order_eol_page_id_uq ON plant_order (eol_page_id);
 CREATE TABLE plant_order_common_name (
     order_id BIGINT       NOT NULL REFERENCES plant_order(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (order_id, label, locale)
+    PRIMARY KEY (order_id, label)
 );
 
 CREATE TABLE plant_family (
@@ -63,8 +62,7 @@ CREATE UNIQUE INDEX plant_family_eol_page_id_uq ON plant_family (eol_page_id);
 CREATE TABLE plant_family_common_name (
     family_id BIGINT       NOT NULL REFERENCES plant_family(id),
     label     VARCHAR(128) NOT NULL,
-    locale    VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (family_id, label, locale)
+    PRIMARY KEY (family_id, label)
 );
 
 CREATE TABLE plant_genus (
@@ -83,8 +81,7 @@ CREATE UNIQUE INDEX plant_genus_eol_page_id_uq ON plant_genus (eol_page_id);
 CREATE TABLE plant_genus_common_name (
     genus_id BIGINT       NOT NULL REFERENCES plant_genus(id),
     label    VARCHAR(128) NOT NULL,
-    locale   VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (genus_id, label, locale)
+    PRIMARY KEY (genus_id, label)
 );
 
 CREATE TABLE plant_species (
@@ -104,8 +101,7 @@ CREATE UNIQUE INDEX plant_species_eol_page_id_uq ON plant_species (eol_page_id);
 CREATE TABLE plant_species_common_name (
     species_id BIGINT       NOT NULL REFERENCES plant_species(id),
     label      VARCHAR(128) NOT NULL,
-    locale     VARCHAR(35)  NOT NULL,
-    PRIMARY KEY (species_id, label, locale)
+    PRIMARY KEY (species_id, label)
 );
 CREATE TABLE plant_species_native_bioregion (
     species_id BIGINT      NOT NULL REFERENCES plant_species(id),

@@ -72,12 +72,12 @@ class PlantFamilyTest {
                 PlantOrderName.of("lamiales"),
                 TaxonomicFamily.of("Lamiaceae"),
                 description(),
-                Set.of(CommonName.of("x".repeat(CommonName.MAX_LABEL_LENGTH + 1))), null);
+                Set.of(CommonName.of("x".repeat(CommonName.MAX_LENGTH + 1))), null);
 
         InvariantObservation result = methodObserver.namedEntity(family, "family");
 
         assertThat(result.violationNamesRemovingPrefix(methodObserver.observationPoint()))
-                .containsExactly(".family.commonNames.label");
+                .containsExactly(".family.commonNames");
     }
 
     @Test
