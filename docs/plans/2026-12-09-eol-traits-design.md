@@ -289,11 +289,11 @@ designed, and EOL's compilation credit once per page and on `/eol` and `/eol/res
 licence deed. `EolTraitRelease` carries `@Nullable EolLicence licence` (`cc-by-4.0` for this release,
 read from the Zenodo record by the export step's notes, not guessed) for that line. *Claude's call:*
 CC-BY-4.0 on the compilation does not relicense a source whose own licence is unknown; such a source
-still shows "licence not stated by EOL" and still blocks going public.
+still shows "licence not stated by EOL". It may be shown with that credit (Pat, 2026-12-31).
 
 What the app shows: every fact carries its `EolAttribution`. A resource whose licence is `unknown` is
-shown with "licence not stated by EOL" until the overrides file settles it. The hosting checklist gates
-going public on no shown resource being `unknown`.
+shown with "licence not stated by EOL" until the overrides file settles it. That does not block going public (Pat,
+2026-12-31); the [hosting checklist](../hosting-readiness.md) says what does.
 
 **Where this meets the citation model.** Trait facts are not stored as library `Citation`s (11M of
 them). The browser renders `EolAttribution` through one shared fragment. When identification folds a

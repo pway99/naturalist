@@ -80,8 +80,8 @@ often, with the catalogue alongside to explain it and to suggest what to watch f
 
 **TraitBank waits** until catalogue species carry their EOL page id. Today only clades do. The identification
 branch (`claude/identification-rethink-894abe`) names new ranks from EOL's tree, which is the first step.
-When it lands, a suggestion carries its record's licence and citation (CC0 and CC-BY only, per the traits
-design). A suggestion never becomes a solid line on its own: the naturalist confirms it by attaching a sighting
+When it lands, a suggestion carries its record's citation, and its licence where we know it (Pat, 2026-12-31).
+A suggestion never becomes a solid line on its own: the naturalist confirms it by attaching a sighting
 or stakeout.
 
 ## Approach (my calls; Pat may overrule)

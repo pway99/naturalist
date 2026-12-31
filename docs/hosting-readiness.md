@@ -42,9 +42,11 @@ are built. What remains is the code gaps below and the setup that only happens o
   linked to `eol.org/resources/<id>`, which gives its name and, for about half, a licence (CC0 or
   CC-BY 4.0); the rest say "not specified" there and need their licence from the source's own
   archive or by hand. The June 2026 dump itself is CC-BY-4.0 as EOL's compilation, credited once per page; that does
-  not settle any source's own licence. Every fact the app shows names its source, links back, and states the licence
-  ([traits design](plans/2026-12-09-eol-traits-design.md)). Before going public, no shown source
-  may be left without a known licence, and any non-commercial source must go if the app ever charges.
+  not settle any source's own licence. Every fact the app shows names its source, links to it, and states its licence
+  where we know it ([traits design](plans/2026-12-09-eol-traits-design.md)). A source whose licence we cannot find may
+  be shown with that credit (Pat, 2026-12-31). Before going public, an About page says where our data comes from and how
+  to ask for a correction or removal, and any source whose terms forbid our use is removed. If the app ever charges,
+  look again at the non-commercial sources first.
 - [ ] **Room for the EOL data in hosted Postgres.** The whole TraitBank is hosted (Pat, 2026-12-09:
   "host the trait data on the server"), beside the EOL hierarchy, from the June 2026 Neo4j dump.
   Estimated 11–14 GB for traits (repeated texts stored once) and ~5 GB for the hierarchy; a traits load
