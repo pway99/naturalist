@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * @param inherited the label of the genus or family that owns the link when it was re-sourced to a species, else null
  */
 public record RelationshipLink(String from, String to, String label, @Nullable Description why,
-                               @Nullable String inherited) implements ReadModel {
+                               @Nullable DisplayName inherited) implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -25,6 +25,7 @@ public record RelationshipLink(String from, String to, String label, @Nullable D
                 .notBlank(from, "from")
                 .notBlank(to, "to")
                 .notBlank(label, "label")
-                .valueObjectOrNull(why, "why");
+                .valueObjectOrNull(why, "why")
+                .namedValueOrNull(inherited, "inherited");
     }
 }

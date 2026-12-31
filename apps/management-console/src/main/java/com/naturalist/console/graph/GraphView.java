@@ -1,6 +1,8 @@
 package com.naturalist.console.graph;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.naturalist.catalog.DisplayName;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.Neighbourhood;
@@ -12,6 +14,7 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -44,7 +47,7 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
      *                     recorded
      * @param seenHere     the viewer's sightings in the zone it took part in, 0 when none; null when not scoped
      */
-    public record Node(String id, @Nullable String kind, String label, @Nullable String scientificName,
+    public record Node(String id, @Nullable EntityKind kind, DisplayName label, @Nullable ScientificName scientificName,
                        @Nullable Description description, boolean known, boolean focusable,
                        @Nullable String url, @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable PhotoId photo,
                        @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String sightingUrl,
@@ -64,7 +67,7 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
      *                  null when not scoped
      */
     public record Link(String from, String to, String label, @Nullable Description why,
-                       @Nullable String inherited,
+                       @Nullable DisplayName inherited,
                        @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer seen) {
 
         /** This link with the viewer's sightings of its pair in the zone. */

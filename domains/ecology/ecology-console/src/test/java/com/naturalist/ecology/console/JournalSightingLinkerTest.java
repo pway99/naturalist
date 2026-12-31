@@ -1,5 +1,6 @@
 package com.naturalist.ecology.console;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.chemistry.product.ProductName;
@@ -29,42 +30,42 @@ class JournalSightingLinkerTest {
 
     @Test
     void aCataloguedOrganism_isTheFormsFirstParticipant() {
-        assertThat(linker.linkFor(JournalControllerTestConfig.PIPEVINE_SWALLOWTAIL, "Pipevine swallowtail", true))
+        assertThat(linker.linkFor(JournalControllerTestConfig.PIPEVINE_SWALLOWTAIL, DisplayName.of("Pipevine swallowtail"), true))
                 .isEqualTo("/journal/sightings/new?organism=insects%7CSPECIES%7Cbattus-philenor");
-        assertThat(linker.linkFor(new EntityRef(new InsectsDomain(), InsectGenusName.of("battus")), "Battus", true))
+        assertThat(linker.linkFor(new EntityRef(new InsectsDomain(), InsectGenusName.of("battus")), DisplayName.of("Battus"), true))
                 .isEqualTo("/journal/sightings/new?organism=insects%7CGENUS%7Cbattus");
     }
 
     @Test
     void anUncataloguedOrganism_isNamedAsWhatToLookFor() {
-        assertThat(linker.linkFor(BUCKEYE, "Aesculus californica", false))
+        assertThat(linker.linkFor(BUCKEYE, DisplayName.of("Aesculus californica"), false))
                 .isEqualTo("/journal/sightings/new?lookingFor=Aesculus+californica");
     }
 
     @Test
     void whatIsNoOrganism_cannotBeRecorded() {
-        assertThat(linker.linkFor(new EntityRef(() -> "chemistry", CompoundName.of("thymol")), "Thymol", true)).isNull();
-        assertThat(linker.linkFor(new EntityRef(() -> "chemistry", CompoundName.of("thymol")), "Thymol", false)).isNull();
-        assertThat(linker.linkFor(new EntityRef(() -> "chemistry", ProductName.of("apiguard")), "Apiguard", true)).isNull();
+        assertThat(linker.linkFor(new EntityRef(() -> "chemistry", CompoundName.of("thymol")), DisplayName.of("Thymol"), true)).isNull();
+        assertThat(linker.linkFor(new EntityRef(() -> "chemistry", CompoundName.of("thymol")), DisplayName.of("Thymol"), false)).isNull();
+        assertThat(linker.linkFor(new EntityRef(() -> "chemistry", ProductName.of("apiguard")), DisplayName.of("Apiguard"), true)).isNull();
         assertThat(linker.linkFor(new EntityRef(new PlantsDomain(), PlantProgramName.of("pipevine-larval-monitoring")),
-                "Larval monitoring", true)).isNull();
+                DisplayName.of("Larval monitoring"), true)).isNull();
     }
 
     @Test
     void aLabelLongerThanTheFormTakes_hasNoAddress_andIsCounted() {
-        assertThat(linker.linkFor(BUCKEYE, "a".repeat(120), false)).isNotNull();
+        assertThat(linker.linkFor(BUCKEYE, DisplayName.of("a".repeat(120)), false)).isNotNull();
         assertThat(DATABASE.counts().violationsUnder("JournalSightingLinker.linkFor")).isEmpty();
 
-        assertThat(linker.linkFor(BUCKEYE, "a".repeat(121), false)).isNull();
+        assertThat(linker.linkFor(BUCKEYE, DisplayName.of("a".repeat(121)), false)).isNull();
 
         assertThat(DATABASE.counts().violations("JournalSightingLinker.linkFor.label")).hasSize(1);
-        assertThat(linker.linkFor(JournalControllerTestConfig.HONEY_BEE, "a".repeat(121), true))
+        assertThat(linker.linkFor(JournalControllerTestConfig.HONEY_BEE, DisplayName.of("a".repeat(121)), true))
                 .as("a catalogued organism is sent by reference, whatever it is called").isNotNull();
     }
 
     @Test
     void aBrokenEntry_hasNoAddress_andIsCounted() {
-        assertThat(linker.linkFor(null, "Aesculus californica", false)).isNull();
+        assertThat(linker.linkFor(null, DisplayName.of("Aesculus californica"), false)).isNull();
 
         assertThat(DATABASE.counts().violations("JournalSightingLinker.linkFor.ref")).hasSize(1);
     }

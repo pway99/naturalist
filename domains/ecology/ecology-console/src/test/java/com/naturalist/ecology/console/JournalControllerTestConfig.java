@@ -2,7 +2,9 @@ package com.naturalist.ecology.console;
 
 import com.naturalist.catalog.Catalog;
 import com.naturalist.catalog.CatalogContribution;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.EntityRelations;
@@ -24,6 +26,7 @@ import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.spring.console.ConsoleSliceRenderConfiguration;
+import com.naturalist.taxonomy.ScientificName;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -83,20 +86,20 @@ class JournalControllerTestConfig {
      */
     static final RelationshipGraph GRAPH = new RelationshipGraph(List.of(
                     relations(new InsectsDomain(),
-                            List.of(summary(HONEY_BEE, "insect", "Western honey bee", "Apis mellifera"),
-                                    summary(PIPEVINE_SWALLOWTAIL, "insect", "Pipevine swallowtail", "Battus philenor")),
+                            List.of(summary(HONEY_BEE, EntityKind.INSECT, "Western honey bee", "Apis mellifera"),
+                                    summary(PIPEVINE_SWALLOWTAIL, EntityKind.INSECT, "Pipevine swallowtail", "Battus philenor")),
                             List.of(new Relation(HONEY_BEE, LinkKind.DRINKS_NECTAR, BORAGE, BEE_POLLINATES_BORAGE, null),
                                     new Relation(PIPEVINE_SWALLOWTAIL, LinkKind.LARVA_EATS, CALIFORNIA_PIPEVINE, null, null))),
                     relations(new PlantsDomain(),
-                            List.of(summary(BORAGE, "plant", "Borage", "Borago officinalis"),
-                                    summary(CALIFORNIA_PIPEVINE, "plant", "California pipevine", "Aristolochia californica")),
+                            List.of(summary(BORAGE, EntityKind.PLANT, "Borage", "Borago officinalis"),
+                                    summary(CALIFORNIA_PIPEVINE, EntityKind.PLANT, "California pipevine", "Aristolochia californica")),
                             List.of())),
             Resilience.noOp());
 
     static final EntityRefLinker LINKER = ref -> "/" + ref.domain().value() + "/species/" + ref.displayLabel();
 
-    private static NodeSummary summary(EntityRef ref, String kind, String label, String scientificName) {
-        return new NodeSummary(ref, kind, label, scientificName, null, true, null);
+    private static NodeSummary summary(EntityRef ref, EntityKind kind, String label, String scientificName) {
+        return new NodeSummary(ref, kind, DisplayName.of(label), ScientificName.of(scientificName), null, true, null);
     }
 
     private static EntityRelations relations(DomainId domain, List<NodeSummary> summaries, List<Relation> relations) {

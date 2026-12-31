@@ -1,11 +1,13 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.taxonomy.ScientificName;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -25,7 +27,8 @@ class InsectsOrdersTemplateTest {
         Page<InsectOrderInfo> orderPage = nte.getNamed(InsectOrderTestEntitySource.class)
                 .pageOf(PageRequest.console(0));
         List<InsectViews.RankCard> cards = orderPage.content().stream()
-                .map(o -> new InsectViews.RankCard(o.name(), o.displayName(), NamedValues.value(o.order()), null, null,
+                .map(o -> new InsectViews.RankCard(o.name(), DisplayName.of(o.displayName()),
+                        ScientificName.of(NamedValues.value(o.order())), null, null,
                         InsectEntityCollections.ImageCollection.empty()))
                 .toList();
         StringOutput output = new StringOutput();

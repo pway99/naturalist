@@ -25,7 +25,7 @@
         </div>
         @if(focusMissing && _focusNode != null)
             <p class="graph-note" role="status">That link names nothing the graph can start from, so it starts
-                at the ${_focusNode.label()}.</p>
+                at the ${_focusNode.label().value()}.</p>
         @endif
         @if(graphView.zone() != null)
             <%-- Scoped to one of the viewer's zones; relationship-graph.js offers to clear it. --%>
@@ -60,12 +60,12 @@
             <aside id="graph-panel" class="graph-panel" aria-live="polite">
                 @if(_focusNode != null)
                     <div class="graph-kind">${RelationshipNode.kindLabel(_focusNode.kind())}</div>
-                    <h2>${_focusNode.label()}</h2>
+                    <h2>${_focusNode.label().value()}</h2>
                     @if(_focusNode.scientificName() != null)
-                        <div class="graph-latin">${_focusNode.scientificName()}</div>
+                        <div class="graph-latin">${_focusNode.scientificName().value()}</div>
                     @endif
                     @if(_focusNode.photo() != null)
-                        <img class="graph-photo" src="/photos/${_focusNode.photo().value().toString()}/tile" alt="${_focusNode.label()}">
+                        <img class="graph-photo" src="/photos/${_focusNode.photo().value().toString()}/tile" alt="${_focusNode.label().value()}">
                     @endif
                     @if(!_focusNode.known())
                         <%-- not catalogued yet: an invitation to go and find what can be found --%>

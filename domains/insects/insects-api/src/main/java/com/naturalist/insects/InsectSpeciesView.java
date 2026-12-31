@@ -1,8 +1,10 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -26,8 +28,8 @@ import java.util.function.Consumer;
 public record InsectSpeciesView(
         String id,
         InsectTrees trees,
-        String commonName,
-        String scientificName,
+        DisplayName commonName,
+        ScientificName scientificName,
         String kindLabel,
         List<String> guilds,
         boolean beneficial,
@@ -51,8 +53,8 @@ public record InsectSpeciesView(
         return i -> i
                 .notBlank(id, "id")
                 .readModel(trees, "trees")
-                .notBlank(commonName, "commonName")
-                .notBlank(scientificName, "scientificName")
+                .namedValue(commonName, "commonName")
+                .namedValue(scientificName, "scientificName")
                 .notBlank(kindLabel, "kindLabel")
                 .noNullElements(guilds, "guilds")
                 .valueObject(description, "description")

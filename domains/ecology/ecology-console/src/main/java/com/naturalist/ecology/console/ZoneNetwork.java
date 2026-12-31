@@ -1,5 +1,6 @@
 package com.naturalist.ecology.console;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
@@ -16,6 +17,7 @@ import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -26,7 +28,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -61,7 +62,7 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
 
     private static final Comparator<Node> NODE_ORDER = Comparator
             .comparing(Node::sightings, Comparator.reverseOrder())
-            .thenComparing(Node::label, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(node -> NamedValues.value(node.label()), String.CASE_INSENSITIVE_ORDER)
             .thenComparing(Node::id);
 
     /**
@@ -74,7 +75,7 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
      *                  for one hidden by the cap and for a further suggestion
      * @param focusable the home graph can centre on it, as its domain says; false for an entry no domain describes
      */
-    public record Node(String id, String label, @Nullable String scientificName, Integer sightings, boolean known,
+    public record Node(String id, DisplayName label, @Nullable ScientificName scientificName, Integer sightings, boolean known,
                        @Nullable String url, NetworkSide side, boolean onBoard, boolean focusable) {
 
         private Node placed(boolean onBoard) {
@@ -313,7 +314,7 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
                                Map<EntityRef, NodeSummary> described, EntityRefLinker linker) {
         NodeSummary summary = described.get(ref);
         if (summary == null) {
-            return new Node(idOf(ref), readable(ref.displayLabel()), null, sightings, false, null, side, onBoard,
+            return new Node(idOf(ref), DisplayName.ofSlug(ref.displayLabel()), null, sightings, false, null, side, onBoard,
                     false);
         }
         return new Node(idOf(ref), summary.label(), summary.scientificName(), sightings, true, linker.linkFor(ref),
@@ -322,7 +323,7 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
 
     private static String labelOf(EntityRef ref, Map<EntityRef, NodeSummary> described) {
         NodeSummary summary = described.get(ref);
-        return summary == null ? readable(ref.displayLabel()) : summary.label();
+        return NamedValues.value(summary == null ? DisplayName.ofSlug(ref.displayLabel()) : summary.label());
     }
 
     /**
@@ -332,11 +333,5 @@ public record ZoneNetwork(List<Node> plants, List<Node> visitors, List<Line> lin
     static String idOf(EntityRef ref) {
         observer.arguments("idOf", i -> i.valueObject(ref, "ref")).throwWhenInvalid();
         return ref.domain().value() + "/" + NamedValues.value(ref.name());
-    }
-
-    /** A slug read as words, as the home graph labels an entry no domain describes. */
-    private static String readable(String slug) {
-        String words = slug.replace('-', ' ');
-        return words.isEmpty() ? words : words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
     }
 }

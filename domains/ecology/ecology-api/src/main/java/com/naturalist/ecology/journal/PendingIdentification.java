@@ -10,6 +10,7 @@ import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 import org.jspecify.annotations.Nullable;
@@ -90,7 +91,7 @@ public record PendingIdentification(
      * @param evidence       what the model saw that led to its answer, if it gave an answer
      * @param eolLineage     EOL's lineage for the placed answer, root first, or null when EOL placed nothing
      */
-    public record Answer(String reason, @Nullable String scientificName, @Nullable String commonName,
+    public record Answer(String reason, @Nullable ScientificName scientificName, @Nullable String commonName,
                          @Nullable String modelNote, @Nullable String addressSeen, @Nullable String evidence,
                          @Nullable List<String> eolLineage) implements ValueObject {
 
@@ -98,6 +99,7 @@ public record PendingIdentification(
         public Consumer<? extends Constraints> invariants() {
             return i -> i
                     .notBlank(reason, "reason")
+                    .namedValueOrNull(scientificName, "scientificName")
                     .whenNotNull(eolLineage, c -> c.noNullElements(eolLineage, "eolLineage"));
         }
     }

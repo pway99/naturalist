@@ -1,6 +1,7 @@
 package com.naturalist.chemistry;
 
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.infrastructure.DomainService;
 
 /**
@@ -24,8 +25,8 @@ public record ChemistryDomain() implements DomainId {
 
     /** An uncatalogued compound a link names is still drawn as one, and can be the focus. */
     @Override
-    public String naturalKind() {
-        return "compound";
+    public EntityKind naturalKind() {
+        return EntityKind.COMPOUND;
     }
 
     @Override

@@ -1,11 +1,13 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.spring.console.ConsoleSliceTemplates;
 
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.taxonomy.ScientificName;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -30,7 +32,8 @@ class InsectsGeneraTemplateTest {
         List<InsectViews.RankCard> cards = genusPage.content().stream()
                 .map(g -> {
                     InsectFamilyInfo family = familyByName.get(g.familyName());
-                    return new InsectViews.RankCard(g.name(), g.displayName(), NamedValues.value(g.genus()), g.familyName(),
+                    return new InsectViews.RankCard(g.name(), DisplayName.of(g.displayName()),
+                            ScientificName.of(NamedValues.value(g.genus())), g.familyName(),
                             family != null ? NamedValues.value(family.family()) : NamedValues.value(g.familyName()),
                             InsectEntityCollections.ImageCollection.empty());
                 })

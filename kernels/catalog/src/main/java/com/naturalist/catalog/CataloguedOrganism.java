@@ -4,6 +4,7 @@ import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
 
+import com.naturalist.taxonomy.ScientificName;
 import java.util.function.Consumer;
 
 /**
@@ -12,8 +13,8 @@ import java.util.function.Consumer;
  * @param label          the common name, or the scientific name when it has none
  * @param scientificName a species' two-part name, or the name of a higher rank
  */
-public record CataloguedOrganism(EntityRef ref, EolPageId page, OrganismGroup group, String label,
-                                 String scientificName) implements ValueObject {
+public record CataloguedOrganism(EntityRef ref, EolPageId page, OrganismGroup group, DisplayName label,
+                                 ScientificName scientificName) implements ValueObject {
 
     @Override
     public Consumer<? extends Constraints> invariants() {
@@ -21,7 +22,7 @@ public record CataloguedOrganism(EntityRef ref, EolPageId page, OrganismGroup gr
                 .valueObject(ref, "ref")
                 .namedValue(page, "page")
                 .notNull(group, "group")
-                .notBlank(label, "label")
-                .notBlank(scientificName, "scientificName");
+                .namedValue(label, "label")
+                .namedValue(scientificName, "scientificName");
     }
 }

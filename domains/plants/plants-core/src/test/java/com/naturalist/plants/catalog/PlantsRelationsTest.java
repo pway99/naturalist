@@ -1,11 +1,14 @@
 package com.naturalist.plants.catalog;
 
+import com.naturalist.catalog.DisplayName;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.chemistry.ChemistryDomain;
 import com.naturalist.chemistry.compound.CompoundName;
 import com.naturalist.data.NaturalistTestExtension;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.plants.GrowthHabit;
 import com.naturalist.plants.LifeCycle;
@@ -17,6 +20,7 @@ import com.naturalist.plants.PlantSpeciesTestEntitySource;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.plants.management.PlantProgramName;
 import com.naturalist.plants.management.PlantProgramQuery;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
@@ -121,16 +125,16 @@ class PlantsRelationsTest {
 
         assertThat(summaries).hasSize(3);
         NodeSummary species = summaries.stream().filter(s -> s.ref().equals(PIPEVINE)).findFirst().orElseThrow();
-        assertThat(species.kind()).isEqualTo("plant");
+        assertThat(species.kind()).isEqualTo(EntityKind.PLANT);
         assertThat(species.focusable()).isTrue();
-        assertThat(species.scientificName()).isEqualTo("Aristolochia californica");
+        assertThat(species.scientificName()).isEqualTo(ScientificName.of("Aristolochia californica"));
         NodeSummary genus = summaries.stream().filter(s -> s.ref().equals(THYMUS)).findFirst().orElseThrow();
-        assertThat(genus.kind()).isEqualTo("plant");
+        assertThat(genus.kind()).isEqualTo(EntityKind.PLANT);
         assertThat(genus.focusable()).isFalse();
-        assertThat(genus.label()).endsWith("(genus Thymus)");
+        assertThat(NamedValues.value(genus.label())).endsWith("(genus Thymus)");
         NodeSummary prog = summaries.stream().filter(s -> s.ref().equals(program)).findFirst().orElseThrow();
-        assertThat(prog.kind()).isEqualTo("garden-program");
-        assertThat(prog.label()).isEqualTo("Pipevine pesticide exclusion");
+        assertThat(prog.kind()).isEqualTo(EntityKind.GARDEN_PROGRAM);
+        assertThat(prog.label()).isEqualTo(DisplayName.of("Pipevine pesticide exclusion"));
         assertThat(prog.focusable()).isTrue();
         assertThat(prog.description()).isNotNull();
     }

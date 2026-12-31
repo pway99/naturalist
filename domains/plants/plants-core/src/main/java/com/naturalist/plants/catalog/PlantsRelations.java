@@ -1,6 +1,8 @@
 package com.naturalist.plants.catalog;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.LinkKind;
@@ -37,6 +39,7 @@ import com.naturalist.plants.phytochemistry.PhytochemicalConstituent;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentName;
 import com.naturalist.plants.phytochemistry.PhytochemicalConstituentQuery;
 import com.naturalist.resilience.ResilienceExempt;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -75,8 +78,6 @@ public class PlantsRelations implements EntityRelations {
     private static final DomainId PLANTS = new PlantsDomain();
     private static final DomainId CHEMISTRY = new ChemistryDomain();
 
-    private static final String PLANT_KIND = "plant";
-    private static final String PROGRAM_KIND = "garden-program";
 
     private final PlantQuery.SpeciesQuery species;
     private final PlantQuery.GenusQuery genera;
@@ -261,10 +262,10 @@ public class PlantsRelations implements EntityRelations {
         List<NodeSummary> summaries = new ArrayList<>();
         for (PlantSpecies info : speciesInfos) {
             PlantGenus genus = genusByName.get(info.genusName());
-            String latin = genus == null ? NamedValues.value(info.name())
-                    : NamedValues.value(genus.genus()) + " " + NamedValues.value(info.epithet());
-            String label = CommonName.english(info.commonNames()).orElse(latin);
-            summaries.add(new NodeSummary(new EntityRef(PLANTS, info.name()), PLANT_KIND, label,
+            ScientificName latin = genus == null ? ScientificName.of(NamedValues.value(info.name()))
+                    : ScientificName.ofSpecies(genus.genus(), info.epithet());
+            DisplayName label = DisplayName.ofOrganism(info.commonNames(), latin);
+            summaries.add(new NodeSummary(new EntityRef(PLANTS, info.name()), EntityKind.PLANT, label,
                     genus == null ? null : latin, info.description(), true, photos.get(info.name())));
         }
         for (PlantGenus info : genusInfos) {
@@ -278,8 +279,8 @@ public class PlantsRelations implements EntityRelations {
                     info.commonNames(), info.description(), photos.get(info.name())));
         }
         for (PlantProgram program : programInfos) {
-            summaries.add(new NodeSummary(new EntityRef(PLANTS, program.name()), PROGRAM_KIND,
-                    sentenceCase(NamedValues.value(program.name())), null, program.description(), true, null));
+            summaries.add(new NodeSummary(new EntityRef(PLANTS, program.name()), EntityKind.GARDEN_PROGRAM,
+                    DisplayName.ofSlug(NamedValues.value(program.name())), null, program.description(), true, null));
         }
         return summaries.stream();
     }
@@ -334,15 +335,10 @@ public class PlantsRelations implements EntityRelations {
     private static NodeSummary higherRank(EntityName name, String rank, String latin,
                                           Set<CommonName> commonNames, Description description,
                                           @Nullable PhotoId photo) {
-        String label = CommonName.english(commonNames)
+        DisplayName label = DisplayName.of(CommonName.english(commonNames)
                 .map(common -> common + " (" + rank + " " + latin + ")")
-                .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin);
-        return new NodeSummary(new EntityRef(PLANTS, name), PLANT_KIND, label, latin, description, false, photo);
-    }
-
-    /** {@code pipevine-pesticide-exclusion} read as {@code Pipevine pesticide exclusion}. */
-    private static String sentenceCase(String slug) {
-        String words = slug.replace('-', ' ');
-        return words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
+                .orElse(rank.substring(0, 1).toUpperCase(Locale.ROOT) + rank.substring(1) + " " + latin));
+        return new NodeSummary(new EntityRef(PLANTS, name), EntityKind.PLANT, label, ScientificName.of(latin),
+                description, false, photo);
     }
 }

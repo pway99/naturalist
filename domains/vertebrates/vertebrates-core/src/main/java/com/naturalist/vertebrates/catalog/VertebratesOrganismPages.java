@@ -2,6 +2,7 @@ package com.naturalist.vertebrates.catalog;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
@@ -16,6 +17,7 @@ import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.ResilienceExempt;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.vertebrates.VertebrateFamily;
 import com.naturalist.vertebrates.VertebrateFamilyName;
 import com.naturalist.vertebrates.VertebrateGenus;
@@ -157,18 +159,20 @@ public class VertebratesOrganismPages implements OrganismPages {
                 .filter(methodObserver.validState(Level.WARN,
                         (s, info) -> s.namedEntity(familyByName.get(info.familyName()), "family")))
                 .forEach(info -> organism(methodObserver, info.name(), info.eolPage(), info.commonNames(),
-                        NamedValues.value(info.genus()), orderByName.get(familyByName.get(info.familyName()).orderName()))
+                        ScientificName.of(NamedValues.value(info.genus())), orderByName.get(familyByName.get(info.familyName()).orderName()))
                         .ifPresent(organism -> organisms.put(organism.page(), organism)));
         for (VertebrateFamily info : familyByName.values()) {
             if (onPage.contains(info.name())) {
-                organism(methodObserver, info.name(), info.eolPage(), info.commonNames(), NamedValues.value(info.family()),
+                organism(methodObserver, info.name(), info.eolPage(), info.commonNames(),
+                        ScientificName.of(NamedValues.value(info.family())),
                         orderByName.get(info.orderName()))
                         .ifPresent(organism -> organisms.put(organism.page(), organism));
             }
         }
         for (VertebrateOrder info : orderByName.values()) {
             if (onPage.contains(info.name())) {
-                organism(methodObserver, info.name(), info.eolPage(), info.commonNames(), NamedValues.value(info.order()), info)
+                organism(methodObserver, info.name(), info.eolPage(), info.commonNames(),
+                        ScientificName.of(NamedValues.value(info.order())), info)
                         .ifPresent(organism -> organisms.put(organism.page(), organism));
             }
         }
@@ -177,7 +181,7 @@ public class VertebratesOrganismPages implements OrganismPages {
 
     /** The organism, or empty and counted when its order, which alone says its group, could not be read. */
     private static Optional<CataloguedOrganism> organism(MethodObserver methodObserver, EntityName name, EolPageId page,
-                                                         Set<CommonName> commonNames, String scientificName,
+                                                         Set<CommonName> commonNames, ScientificName scientificName,
                                                          @Nullable VertebrateOrder order) {
         if (methodObserver.state(s -> s.namedEntity(order, "order")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
@@ -187,11 +191,11 @@ public class VertebratesOrganismPages implements OrganismPages {
             case REPTILE -> OrganismGroup.REPTILE;
         };
         return Optional.of(new CataloguedOrganism(new EntityRef(VERTEBRATES, name), page, group,
-                CommonName.english(commonNames).orElse(scientificName), scientificName));
+                DisplayName.ofOrganism(commonNames, scientificName), scientificName));
     }
 
-    private static String latinName(VertebrateGenus genus, VertebrateSpecies species) {
-        return NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet());
+    private static ScientificName latinName(VertebrateGenus genus, VertebrateSpecies species) {
+        return ScientificName.ofSpecies(genus.genus(), species.epithet());
     }
 
     private static <NAME extends VertebrateRankName> Set<NAME> named(Set<VertebrateRankName> ranks, Class<NAME> type) {

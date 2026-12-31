@@ -13,6 +13,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observable;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.Identification;
+import com.naturalist.taxonomy.ScientificName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -28,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class IdentificationTypesTest {
 
     private static final Identification.Candidate RUNNER_UP =
-            new Identification.Candidate("Phidippus regius", "regal jumping spider", 0.2);
+            new Identification.Candidate(ScientificName.of("Phidippus regius"), "regal jumping spider", 0.2);
 
     private static ProposedAnswer proposed() {
         return new ProposedAnswer(

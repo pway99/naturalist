@@ -47,8 +47,8 @@ class RelationshipGraphTest {
         return new Relation(from, kind, to, null, null);
     }
 
-    private static NodeSummary summary(EntityRef ref, String kind) {
-        return new NodeSummary(ref, kind, ref.displayLabel(), null, null, true, null);
+    private static NodeSummary summary(EntityRef ref, EntityKind kind) {
+        return new NodeSummary(ref, kind, DisplayName.of(ref.displayLabel()), null, null, true, null);
     }
 
     private static final class Fake implements EntityRelations {
@@ -175,9 +175,9 @@ class RelationshipGraphTest {
         Relation makes = link(p, LinkKind.MAKES, c);
         Relation armour = link(a, LinkKind.STORES_AS_ARMOUR, c);
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(larvaEats, armour), List.of(summary(a, "insect")), false),
-                new Fake(PLANTS, List.of(makes), List.of(summary(p, "plant")), false),
-                new Fake(CHEMISTRY, List.of(), List.of(summary(c, "compound")), false));
+                new Fake(INSECTS, List.of(larvaEats, armour), List.of(summary(a, EntityKind.INSECT)), false),
+                new Fake(PLANTS, List.of(makes), List.of(summary(p, EntityKind.PLANT)), false),
+                new Fake(CHEMISTRY, List.of(), List.of(summary(c, EntityKind.COMPOUND)), false));
 
         Neighbourhood around = graph.around(a);
 
@@ -205,7 +205,7 @@ class RelationshipGraphTest {
     @Test
     void around_keepsUndescribedNodes_asUnknown() {
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(link(a, LinkKind.DRINKS_NECTAR, p)), List.of(summary(a, "insect")), false));
+                new Fake(INSECTS, List.of(link(a, LinkKind.DRINKS_NECTAR, p)), List.of(summary(a, EntityKind.INSECT)), false));
 
         Neighbourhood around = graph.around(a);
 
@@ -219,8 +219,8 @@ class RelationshipGraphTest {
     void around_aThrowingProviderIsLeftOut_andTheRestAnswer() {
         Relation larvaEats = link(a, LinkKind.LARVA_EATS, p);
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(larvaEats), List.of(summary(a, "insect")), false),
-                new Fake(PLANTS, List.of(link(p, LinkKind.MAKES, c)), List.of(summary(p, "plant")), true));
+                new Fake(INSECTS, List.of(larvaEats), List.of(summary(a, EntityKind.INSECT)), false),
+                new Fake(PLANTS, List.of(link(p, LinkKind.MAKES, c)), List.of(summary(p, EntityKind.PLANT)), true));
 
         Neighbourhood around = graph.around(a);
 
@@ -235,7 +235,7 @@ class RelationshipGraphTest {
     @Test
     void around_everyDomainAnswered_isComplete() {
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false),
+                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, EntityKind.INSECT)), false),
                 new Fake(PLANTS, List.of(), List.of(), false));
 
         // the plant is a node nobody describes, which is an answer, not a missing one
@@ -258,7 +258,7 @@ class RelationshipGraphTest {
     @Test
     void around_aDomainThatCouldNotDescribeItsEntries_isNotComplete() {
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false),
+                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, EntityKind.INSECT)), false),
                 new NotDescribing(PLANTS));
 
         Neighbourhood around = graph.around(a);
@@ -328,9 +328,9 @@ class RelationshipGraphTest {
     void around_aBrokenRelationOrSummaryIsCountedAndLeftOut() {
         Relation larvaEats = link(a, LinkKind.LARVA_EATS, p);
         Relation unlabelled = link(a, null, c);
-        NodeSummary unlabelledSummary = new NodeSummary(p, "plant", null, null, null, true, null);
+        NodeSummary unlabelledSummary = new NodeSummary(p, EntityKind.PLANT, null, null, null, true, null);
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(larvaEats, unlabelled), List.of(summary(a, "insect")), false),
+                new Fake(INSECTS, List.of(larvaEats, unlabelled), List.of(summary(a, EntityKind.INSECT)), false),
                 new Fake(PLANTS, List.of(), List.of(unlabelledSummary), false));
 
         Neighbourhood around = graph.around(a);
@@ -356,8 +356,8 @@ class RelationshipGraphTest {
     void around_aSummaryOfARefNotAsked_isCountedAndLeftOut() {
         EntityRef stranger = ref(PLANTS, "not-in-this-graph");
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false),
-                new Overdescribing(PLANTS, List.of(summary(p, "plant"), summary(stranger, "plant"))));
+                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, EntityKind.INSECT)), false),
+                new Overdescribing(PLANTS, List.of(summary(p, EntityKind.PLANT), summary(stranger, EntityKind.PLANT))));
 
         Neighbourhood around = graph.around(a);
 
@@ -454,8 +454,8 @@ class RelationshipGraphTest {
 
     @Test
     void graphNode_summaryOfAnotherRef_breaksSummaryDescribesRef() {
-        assertThat(new GraphNode(a, summary(p, "plant")).summaryDescribesRef()).isFalse();
-        assertThat(new GraphNode(a, summary(a, "insect")).summaryDescribesRef()).isTrue();
+        assertThat(new GraphNode(a, summary(p, EntityKind.PLANT)).summaryDescribesRef()).isFalse();
+        assertThat(new GraphNode(a, summary(a, EntityKind.INSECT)).summaryDescribesRef()).isTrue();
         assertThat(new GraphNode(a, null).summaryDescribesRef()).isTrue();
     }
 
@@ -476,8 +476,8 @@ class RelationshipGraphTest {
         Relation visits = link(bee, LinkKind.DRINKS_NECTAR, p);
         Relation makes = link(p, LinkKind.MAKES, c);
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(larvaEats, visits), List.of(summary(a, "insect"), summary(bee, "insect")), false),
-                new Fake(PLANTS, List.of(makes), List.of(summary(p, "plant")), false));
+                new Fake(INSECTS, List.of(larvaEats, visits), List.of(summary(a, EntityKind.INSECT), summary(bee, EntityKind.INSECT)), false),
+                new Fake(PLANTS, List.of(makes), List.of(summary(p, EntityKind.PLANT)), false));
 
         Surroundings surroundings = graph.touching(Set.of(a, bee));
 
@@ -489,11 +489,11 @@ class RelationshipGraphTest {
 
     @Test
     void touching_keepsAnUndescribedEnd_asUnknown() {
-        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false));
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, EntityKind.INSECT)), false));
 
         Surroundings surroundings = graph.touching(Set.of(a));
 
-        assertThat(surroundings.nodes().stream()).containsExactly(new GraphNode(a, summary(a, "insect")), new GraphNode(p, null));
+        assertThat(surroundings.nodes().stream()).containsExactly(new GraphNode(a, summary(a, EntityKind.INSECT)), new GraphNode(p, null));
     }
 
     @Test
@@ -523,9 +523,9 @@ class RelationshipGraphTest {
 
     @Test
     void touching_callsEachProviderOnce() {
-        Counting insects = new Counting(new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false));
-        Counting plants = new Counting(new Fake(PLANTS, List.of(link(p, LinkKind.MAKES, c)), List.of(summary(p, "plant")), false));
-        Counting chemistry = new Counting(new Fake(CHEMISTRY, List.of(), List.of(summary(c, "compound")), false));
+        Counting insects = new Counting(new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, EntityKind.INSECT)), false));
+        Counting plants = new Counting(new Fake(PLANTS, List.of(link(p, LinkKind.MAKES, c)), List.of(summary(p, EntityKind.PLANT)), false));
+        Counting chemistry = new Counting(new Fake(CHEMISTRY, List.of(), List.of(summary(c, EntityKind.COMPOUND)), false));
         RelationshipGraph graph = graph(insects, plants, chemistry);
 
         graph.touching(Set.of(a, p));
@@ -538,8 +538,8 @@ class RelationshipGraphTest {
     void touching_throwingProviderIsLeftOutAndCounted() {
         Relation larvaEats = link(a, LinkKind.LARVA_EATS, p);
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(larvaEats), List.of(summary(a, "insect")), false),
-                new Fake(PLANTS, List.of(link(p, LinkKind.MAKES, c)), List.of(summary(p, "plant")), true));
+                new Fake(INSECTS, List.of(larvaEats), List.of(summary(a, EntityKind.INSECT)), false),
+                new Fake(PLANTS, List.of(link(p, LinkKind.MAKES, c)), List.of(summary(p, EntityKind.PLANT)), true));
 
         Surroundings surroundings = graph.touching(Set.of(a, p));
 
@@ -574,13 +574,13 @@ class RelationshipGraphTest {
     @Test
     void describe_summarisesEachRef_withOneCallPerDomain() {
         EntityRef bee = ref(INSECTS, "bombus-impatiens");
-        Counting insects = new Counting(new Fake(INSECTS, List.of(), List.of(summary(a, "insect"), summary(bee, "insect")), false));
-        Counting plants = new Counting(new Fake(PLANTS, List.of(), List.of(summary(p, "plant")), false));
+        Counting insects = new Counting(new Fake(INSECTS, List.of(), List.of(summary(a, EntityKind.INSECT), summary(bee, EntityKind.INSECT)), false));
+        Counting plants = new Counting(new Fake(PLANTS, List.of(), List.of(summary(p, EntityKind.PLANT)), false));
 
         Map<EntityRef, NodeSummary> described = graph(insects, plants).describe(Set.of(a, bee, p));
 
         assertThat(described).containsOnlyKeys(a, bee, p);
-        assertThat(described.get(p)).isEqualTo(summary(p, "plant"));
+        assertThat(described.get(p)).isEqualTo(summary(p, EntityKind.PLANT));
         assertThat(insects.describeCalls).isEqualTo(1);
         assertThat(plants.describeCalls).isEqualTo(1);
         assertThat(insects.relationsCalls).isZero();
@@ -589,7 +589,7 @@ class RelationshipGraphTest {
     @Test
     void describe_unknownRefIsAbsent() {
         EntityRef stranger = ref(CHEMISTRY, "not-catalogued");
-        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(summary(a, "insect")), false));
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(summary(a, EntityKind.INSECT)), false));
 
         Map<EntityRef, NodeSummary> described = graph.describe(Set.of(a, ref(INSECTS, "missing"), stranger));
 
@@ -598,7 +598,7 @@ class RelationshipGraphTest {
 
     @Test
     void describe_anEmptySetIsEmpty_andANullSetIsRefused() {
-        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(summary(a, "insect")), false));
+        RelationshipGraph graph = graph(new Fake(INSECTS, List.of(), List.of(summary(a, EntityKind.INSECT)), false));
 
         assertThat(graph.describe(Set.of())).isEmpty();
         assertThatThrownBy(() -> graph.describe(null)).isInstanceOf(InvariantViolationException.class);
@@ -615,7 +615,7 @@ class RelationshipGraphTest {
     @Test
     void resolve_uncataloguedSlugALinkTouches_isTheNamedRef() {
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false),
+                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, EntityKind.INSECT)), false),
                 new Fake(PLANTS, List.of(), List.of(), false));
 
         assertThat(graph.resolve("plants", "pipevine")).contains(p);
@@ -624,7 +624,7 @@ class RelationshipGraphTest {
     @Test
     void resolve_uncataloguedSlugNoLinkTouches_isEmpty() {
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, "insect")), false),
+                new Fake(INSECTS, List.of(link(a, LinkKind.LARVA_EATS, p)), List.of(summary(a, EntityKind.INSECT)), false),
                 new Fake(PLANTS, List.of(), List.of(), false));
 
         assertThat(graph.resolve("plants", "nowhere")).isEmpty();
@@ -635,7 +635,7 @@ class RelationshipGraphTest {
         EntityRef genus = ref(INSECTS, "battus");
         Relation inherited = new Relation(a, LinkKind.LARVA_EATS, p, null, genus);
         RelationshipGraph graph = graph(
-                new Fake(INSECTS, List.of(inherited), List.of(summary(a, "insect")), false),
+                new Fake(INSECTS, List.of(inherited), List.of(summary(a, EntityKind.INSECT)), false),
                 new Fake(PLANTS, List.of(), List.of(), false));
 
         assertThat(graph.resolve("plants", "pipevine")).isEmpty();

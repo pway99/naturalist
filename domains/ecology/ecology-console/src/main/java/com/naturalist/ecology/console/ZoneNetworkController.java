@@ -2,6 +2,7 @@ package com.naturalist.ecology.console;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
@@ -375,7 +376,7 @@ public class ZoneNetworkController {
     private static Map<String, Object> node(ZoneNetwork.Node node, boolean seenHere) {
         Map<String, Object> drawn = new LinkedHashMap<>();
         drawn.put("id", node.id());
-        drawn.put("label", node.label());
+        drawn.put("label", NamedValues.value(node.label()));
         drawn.put("side", node.side().name());
         drawn.put("sightings", node.sightings());
         drawn.put("known", node.known());
@@ -452,23 +453,17 @@ public class ZoneNetworkController {
 
     private static String labelOf(String id, Map<String, ZoneNetwork.Node> nodes) {
         ZoneNetwork.Node node = nodes.get(id);
-        return node == null ? readable(id.substring(id.indexOf('/') + 1)) : node.label();
+        return NamedValues.value(node == null ? DisplayName.ofSlug(id.substring(id.indexOf('/') + 1)) : node.label());
     }
 
     private static String labelOf(EntityRef ref, Map<EntityRef, NodeSummary> summaries) {
         NodeSummary summary = summaries.get(ref);
-        return summary == null ? readable(ref.displayLabel()) : summary.label();
+        return NamedValues.value(summary == null ? DisplayName.ofSlug(ref.displayLabel()) : summary.label());
     }
 
     /** {@code domain/slug}: the network's one node id. */
     private static String idOf(EntityRef ref) {
         return ZoneNetwork.idOf(ref);
-    }
-
-    /** A slug read as words, as the network labels an entry no domain describes. */
-    private static String readable(String slug) {
-        String words = slug.replace('-', ' ');
-        return words.isEmpty() ? words : words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
     }
 
     private static Optional<NaturalistName> signedIn(MethodObserver methodObserver, HttpServletRequest request) {

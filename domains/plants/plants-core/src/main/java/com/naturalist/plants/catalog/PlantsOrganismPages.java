@@ -2,6 +2,7 @@ package com.naturalist.plants.catalog;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
@@ -28,6 +29,7 @@ import com.naturalist.plants.PlantSpeciesName;
 import com.naturalist.plants.PlantsDomain;
 import com.naturalist.resilience.ResilienceExempt;
 
+import com.naturalist.taxonomy.ScientificName;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -136,28 +138,28 @@ public class PlantsOrganismPages implements OrganismPages {
         for (PlantGenus info : genusByName.values()) {
             if (onPage.contains(info.name())) {
                 organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
-                        NamedValues.value(info.genus())));
+                        ScientificName.of(NamedValues.value(info.genus()))));
             }
         }
         for (PlantFamily info : familyInfos) {
             organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
-                    NamedValues.value(info.family())));
+                    ScientificName.of(NamedValues.value(info.family()))));
         }
         for (PlantOrder info : orderInfos) {
             organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
-                    NamedValues.value(info.order())));
+                    ScientificName.of(NamedValues.value(info.order()))));
         }
         return organisms;
     }
 
     private static CataloguedOrganism organism(EntityName name, EolPageId page, Set<CommonName> commonNames,
-                                               String scientificName) {
+                                               ScientificName scientificName) {
         return new CataloguedOrganism(new EntityRef(PLANTS, name), page, OrganismGroup.PLANT,
-                CommonName.english(commonNames).orElse(scientificName), scientificName);
+                DisplayName.ofOrganism(commonNames, scientificName), scientificName);
     }
 
-    private static String latinName(PlantGenus genus, PlantSpecies species) {
-        return NamedValues.value(genus.genus()) + " " + NamedValues.value(species.epithet());
+    private static ScientificName latinName(PlantGenus genus, PlantSpecies species) {
+        return ScientificName.ofSpecies(genus.genus(), species.epithet());
     }
 
     private static <NAME extends PlantRankName> Set<NAME> named(Set<PlantRankName> ranks, Class<NAME> type) {

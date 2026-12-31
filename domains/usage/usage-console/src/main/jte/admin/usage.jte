@@ -58,7 +58,7 @@
                     <tbody>
                         @for(var user : snapshot.users())
                             <tr>
-                                <td>${user.naturalist()}</td>
+                                <td>${user.naturalist().value()}</td>
                                 <td>${user.used()}</td>
                                 <td>${user.limit()}</td>
                             </tr>

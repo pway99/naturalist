@@ -1,5 +1,7 @@
 package com.naturalist.insects;
 
+import com.naturalist.authority.eol.EolPageId;
+import com.naturalist.clades.CladeName;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.observability.Constraints;
 import org.jspecify.annotations.Nullable;
@@ -16,7 +18,7 @@ import java.util.function.Consumer;
  * @param clade   the clade's slug, or null for a plain node of EOL's tree that no clade bookmarks
  * @param eolPage the EOL page the step stands on, or null when it stands on none
  */
-public record InsectTreeStep(String label, @Nullable String rank, @Nullable String clade, @Nullable String eolPage)
+public record InsectTreeStep(String label, @Nullable String rank, @Nullable CladeName clade, @Nullable EolPageId eolPage)
         implements ReadModel {
 
     @Override
@@ -24,7 +26,7 @@ public record InsectTreeStep(String label, @Nullable String rank, @Nullable Stri
         return i -> i
                 .notBlank(label, "label")
                 .whenNotNull(rank, c -> c.notBlank(rank, "rank"))
-                .whenNotNull(clade, c -> c.notBlank(clade, "clade"))
-                .whenNotNull(eolPage, c -> c.notBlank(eolPage, "eolPage"));
+                .entityNameOrNull(clade, "clade")
+                .namedValueOrNull(eolPage, "eolPage");
     }
 }

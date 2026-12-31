@@ -14,13 +14,14 @@ import java.util.function.Consumer;
  * @param why       why this link holds, null when the question's {@code why} covers it or nobody says
  * @param inherited the label of the genus or family that owns the link when it was re-sourced to a species, else null
  */
-public record RelationshipAnswer(String id, @Nullable Description why, @Nullable String inherited)
+public record RelationshipAnswer(String id, @Nullable Description why, @Nullable DisplayName inherited)
         implements ReadModel {
 
     @Override
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(id, "id")
-                .valueObjectOrNull(why, "why");
+                .valueObjectOrNull(why, "why")
+                .namedValueOrNull(inherited, "inherited");
     }
 }

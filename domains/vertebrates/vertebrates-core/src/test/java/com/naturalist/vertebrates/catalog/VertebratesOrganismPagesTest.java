@@ -2,10 +2,12 @@ package com.naturalist.vertebrates.catalog;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.taxonomy.TaxonomicSpecies;
 import com.naturalist.test.context.Wired;
 import com.naturalist.vertebrates.VertebrateCommand;
@@ -191,8 +193,8 @@ class VertebratesOrganismPagesTest {
 
     private static CataloguedOrganism organism(EntityName name, String page, OrganismGroup group, String label,
                                                String scientificName) {
-        return new CataloguedOrganism(new EntityRef(new VertebratesDomain(), name), EolPageId.of(page), group, label,
-                scientificName);
+        return new CataloguedOrganism(new EntityRef(new VertebratesDomain(), name), EolPageId.of(page), group,
+                DisplayName.of(label), ScientificName.of(scientificName));
     }
 
     /** A query that holds nothing, which the catalogue's foreign keys do not let a test store. */

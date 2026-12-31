@@ -1,6 +1,8 @@
 package com.naturalist.chemistry.catalog;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.LinkKind;
@@ -19,6 +21,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.resilience.ResilienceExempt;
 
+import com.naturalist.taxonomy.ScientificName;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -44,8 +47,6 @@ public class ChemistryRelations implements EntityRelations {
     private static final Observer observer = Observer.forClass(ChemistryRelations.class);
 
     private static final DomainId CHEMISTRY = new ChemistryDomain();
-    private static final String COMPOUND_KIND = "compound";
-    private static final String PRODUCT_KIND = "product";
 
     private final CompoundQuery.CompoundEntityQuery compounds;
     private final ProductQuery products;
@@ -179,12 +180,12 @@ public class ChemistryRelations implements EntityRelations {
     }
 
     private static NodeSummary summary(Compound compound) {
-        return new NodeSummary(new EntityRef(CHEMISTRY, compound.name()), COMPOUND_KIND, compound.commonName(),
-                compound.classification().formula(), null, true, null);
+        return new NodeSummary(new EntityRef(CHEMISTRY, compound.name()), EntityKind.COMPOUND,
+                DisplayName.of(compound.commonName()), ScientificName.of(compound.classification().formula()), null, true, null);
     }
 
     private static NodeSummary summary(Product product) {
-        return new NodeSummary(new EntityRef(CHEMISTRY, product.name()), PRODUCT_KIND, product.displayName(),
+        return new NodeSummary(new EntityRef(CHEMISTRY, product.name()), EntityKind.PRODUCT, DisplayName.of(product.displayName()),
                 null, null, true, null);
     }
 }

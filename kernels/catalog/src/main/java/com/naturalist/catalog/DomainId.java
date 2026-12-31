@@ -46,11 +46,11 @@ public interface DomainId extends ValueObject {
     String value();
 
     /**
-     * The kind an entry of this domain is drawn as when no domain describes it yet ({@code insect}, {@code plant},
-     * {@code compound}), or null when this domain's uncatalogued entries have none. An entry with a natural kind can
+     * The kind an entry of this domain is drawn as when no domain describes it yet (an insect, a plant,
+     * a compound), or null when this domain's uncatalogued entries have none. An entry with a natural kind can
      * be the focus of the relationship graph before it is catalogued.
      */
-    default @Nullable String naturalKind() {
+    default @Nullable EntityKind naturalKind() {
         return null;
     }
 

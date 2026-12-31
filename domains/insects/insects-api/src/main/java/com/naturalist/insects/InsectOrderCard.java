@@ -4,6 +4,7 @@ import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -20,9 +21,9 @@ import java.util.function.Consumer;
  */
 public record InsectOrderCard(
         String id,
-        String slug,
+        InsectOrderName slug,
         @Nullable String commonName,
-        String scientificName,
+        ScientificName scientificName,
         Description description,
         @Nullable InsectOrderGrowth growth,
         @Nullable PhotoId photo
@@ -32,9 +33,9 @@ public record InsectOrderCard(
     public Consumer<? extends Constraints> invariants() {
         return i -> i
                 .notBlank(id, "id")
-                .notBlank(slug, "slug")
+                .entityName(slug, "slug")
                 .whenNotNull(commonName, c -> c.notBlank(commonName, "commonName"))
-                .notBlank(scientificName, "scientificName")
+                .namedValue(scientificName, "scientificName")
                 .valueObject(description, "description")
                 .valueObjectOrNull(growth, "growth")
                 .entityIdOrNull(photo, "photo");

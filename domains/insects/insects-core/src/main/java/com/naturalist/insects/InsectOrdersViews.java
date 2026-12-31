@@ -15,6 +15,7 @@ import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 import com.naturalist.observation.OrganismImage;
 import com.naturalist.photos.PhotoId;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
@@ -75,9 +76,9 @@ final class InsectOrdersViews {
 
     private static InsectOrderCard card(InsectOrderInfo order, InsectEntityCollections.ImageGallery gallery,
                                         Optional<Metaboly> metaboly) {
-        String slug = NamedValues.value(order.name());
-        return new InsectOrderCard("insects/" + slug, slug, commonName(order.commonNames()),
-                NamedValues.value(order.order()), order.description(), metaboly.map(InsectOrdersViews::growth).orElse(null),
+        return new InsectOrderCard("insects/" + NamedValues.value(order.name()), order.name(), commonName(order.commonNames()),
+                ScientificName.of(NamedValues.value(order.order())), order.description(),
+                metaboly.map(InsectOrdersViews::growth).orElse(null),
                 photo(gallery.forEntity(order.name())));
     }
 

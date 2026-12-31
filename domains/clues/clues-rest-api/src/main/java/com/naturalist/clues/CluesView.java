@@ -1,6 +1,7 @@
 package com.naturalist.clues;
 
 import com.naturalist.catalog.AppLinks;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.RelationshipNode;
 import com.naturalist.ddd.ReadModel;
@@ -9,6 +10,7 @@ import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -51,8 +53,8 @@ record CluesView(String focus, List<ClueView> clues, boolean complete) implement
      * @param id  {@code domain/slug}, the id the graph's {@code ?focus=} takes; null when it is not catalogued
      * @param url its page, the app's own or else the console's; null when neither has one
      */
-    record ClueAnswerView(@Nullable String id, @Nullable String url, boolean focusable, String label,
-                          String scientificName, Description says, int records, @Nullable Description invitation,
+    record ClueAnswerView(@Nullable String id, @Nullable String url, boolean focusable, DisplayName label,
+                          ScientificName scientificName, Description says, int records, @Nullable Description invitation,
                           ClueCredit credit) implements ReadModel {
 
         /** True unless what is not catalogued is said to have a page. */
@@ -63,8 +65,8 @@ record CluesView(String focus, List<ClueView> clues, boolean complete) implement
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .notBlank(label, "label")
-                    .notBlank(scientificName, "scientificName")
+                    .namedValue(label, "label")
+                    .namedValue(scientificName, "scientificName")
                     .valueObject(says, "says")
                     .atLeast(records, 1, "records")
                     .valueObjectOrNull(invitation, "invitation")

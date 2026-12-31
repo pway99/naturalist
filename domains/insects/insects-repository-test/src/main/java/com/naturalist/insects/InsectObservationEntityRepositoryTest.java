@@ -5,6 +5,7 @@ import com.naturalist.data.TestEntitySource;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.naturalist.NaturalistName;
 import com.naturalist.observability.Observer;
+import com.naturalist.taxonomy.ScientificName;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -80,7 +81,7 @@ interface InsectObservationEntityRepositoryTest
                 GridCell.of(1092, -2945),
                 new Identification(0.77, "changed evidence",
                         List.of(new Identification.Candidate(
-                                "Papilio rutulus", "Western Tiger Swallowtail", 0.15))));
+                                ScientificName.of("Papilio rutulus"), "Western Tiger Swallowtail", 0.15))));
     }
 
     @Test

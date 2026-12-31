@@ -1,9 +1,11 @@
 package com.naturalist.clues;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.ddd.ReadModel;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Constraints;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -20,7 +22,7 @@ import java.util.function.Consumer;
  * @param invitation     what a reader is asked when it is not catalogued; null when it is
  * @param credit         whose record it is
  */
-public record ClueAnswer(@Nullable EntityRef ref, Boolean focusable, String label, String scientificName, Description says,
+public record ClueAnswer(@Nullable EntityRef ref, Boolean focusable, DisplayName label, ScientificName scientificName, Description says,
                          Integer records, @Nullable Description invitation, ClueCredit credit) implements ReadModel {
 
     /** True when the answer is either a catalogue entry or an invitation to find one, never both. */
@@ -38,8 +40,8 @@ public record ClueAnswer(@Nullable EntityRef ref, Boolean focusable, String labe
         return i -> i
                 .valueObjectOrNull(ref, "ref")
                 .notNull(focusable, "focusable")
-                .notBlank(label, "label")
-                .notBlank(scientificName, "scientificName")
+                .namedValue(label, "label")
+                .namedValue(scientificName, "scientificName")
                 .valueObject(says, "says")
                 .atLeast(records, 1, "records")
                 .valueObjectOrNull(invitation, "invitation")

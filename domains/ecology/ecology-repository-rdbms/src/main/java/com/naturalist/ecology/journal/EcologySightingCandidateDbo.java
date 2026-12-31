@@ -1,5 +1,6 @@
 package com.naturalist.ecology.journal;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.observability.Constraints;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -8,6 +9,7 @@ import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
 import com.naturalist.persistence.Fk;
 
+import com.naturalist.taxonomy.ScientificName;
 import java.util.function.Consumer;
 
 /** Child row for one runner-up {@link Identification.Candidate} of a sighting's identification, in rank order. */
@@ -32,7 +34,7 @@ final class EcologySightingCandidateDbo implements Dbo {
         EcologySightingCandidateDbo d = new EcologySightingCandidateDbo();
         d.sightingId = sightingId;
         d.ordinal = ordinal;
-        d.scientificName = c.scientificName();
+        d.scientificName = NamedValues.value(c.scientificName());
         d.commonName = c.commonName();
         d.confidence = c.confidence();
         return d;
@@ -40,7 +42,7 @@ final class EcologySightingCandidateDbo implements Dbo {
 
     Identification.Candidate toCandidate() {
         observer.state("toCandidate", s -> s.observable(this, "row")).observe(Level.WARN);
-        return new Identification.Candidate(scientificName, commonName, confidence);
+        return new Identification.Candidate(ScientificName.of(scientificName), commonName, confidence);
     }
 
     @Override

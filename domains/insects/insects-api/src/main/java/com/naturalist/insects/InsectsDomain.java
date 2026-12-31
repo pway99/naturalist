@@ -1,6 +1,7 @@
 package com.naturalist.insects;
 
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.infrastructure.DomainService;
 
 /**
@@ -23,8 +24,8 @@ public record InsectsDomain() implements DomainId {
 
     /** An uncatalogued insect a link names is still drawn as one, and can be the focus. */
     @Override
-    public String naturalKind() {
-        return "insect";
+    public EntityKind naturalKind() {
+        return EntityKind.INSECT;
     }
 
     @Override

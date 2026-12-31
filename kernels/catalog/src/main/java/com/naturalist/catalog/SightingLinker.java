@@ -16,5 +16,5 @@ public interface SightingLinker {
      * @param known whether a domain describes the entry
      */
     @Nullable
-    String linkFor(EntityRef ref, String label, boolean known);
+    String linkFor(EntityRef ref, DisplayName label, boolean known);
 }

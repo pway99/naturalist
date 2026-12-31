@@ -18,6 +18,7 @@ import com.naturalist.observability.Observer;
 import com.naturalist.observation.GridCell;
 import com.naturalist.persistence.Dbo;
 import com.naturalist.persistence.DboSchema;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.zone.ZoneId;
 import com.naturalist.zone.subzone.SubZoneName;
 
@@ -119,7 +120,7 @@ final class EcologyPendingIdentificationDbo implements Dbo {
         d.attemptedAt = pending.attemptedAt();
         PendingIdentification.Answer answer = pending.answer();
         if (answer != null) {
-            d.answer = write("writeAnswer", new AnswerRow(answer.reason(), answer.scientificName(),
+            d.answer = write("writeAnswer", new AnswerRow(answer.reason(), NamedValues.value(answer.scientificName()),
                     answer.commonName(), answer.modelNote(), answer.addressSeen(), answer.evidence(),
                     answer.eolLineage()));
         }
@@ -152,7 +153,8 @@ final class EcologyPendingIdentificationDbo implements Dbo {
         PendingIdentification.Answer answerValue = null;
         if (answer != null) {
             AnswerRow row = read("readAnswer", answer, ANSWER_ROW);
-            answerValue = new PendingIdentification.Answer(row.reason(), row.scientificName(), row.commonName(),
+            answerValue = new PendingIdentification.Answer(row.reason(),
+                    row.scientificName() == null ? null : ScientificName.of(row.scientificName()), row.commonName(),
                     row.modelNote(), row.addressSeen(), row.evidence(), row.eolLineage());
         }
         PendingIdentification.Failure failureValue = failureReason == null ? null

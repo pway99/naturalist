@@ -1,6 +1,8 @@
 package com.naturalist.ecology.console;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
@@ -11,6 +13,7 @@ import com.naturalist.catalog.Relation;
 import com.naturalist.catalog.RelationCollection;
 import com.naturalist.catalog.Surroundings;
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.console.NetworkSides.NetworkSide;
 import com.naturalist.ecology.console.ZoneNetwork.Line;
 import com.naturalist.ecology.console.ZoneNetwork.Node;
@@ -80,16 +83,15 @@ class ZoneNetworkTest {
     }
 
     private static NodeSummary summary(EntityRef ref, String label) {
-        return new NodeSummary(ref, kindOf(ref), label, null, null, true, null);
+        return new NodeSummary(ref, kindOf(ref), DisplayName.of(label), null, null, true, null);
     }
 
-    /** The node kind each test domain's provider gives an organism. */
-    private static String kindOf(EntityRef ref) {
+    /** The kind each test domain's provider gives an organism. */
+    private static EntityKind kindOf(EntityRef ref) {
         return switch (ref.domain().value()) {
-            case "plants" -> "plant";
-            case "insects" -> "insect";
-            case "arachnids" -> "arachnid";
-            default -> "entry";
+            case "plants" -> EntityKind.PLANT;
+            case "arachnids" -> EntityKind.ARACHNID;
+            default -> EntityKind.INSECT;
         };
     }
 
@@ -106,7 +108,7 @@ class ZoneNetworkTest {
     }
 
     private static List<String> labels(List<Node> nodes) {
-        return nodes.stream().map(Node::label).toList();
+        return nodes.stream().map(node -> NamedValues.value(node.label())).toList();
     }
 
     private static Relation relation(EntityRef from, EntityRef to, @Nullable Description why) {
@@ -214,9 +216,9 @@ class ZoneNetworkTest {
         assertThat(network.lines()).containsExactly(new Line("insects/honey-bee", "plants/rare-orchid", Source.SEEN,
                 1, Map.of("visiting", 1), null, null, false, false, null));
         assertThat(network.plants()).contains(
-                new Node("plants/rare-orchid", "Rare orchid", null, 1, false, null, NetworkSide.PLANT, false, false));
+                new Node("plants/rare-orchid", DisplayName.of("Rare orchid"), null, 1, false, null, NetworkSide.PLANT, false, false));
         assertThat(network.visitors()).containsExactly(
-                new Node("insects/honey-bee", "Honey bee", null, 1, false, null, NetworkSide.VISITOR, true, false));
+                new Node("insects/honey-bee", DisplayName.of("Honey bee"), null, 1, false, null, NetworkSide.VISITOR, true, false));
         assertThat(network.hiddenPlants()).isEqualTo(1);
     }
 
@@ -335,7 +337,7 @@ class ZoneNetworkTest {
                 relation(undescribed, BORAGE, WHY),
                 relation(swallowtail, BORAGE, null));
         List<GraphNode> nodes = List.of(new GraphNode(BORAGE, summary(BORAGE, "Borage")),
-                new GraphNode(program, new NodeSummary(program, "garden-program", "Borage volunteer thinning", null,
+                new GraphNode(program, new NodeSummary(program, EntityKind.GARDEN_PROGRAM, DisplayName.of("Borage volunteer thinning"), null,
                         WHY, false, null)),
                 new GraphNode(undescribed, null),
                 new GraphNode(swallowtail, summary(swallowtail, "Pipevine swallowtail")));
@@ -355,12 +357,12 @@ class ZoneNetworkTest {
 
     @Test
     void organismSideOf_onlyPlantsAndVisitors() {
-        assertThat(NetworkSides.organismSideOf("plant")).contains(NetworkSide.PLANT);
-        assertThat(NetworkSides.organismSideOf("insect")).contains(NetworkSide.VISITOR);
-        assertThat(NetworkSides.organismSideOf("arachnid")).contains(NetworkSide.VISITOR);
-        assertThat(NetworkSides.organismSideOf("vertebrate")).contains(NetworkSide.VISITOR);
-        assertThat(NetworkSides.organismSideOf("garden-program")).isEmpty();
-        assertThat(NetworkSides.organismSideOf("compound")).isEmpty();
+        assertThat(NetworkSides.organismSideOf(EntityKind.PLANT)).contains(NetworkSide.PLANT);
+        assertThat(NetworkSides.organismSideOf(EntityKind.INSECT)).contains(NetworkSide.VISITOR);
+        assertThat(NetworkSides.organismSideOf(EntityKind.ARACHNID)).contains(NetworkSide.VISITOR);
+        assertThat(NetworkSides.organismSideOf(EntityKind.VERTEBRATE)).contains(NetworkSide.VISITOR);
+        assertThat(NetworkSides.organismSideOf(EntityKind.GARDEN_PROGRAM)).isEmpty();
+        assertThat(NetworkSides.organismSideOf(EntityKind.COMPOUND)).isEmpty();
     }
 
     /** Only "also recorded" participants: the network lists them, and the board has nothing on it to draw. */
@@ -396,8 +398,8 @@ class ZoneNetworkTest {
         ZoneNetwork network = ZoneNetwork.of(seen, NO_CATALOGUE, summaries(BEE), LINKER, false);
 
         assertThat(network.visitors()).containsExactly(
-                new Node("insects/apoidea", "Apoidea", null, 2, false, null, NetworkSide.VISITOR, true, false),
-                new Node("insects/honey-bee", "honey-bee", null, 1, true, "/insects/honey-bee", NetworkSide.VISITOR,
+                new Node("insects/apoidea", DisplayName.of("Apoidea"), null, 2, false, null, NetworkSide.VISITOR, true, false),
+                new Node("insects/honey-bee", DisplayName.of("honey-bee"), null, 1, true, "/insects/honey-bee", NetworkSide.VISITOR,
                         true, true));
     }
 

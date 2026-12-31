@@ -8,9 +8,9 @@
 @if(node == null)
     <span>${id}</span>
 @elseif(id.equals(graphView.focus()))
-    <b>${node.label()}</b>
+    <b>${node.label().value()}</b>
 @elseif(node.focusable())
-    <a href="/?focus=${id}" data-focus="${id}" class="${node.known() ? null : "graph-end-unknown"}">${node.label()}</a>
+    <a href="/?focus=${id}" data-focus="${id}" class="${node.known() ? null : "graph-end-unknown"}">${node.label().value()}</a>
 @else
-    <span class="${node.known() ? "graph-end-rank" : "graph-end-unknown"}">${node.label()}</span>
+    <span class="${node.known() ? "graph-end-rank" : "graph-end-unknown"}">${node.label().value()}</span>
 @endif

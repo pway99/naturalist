@@ -9,11 +9,13 @@ import com.naturalist.authority.eol.traits.EolTermUri;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitName;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.insects.InsectSpeciesName;
+import com.naturalist.taxonomy.ScientificName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -67,7 +69,7 @@ class ClueSelectionTest {
 
     private static CataloguedOrganism organism(String slug, String page, OrganismGroup group) {
         return new CataloguedOrganism(new EntityRef(new Domain("a-domain"), InsectSpeciesName.of(slug)), EolPageId.of(page),
-                group, "The " + slug, slug.replace('-', ' '));
+                group, DisplayName.of("The " + slug), ScientificName.of(slug.replace('-', ' ')));
     }
 
     private static EolPartner partner(Side side, String page, EolTermUri predicate, int records) {
@@ -331,7 +333,7 @@ class ClueSelectionTest {
                 partner(SUBJECT, "596606", EATS_TERM, 42, 1)));
 
         assertThat(clues).extracting(ChosenClue::scientificName)
-                .containsExactly("Aristolochia erecta", "Calystegia longipes");
+                .containsExactly(ScientificName.of("Aristolochia erecta"), ScientificName.of("Calystegia longipes"));
         assertThat(clues.getFirst().candidate().records()).isEqualTo(2);
     }
 

@@ -2,6 +2,7 @@ package com.naturalist.observation;
 
 import com.naturalist.ddd.ValueObject;
 import com.naturalist.observability.Constraints;
+import com.naturalist.taxonomy.ScientificName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -35,7 +36,7 @@ public record Identification(
     /**
      * A runner-up candidate the vision model weighed but did not select.
      * <p>
-     * {@code scientificName} is a plain {@link String}, not a typed
+     * {@code scientificName} is a {@link ScientificName}, not a slug such as
      * {@code InsectSpeciesName}: an alternative may name a species absent from
      * the catalog, so it carries no cross-entity reference. {@code commonName}
      * is nullable — the model does not always supply one. {@code confidence} is
@@ -43,7 +44,7 @@ public record Identification(
      * candidate is still worth keeping. When present it lies in {@code [0, 1]}.
      */
     public record Candidate(
-            String scientificName,
+            ScientificName scientificName,
             @Nullable String commonName,
             @Nullable Double confidence
     ) implements ValueObject {
@@ -51,7 +52,7 @@ public record Identification(
         @Override
         public Consumer<? extends Constraints> invariants() {
             return i -> i
-                    .notBlank(scientificName, "scientificName")
+                    .namedValue(scientificName, "scientificName")
                     .inRangeOrNull(confidence, 0.0, 1.0, "confidence");
         }
     }

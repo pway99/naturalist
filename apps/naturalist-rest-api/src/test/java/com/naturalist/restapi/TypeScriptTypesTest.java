@@ -26,6 +26,8 @@ class TypeScriptTypesTest {
             {"type": "integer", "format": "int32"}                                => number
             {"type": "number"}                                                    => number
             {"type": ["string", "null"]}                                          => string | null
+            {"type": "string", "enum": ["insect", "garden-program"]}              => 'insect' | 'garden-program'
+            {"type": ["string", "null"], "enum": ["insect", "plant"]}             => 'insect' | 'plant' | null
             {"$ref": "#/components/schemas/Photo"}                                => Photo
             {"oneOf": [{"$ref": "#/components/schemas/Photo"}, {"type": "null"}]} => Photo | null
             {"type": "array", "items": {"type": "string"}}                        => string[]
@@ -82,7 +84,11 @@ class TypeScriptTypesTest {
     @ParameterizedTest
     @ValueSource(strings = {
             """
-                    {"type": "string", "enum": ["A"]}""",
+                    {"type": "integer", "enum": [1]}""",
+            """
+                    {"type": "string", "enum": []}""",
+            """
+                    {"type": "string", "enum": ["A", 1]}""",
             """
                     {"type": "date"}""",
             """

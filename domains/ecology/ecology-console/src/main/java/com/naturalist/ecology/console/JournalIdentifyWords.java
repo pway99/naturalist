@@ -1,5 +1,6 @@
 package com.naturalist.ecology.console;
 
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.journal.JournalSettings;
 import com.naturalist.ecology.journal.PendingIdentification;
 import com.naturalist.identification.IdentificationRefused;
@@ -189,7 +190,7 @@ final class JournalIdentifyWords {
                 && notKept.evidence() == null) {
             return null;
         }
-        return new JournalViews.ModelAnswer(notKept.commonName(), notKept.scientificName(), notKept.modelNote(),
+        return new JournalViews.ModelAnswer(notKept.commonName(), NamedValues.value(notKept.scientificName()), notKept.modelNote(),
                 notKept.evidence());
     }
 
@@ -201,6 +202,6 @@ final class JournalIdentifyWords {
         if (notKept.commonName() != null && !notKept.commonName().isBlank()) {
             return notKept.commonName();
         }
-        return notKept.scientificName() == null ? UNNAMED : notKept.scientificName();
+        return notKept.scientificName() == null ? UNNAMED : NamedValues.value(notKept.scientificName());
     }
 }

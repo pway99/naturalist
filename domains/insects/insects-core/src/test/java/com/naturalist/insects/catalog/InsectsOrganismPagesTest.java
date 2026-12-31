@@ -2,6 +2,7 @@ package com.naturalist.insects.catalog;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.catalog.CataloguedOrganism;
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.OrganismGroup;
 import com.naturalist.data.NaturalistTestExtension;
@@ -13,6 +14,7 @@ import com.naturalist.insects.InsectOrderName;
 import com.naturalist.insects.InsectQuery;
 import com.naturalist.insects.InsectSpeciesName;
 import com.naturalist.insects.InsectsDomain;
+import com.naturalist.taxonomy.ScientificName;
 import com.naturalist.test.context.Wired;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -42,19 +44,24 @@ class InsectsOrganismPagesTest {
 
     private static final CataloguedOrganism SPECIES = new CataloguedOrganism(
             new EntityRef(new InsectsDomain(), InsectSpeciesName.of("battus-philenor")), EolPageId.of("130502"),
-            OrganismGroup.INSECT, "Pipevine Swallowtail", "Battus philenor");
+            OrganismGroup.INSECT, DisplayName.of("Pipevine Swallowtail"),
+            ScientificName.of("Battus philenor"));
     private static final CataloguedOrganism UNNAMED_SPECIES = new CataloguedOrganism(
             new EntityRef(new InsectsDomain(), InsectSpeciesName.of("drosophila-funebris")), EolPageId.of("733824"),
-            OrganismGroup.INSECT, "Drosophila funebris", "Drosophila funebris");
+            OrganismGroup.INSECT, DisplayName.of("Drosophila funebris"),
+            ScientificName.of("Drosophila funebris"));
     private static final CataloguedOrganism GENUS = new CataloguedOrganism(
             new EntityRef(new InsectsDomain(), InsectGenusName.of("battus")), EolPageId.of("46947847"),
-            OrganismGroup.INSECT, "Pipevine Swallowtail Genus", "Battus");
+            OrganismGroup.INSECT, DisplayName.of("Pipevine Swallowtail Genus"),
+            ScientificName.of("Battus"));
     private static final CataloguedOrganism FAMILY = new CataloguedOrganism(
             new EntityRef(new InsectsDomain(), InsectFamilyName.of("syrphidae")), EolPageId.of("9017"),
-            OrganismGroup.INSECT, "hoverfly", "Syrphidae");
+            OrganismGroup.INSECT, DisplayName.of("hoverfly"),
+            ScientificName.of("Syrphidae"));
     private static final CataloguedOrganism ORDER = new CataloguedOrganism(
             new EntityRef(new InsectsDomain(), InsectOrderName.of("diptera")), EolPageId.of("421"),
-            OrganismGroup.INSECT, "true flies", "Diptera");
+            OrganismGroup.INSECT, DisplayName.of("true flies"),
+            ScientificName.of("Diptera"));
 
     @Test
     void domain_isInsects() {

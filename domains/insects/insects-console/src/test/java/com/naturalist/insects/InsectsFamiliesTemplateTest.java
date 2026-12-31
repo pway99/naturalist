@@ -1,5 +1,6 @@
 package com.naturalist.insects;
 
+import com.naturalist.catalog.DisplayName;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.observation.Identification;
 import com.naturalist.observation.OrganismImage;
@@ -11,6 +12,7 @@ import com.naturalist.spring.console.ConsoleSliceTemplates;
 import com.naturalist.data.NaturalistTestExtension;
 import com.naturalist.data.Page;
 import com.naturalist.data.PageRequest;
+import com.naturalist.taxonomy.ScientificName;
 import gg.jte.output.StringOutput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -35,7 +37,8 @@ class InsectsFamiliesTemplateTest {
         List<InsectViews.RankCard> cards = familyPage.content().stream()
                 .map(f -> {
                     InsectOrderInfo order = orderByName.get(f.orderName());
-                    return new InsectViews.RankCard(f.name(), f.displayName(), NamedValues.value(f.family()), f.orderName(),
+                    return new InsectViews.RankCard(f.name(), DisplayName.of(f.displayName()),
+                            ScientificName.of(NamedValues.value(f.family())), f.orderName(),
                             order != null ? NamedValues.value(order.order()) : NamedValues.value(f.orderName()),
                             InsectEntityCollections.ImageCollection.empty());
                 })
@@ -123,7 +126,7 @@ class InsectsFamiliesTemplateTest {
                 0.72,
                 "Elytra pattern and antenna shape match this family's diagnostic features.",
                 List.of(new Identification.Candidate(
-                        "Coccinellidae", "Ladybird beetle", 0.20)));
+                        ScientificName.of("Coccinellidae"), "Ladybird beetle", 0.20)));
         OrganismObservation<InsectObservationId, InsectRankName> observation = new OrganismObservation<InsectObservationId, InsectRankName>(
                 observationId,
                 com.naturalist.naturalist.NaturalistName.of("pat-way"),

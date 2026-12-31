@@ -1,6 +1,7 @@
 package com.naturalist.ecology.console;
 
 import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityKind;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
 
@@ -9,9 +10,9 @@ import java.util.Optional;
 
 /**
  * Which column of a zone's network a participant's domain draws in: the one list in ecology that says a domain is
- * plants, visitors or neither. Adding an organism domain (microbes, worms) is one line here, and one more for its node
- * kind. The values are the {@link DomainId#value()} slugs and the {@code NodeSummary.kind()} strings, since this
- * console reads none of those domains' apis.
+ * plants, visitors or neither. Adding an organism domain (microbes, worms) is one line here, and one more for its
+ * {@link EntityKind}. The values are the {@link DomainId#value()} slugs, since this console reads none of those domains'
+ * apis.
  */
 public final class NetworkSides {
 
@@ -29,16 +30,6 @@ public final class NetworkSides {
             "vertebrates", NetworkSide.VISITOR,
             "chemistry", NetworkSide.ALSO_RECORDED,
             "soil", NetworkSide.ALSO_RECORDED);
-
-    /**
-     * The node kinds that are organisms, and their column. A domain describes other entries too (the plants domain's
-     * garden programs, chemistry's compounds); those are never plants or visitors.
-     */
-    private static final Map<String, NetworkSide> ORGANISM_KINDS = Map.of(
-            "plant", NetworkSide.PLANT,
-            "insect", NetworkSide.VISITOR,
-            "arachnid", NetworkSide.VISITOR,
-            "vertebrate", NetworkSide.VISITOR);
 
     private NetworkSides() {
     }
@@ -62,12 +53,16 @@ public final class NetworkSides {
 
     /**
      * The column of an entry the catalogue describes as {@code kind}: a plant or a visitor, or empty for any other kind
-     * (a garden program, a compound), which is never offered as a plant or visitor to watch for.
+     * a domain describes (a garden program, a compound), which is never offered as a plant or visitor to watch for.
      */
-    public static Optional<NetworkSide> organismSideOf(String kind) {
+    public static Optional<NetworkSide> organismSideOf(EntityKind kind) {
         observer.arguments("organismSideOf", i -> i
                 .notNull(kind, "kind"))
                 .throwWhenInvalid();
-        return Optional.ofNullable(ORGANISM_KINDS.get(kind));
+        return switch (kind) {
+            case PLANT -> Optional.of(NetworkSide.PLANT);
+            case INSECT, ARACHNID, VERTEBRATE -> Optional.of(NetworkSide.VISITOR);
+            case COMPOUND, PRODUCT, GARDEN_PROGRAM -> Optional.empty();
+        };
     }
 }
