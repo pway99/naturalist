@@ -1,9 +1,28 @@
 package com.naturalist.console;
 
-import com.naturalist.console.auth.NaturalistPrincipal;
+import com.naturalist.catalog.DomainId;
+import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.GraphFocus;
+import com.naturalist.catalog.GraphQuery;
+import com.naturalist.catalog.LinkKind;
+import com.naturalist.catalog.NodeSummary;
+import com.naturalist.catalog.Relation;
+import com.naturalist.catalog.RelationshipGraph;
+import com.naturalist.catalog.SightingLinker;
+import com.naturalist.chemistry.ChemistryDomain;
+import com.naturalist.chemistry.compound.CompoundName;
+import com.naturalist.console.auth.NaturalistPrincipal;
+import com.naturalist.console.challenge.ChallengeGate;
+import com.naturalist.console.graph.ZoneScopedGraphQuery;
 import com.naturalist.naturalist.NaturalistName;
+import com.naturalist.plants.PlantSpeciesName;
+import com.naturalist.plants.PlantsDomain;
+import com.naturalist.resilience.Resilience;
 import com.naturalist.test.observability.ObserverCounts;
+import gg.jte.TemplateEngine;
+import gg.jte.springframework.boot.autoconfigure.JteProperties;
+import gg.jte.springframework.boot.autoconfigure.JteViewResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -13,6 +32,12 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -97,6 +122,69 @@ class HomeGraphWebMvcTest {
                 .contains("Not catalogued yet. Can you find it?")
                 .contains("href=\"/journal/sightings/new?lookingFor=Aesculus+californica\"")
                 .doesNotContain(FALLBACK_NOTE);
+    }
+
+    @Test
+    void home_focusOnACataloguedOrganism_saysWhereASightingIsRecorded() throws Exception {
+        String page = home("/?focus=insects/battus-philenor");
+        assertThat(page.replace(dataBlock(page), "")).doesNotContain("Can you find it?")
+                .contains("href=\"/journal/sightings/new?organism=insects%7CSPECIES%7Cbattus-philenor\"");
+    }
+
+    @Test
+    void home_focusOnAnEntryThatIsNoOrganism_offersNoSighting() throws Exception {
+        for (String focus : new String[]{"chemistry/aristolochic-acid-i", "plants/pipevine-larval-monitoring"}) {
+            String page = home("/?focus=" + focus);
+            assertThat(dataBlock(page)).as(focus).contains("\"focus\":\"" + focus + "\"");
+            assertThat(page.replace(dataBlock(page), "")).as(focus).doesNotContain("Record a sighting");
+        }
+    }
+
+    /** The test catalogue describes every compound it links to, so this graph is the test's own. */
+    @Test
+    void home_focusOnAnUncataloguedCompound_offersNoSighting() throws Exception {
+        EntityRef compound = new EntityRef(new ChemistryDomain(), CompoundName.of("aristolochic-acid-ii"));
+        EntityRef pipevine = new EntityRef(new PlantsDomain(), PlantSpeciesName.of("aristolochia-californica"));
+        EntityRelations chemistry = new EntityRelations() {
+            @Override
+            public DomainId domain() {
+                return compound.domain();
+            }
+
+            @Override
+            public Optional<EntityRef> resolve(String slug) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<EntityRef> named(String slug) {
+                return Optional.of(compound);
+            }
+
+            @Override
+            public Stream<Relation> relationsTouching(Set<EntityRef> refs) {
+                return Stream.of(new Relation(pipevine, LinkKind.MAKES, compound, null, null));
+            }
+
+            @Override
+            public Stream<NodeSummary> describe(Set<EntityRef> refs) {
+                return Stream.empty();
+            }
+        };
+        GraphQuery graphQuery = new GraphQuery(new RelationshipGraph(List.of(chemistry), Resilience.noOp()),
+                ref -> null, context.getBean(SightingLinker.class));
+        MockMvc home = MockMvcBuilders.standaloneSetup(new HomeController(context.getBean(ChallengeGate.class),
+                graphQuery, context.getBean(JsonMapper.class), context.getBean(ZoneScopedGraphQuery.class)))
+                .setViewResolvers(new JteViewResolver(context.getBean(TemplateEngine.class), context.getBean(JteProperties.class)))
+                .build();
+
+        String page = home.perform(get("/?focus=chemistry/aristolochic-acid-ii"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(dataBlock(page)).contains("\"focus\":\"chemistry/aristolochic-acid-ii\"");
+        assertThat(page.replace(dataBlock(page), "")).contains("Not catalogued yet.")
+                .doesNotContain("Can you find it?").doesNotContain("Record a sighting");
     }
 
     @Test

@@ -246,6 +246,8 @@ say "where you saw it", never "prefers"; only stakeout rates may be called a pre
 - **Behaviour lives in core, the console only renders.** A pattern carries the entries behind its counts
   (`Pattern.entries()`, newest first, from the pattern's own reads). The participant picker's search, the codec's
   `supports` filter and the cap are `ParticipantQuery.search(term, limit)` (`EcologyParticipantQueryImpl`), which
-  answers `ParticipantCandidate`s (reference and stored rank).
+  answers `ParticipantCandidate`s (reference and stored rank). Which entries can be recorded as a sighting is
+  `ParticipantQuery.canBeSighted(ref)`: an organism at any rank, catalogued or not. `JournalSightingLinker` (the catalog's
+  `SightingLinker`) builds the form's address from it for the relationship graph, the console's and the app's.
 - **Zone stakeouts in a hosted database.** A hosted database needs
   `deploy/migrations/2026-12-29-zone-stakeouts.sql` run before this ships.

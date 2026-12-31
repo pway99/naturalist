@@ -96,7 +96,7 @@ public final class RelationshipGraph {
 
     /**
      * Every relation touching any of {@code refs}, one call per provider; an inherited relation is kept only when
-     * it starts in the set. Relations are deduplicated on (from, label, to). The nodes are both ends of every kept
+     * it starts in the set. Relations are deduplicated on (from, kind, to). The nodes are both ends of every kept
      * relation, in the order the relations first name them; an end no domain describes is a node without summary.
      */
     public Surroundings touching(Set<EntityRef> refs) {
@@ -128,7 +128,7 @@ public final class RelationshipGraph {
     private static RelationCollection deduped(List<Relation> relations) {
         Map<List<Object>, Relation> deduped = new LinkedHashMap<>();
         for (Relation relation : relations) {
-            deduped.putIfAbsent(List.of(relation.from(), relation.label(), relation.to()), relation);
+            deduped.putIfAbsent(List.of(relation.from(), relation.kind(), relation.to()), relation);
         }
         return RelationCollection.of(deduped.values());
     }

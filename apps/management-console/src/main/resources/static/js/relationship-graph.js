@@ -56,11 +56,6 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    /** A new journal sighting that names what the naturalist set out to find; the hint is never a participant. */
-    function sightingHref(label) {
-        return '/journal/sightings/new?lookingFor=' + encodeURIComponent(label).replace(/%20/g, '+');
-    }
-
     function focusHref(id, scoped) {
         var href = '/?focus=' + id.split('/').map(encodeURIComponent).join('/');
         return scoped && zoneId ? href + '&zone=' + encodeURIComponent(zoneId) : href;
@@ -175,9 +170,8 @@
                 (model && isCompound(n)
                     ? '<div class="graph-model"><p class="structure-hint">Drag to turn it</p></div>' : '');
             if (!n.known) {
-                // not catalogued yet: an invitation to go and find it, and to catalogue it from a photo
-                html += '<p class="graph-gap">Not catalogued yet. Can you find it?</p>' +
-                    '<a href="' + esc(sightingHref(n.label)) + '">Record a sighting →</a>';
+                // not catalogued yet: an invitation to go and find what can be found
+                html += '<p class="graph-gap">Not catalogued yet.' + (n.sightingUrl ? ' Can you find it?' : '') + '</p>';
             } else {
                 html += text(n.description);
                 if (!n.focusable && n.id !== graph.focus) {
@@ -185,6 +179,7 @@
                 }
             }
             html += seenNote(n.seenHere);
+            if (n.sightingUrl) html += '<p><a href="' + esc(n.sightingUrl) + '">Record a sighting →</a></p>';
             if (n.url) html += '<a href="' + esc(n.url) + '">Open the full page →</a>';
             panel.innerHTML = html;
             dropMissingPhoto();

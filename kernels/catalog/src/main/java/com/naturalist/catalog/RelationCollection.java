@@ -1,11 +1,14 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.BehavioralCollection;
+import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.MethodObserver;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -50,5 +53,33 @@ public final class RelationCollection extends BehavioralCollection<Relation> {
                 .map(GraphNode::ref)
                 .collect(Collectors.toSet());
         return stream().allMatch(relation -> refs.contains(relation.from()) && refs.contains(relation.to()));
+    }
+
+    /** The links of {@code kind} that start at {@code entry}. */
+    RelationCollection startingAt(EntityRef entry, LinkKind kind) {
+        observer().arguments("startingAt", i -> i
+                .valueObject(entry, "entry")
+                .notNull(kind, "kind"))
+                .throwWhenInvalid();
+        return of(stream().filter(link -> link.kind() == kind && entry.equals(link.from())).toList());
+    }
+
+    /** The links of {@code kind} that end at {@code entry}. */
+    RelationCollection endingAt(EntityRef entry, LinkKind kind) {
+        observer().arguments("endingAt", i -> i
+                .valueObject(entry, "entry")
+                .notNull(kind, "kind"))
+                .throwWhenInvalid();
+        return of(stream().filter(link -> link.kind() == kind && entry.equals(link.to())).toList());
+    }
+
+    /** Why the links hold, when all of them have the same reason; null when they differ, or one has none. */
+    @Nullable
+    Description sharedWhy() {
+        List<Optional<Description>> whys = stream()
+                .map(link -> Optional.ofNullable(link.why()))
+                .distinct()
+                .toList();
+        return whys.size() == 1 ? whys.getFirst().orElse(null) : null;
     }
 }

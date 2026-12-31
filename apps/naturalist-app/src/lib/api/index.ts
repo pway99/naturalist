@@ -4,6 +4,8 @@ export type {
 	RelationshipView,
 	RelationshipNode as GraphNode,
 	RelationshipLink as GraphLink,
+	RelationshipQuestion,
+	RelationshipAnswer,
 	Description,
 	ProblemDetail as Problem,
 	InsectSpeciesView,

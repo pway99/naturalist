@@ -3,6 +3,7 @@ package com.naturalist.chemistry.catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
+import com.naturalist.catalog.LinkKind;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.chemistry.ChemistryDomain;
@@ -45,7 +46,6 @@ public class ChemistryRelations implements EntityRelations {
     private static final DomainId CHEMISTRY = new ChemistryDomain();
     private static final String COMPOUND_KIND = "compound";
     private static final String PRODUCT_KIND = "product";
-    private static final String CONTAINS = "contains";
 
     private final CompoundQuery.CompoundEntityQuery compounds;
     private final ProductQuery products;
@@ -125,7 +125,7 @@ public class ChemistryRelations implements EntityRelations {
         for (Product product : found.values()) {
             for (CompoundName compound : product.compounds()) {
                 if (productNames.contains(product.name()) || compoundNames.contains(compound)) {
-                    touching.add(new Relation(new EntityRef(CHEMISTRY, product.name()), CONTAINS,
+                    touching.add(new Relation(new EntityRef(CHEMISTRY, product.name()), LinkKind.CONTAINS,
                             new EntityRef(CHEMISTRY, compound), null, null));
                 }
             }

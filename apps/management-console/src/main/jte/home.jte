@@ -68,13 +68,15 @@
                         <img class="graph-photo" src="/photos/${_focusNode.photo().value().toString()}/tile" alt="${_focusNode.label()}">
                     @endif
                     @if(!_focusNode.known())
-                        <%-- not catalogued yet: an invitation to go and find it, and to catalogue it from a photo --%>
-                        <p class="graph-gap">Not catalogued yet. Can you find it?</p>
-                        <a href="/journal/sightings/new?lookingFor=${java.net.URLEncoder.encode(_focusNode.label(), java.nio.charset.StandardCharsets.UTF_8)}">Record a sighting →</a>
+                        <%-- not catalogued yet: an invitation to go and find what can be found --%>
+                        <p class="graph-gap">Not catalogued yet.@if(_focusNode.sightingUrl() != null) Can you find it?@endif</p>
                     @elseif(_focusNode.description() != null)
                         <p>${_focusNode.description().elementary()}</p>
                     @else
                         <p class="graph-gap">Not written yet at any depth.</p>
+                    @endif
+                    @if(_focusNode.sightingUrl() != null)
+                        <p><a href="${_focusNode.sightingUrl()}">Record a sighting →</a></p>
                     @endif
                     @if(_focusNode.url() != null)
                         <a href="${_focusNode.url()}">Open the full page →</a>
@@ -86,7 +88,7 @@
         <script src="/js/vendor/cytoscape/cytoscape.min.js" defer></script>
         <%-- Draws a selected compound's 3D model; 3Dmol.js itself loads with the first one. --%>
         <script src="/js/molecule-viewer.js?v=5" defer></script>
-        <script src="/js/relationship-graph.js?v=2" defer></script>
+        <script src="/js/relationship-graph.js?v=3" defer></script>
     @endif
 
     @if(_homeAnonymous)

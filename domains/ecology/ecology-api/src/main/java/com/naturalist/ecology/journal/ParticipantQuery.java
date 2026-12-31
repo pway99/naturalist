@@ -20,6 +20,13 @@ public interface ParticipantQuery {
     List<ParticipantCandidate> search(String term, Integer limit);
 
     /**
+     * Whether a naturalist can record seeing {@code ref}: an organism at any rank, catalogued or not, from a domain
+     * {@link ParticipantRefCodec#supports}. A compound, a product or a garden program cannot be seen as one. It never
+     * throws: a null or invalid reference is counted at WARN and answers false.
+     */
+    boolean canBeSighted(EntityRef ref);
+
+    /**
      * The catalogued ancestors of each of {@code participants}, nearest first (genus, family, order), as the sighting
      * page offers them first when a participant's identification is corrected. Each organism domain answers for its
      * own participants in one batched call, so a page reads at most once per domain, never once per participant. A

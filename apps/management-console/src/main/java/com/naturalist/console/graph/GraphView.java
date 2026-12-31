@@ -7,6 +7,7 @@ import com.naturalist.catalog.Neighbourhood;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.RelationshipNode;
 import com.naturalist.catalog.RelationshipView;
+import com.naturalist.catalog.SightingLinker;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.observability.Level;
 import com.naturalist.observability.Observer;
@@ -22,8 +23,8 @@ import static com.naturalist.observability.Rules.only;
  * embeds, so the page and the endpoint draw from one shape. Jackson writes it; nothing is hand-built.
  *
  * <p>Scoped to one of the viewer's zones ({@link ZoneOverlay}), it also carries the zone and the viewer's own sighting
- * counts there. Unscoped, those are null and left out of the JSON, so an unscoped answer is the public graph as it
- * always was.
+ * counts there. Unscoped, those are null and left out of the JSON, so an unscoped answer is the public graph
+ * alone.
  *
  * @param zone the zone the counts are from, or null when the graph is not scoped to one
  */
@@ -39,17 +40,20 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
      * @param description  null when the entry is unknown or carries none
      * @param photo        a photo of the entry, its tile served at {@code /photos/{photo}/tile}; null, and left out of the
      *                     JSON, when it has none
+     * @param sightingUrl  where a naturalist records seeing the entry; null, and left out of the JSON, when it cannot be
+     *                     recorded
      * @param seenHere     the viewer's sightings in the zone it took part in, 0 when none; null when not scoped
      */
     public record Node(String id, @Nullable String kind, String label, @Nullable String scientificName,
                        @Nullable Description description, boolean known, boolean focusable,
                        @Nullable String url, @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable PhotoId photo,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String sightingUrl,
                        @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer seenHere) {
 
         /** This node with the viewer's sightings of it in the zone. */
         public Node withSeenHere(Integer seenHere) {
             return new Node(id, kind, label, scientificName, description, known, focusable, url, photo,
-                    seenHere);
+                    sightingUrl, seenHere);
         }
     }
 
@@ -106,17 +110,19 @@ public record GraphView(String focus, List<Node> nodes, List<Link> links,
     }
 
     /** The node for {@code ref}: as its domain describes it, or read from its slug when no domain does. */
-    static Node nodeOf(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker) {
+    static Node nodeOf(EntityRef ref, @Nullable NodeSummary summary, EntityRefLinker linker,
+                       SightingLinker sightings) {
         observer.arguments("nodeOf", i -> i
                 .valueObject(ref, "ref")
                 .valueObjectOrNull(summary, "summary")
-                .notNull(linker, "linker"))
+                .notNull(linker, "linker")
+                .notNull(sightings, "sightings"))
                 .throwWhenInvalid();
-        return nodeOf(RelationshipNode.of(ref, summary, linker));
+        return nodeOf(RelationshipNode.of(ref, summary, linker, sightings));
     }
 
     private static Node nodeOf(RelationshipNode node) {
         return new Node(node.id(), node.kind(), node.label(), node.scientificName(), node.description(), node.known(),
-                node.focusable(), node.url(), node.photo(), null);
+                node.focusable(), node.url(), node.photo(), node.sightingUrl(), null);
     }
 }

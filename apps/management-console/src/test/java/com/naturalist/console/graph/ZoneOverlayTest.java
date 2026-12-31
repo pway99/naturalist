@@ -8,6 +8,7 @@ import com.naturalist.catalog.Neighbourhood;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.RelationCollection;
 import com.naturalist.catalog.RelationshipView;
+import com.naturalist.catalog.SightingLinker;
 import com.naturalist.ecology.journal.InteractionKind;
 import com.naturalist.ecology.journal.PairSeen;
 import com.naturalist.ecology.journal.ParticipantSeen;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ZoneOverlayTest {
 
     private static final EntityRefLinker LINKER = ref -> "/somewhere";
+    private static final SightingLinker SIGHTINGS = (ref, label, known) -> "/seen?" + label + "&known=" + known;
 
     @RegisterExtension
     final ObserverCounts counts = ObserverCounts.create();
@@ -43,7 +45,7 @@ class ZoneOverlayTest {
         GraphView view = GraphView.of(RelationshipView.of(new Neighbourhood(swallowtail,
                 GraphNodeCollection.of(List.of(new GraphNode(swallowtail,
                         new NodeSummary(swallowtail, "insect", "Pipevine swallowtail", null, null, true, null)))),
-                RelationCollection.of(List.of())), LINKER));
+                RelationCollection.of(List.of())), LINKER, SIGHTINGS));
         ZoneSightings seen = new ZoneSightings(ZoneId.create(),
                 List.of(new ParticipantSeen(swallowtail, 2), new ParticipantSeen(pipevine, 1), new ParticipantSeen(buckeye, 1)),
                 List.of(new PairSeen(swallowtail, pipevine, Map.of(InteractionKind.NECTAR_FROM, 1), 1),
@@ -51,11 +53,14 @@ class ZoneOverlayTest {
 
         GraphView scoped = ZoneOverlay.apply(view, new GraphView.Zone("zone", "Backyard"), seen, Map.of(
                 pipevine, new NodeSummary(pipevine, "plant", "California pipevine", null, null, true, null),
-                buckeye, new NodeSummary(buckeye, "plant", null, null, null, true, null)), LINKER);
+                buckeye, new NodeSummary(buckeye, "plant", null, null, null, true, null)), LINKER, SIGHTINGS);
 
         assertThat(scoped.node("plants/aristolochia-californica").label()).isEqualTo("California pipevine");
         assertThat(scoped.node("plants/aesculus-californica").label()).isEqualTo("Aesculus californica");
         assertThat(scoped.node("plants/aesculus-californica").known()).isFalse();
+        assertThat(scoped.nodes()).extracting(GraphView.Node::sightingUrl).containsExactly(
+                "/seen?Pipevine swallowtail&known=true", "/seen?California pipevine&known=true",
+                "/seen?Aesculus californica&known=false");
         assertThat(counts.violations("ZoneOverlay.apply.partner.summary.label")).hasSize(1);
     }
 }

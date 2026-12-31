@@ -1,6 +1,7 @@
 package com.naturalist.chemistry.catalog;
 
 import com.naturalist.catalog.EntityRef;
+import com.naturalist.catalog.LinkKind;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.chemistry.ChemistryDomain;
@@ -33,7 +34,7 @@ class ChemistryRelationsTest {
 
     private static final EntityRef THYMOL = new EntityRef(new ChemistryDomain(), CompoundName.of("thymol"));
     private static final EntityRef APIGUARD = new EntityRef(new ChemistryDomain(), ProductName.of("apiguard"));
-    private static final Relation APIGUARD_CONTAINS_THYMOL = new Relation(APIGUARD, "contains", THYMOL, null, null);
+    private static final Relation APIGUARD_CONTAINS_THYMOL = new Relation(APIGUARD, LinkKind.CONTAINS, THYMOL, null, null);
 
     @Test
     void compound_reachedFromChemistry_resolvesAndDescribes() {

@@ -8,6 +8,7 @@ import com.naturalist.catalog.EntityReferences;
 import com.naturalist.catalog.EntityRelations;
 import com.naturalist.catalog.GraphQuery;
 import com.naturalist.catalog.RelationshipGraph;
+import com.naturalist.catalog.SightingLinker;
 import com.naturalist.resilience.Resilience;
 import com.naturalist.spring.DomainServiceScan;
 import org.springframework.context.annotation.Bean;
@@ -44,9 +45,12 @@ public class CatalogConfiguration {
         return new RelationshipGraph(providers, resilience);
     }
 
-    /** The one query behind the console's graph and the API's (ADR-030 D4); the linker is the composite. */
+    /**
+     * The one query behind the console's graph and the API's (ADR-030 D4); the linker is the composite, and the journal
+     * says where a sighting is recorded.
+     */
     @Bean
-    GraphQuery graphQuery(RelationshipGraph relationshipGraph, EntityRefLinker linker) {
-        return new GraphQuery(relationshipGraph, linker);
+    GraphQuery graphQuery(RelationshipGraph relationshipGraph, EntityRefLinker linker, SightingLinker sightings) {
+        return new GraphQuery(relationshipGraph, linker, sightings);
     }
 }

@@ -3,6 +3,7 @@ package com.naturalist.plants.catalog;
 import com.naturalist.catalog.DomainId;
 import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRelations;
+import com.naturalist.catalog.LinkKind;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.chemistry.ChemistryDomain;
@@ -77,8 +78,6 @@ public class PlantsRelations implements EntityRelations {
 
     private static final String PLANT_KIND = "plant";
     private static final String PROGRAM_KIND = "garden-program";
-    private static final String MAKES = "makes";
-    private static final String PROTECTED_BY = "protected by";
 
     private final PlantQuery.SpeciesQuery species;
     private final PlantQuery.GenusQuery genera;
@@ -192,11 +191,11 @@ public class PlantsRelations implements EntityRelations {
 
         List<Relation> owned = new ArrayList<>();
         for (PhytochemicalConstituent constituent : constituentsByName.values()) {
-            owned.add(new Relation(new EntityRef(PLANTS, (EntityName) constituent.plantName()), MAKES,
+            owned.add(new Relation(new EntityRef(PLANTS, (EntityName) constituent.plantName()), LinkKind.MAKES,
                     new EntityRef(CHEMISTRY, constituent.compoundName()), constituent.description(), null));
         }
         for (PlantProgram program : programsByName.values()) {
-            owned.add(new Relation(new EntityRef(PLANTS, (EntityName) program.plantName()), PROTECTED_BY,
+            owned.add(new Relation(new EntityRef(PLANTS, (EntityName) program.plantName()), LinkKind.PROTECTED_BY,
                     new EntityRef(PLANTS, program.name()), program.description(), null));
         }
 
@@ -207,7 +206,7 @@ public class PlantsRelations implements EntityRelations {
             }
             Set<PlantSpeciesName> inheritors = speciesUnder.getOrDefault(relation.from().name(), Set.of());
             for (PlantSpeciesName inheritor : inheritors) {
-                touching.add(new Relation(new EntityRef(PLANTS, inheritor), relation.label(), relation.to(),
+                touching.add(new Relation(new EntityRef(PLANTS, inheritor), relation.kind(), relation.to(),
                         relation.why(), relation.from()));
             }
         }

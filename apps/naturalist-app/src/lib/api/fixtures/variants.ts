@@ -2,8 +2,8 @@ import type { RelationshipView } from '../index';
 import { pipevine } from './pipevine';
 
 /**
- * The recorded pipevine web, plus what the recording happens not to hold: a neighbour not catalogued yet, and a link
- * the swallowtail inherits from its family.
+ * The recorded pipevine web, plus what the recording happens not to hold: a neighbour not catalogued yet, by a link it
+ * inherits from its family.
  */
 export const pipevineWithUnknown = {
 	...pipevine,
@@ -19,7 +19,8 @@ export const pipevineWithUnknown = {
 			known: false,
 			focusable: true,
 			url: null,
-			photo: null
+			photo: null,
+			sightingUrl: '/journal/sightings/new?lookingFor=Papilio+zelicaon'
 		}
 	],
 	links: [
@@ -27,11 +28,24 @@ export const pipevineWithUnknown = {
 		{
 			from: 'insects/papilio-zelicaon',
 			to: 'plants/aristolochia-californica',
-			label: 'is warned off by',
+			label: 'larva eats',
 			why: null,
 			inherited: 'Papilionidae'
 		}
-	]
+	],
+	// the two answers no longer share a reason, so each has its own, as the server says it
+	questions: pipevine.questions.map((question) =>
+		question.key === 'larva-eats-to'
+			? {
+					...question,
+					why: null,
+					answers: [
+						...question.answers.map((answer) => ({ ...answer, why: question.why })),
+						{ id: 'insects/papilio-zelicaon', why: null, inherited: 'Papilionidae' }
+					]
+				}
+			: question
+	)
 } satisfies RelationshipView;
 
 /** A node of `view` by id; a test that names one that is not there fails here. */

@@ -4,6 +4,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.RelationshipGraph;
+import com.naturalist.catalog.SightingLinker;
 import com.naturalist.ddd.NamedValues;
 import com.naturalist.ecology.journal.JournalQuery;
 import com.naturalist.ecology.journal.ZoneSightings;
@@ -41,13 +42,15 @@ public class ZoneScopedGraphQuery {
     private final ZoneQuery zoneQuery;
     private final RelationshipGraph graph;
     private final EntityRefLinker linker;
+    private final SightingLinker sightings;
 
     ZoneScopedGraphQuery(JournalQuery journalQuery, ZoneQuery zoneQuery, RelationshipGraph graph,
-                         EntityRefLinker linker) {
+                         EntityRefLinker linker, SightingLinker sightings) {
         this.journalQuery = journalQuery;
         this.zoneQuery = zoneQuery;
         this.graph = graph;
         this.linker = linker;
+        this.sightings = sightings;
     }
 
     /** {@code view} scoped to {@code zone} for the request's viewer, or {@code view} itself when it does not apply. */
@@ -100,7 +103,7 @@ public class ZoneScopedGraphQuery {
         Map<EntityRef, NodeSummary> described = partners.isEmpty() ? Map.of() : graph.describe(partners);
         GraphView.Zone scope = new GraphView.Zone(String.valueOf(NamedValues.value(zone)),
                 String.valueOf(NamedValues.value(found.get().name())));
-        return ZoneOverlay.apply(view, scope, usable, described, linker);
+        return ZoneOverlay.apply(view, scope, usable, described, linker, sightings);
     }
 
     /**

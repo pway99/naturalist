@@ -17,14 +17,17 @@ public final class GraphQuery {
 
     private final RelationshipGraph graph;
     private final EntityRefLinker linker;
+    private final SightingLinker sightings;
 
-    public GraphQuery(RelationshipGraph graph, EntityRefLinker linker) {
+    public GraphQuery(RelationshipGraph graph, EntityRefLinker linker, SightingLinker sightings) {
         observer.arguments("constructor", i -> i
                 .notNull(graph, "graph")
-                .notNull(linker, "linker"))
+                .notNull(linker, "linker")
+                .notNull(sightings, "sightings"))
                 .throwWhenInvalid();
         this.graph = graph;
         this.linker = linker;
+        this.sightings = sightings;
     }
 
     /**
@@ -47,7 +50,7 @@ public final class GraphQuery {
         if (methodObserver.state(s -> s.valueObject(resolved.get(), "resolvedFocus")).observe(Level.WARN).isNotValid()) {
             return Optional.empty();
         }
-        return Optional.of(RelationshipView.of(graph.around(resolved.get()), linker));
+        return Optional.of(RelationshipView.of(graph.around(resolved.get()), linker, sightings));
     }
 
     /**

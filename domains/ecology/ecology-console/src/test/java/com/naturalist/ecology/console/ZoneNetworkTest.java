@@ -5,6 +5,7 @@ import com.naturalist.catalog.EntityRef;
 import com.naturalist.catalog.EntityRefLinker;
 import com.naturalist.catalog.GraphNode;
 import com.naturalist.catalog.GraphNodeCollection;
+import com.naturalist.catalog.LinkKind;
 import com.naturalist.catalog.NodeSummary;
 import com.naturalist.catalog.Relation;
 import com.naturalist.catalog.RelationCollection;
@@ -109,7 +110,7 @@ class ZoneNetworkTest {
     }
 
     private static Relation relation(EntityRef from, EntityRef to, @Nullable Description why) {
-        return new Relation(from, "visits", to, why, null);
+        return new Relation(from, LinkKind.DRINKS_NECTAR, to, why, null);
     }
 
     /** Surroundings over these relations, every end a node with no summary. */
@@ -255,7 +256,7 @@ class ZoneNetworkTest {
         ZoneNetwork network = ZoneNetwork.of(seen, catalogue, summaries(BORAGE, BEE), LINKER, false);
 
         assertThat(network.lines()).containsExactly(new Line("insects/honey-bee", "plants/borage", Source.CATALOGUE,
-                0, Map.of(), WHY, null, false, true, "visits"));
+                0, Map.of(), WHY, null, false, true, "adult drinks nectar"));
         assertThat(network.notSeenHereYet()).isEmpty();
     }
 
@@ -265,14 +266,14 @@ class ZoneNetworkTest {
         EntityRef syrphidae = insect("syrphidae");
         ZoneSightings seen = seen(List.of(new ParticipantSeen(BORAGE, 1), new ParticipantSeen(hoverFly, 1)),
                 List.of());
-        Surroundings catalogue = catalogue(List.of(new Relation(hoverFly, "visits", BORAGE, null, syrphidae)));
+        Surroundings catalogue = catalogue(List.of(new Relation(hoverFly, LinkKind.DRINKS_NECTAR, BORAGE, null, syrphidae)));
 
         ZoneNetwork network = ZoneNetwork.of(seen, catalogue, Map.of(), LINKER, false);
 
         assertThat(network.lines()).singleElement().satisfies(line -> {
             assertThat(line.source()).isEqualTo(Source.INHERITED);
             assertThat(line.inherited()).isEqualTo("Syrphidae");
-            assertThat(line.label()).isEqualTo("visits");
+            assertThat(line.label()).isEqualTo("adult drinks nectar");
         });
     }
 
@@ -330,7 +331,7 @@ class ZoneNetworkTest {
         EntityRef undescribed = insect("mystery-visitor");
         EntityRef swallowtail = insect("pipevine-swallowtail");
         List<Relation> relations = List.of(
-                new Relation(BORAGE, "protected by", program, WHY, null),
+                new Relation(BORAGE, LinkKind.PROTECTED_BY, program, WHY, null),
                 relation(undescribed, BORAGE, WHY),
                 relation(swallowtail, BORAGE, null));
         List<GraphNode> nodes = List.of(new GraphNode(BORAGE, summary(BORAGE, "Borage")),

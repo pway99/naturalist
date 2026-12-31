@@ -2,7 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by Pat on 2026-12-30, as written: choice 1 as Pat decided it, choices 2, 3 and 4 as recommended. Not built.
+**Status:** approved by Pat on 2026-12-30, as written: choice 1 as Pat decided it, choices 2, 3 and 4 as recommended. PR A merged (PR 132); PR B
+built; PR C not started.
 
 **Goal:** A visitor moves through the graph by answering "Where to next?", and every organism invites them outside.
 
@@ -158,7 +159,8 @@ sentences, so it works either way round. If the order is ever reversed, the catc
 - The path of "done" exists: swallowtail, one answer to question 1, pipevine, two answers to question 4, Aristolochic Acid I, one answer to
   question 5, swallowtail.
 - No organism has more than three questions. The longest list of answers is six.
-- A link's `why` is the same for every answer in the outward direction, and `contains` has none. So a shared `why` is shown once.
+- An insect's links of one kind share one `why`, so it is shown once. A plant's `makes` and `protected by` links each have their own, shown with
+  the answer (corrected in PR B: `fixtures/pipevine.ts` has both). `contains` has none.
 - Genera and families (*Halictus*, Syrphidae) are answers but cannot be a centre. They open their console page.
 - **The committed fixtures `battus-web.ts` and `vanessa-web.ts` hold a place name the November clean-up removed,** because they were recorded from
   a database that has not caught up. Task 4 records them again from the files.
@@ -265,7 +267,7 @@ public record RelationshipView(String focus, List<RelationshipNode> nodes, List<
 A typed kind means a new link cannot be added without its questions: the compiler asks for them. `RelationshipLink` keeps its `label` text, and the
 console's `/graph` JSON does not change in this task.
 
-- [ ] **Step 1: Failing tests** in `RelationshipQuestionsTest`:
+- [x] **Step 1: Failing tests** in `RelationshipQuestionsTest`:
 
   | Test | Asserts |
   |---|---|
@@ -278,9 +280,9 @@ console's `/graph` JSON does not change in this task.
   | no links, no questions | an empty list |
   | every kind is worded from both ends | all 12 `Description`s valid, no two of one level alike |
 
-- [ ] **Step 2:** See them fail. **Step 3: Implement.** `RelationshipView.of` builds the questions from the links it kept. New invariants: every answer is a
+- [x] **Step 2:** See them fail. **Step 3: Implement.** `RelationshipView.of` builds the questions from the links it kept. New invariants: every answer is a
   node, none is the focus, no question is without answers. The order is one list in `RelationshipView`, not the enum's order.
-- [ ] **Step 4:** Those tests pass, with every module that builds a `Relation`. `GraphViewTest`'s JSON assertions are untouched.
+- [x] **Step 4:** Those tests pass, with every module that builds a `Relation`. `GraphViewTest`'s JSON assertions are untouched.
 
 ### Task 4: "Have you seen one?", and the API
 
@@ -311,7 +313,7 @@ boolean canBeSighted(EntityRef ref);
 ecology-core decides what can be sighted. The console module only builds the address, as each console does for its own pages, so neither front end holds
 the rule.
 
-- [ ] **Step 1: Failing tests** in `JournalSightingLinkerTest`:
+- [x] **Step 1: Failing tests** in `JournalSightingLinkerTest`:
 
   | Given | Answers |
   |---|---|
@@ -323,12 +325,21 @@ the rule.
   In ecology-core, `canBeSighted`: true for a species, a genus and an uncatalogued plant; false for a compound, a product and a garden program.
   In `GraphRestControllerTest`: the swallowtail's answer has its questions in order and its node a `sightingUrl`.
   In `HomeGraphWebMvcTest`: the uncatalogued plant keeps its "Record a sighting" link, and an uncatalogued compound has none.
-- [ ] **Step 2:** See them fail. **Step 3: Implement.** `canBeSighted` in ecology-core: the ref's name is a taxonomy `RankName`.
+- [x] **Step 2:** See them fail. **Step 3: Implement.** `canBeSighted` in ecology-core: the ref's name is a taxonomy `RankName`.
   `ParticipantRefCodec.supports` goes by domain and would accept a garden program. The rank comes from the codec's `rankOf`.
-- [ ] **Step 4:** Write the API files with `OpenApiDocumentTest -Dnaturalist.openapi.write=true`, then run it without the switch.
-- [ ] **Step 5: Record the fixtures again** from a scratch stack: its own compose project, ports and volumes, freshly seeded. Never Pat's. Keep each
+- [x] **Step 4:** Write the API files with `OpenApiDocumentTest -Dnaturalist.openapi.write=true`, then run it without the switch.
+- [x] **Step 5: Record the fixtures again** from a scratch stack: its own compose project, ports and volumes, freshly seeded. Never Pat's. Keep each
   file's shape. Search the client for the names removed in commit `a9e23943f`: nothing is found.
-- [ ] **Step 6:** Java gate and client gate. The client's tests pass with no change but the fixtures' words.
+- [x] **Step 6:** Java gate and client gate. The client's tests pass with no change but the fixtures' words.
+
+**As built, where the plan left room:**
+
+- A `Relation` without a kind is broken, as one without a label was. A link from an entry to itself is still drawn but asks nothing, and is counted.
+- `sightingUrl` is filled for **every** organism, as the test of the swallowtail asks, so the console's panel now shows "Record a sighting" for
+  catalogued organisms too, genera and families included. An uncatalogued chemical reads "Not catalogued yet." and loses "Can you find it?".
+- `sightingUrl` is left out of the console's JSON when there is none, as `photo` is.
+- The label's length (120) is checked only where the label is sent, for an organism not catalogued yet. A catalogued one is sent by reference.
+- No compound in the test catalogue is linked but undescribed, so `HomeGraphWebMvcTest` draws a graph of its own for that case.
 
 ---
 
