@@ -139,30 +139,26 @@ public class VertebratesOrganismPages implements OrganismPages {
         Map<VertebrateOrderName, VertebrateOrder> orderByName = byName(read(methodObserver, "order", neededOrders, orders));
 
         Map<EolPageId, CataloguedOrganism> organisms = new LinkedHashMap<>();
-        for (VertebrateSpecies info : speciesInfos) {
-            VertebrateGenus genus = genusByName.get(info.genusName());
-            if (methodObserver.state(s -> s.namedEntity(genus, "genus")).observe(Level.WARN).isNotValid()) {
-                continue;
-            }
-            VertebrateFamily family = familyByName.get(genus.familyName());
-            if (methodObserver.state(s -> s.namedEntity(family, "family")).observe(Level.WARN).isNotValid()) {
-                continue;
-            }
-            organism(methodObserver, info.name(), info.eolPage(), info.commonNames(), latinName(genus, info),
-                    orderByName.get(family.orderName()))
-                    .ifPresent(organism -> organisms.put(organism.page(), organism));
-        }
-        for (VertebrateGenus info : genusByName.values()) {
-            if (onPage.contains(info.name())) {
-                VertebrateFamily family = familyByName.get(info.familyName());
-                if (methodObserver.state(s -> s.namedEntity(family, "family")).observe(Level.WARN).isNotValid()) {
-                    continue;
-                }
-                organism(methodObserver, info.name(), info.eolPage(), info.commonNames(), NamedValues.value(info.genus()),
-                        orderByName.get(family.orderName()))
-                        .ifPresent(organism -> organisms.put(organism.page(), organism));
-            }
-        }
+        // a species or genus whose parent is missing or broken has no name or no group: counted and left out
+        speciesInfos.stream()
+                .filter(methodObserver.validState(Level.WARN,
+                        (s, info) -> s.namedEntity(genusByName.get(info.genusName()), "genus")))
+                .filter(methodObserver.validState(Level.WARN,
+                        (s, info) -> s.namedEntity(familyByName.get(genusByName.get(info.genusName()).familyName()), "family")))
+                .forEach(info -> {
+                    VertebrateGenus genus = genusByName.get(info.genusName());
+                    VertebrateFamily family = familyByName.get(genus.familyName());
+                    organism(methodObserver, info.name(), info.eolPage(), info.commonNames(), latinName(genus, info),
+                            orderByName.get(family.orderName()))
+                            .ifPresent(organism -> organisms.put(organism.page(), organism));
+                });
+        genusByName.values().stream()
+                .filter(info -> onPage.contains(info.name()))
+                .filter(methodObserver.validState(Level.WARN,
+                        (s, info) -> s.namedEntity(familyByName.get(info.familyName()), "family")))
+                .forEach(info -> organism(methodObserver, info.name(), info.eolPage(), info.commonNames(),
+                        NamedValues.value(info.genus()), orderByName.get(familyByName.get(info.familyName()).orderName()))
+                        .ifPresent(organism -> organisms.put(organism.page(), organism)));
         for (VertebrateFamily info : familyByName.values()) {
             if (onPage.contains(info.name())) {
                 organism(methodObserver, info.name(), info.eolPage(), info.commonNames(), NamedValues.value(info.family()),

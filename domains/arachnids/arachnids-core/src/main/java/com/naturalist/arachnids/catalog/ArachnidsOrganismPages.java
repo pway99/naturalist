@@ -127,13 +127,12 @@ public class ArachnidsOrganismPages implements OrganismPages {
         List<ArachnidOrder> orderInfos = read(methodObserver, "order", named(onPage, ArachnidOrderName.class), orders);
 
         Map<EolPageId, CataloguedOrganism> organisms = new LinkedHashMap<>();
-        for (ArachnidSpecies info : speciesInfos) {
-            ArachnidGenus genus = genusByName.get(info.genusName());
-            if (methodObserver.state(s -> s.namedEntity(genus, "genus")).observe(Level.WARN).isNotValid()) {
-                continue;
-            }
-            organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(), latinName(genus, info)));
-        }
+        // a species whose genus is missing or broken has no Latin name: counted and left out
+        speciesInfos.stream()
+                .filter(methodObserver.validState(Level.WARN,
+                        (s, info) -> s.namedEntity(genusByName.get(info.genusName()), "genus")))
+                .forEach(info -> organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
+                        latinName(genusByName.get(info.genusName()), info))));
         for (ArachnidGenus info : genusByName.values()) {
             if (onPage.contains(info.name())) {
                 organisms.put(info.eolPage(), organism(info.name(), info.eolPage(), info.commonNames(),
