@@ -1,6 +1,7 @@
 package com.naturalist.clues;
 
 import com.naturalist.catalog.AppLinks;
+import com.naturalist.catalog.GraphFocus;
 import com.naturalist.ddd.WebAddress;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
@@ -28,7 +29,7 @@ class CluesViewTest {
 
     @Test
     void aBrokenClue_isCountedAndLeftOut_andTheOthersStand() {
-        Clues clues = new Clues("insects/apis-mellifera", List.of(clue("Bombus"), clue(" ")), true);
+        Clues clues = new Clues(GraphFocus.of("insects/apis-mellifera"), List.of(clue("Bombus"), clue(" ")), true);
 
         CluesView view = CluesView.of(clues, LINKS);
 
@@ -46,7 +47,7 @@ class CluesViewTest {
     /** An answer that says it could not look must not show clues. */
     @Test
     void cluesWithAFailedLookup_areRefused() {
-        Clues clues = new Clues("insects/apis-mellifera", List.of(clue("Bombus")), false);
+        Clues clues = new Clues(GraphFocus.of("insects/apis-mellifera"), List.of(clue("Bombus")), false);
 
         assertThatThrownBy(() -> CluesView.of(clues, LINKS)).isInstanceOf(InvariantViolationException.class);
     }
@@ -59,7 +60,7 @@ class CluesViewTest {
     }
 
     private static String slug(ClueKind kind) {
-        Clues clues = new Clues("insects/apis-mellifera", List.of(new Clue(kind, WORDS, clue("Bombus").answer())), true);
+        Clues clues = new Clues(GraphFocus.of("insects/apis-mellifera"), List.of(new Clue(kind, WORDS, clue("Bombus").answer())), true);
         return CluesView.of(clues, LINKS).clues().getFirst().kind();
     }
 

@@ -39,13 +39,11 @@ class GraphRestController {
      * on is the server's call. A focus that is malformed or names nothing focusable is a {@code 404}.
      */
     @GetMapping(value = "/api/v1/graph", produces = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<RelationshipView> graph(@RequestParam(value = "focus", required = false) @Nullable String focus) {
+    ResponseEntity<RelationshipView> graph(@RequestParam(value = "focus", required = false) @Nullable GraphFocus focus) {
         MethodObserver methodObserver = observer.forMethod("graph");
         // a caller's bad or stale link: an expected refusal of outside input, not a defect of ours. No focus is fine
         if (methodObserver.arguments(i -> i
-                .whenNotNull(focus, c -> c
-                        .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                        .isTrue(focus, GraphFocus::wellFormed, "focusShape")))
+                .namedValueOrNull(focus, "focus"))
                 .observe(Level.INFO)
                 .isNotValid()) {
             return Problems.answer(HttpStatus.NOT_FOUND, NOT_FOUND);

@@ -1,6 +1,7 @@
 package com.naturalist.catalog;
 
 import com.naturalist.ddd.EntityName;
+import com.naturalist.ddd.NamedValues;
 import com.naturalist.exception.InvariantViolationException;
 import com.naturalist.fieldnotes.Description;
 import com.naturalist.photos.PhotoId;
@@ -117,7 +118,7 @@ class GraphQueryTest {
 
     @Test
     void around_catalogued_focusFirst_describedByItsDomain() {
-        RelationshipView view = query().around("insects/battus-philenor").orElseThrow();
+        RelationshipView view = query().around(GraphFocus.of("insects/battus-philenor")).orElseThrow();
 
         assertThat(view.focus()).isEqualTo("insects/battus-philenor");
         RelationshipNode focus = view.nodes().getFirst();
@@ -130,7 +131,7 @@ class GraphQueryTest {
 
     @Test
     void around_uncatalogued_readFromItsSlug_focusableWhenItsDomainNamesAKind() {
-        RelationshipView view = query().around("insects/battus-philenor").orElseThrow();
+        RelationshipView view = query().around(GraphFocus.of("insects/battus-philenor")).orElseThrow();
 
         assertThat(node(view, "plants/aesculus-californica")).isEqualTo(new RelationshipNode(
                 "plants/aesculus-californica", "plant", "Plant", "Aesculus californica", null, null, false, true, null,
@@ -142,7 +143,7 @@ class GraphQueryTest {
 
     @Test
     void around_inheritedLink_namesItsOwner_bySlugWhenNotANode() {
-        RelationshipView view = query().around("insects/battus-philenor").orElseThrow();
+        RelationshipView view = query().around(GraphFocus.of("insects/battus-philenor")).orElseThrow();
 
         assertThat(view.links()).contains(new RelationshipLink("insects/battus-philenor",
                 "plants/aesculus-californica", "stores as armour", null, "Troidini"));
@@ -150,7 +151,7 @@ class GraphQueryTest {
 
     @Test
     void around_uncataloguedEntryALinkTouches_canBeTheFocus() {
-        RelationshipView view = query().around("plants/aesculus-californica").orElseThrow();
+        RelationshipView view = query().around(GraphFocus.of("plants/aesculus-californica")).orElseThrow();
 
         assertThat(view.focus()).isEqualTo("plants/aesculus-californica");
         assertThat(view.nodes().getFirst().known()).isFalse();
@@ -158,20 +159,20 @@ class GraphQueryTest {
 
     @Test
     void around_nameNothingTouches_isEmpty_countedAsExpectedTraffic() {
-        assertThat(query().around("insects/unobtainium")).isEmpty();
+        assertThat(query().around(GraphFocus.of("insects/unobtainium"))).isEmpty();
 
         assertThat(counts.violations("GraphQuery.around.focusResolvable")).hasSize(1);
     }
 
     @Test
     void around_unknownDomain_isEmpty() {
-        assertThat(query().around("molluscs/helix-aspersa")).isEmpty();
+        assertThat(query().around(GraphFocus.of("molluscs/helix-aspersa"))).isEmpty();
     }
 
     @Test
     void around_malformedFocus_isRefused() {
-        assertThatThrownBy(() -> query().around("Not A Focus")).isInstanceOf(InvariantViolationException.class);
-        assertThatThrownBy(() -> query().around("insects/" + "a".repeat(GraphFocus.MAX_LENGTH)))
+        assertThatThrownBy(() -> query().around(GraphFocus.of("Not A Focus"))).isInstanceOf(InvariantViolationException.class);
+        assertThatThrownBy(() -> query().around(GraphFocus.of("insects/" + "a".repeat(GraphFocus.MAX_LENGTH))))
                 .isInstanceOf(InvariantViolationException.class);
     }
 
@@ -179,6 +180,6 @@ class GraphQueryTest {
     void featured_isTheDefaultFocus() {
         RelationshipView view = query().featured().orElseThrow();
 
-        assertThat(view.focus()).isEqualTo(GraphFocus.DEFAULT);
+        assertThat(view.focus()).isEqualTo(NamedValues.value(GraphFocus.DEFAULT));
     }
 }

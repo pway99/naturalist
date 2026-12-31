@@ -1,5 +1,6 @@
 package com.naturalist.clues;
 
+import com.naturalist.catalog.GraphFocus;
 import com.naturalist.data.NaturalistTestExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -14,7 +15,7 @@ class CluesTestContextTest {
 
     @Test
     void clueQuery_answersOverTheTestCatalogue() {
-        Clues clues = CluesTestContext.create(nte).clueQuery().around("insects/battus-philenor");
+        Clues clues = CluesTestContext.create(nte).clueQuery().around(GraphFocus.of("insects/battus-philenor"));
 
         assertThat(clues.complete()).isTrue();
         assertThat(clues.clues()).hasSize(3);

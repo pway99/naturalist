@@ -24,11 +24,9 @@ class AppGraphQuery {
     }
 
     /** {@link GraphQuery#around}, with the app's links. */
-    Optional<RelationshipView> around(String focus) {
+    Optional<RelationshipView> around(GraphFocus focus) {
         observer.arguments("around", i -> i
-                .notNull(focus, "focus")
-                .maxLength(focus, GraphFocus.MAX_LENGTH, "focus")
-                .isTrue(focus, GraphFocus::wellFormed, "focusShape"))
+                .namedValue(focus, "focus"))
                 .throwWhenInvalid();
         return graphQuery.around(focus);
     }

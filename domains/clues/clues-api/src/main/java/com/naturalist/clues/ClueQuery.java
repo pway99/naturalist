@@ -1,5 +1,7 @@
 package com.naturalist.clues;
 
+import com.naturalist.catalog.GraphFocus;
+
 /**
  * The clues of an organism: questions its interaction records can answer, for the catalogue pages where the links alone
  * leave nothing to find.
@@ -11,7 +13,7 @@ public interface ClueQuery {
      * same ones until the data changes. When the records cannot be read the answer has no clues and is not
      * {@link Clues#complete complete}; it never throws for that.
      *
-     * @param focus the entry as {@code <domain>/<slug>}, the shape {@link com.naturalist.catalog.GraphFocus} holds
+     * @param focus the entry, by the name the relationship graph centres on it with
      */
-    Clues around(String focus);
+    Clues around(GraphFocus focus);
 }
