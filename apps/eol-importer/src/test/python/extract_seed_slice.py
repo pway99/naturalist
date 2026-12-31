@@ -21,8 +21,11 @@ PAGES = ['1045608', '1', '396549', '2682739', '166', '1151806', '3016961']
 CLADE_PAGES = ['284', '413', '462', '539', '679', '744', '884', '4075', '4188', '4199', '4205', '4207', '4276',
                '4300', '4311', '4430', '733739', '733824', '2515513', '6349111', '8772139', '46807741', '46559499', '46947847',
                '47105706', '47127779']
+# page ids of the organisms the trait sample's interaction records name or are about (extract_trait_seed.py,
+# PARTNER_RECORDS): lineages only. The California pipevine's page, 596608, is in no EOL tree, so it is not here.
+PARTNER_PAGES = ['130502', '468106', '596606', '703436', '790717', '1194666', '1213655', '51600284']
 SPECIES_PAGES = ['1045608', '396549', '2682739', '1151806']
-ALL_PAGES = PAGES + CLADE_PAGES
+ALL_PAGES = PAGES + CLADE_PAGES + PARTNER_PAGES
 LIFE_PAGE = '2913056'
 APIS_PAGE = '1045608'
 SIBLINGS = 4

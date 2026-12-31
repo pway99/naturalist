@@ -147,6 +147,86 @@
     }
   },
   {
+    "name": "reference-169298898",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/123310333 <a href='https://www.inaturalist.org/observations/123310333'>link</a>"
+    }
+  },
+  {
+    "name": "reference-169320652",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/188437984 <a href='https://www.inaturalist.org/observations/188437984'>link</a>"
+    }
+  },
+  {
+    "name": "reference-169658396",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/15439893 <a href='https://www.inaturalist.org/observations/15439893'>link</a>"
+    }
+  },
+  {
+    "name": "reference-169889234",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/611188 <a href='https://www.inaturalist.org/observations/611188'>link</a>"
+    }
+  },
+  {
+    "name": "reference-169963914",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/149395459 <a href='https://www.inaturalist.org/observations/149395459'>link</a>"
+    }
+  },
+  {
+    "name": "reference-170363237",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/148794554 <a href='https://www.inaturalist.org/observations/148794554'>link</a>"
+    }
+  },
+  {
+    "name": "reference-170396255",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/14062530 <a href='https://www.inaturalist.org/observations/14062530'>link</a>"
+    }
+  },
+  {
+    "name": "reference-170637122",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/44823237 <a href='https://www.inaturalist.org/observations/44823237'>link</a>"
+    }
+  },
+  {
+    "name": "reference-170707742",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "doi:10.5519/qd.bsucrxdz 10.5519/qd.bsucrxdz"
+    }
+  },
+  {
+    "name": "reference-170775854",
+    "predicate": "http://eol.org/schema/reference/referenceID",
+    "value": {
+      "kind": "literal",
+      "text": "https://www.inaturalist.org/observations/10453787 <a href='https://www.inaturalist.org/observations/10453787'>link</a>"
+    }
+  },
+  {
     "name": "reference-26591611",
     "predicate": "http://eol.org/schema/reference/referenceID",
     "value": {

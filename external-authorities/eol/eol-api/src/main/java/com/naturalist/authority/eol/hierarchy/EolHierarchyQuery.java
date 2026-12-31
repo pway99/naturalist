@@ -105,11 +105,13 @@ public interface EolHierarchyQuery {
         /**
          * Batched sibling of {@link #place}: where each proposed lineage lands, each told apart by its own higher
          * names exactly as {@link #place} tells it alone. Reads in the same fixed number of batched selects however
-         * many lineages are proposed; writes nothing. Empty for none.
+         * many lineages are proposed; writes nothing. Empty for none. The caller reads the current release, and so knows
+         * that there is one; it is not read again.
          *
-         * @throws IllegalStateException when no release is imported
+         * @param release the current release, as {@link ReleaseQuery#current} answered it; any other is not detected,
+         *                and the placements would name a release their taxa do not come from
          */
-        Map<EolProposedLineage, EolPlacement> placeAll(Set<EolProposedLineage> proposed);
+        Map<EolProposedLineage, EolPlacement> placeAll(Set<EolProposedLineage> proposed, EolHierarchyRelease release);
     }
 
     interface SynonymQuery extends EntityQuery<EolSynonymName, EolSynonym, SynonymCollection> {

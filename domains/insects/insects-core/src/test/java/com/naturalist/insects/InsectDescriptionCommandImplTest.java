@@ -123,7 +123,7 @@ class InsectDescriptionCommandImplTest {
         InsectFamilyInfo stored = nte.get(InsectQuery.class).families().getByName(FAMILY).orElseThrow();
         assertThat(stored.description().preschool()).isEqualTo("A bee.");
         assertThat(stored.eolPage()).isNull();
-        assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
+        assertThat(nte.counts().violations("InsectDescriptionCommandImpl.describe.pageFree")).hasSize(1);
     }
 
     @Test

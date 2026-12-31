@@ -3,6 +3,10 @@ package com.naturalist.authority.eol.console;
 import com.naturalist.authority.eol.hierarchy.TestEolHierarchyIdentifiers.PageIds;
 import com.naturalist.authority.eol.traits.EolTermName;
 import com.naturalist.authority.eol.traits.EolTermUri;
+import com.naturalist.authority.eol.traits.EolTrait;
+import com.naturalist.authority.eol.traits.EolTraitName;
+import com.naturalist.authority.eol.traits.EolTraitTestEntitySource;
+import com.naturalist.authority.eol.traits.EolTraitValue;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Pages;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Resources;
 import com.naturalist.authority.eol.traits.TestEolTraitIdentifiers.Terms;
@@ -14,6 +18,9 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -104,14 +111,25 @@ class EolControllerWebMvcTest {
                 .extracting(ObserverCount::level).isEqualTo("info");
     }
 
+    /** A record about a page the hierarchy does not hold; the sample has none, so this one is test code, not EOL data. */
+    private static void recordOutsideTheHierarchy() {
+        database.getNamed(EolTraitTestEntitySource.class).insert(new EolTrait(
+                EolTraitName.fromTraitPk("R999-PK900000001"), Pages.OutsideTheHierarchy,
+                Resources.PaleobiologyDatabase.name, Terms.GeographicDistribution.uri,
+                EolTraitValue.Literal.of("California"), "Aristolochia californica", null, null, null, null, null, null,
+                null, null, Set.of(), Set.of(), Set.of(), List.of()));
+    }
+
     /** EOL keeps facts under pages its hierarchy does not hold (the bird orders, say): the page shows the facts alone. */
     @Test
     void taxon_pageOutsideTheHierarchy_showsItsFacts_andTheNameItsSourcesUse() throws Exception {
+        recordOutsideTheHierarchy();
+
         mockMvc.perform(get("/eol/pages/" + NamedValues.value(Pages.OutsideTheHierarchy)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("EOL page 703436")))
-                .andExpect(content().string(containsString("Trifolium repens")))
-                .andExpect(content().string(containsString("https://eol.org/pages/703436")))
+                .andExpect(content().string(containsString("EOL page 596608")))
+                .andExpect(content().string(containsString("Aristolochia californica")))
+                .andExpect(content().string(containsString("https://eol.org/pages/596608")))
                 .andExpect(content().string(containsString("geographic distribution")))
                 .andExpect(content().string(containsString("https://eol.org/records/")))
                 .andExpect(content().string(not(containsString("class=\"context-bar\""))));
@@ -122,10 +140,12 @@ class EolControllerWebMvcTest {
 
     @Test
     void facts_pageOutsideTheHierarchy_listsThem() throws Exception {
+        recordOutsideTheHierarchy();
+
         mockMvc.perform(get("/eol/pages/" + NamedValues.value(Pages.OutsideTheHierarchy) + "/traits/"
                 + NamedValues.value(EolTermName.forUri(EolTermUri.of("http://eol.org/schema/terms/Present")))))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("EOL page 703436")))
+                .andExpect(content().string(containsString("EOL page 596608")))
                 .andExpect(content().string(containsString("record ↗")));
     }
 

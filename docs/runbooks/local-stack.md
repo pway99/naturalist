@@ -292,6 +292,42 @@ fits the database container's 512 MB cap: large sorts spill to temporary files o
 
 Trait reads are not cached, so the running app sees a promoted release at once.
 
+### Adding the index on the page a trait names (one-off)
+
+The clues, which are coming and not in the app yet, will ask which records name an organism (who eats it, who visits it). A
+database whose `eol_traits` was loaded by an importer older than this change has no index for that read. Run this
+migration before starting the new version, with the same `-f` files you start the stack with. It adds the index `trait_object_page`, changes no data, and is safe to run twice. It reads the whole
+`trait` table once, and the running app can keep reading meanwhile.
+
+```bash
+docker compose up -d db
+```
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 -f - < deploy/migrations/2026-12-30-eol-trait-object-index.sql
+```
+
+A successful run prints `NOTICE:  trait_object_page is in place` and ends with `DO`. Skipping it breaks nothing
+today; once the clues are there, each would read the whole table. And `db-init` does not report it: it compares columns,
+not indexes.
+
+A release loaded by the new version's importer has the index already. After a `traits rollback` to an older release, run the
+migration again.
+
+A database seeded before this change, other than through `2026-12-29-add-vertebrates.sql` as it is now, may lack the EOL pages
+of the nine bird orders. The backfill cannot place them, because EOL's imported tree does not hold them. This fills those
+that are missing, from `vertebrate-orders.json`, and changes nothing when run again:
+
+```bash
+docker compose exec -T db psql -U naturalist -d naturalist -v ON_ERROR_STOP=1 <<'SQL'
+UPDATE vertebrate_order o SET eol_page_id = p.page
+FROM (VALUES ('apodiformes', '8020'), ('passeriformes', '1596'), ('columbiformes', '7976'), ('piciformes', '1592'),
+             ('strigiformes', '696'), ('accipitriformes', '2942901'), ('charadriiformes', '2917972'),
+             ('galliformes', '7589'), ('anseriformes', '8024')) AS p (name, page)
+WHERE o.name = p.name AND o.eol_page_id IS NULL;
+SQL
+```
+
 ## Insect clade placements (one-off)
 
 Insect genera now carry the clade their tree-of-life trail is anchored on, a placement the insects

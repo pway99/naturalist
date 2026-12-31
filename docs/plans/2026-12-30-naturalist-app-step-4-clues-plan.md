@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by Pat on 2026-12-30, as written: all five choices as recommended, one agent per task with a review after each. Nothing is built.
+**Status:** approved by Pat on 2026-12-30: all five choices as recommended, with one change to the words (an answer that is not catalogued), and one agent per task with a review after each. PR A is being built.
 
 **Goal:** Every organism the app can show offers up to three things to look for, each with a hidden answer and its source.
 
@@ -85,7 +85,10 @@ The hint says only what the catalogue knows, so it follows the answer's group. P
 
 | When | Wonder | Relationships | How it works | Science |
 |---|---|---|---|---|
-| The answer is not catalogued | This one is not in our book yet. Can you find one? | Not catalogued yet. Can you find one? | Not catalogued yet. A sighting would be the first here. | Not catalogued yet. A sighting would be its first record here. |
+| The answer is not catalogued | This one is not in our book yet. Do any live near you? | Not catalogued yet. Does it live near you? | Not catalogued yet. A sighting would be the first here. | Not catalogued yet. A sighting would be its first record here. |
+
+Wonder and Relationships ask whether it lives nearby, not "Can you find one?" (Pat): the records come from all over the world, and a child should not be sent looking for something
+that does not live near them.
 
 Fixed at every level (call): the heading "Clues"; the button "Show me"; "Recorded once" and "Recorded 12 times"; "Source:"; and, when the lookup fails, "The clues could not
 be loaded just now." with a "Try again" button. An organism with no clues shows no Clues section: step 3's "not explored yet" invitation already
@@ -194,8 +197,10 @@ Three, in this order (call). Each ships alone.
 
 - A covering index would make the slowest read 1 ms, but takes 112 MB. Not worth it at these sizes (call).
 - **Without the index** the read cannot finish inside the graph's 200 ms limit. Clues get a limit of their own, one second (call).
-- **A freshly seeded database** holds 38 sample trait records and no interactions, so it would show no clue anywhere. Task 1 adds real sample records for the swallowtail, honey bee
-  and mantis. The rest needs the TraitBank import.
+- **A freshly seeded database** holds 38 sample trait records and no interactions, so it would show no clue anywhere. Task 1 adds real sample records for the swallowtail and honey bee.
+  The rest, the mantis included, needs the TraitBank import.
+- **The repository is public, so its samples hold only CC0 and CC BY records** ([traits design](2026-12-09-eol-traits-design.md), "Test data"). Each iNaturalist observation below was checked
+  one by one on 2026-12-30. The mantis's only record and the swallowtail's sweet pea are non-commercial, so neither is committed. (Corrected when PR A began.)
 - 14 entries in the catalogue files have no EOL page, so a fresh database can match no clue to them. Pat's running database has all 14; task 2 copies them to the files.
 
 ---
@@ -215,17 +220,19 @@ Three, in this order (call). Each ships alone.
 **Interfaces, produced**
 
 ```java
-/** @param side whether {@code page} is the organism the records are about (SUBJECT) or the one they name (OBJECT)
- *  @param sources the first words of the source texts to count apart */
-public record EolPartnerSearch(EolPageId page, Side side, Set<EolTermUri> predicates, Set<String> sources) implements Criteria
+/** @param sources the first words of the source texts to count apart */
+public record EolPartnerSearch(EolPageId page, Set<EolTermUri> predicates, Set<String> sources) implements Criteria
 
 /** The records of one predicate between the searched page and {@code partner}.
+ *  @param side whether the searched page is the organism the records are about (SUBJECT) or the one they name (OBJECT)
  *  @param first the first of them by trait name; firstFromSources likewise, null when fromSources is 0 */
-public record EolPartner(EolPageId partner, EolTermUri predicate, Integer records, EolTraitName first,
+public record EolPartner(Side side, EolPageId partner, EolTermUri predicate, Integer records, EolTraitName first,
                          Integer fromSources, @Nullable EolTraitName firstFromSources) implements ReadModel
 
 // EolTraitQuery.TraitQuery, and the same on TraitRepository
-/** By predicate, then most records, then partner page; at most PARTNERS_PER_PREDICATE (500) of each predicate. */
+/** Both sides in one read: SUBJECT before OBJECT, then by predicate, then most records, then partner page; at most
+ *  PARTNERS_PER_PREDICATE (2,500) of each side and predicate. In the real import the honey bee has 2,041 flower partners
+ *  and 1,118 "eats" partners, and the widest plant 645. */
 PartnerCollection partners(EolPartnerSearch search);
 ```
 
@@ -237,18 +244,34 @@ CREATE INDEX trait_object_page ON trait (object_page_id, predicate_id) WHERE obj
 
 | Test | Asserts |
 |---|---|
-| `partners_ofSubject_countsPerPredicateAndPartner` | swallowtail, "visit flowers of": sweet pea, 1 record, first `r20-pk130128750` |
-| `partners_ofObject_findsWhoNamesThePage` | the bee as OBJECT, "preys on" and "eat": *Phidippus audax* is there |
-| `partners_countsNamedSourcesApart` | swallowtail and *Aristolochia erecta*: "eat" and "have host" each count their one larval-source record |
+| `partners_ofSubject_countsPerPredicateAndPartner` | swallowtail, "visit flowers of", all as SUBJECT: radish, 2 records, first `r20-pk129204658`; sunflower, 1 record |
+| `partners_ofObject_findsWhoNamesThePage` | the bee, "preys on" and "eat": *Phidippus audax* is there as OBJECT |
+| `partners_aRecordOfThePageAboutItself_countsOnceOnEachSide` | the bee that preys on itself: once as SUBJECT, once as OBJECT |
+| `partners_whatThePageDoesComesBeforeWhatIsDoneToIt` | the swallowtail, all four predicates: every SUBJECT partner before the spider that preys on it |
+| `partners_pastTheMost_keepsTheFirstOfEachSideAndPredicate` (mock and Postgres, each its own) | 2,501 partners on each side: the first 2,500 of each |
+| `partners_countsNamedSourcesApart` | swallowtail, "have host": *Aristolochia erecta* counts 1 from the HOSTS source; its "eat" record of the pipevine counts 0, with no `firstFromSources` |
 | `partners_ordersByRecordsThenPage` | equal counts come by page id |
 | `partners_leavesOutRecordsWithNoPage` | a literal-valued record of the same predicate is absent |
 | `partners_noneFound_isEmpty`, `partners_refusesNullAndInvalid` | empty; `observer().arguments(...)` refusals counted |
 
 - [ ] **Step 2:** Run `mvn -pl external-authorities/eol/eol-repository-test test`. Expected: does not compile, `partners` unknown.
-- [ ] **Step 3: Sample records.** Add, copied from TraitBank with their source, reference and terms: the swallowtail's three clues and the pipevine as host, the bee's three, the mantis
-  and *Ochlodes sylvanoides*, and *Apis mellifera* preying on itself. Add resource 396, and the taxa of partners the sample tree lacks, with their lineage. Rebuild the importer fixture. Correct counts
-  the existing tests pin.
-- [ ] **Step 4: Mock and mapper.** One select per call: group by partner and predicate, `count(*) FILTER` for the named sources, `row_number()` for the 500. The predicate is matched by URI.
+- [ ] **Step 3: Sample records.** Add these ten, copied from TraitBank with their source, reference and terms, and no others:
+
+| Record | Says | Terms |
+|---|---|---|
+| `r20-pk130045329` | *Argiope aurantia* preys on the swallowtail | CC BY |
+| `r20-pk129204658`, `r20-pk129481448` | the swallowtail visits radish flowers | CC BY |
+| `r20-pk128670744` | the swallowtail visits sunflowers (page 468106) | CC0 |
+| `r20-pk131170444` | the swallowtail has host *Aristolochia erecta* (HOSTS) | CC0 |
+| `r20-pk128703173` | the swallowtail and the California pipevine | CC0 |
+| `r20-pk129986681` | *Phidippus audax* and the bee | CC0 |
+| `r20-pk129961977` | *Sceloporus occidentalis* and the bee | CC0 |
+| `r20-pk128657324` | the bee visits white clover | CC BY |
+| `r20-pk129861801` | the bee preys on itself | CC0 |
+
+  Add resource 396, its licence `unknown` as in the import, and the taxa of partners the sample tree lacks, with their lineage. Say in `extract_trait_seed.py` why these ten are in although resource 396
+  otherwise stays out. Rebuild the importer fixture. Correct counts the existing tests pin.
+- [ ] **Step 4: Mock and mapper.** One select per call, a `UNION ALL` of the two sides: group by side, partner and predicate, `count(*) FILTER` for the named sources, `row_number()` for the 2,500. The predicate is matched by URI.
 - [ ] **Step 5: Index, migration, runbook.** The migration follows `2026-12-17-sighting-zone-index.sql`: refuse when `eol_traits.trait` is missing, `CREATE INDEX IF NOT EXISTS`, a notice. The importer
   needs no change: it runs every `CREATE INDEX` in the schema file after the rows. `AddEolTraitsMigrationIT` compares the old migration's indexes with the schema file, so it applies the new migration too.
   The runbook says: run it before starting the new version. Skipping it breaks nothing but the clues. After a `traits rollback` to an older release, run it again.
@@ -345,13 +368,13 @@ public record ClueCredit(String original, @Nullable WebAddress originalLink, Web
 
 **The rules**, in this order:
 
-1. Read the partners of the focus as SUBJECT and as OBJECT, for the predicates `RO_0002439` (preys on), `RO_0002470` (eats), `RO_0002622` (visits flowers of), `RO_0002454` (has host), under `http://purl.obolibrary.org/obo/`.
+1. Read the partners of the focus once, which answers both sides (SUBJECT and OBJECT), for the predicates `RO_0002439` (preys on), `RO_0002470` (eats), `RO_0002622` (visits flowers of), `RO_0002454` (has host), under `http://purl.obolibrary.org/obo/`.
 2. Make candidates per kind. EATEN_BY and EATS add "preys on" and "eats" together. YOUNG_ON and YOUNG_OF take "eats" and "has host", and only partners with at least one record from a larval source; `records` counts those alone.
    An animal focus asks EATEN_BY, FLOWERS, YOUNG_ON, EATS; a plant asks VISITORS, YOUNG_OF. YOUNG_ON is for insects only.
 3. Drop the focus itself, *Homo sapiens* (page 327955), and for EATEN_BY and EATS any partner recorded at least as often the other way round.
 4. Drop an answer the web already gives: a partner `RelationshipGraph.touching(focus)` links to.
 5. Order each kind: catalogued first, then most records, then lowest page id. For the young kinds "most records" counts every "eats" and "has host" record, so a well-known host comes before a stray one.
-6. Keep the first 12 of each kind. For the uncatalogued among them read the EOL taxa and lineages once; drop any with no canonical name. Eaters, visitors and food must be animals (under page 1); flowers and hosts must not be.
+6. Keep the first 12 of each kind. For the uncatalogued among them, and for no partner these rules have dropped, read the EOL taxa and lineages once; drop any with no canonical name. Eaters, visitors and food must be animals (under page 1); flowers and hosts must not be.
 7. Take one of each kind in `ClueKind` order, then a second of each, until there are three.
 
 The larval sources are known by their first words: `Ferrer-Paris, José R.`, `Gaden S. Robinson; Phillip R. Ackery`, `Saito MU,`. Each matches exactly one source today.
@@ -374,7 +397,7 @@ and links to the first valid web address or DOI in the reference. `record` is EO
 
 - [ ] **Step 2: Failing `ClueWordsTest`:** every cell of choice 2's tables; a prompt starts with a capital; no prompt contains the answer's name. **`ClueCreditsTest`:** the iNaturalist case, the HOSTS case (`doi:10.5519/qd.bsucrxdz` links to `https://doi.org/10.5519/qd.bsucrxdz`),
   a reference with `<script>` or `javascript:` gives plain text and no link, no reference gives the source text alone.
-- [ ] **Step 3: Failing `ClueQueryTest`** over the test contexts: `swallowtail_threeSourcedClues` (spider, sweet pea, *Aristolochia erecta*), `honeyBee_hasClues`, `mantis_answerIsAnInvitation`, `compound_hasNone_complete`, `unknownSlug_hasNone_complete`,
+- [ ] **Step 3: Failing `ClueQueryTest`** over the test contexts: `swallowtail_threeSourcedClues` (spider, sunflower, *Aristolochia erecta*), `honeyBee_hasClues`, `uncataloguedAnswer_isAnInvitation` (the sunflower), `compound_hasNone_complete`, `unknownSlug_hasNone_complete`,
   `recordsFail_noneAndNotComplete`, `tooSlow_noneAndNotComplete`.
 - [ ] **Step 4: Run them.** Expected: does not compile.
 - [ ] **Step 5: Implement.** The whole of `around` after the shape check runs in the named strategy `clues.lookup` (timeout and circuit breaker); a failure is noticed, counted and answered as `complete: false`. The selects stay a fixed number.
@@ -395,7 +418,7 @@ and links to the first valid web address or DOI in the reference. `record` is EO
 - [ ] **Step 2:** Run. Expected: 401 for the first.
 - [ ] **Step 3: Implement.** The focus is checked as `GraphRestController` checks it, except that it is required. Answers are `no-cache`.
 - [ ] **Step 4:** Write the API files with `mvn -pl apps/naturalist-rest-api test -Dtest=OpenApiDocumentTest -Dnaturalist.openapi.write=true`.
-- [ ] **Step 5: Record fixtures** `battus-clues.ts`, `apis-clues.ts` and `mantis-clues.ts` from a scratch stack seeded from the files. Never from Pat's.
+- [ ] **Step 5: Record fixtures** `battus-clues.ts` and `apis-clues.ts` from a scratch stack seeded from the files. Never from Pat's.
 - [ ] **Step 6:** Whole-reactor Java gate and `observability-reviewer`. **Step 7: Commit.**
 
 ## PR C: clues on the screen
@@ -452,7 +475,7 @@ export const clues: { around(focus: string, fetchFn?: typeof fetch): Promise<Clu
 |---|---|
 | Swallowtail, Explore and species card | three clues, each with a source that opens |
 | Honey bee | no links, three clues; white clover opens in Explore; the spider opens its console page, marked |
-| California mantis | one clue; the skipper is an invitation |
+| California mantis, on Pat's database only | one clue; the skipper is an invitation |
 | Rose geranium | no Clues section |
 | The same page twice | the same clues |
 | Index dropped, on the scratch stack only | the page is whole; the clues load slowly, or say they could not be loaded |

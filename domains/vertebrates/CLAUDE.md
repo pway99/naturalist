@@ -45,8 +45,9 @@ Clade links for Vertebrata and below go to `/vertebrates/clades/{slug}` from eve
 
 Real animals of one region, each fact cited to a published source through library's citations. The seed is deployed: the
 same rows are in `deploy/migrations/2026-12-29-add-vertebrates.sql`. Facts are recorded only by seed data or a migration;
-there is no form and no write command yet. No bird order has an EOL page, so the page shows its other source and no
-EOL link.
+there is no form and no write command yet. The seed gives every rank its EOL page, the bird orders too, and a rank page
+links to it at `/eol/pages/{id}`. EOL's imported tree still does not hold most bird orders, so theirs shows only the
+trait facts EOL keeps under that page.
 
 ## Identification
 

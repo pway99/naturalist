@@ -2,6 +2,7 @@ package com.naturalist.authority.eol.traits;
 
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.hierarchy.EolPaging;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
 import com.naturalist.data.AbstractEntityRepository;
 import com.naturalist.data.Page;
@@ -152,6 +153,24 @@ class EolTraitEntityRepositoryRdbms
                 .stream().map(EolTraitDbo::toEntity).toList();
         return EolPaging.pageOf(fetched, request,
                 (skip, window) -> mapper.countByPageAndPredicateInWindow(pageId, uri, skip, window));
+    }
+
+    @Override
+    public PartnerCollection partners(EolPartnerSearch search) {
+        MethodObserver methodObserver = observer().forMethod("partners");
+        methodObserver.arguments(i -> i
+                .criteria(search, "search"))
+                .throwWhenInvalid();
+        if (search.predicates().isEmpty()) return PartnerCollection.empty();
+        List<EolPartner> partners = mapper.selectPartners(pageIdOf(search.page()),
+                search.predicates().stream().map(EolTermUri::value).toList(), search.sources(),
+                EolTraitQuery.TraitQuery.PARTNERS_PER_PREDICATE).stream()
+                .map(EolPartnerCount::toPartner).toList();
+        // a row read is observed, then handed on as stored
+        partners.forEach(partner -> methodObserver.state(i -> i
+                .readModel(partner, "partner"))
+                .observe(Level.WARN));
+        return PartnerCollection.of(partners);
     }
 
     private static Long pageIdOf(EolPageId page) {

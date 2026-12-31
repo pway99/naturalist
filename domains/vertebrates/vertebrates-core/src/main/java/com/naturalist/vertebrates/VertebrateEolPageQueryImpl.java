@@ -3,6 +3,7 @@ package com.naturalist.vertebrates;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashMap;
@@ -43,7 +44,8 @@ class VertebrateEolPageQueryImpl implements VertebrateQuery.EolPageQuery {
      */
     @Override
     public Map<EolPageId, VertebrateRankName> ranksOnPages(Set<EolPageId> pages) {
-        observer.arguments("ranksOnPages", i -> i
+        MethodObserver methodObserver = observer.forMethod("ranksOnPages");
+        methodObserver.arguments(i -> i
                 .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         Map<EolPageId, VertebrateRankName> ranks = new LinkedHashMap<>();
@@ -56,7 +58,7 @@ class VertebrateEolPageQueryImpl implements VertebrateQuery.EolPageQuery {
         taken += collectRanks(ranks, genera.getByEolPages(pages), VertebrateGenus::eolPage, VertebrateGenus::name);
         taken += collectRanks(ranks, species.getByEolPages(pages), VertebrateSpecies::eolPage, VertebrateSpecies::name);
         if (taken > 0) {
-            observer.forMethod("ranksOnPages").refused("pageHeldByOneRank").observe(Level.WARN);
+            methodObserver.refused("pageHeldByOneRank").observe(Level.WARN);
         }
         return ranks;
     }

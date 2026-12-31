@@ -458,8 +458,10 @@ class EolHierarchyQueryImplTest {
         EolProposedLineage gannet = new EolProposedLineage("Animalia", "Aves", null, null, "Morus", null);
         EolProposedLineage nothing = new EolProposedLineage(null, null, null, null, null, "Nonexistus nullus");
 
-        Map<EolProposedLineage, EolPlacement> placements =
-                query.taxa().placeAll(new LinkedHashSet<EolProposedLineage>(List.of(bee, mulberry, gannet, nothing)));
+        EolHierarchyRelease release = query.releases().current().orElseThrow();
+
+        Map<EolProposedLineage, EolPlacement> placements = query.taxa().placeAll(
+                new LinkedHashSet<EolProposedLineage>(List.of(bee, mulberry, gannet, nothing)), release);
 
         assertThat(placements).containsOnlyKeys(bee, mulberry, gannet, nothing);
         assertThat(placements.get(bee).placed()).extracting(EolTaxon::name).isEqualTo(Taxa.ApisMellifera.name);
@@ -470,15 +472,38 @@ class EolHierarchyQueryImplTest {
     }
 
     @Test
-    void placeAll_none_readsNothing() {
-        assertThat(query.taxa().placeAll(Set.of())).isEmpty();
+    void placeAll_landsAsPlaceAlone_andReadsNoRelease() {
+        EolProposedLineage bee = new EolProposedLineage(
+                "Animalia", "Insecta", "Hymenoptera", "Apidae", "Apis", "Apis mellifera");
+        EolProposedLineage nothing = new EolProposedLineage(null, null, null, null, null, "Nonexistus nullus");
+        Set<EolProposedLineage> proposed = Set.of(bee, nothing);
+        Map<EolProposedLineage, EolPlacement> expected = Map.of(
+                bee, query.taxa().place(bee), nothing, query.taxa().place(nothing));
+        EolHierarchyRelease release = query.releases().current().orElseThrow();
+        int releaseReads = nte.getNamed(EolHierarchyReleaseTestEntitySource.class).reads();
+
+        Map<EolProposedLineage, EolPlacement> placements = query.taxa().placeAll(proposed, release);
+
+        assertThat(placements).isEqualTo(expected).containsOnlyKeys(bee, nothing);
+        assertThat(nte.getNamed(EolHierarchyReleaseTestEntitySource.class).reads()).isEqualTo(releaseReads);
+    }
+
+    @Test
+    void placeAll_none_isEmpty() {
+        assertThat(query.taxa().placeAll(Set.of(), query.releases().current().orElseThrow())).isEmpty();
     }
 
     @Test
     void placeAll_rejectsNull() {
-        assertThatThrownBy(() -> query.taxa().placeAll(null))
+        EolProposedLineage danaus = new EolProposedLineage(null, null, null, null, "Danaus", null);
+        EolHierarchyRelease release = query.releases().current().orElseThrow();
+
+        assertThatThrownBy(() -> query.taxa().placeAll(null, release))
                 .isInstanceOf(InvariantViolationException.class)
                 .hasMessageContaining("proposed");
+        assertThatThrownBy(() -> query.taxa().placeAll(Set.of(danaus), null))
+                .isInstanceOf(InvariantViolationException.class)
+                .hasMessageContaining("release");
     }
 
     /** Routing finds a receiver's anchor in a placed lineage by page id; each anchor must carry one. */

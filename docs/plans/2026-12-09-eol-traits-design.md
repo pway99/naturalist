@@ -497,9 +497,10 @@ sex and life stage, a person link, and a record on a page missing from the DH. T
 fixture adds one row of each half-loaded shape (no page, no resource, no predicate) and one
 `unreadable.csv` entry. Resources
 cover each licence origin; the `NONE` (licence unknown) case is a real resource row from
-`resources.json` (its name and partner only) with none of its records committed, so no record of unknown
-licence enters the repo. Declare `foreignKeyConstraints()`: record → resource, record → terms,
-metadata link → record and metadata, inherited link → record.
+`resources.json`. Of its records only ten are committed (2026-12-30): page-valued ones, each checked at its own
+source to be CC0 or CC BY (`extract_trait_seed.py`, `PARTNER_RECORDS`).
+Declare `foreignKeyConstraints()`: record → resource, record → terms, metadata link →
+record and metadata, inherited link → record.
 
 Contract tests follow ADR-002 for every port.
 

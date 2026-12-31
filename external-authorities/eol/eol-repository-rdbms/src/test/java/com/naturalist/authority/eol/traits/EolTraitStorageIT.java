@@ -92,10 +92,9 @@ class EolTraitStorageIT {
 
     @Test
     void pageValue_roundTrips() throws SQLException {
-        EolTraitEntityRepositoryRdbmsIT.writeTermsOf(rdbms.mapper(EolTermMapper.class), EolTraitRepositoryTest.visitsFlowersOf());
         EolTrait written = new EolTrait(EolTraitName.fromTraitPk("R999-PK900000014"),
                 TestEolTraitIdentifiers.Pages.ApisMellifera, TestEolTraitIdentifiers.Resources.PaleobiologyDatabase.name,
-                EolTraitRepositoryTest.VISITS_FLOWERS_OF, EolTraitValue.PageValue.of(EolPageId.of("1151806")),
+                TestEolTraitIdentifiers.Terms.VisitFlowersOf.uri, EolTraitValue.PageValue.of(EolPageId.of("1151806")),
                 null, null, null, null, null, null, null, null, null, Set.of(), Set.of(), Set.of(), List.of());
 
         repository().insert(written);
@@ -158,6 +157,21 @@ class EolTraitStorageIT {
         assertThat(Observer.forClass(EolTraitStorageIT.class).forMethod("inconsistentValueKind_isRefusedOnRead")
                 .namedEntity(read, "read").violations()).isNotEmpty();
         assertThat(counts.violationsUnder("EolTraitDbo.toEntity.row")).isNotEmpty();
+    }
+
+    /** The mock's twin is in {@code EolTraitRepositoryMockTest}. */
+    @Test
+    void partners_pastTheMost_keepsTheFirstOfEachSideAndPredicate() throws SQLException {
+        String insert = "INSERT INTO eol_traits.trait (trait_pk, page_id, resource_id, predicate_id, value_kind, object_page_id)";
+        String from = " FROM generate_series(1, 2501) n, eol_traits.term t WHERE t.uri = '"
+                + NamedValues.value(TestEolTraitIdentifiers.Terms.HaveHost.uri) + "'";
+        execute(insert + " SELECT 'r20-pk' || (900000000 + n), 1045608, 396, t.id, 'P', 900000000 + n" + from);
+        execute(insert + " SELECT 'r21-pk' || (900000000 + n), 900000000 + n, 396, t.id, 'P', 1045608" + from);
+
+        EolTraitRepositoryTest.assertTheMostOfEachSide(repository().partners(new EolPartnerSearch(
+                TestEolTraitIdentifiers.Pages.ApisMellifera,
+                Set.of(TestEolTraitIdentifiers.Terms.HaveHost.uri, TestEolTraitIdentifiers.Terms.VisitFlowersOf.uri),
+                Set.of())));
     }
 
     private static EolTraitValue.Measurement measurement() {

@@ -3,6 +3,7 @@ package com.naturalist.plants;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashMap;
@@ -43,7 +44,8 @@ class PlantEolPageQueryImpl implements PlantQuery.EolPageQuery {
      */
     @Override
     public Map<EolPageId, PlantRankName> ranksOnPages(Set<EolPageId> pages) {
-        observer.arguments("ranksOnPages", i -> i
+        MethodObserver methodObserver = observer.forMethod("ranksOnPages");
+        methodObserver.arguments(i -> i
                 .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         Map<EolPageId, PlantRankName> ranks = new LinkedHashMap<>();
@@ -56,7 +58,7 @@ class PlantEolPageQueryImpl implements PlantQuery.EolPageQuery {
         taken += collectRanks(ranks, genera.getByEolPages(pages), PlantGenus::eolPage, PlantGenus::name);
         taken += collectRanks(ranks, species.getByEolPages(pages), PlantSpecies::eolPage, PlantSpecies::name);
         if (taken > 0) {
-            observer.forMethod("ranksOnPages").refused("pageHeldByOneRank").observe(Level.WARN);
+            methodObserver.refused("pageHeldByOneRank").observe(Level.WARN);
         }
         return ranks;
     }

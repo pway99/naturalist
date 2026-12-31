@@ -108,6 +108,9 @@ CREATE TABLE trait (
 
 CREATE INDEX trait_page_predicate ON trait (page_id, predicate_id);
 
+-- The records that name a page as their value: who eats it, who visits it.
+CREATE INDEX trait_object_page ON trait (object_page_id, predicate_id) WHERE object_page_id IS NOT NULL;
+
 -- role: C compiler, N contributor, D determined by.
 CREATE TABLE trait_person (
     trait_id BIGINT  NOT NULL REFERENCES trait (id),

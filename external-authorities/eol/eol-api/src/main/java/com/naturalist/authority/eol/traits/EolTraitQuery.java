@@ -3,6 +3,7 @@ package com.naturalist.authority.eol.traits;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.AttributionCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PageTraitsCollection;
+import com.naturalist.authority.eol.traits.EolTraitEntityCollections.PartnerCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.ResourceCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TermCollection;
 import com.naturalist.authority.eol.traits.EolTraitEntityCollections.TraitCollection;
@@ -19,7 +20,8 @@ import java.util.Set;
  *
  * <ul>
  *   <li>{@link PageTraitsQuery}: one taxon page's facts, own and inherited, grouped by predicate.</li>
- *   <li>{@link TraitQuery}: trait records, one predicate on a page paged, and their attributions.</li>
+ *   <li>{@link TraitQuery}: trait records, one predicate on a page paged, their attributions, and the organisms
+ *       recorded with a page.</li>
  *   <li>{@link TermQuery}: the vocabulary records refer to by URI.</li>
  *   <li>{@link ResourceQuery}: the source datasets and their licences.</li>
  *   <li>{@link ReleaseQuery}: the imported TraitBank releases.</li>
@@ -54,11 +56,25 @@ public interface EolTraitQuery {
 
     interface TraitQuery extends EntityQuery<EolTraitName, EolTrait, TraitCollection> {
 
+        /**
+         * How many partners of each side and predicate {@link #partners} answers at most.
+         * The most in the 2026 import is 2,041, the flowers the honey bee visits.
+         */
+        int PARTNERS_PER_PREDICATE = 2500;
+
         /** One predicate on one page: the page's own records, then those it inherits, each by trait name. */
         Page<EolTrait> forPage(EolPageId page, EolTermUri predicate, PageRequest request);
 
         /** The attributions of these records, read in two selects (resources and metadata) however many there are. */
         AttributionCollection attributions(TraitCollection traits);
+
+        /**
+         * Who is recorded with a page, and how often, on both sides in one select: those the page's records name
+         * (SUBJECT), then those whose records name it (OBJECT); within a side by predicate URI, then most records, then
+         * partner page; at most {@link #PARTNERS_PER_PREDICATE} of each side and predicate. Only records whose value is
+         * a page have a partner, and a record of the page about itself counts once on each side.
+         */
+        PartnerCollection partners(EolPartnerSearch search);
     }
 
     interface TermQuery extends EntityQuery<EolTermName, EolTerm, TermCollection> {

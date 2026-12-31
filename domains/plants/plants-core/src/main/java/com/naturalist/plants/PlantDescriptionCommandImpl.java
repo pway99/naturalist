@@ -34,7 +34,7 @@ import java.util.function.Consumer;
  * it; the admin's Redescribe button queues one rank.
  *
  * <p>Each rank is saved with the EOL page its lineage step placed it on; a page another catalogued rank already holds is
- * counted at WARN ({@code pageHeldByAnotherRank}) and left off, so the description still lands.
+ * counted at WARN ({@code pageFree}) and left off, so the description still lands.
  */
 @DomainService
 class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
@@ -117,7 +117,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
     /**
      * The EOL page each written rank is saved with: the page its lineage step placed it on, read with one batched read
      * of which ranks already hold those pages. A page another catalogued rank holds is our own data out of step: counted
-     * at WARN ({@code pageHeldByAnotherRank}), and the rank is saved without it, so its description still lands.
+     * at WARN ({@code pageFree}), and the rank is saved without it, so its description still lands.
      */
     private Map<PlantRankName, EolPageId> pagesToWrite(Map<PlantRankName, PlantRankDescriber.CitedDescription> described,
                                                        MethodObserver methodObserver) {
@@ -135,7 +135,7 @@ class PlantDescriptionCommandImpl implements PlantCommand.DescriptionCommand {
         pages.forEach((rank, page) -> {
             PlantRankName holder = holders.get(page);
             if (!methodObserver.state(s -> s
-                    .isTrue(holder == null || holder.equals(rank), "pageHeldByAnotherRank"))
+                    .isTrue(holder == null || holder.equals(rank), "pageFree"))
                     .observe(Level.WARN)
                     .isNotValid()) {
                 free.put(rank, page);

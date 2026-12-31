@@ -25,8 +25,24 @@ public class TestEolTraitIdentifiers {
         public static final EolPageId DanausPlexippus = EolPageId.of("2682739");
         /** Stagmomantis californica: three own geographic distribution records. */
         public static final EolPageId Stagmomantis = EolPageId.of("396549");
-        /** Trifolium repens: one own geographic distribution record, and no taxon in the hierarchy slice. */
-        public static final EolPageId OutsideTheHierarchy = EolPageId.of("703436");
+        /** Battus philenor, the pipevine swallowtail: the subject of five interaction records and the object of one. */
+        public static final EolPageId BattusPhilenor = EolPageId.of("130502");
+        /** Raphanus sativus, the radish: the swallowtail visits its flowers, in two records. */
+        public static final EolPageId RaphanusSativus = EolPageId.of("51600284");
+        /** Helianthus annuus, the sunflower: the swallowtail visits its flowers, in one record. */
+        public static final EolPageId HelianthusAnnuus = EolPageId.of("468106");
+        /** Aristolochia erecta: a host of the swallowtail, by the HOSTS database. */
+        public static final EolPageId AristolochiaErecta = EolPageId.of("596606");
+        /** Aristolochia californica, the California pipevine: the swallowtail's food, and in no EOL tree at all. */
+        public static final EolPageId OutsideTheHierarchy = EolPageId.of("596608");
+        /** Trifolium repens, white clover: the bee visits its flowers. */
+        public static final EolPageId TrifoliumRepens = EolPageId.of("703436");
+        /** Argiope aurantia: preys on the swallowtail. */
+        public static final EolPageId ArgiopeAurantia = EolPageId.of("1194666");
+        /** Phidippus audax: preys on the bee. */
+        public static final EolPageId PhidippusAudax = EolPageId.of("1213655");
+        /** Sceloporus occidentalis: eats the bee. */
+        public static final EolPageId SceloporusOccidentalis = EolPageId.of("790717");
         public static final EolPageId NotFound = EolPageId.of("999999999");
     }
 
@@ -115,6 +131,22 @@ public class TestEolTraitIdentifiers {
             public static final EolTermUri uri = EolTermUri.of("https://eol.org/schema/terms/FeedingStructure");
         }
 
+        public static class VisitFlowersOf {
+            public static final EolTermUri uri = EolTermUri.of("http://purl.obolibrary.org/obo/RO_0002622");
+        }
+
+        public static class Eat {
+            public static final EolTermUri uri = EolTermUri.of("http://purl.obolibrary.org/obo/RO_0002470");
+        }
+
+        public static class PreyOn {
+            public static final EolTermUri uri = EolTermUri.of("http://purl.obolibrary.org/obo/RO_0002439");
+        }
+
+        public static class HaveHost {
+            public static final EolTermUri uri = EolTermUri.of("http://purl.obolibrary.org/obo/RO_0002454");
+        }
+
         /** Biting-chewing mouthparts: a value term with a parent. */
         public static class BitingChewing {
             public static final EolTermName name = EolTermName.of("t-174960ae2c7a4758a7ec");
@@ -136,7 +168,7 @@ public class TestEolTraitIdentifiers {
             public static final EolResourceName name = EolResourceName.of("resource-452");
         }
 
-        /** Global Biotic Interactions: licence unknown, and no records in the sample. */
+        /** Global Biotic Interactions: licence unknown, so only ten hand-checked records, each open at its source. */
         public static class GlobalBioticInteractions {
             public static final EolResourceName name = EolResourceName.of("resource-396");
         }

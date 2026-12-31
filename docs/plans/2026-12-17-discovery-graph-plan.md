@@ -207,8 +207,9 @@ catalogue ranks.
   with predicate kind `ASSOCIATION`, in both directions. `EolPageLink(EolPageId subject, EolTerm predicate,
   EolPageId object, EolTraitName trait)` is a new record. The repository port and the mapper
   (`EolTraitMapper`) get `selectLinksBySubjectPages` and `selectLinksByObjectPages`.
-- Modify `eol-traits.sql`: add `CREATE INDEX trait_object_page ON trait (object_page_id);` (the importer picks it up
-  through `DdlStatements.isIndex`). Check `EolTraitsSchemaDriftIT`.
+- Leave `eol-traits.sql` alone: the index this task needed, `trait_object_page`, exists since 2026-12-30 as
+  `(object_page_id, predicate_id) WHERE object_page_id IS NOT NULL`, and `EolTraitQuery.traits().partners` reads it. Do not
+  create it again.
 - Modify `kernels/catalog/.../NodeSummary.java`: add `boolean catalogued`. Every provider passes `true`, and the `eol`
   provider passes `false`. `GraphNode.known()` becomes `summary != null && summary.catalogued()`. `GraphView.nodeOf`
   uses the summary's label and kind even when not catalogued, and sets `url` from the linker.

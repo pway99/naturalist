@@ -3,6 +3,7 @@ package com.naturalist.arachnids;
 import com.naturalist.authority.eol.EolPageId;
 import com.naturalist.infrastructure.DomainService;
 import com.naturalist.observability.Level;
+import com.naturalist.observability.MethodObserver;
 import com.naturalist.observability.Observer;
 
 import java.util.LinkedHashMap;
@@ -43,7 +44,8 @@ class ArachnidEolPageQueryImpl implements ArachnidQuery.EolPageQuery {
      */
     @Override
     public Map<EolPageId, ArachnidRankName> ranksOnPages(Set<EolPageId> pages) {
-        observer.arguments("ranksOnPages", i -> i
+        MethodObserver methodObserver = observer.forMethod("ranksOnPages");
+        methodObserver.arguments(i -> i
                 .namedValueCollection(pages, "pages"))
                 .throwWhenInvalid();
         Map<EolPageId, ArachnidRankName> ranks = new LinkedHashMap<>();
@@ -56,7 +58,7 @@ class ArachnidEolPageQueryImpl implements ArachnidQuery.EolPageQuery {
         taken += collectRanks(ranks, genera.getByEolPages(pages), ArachnidGenus::eolPage, ArachnidGenus::name);
         taken += collectRanks(ranks, species.getByEolPages(pages), ArachnidSpecies::eolPage, ArachnidSpecies::name);
         if (taken > 0) {
-            observer.forMethod("ranksOnPages").refused("pageHeldByOneRank").observe(Level.WARN);
+            methodObserver.refused("pageHeldByOneRank").observe(Level.WARN);
         }
         return ranks;
     }

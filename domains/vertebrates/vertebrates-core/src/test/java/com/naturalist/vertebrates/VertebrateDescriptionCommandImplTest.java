@@ -107,7 +107,7 @@ class VertebrateDescriptionCommandImplTest {
         VertebrateOrder stored = nte.get(VertebrateQuery.class).orders().getByName(SQUAMATA).orElseThrow();
         assertThat(stored.description().preschool()).isNotEqualTo(Description.PLACEHOLDER.preschool());
         assertThat(stored.eolPage()).isNull();
-        assertThat(nte.counts().violations("VertebrateDescriptionCommandImpl.describe.pageHeldByAnotherRank")).hasSize(1);
+        assertThat(nte.counts().violations("VertebrateDescriptionCommandImpl.describe.pageFree")).hasSize(1);
     }
 
     @Test

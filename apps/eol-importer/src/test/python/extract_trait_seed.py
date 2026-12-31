@@ -11,7 +11,8 @@ driver, and writes the six seed files of eol-repository-test.
         --taxa external-authorities/eol/eol-repository-test/src/main/resources/eol/eol-taxa.json \
         --out external-authorities/eol/eol-repository-test/src/main/resources/eol
 
-Only records from CC0 and CC-BY sources are taken: the repository is public under Apache-2.0. Every read
+Only records from CC0 and CC-BY sources are taken: the repository is public under Apache-2.0. The ten
+PARTNER_RECORDS are the one hand-made choice: see there. Every read
 starts from Trait nodes or from a page id filter, never walks a whole relationship type: the June 2026
 store has broken relationship chains (design, "Snapshot").
 """
@@ -24,7 +25,25 @@ import urllib.request
 from collections import OrderedDict
 
 SEED_PAGES = OrderedDict([(1045608, 12), (2682739, 8), (396549, 6), (166, 4), (1151806, 6)])
-UNKNOWN_LICENCE_RESOURCE = 396  # Global Biotic Interactions: no CC licence on Zenodo; its records stay out.
+# Global Biotic Interactions: no CC licence on Zenodo, so its records stay out, except PARTNER_RECORDS.
+UNKNOWN_LICENCE_RESOURCE = 396
+# Who is recorded with an organism (EolTraitQuery.traits().partners) can only be tested on page-valued records, and no
+# CC0 or CC-BY resource has one about these pages. GloBI gathers its records from other databases, each under its own
+# licence, so these ten were checked one by one at their source: nine are iNaturalist observations their observers
+# published under CC0 or CC BY, and one is from the Natural History Museum's HOSTS database, which is CC0. Add no
+# other record of resource 396 without the same check.
+PARTNER_RECORDS = [
+    "R20-PK130045329",  # Argiope aurantia preys on Battus philenor (CC BY)
+    "R20-PK129204658",  # Battus philenor visits flowers of Raphanus sativus (CC BY)
+    "R20-PK129481448",  # the same, a second observation (CC BY)
+    "R20-PK128670744",  # Battus philenor visits flowers of Helianthus annuus (CC0)
+    "R20-PK131170444",  # Battus philenor has host Aristolochia erecta (HOSTS, CC0)
+    "R20-PK128703173",  # Battus philenor eats Aristolochia californica, whose page is in no EOL tree (CC0)
+    "R20-PK129986681",  # Phidippus audax preys on Apis mellifera (CC0)
+    "R20-PK129961977",  # Sceloporus occidentalis eats Apis mellifera (CC0)
+    "R20-PK128657324",  # Apis mellifera visits flowers of Trifolium repens (CC BY)
+    "R20-PK129861801",  # Apis mellifera preys on itself (CC0)
+]
 RELEASE = {
     "name": "traits-2026-06-26",
     "snapshot": "2026-06-26",
@@ -152,6 +171,14 @@ def pick_traits(url, ok, slice_pages):
             continue
         chosen.setdefault(row["pk"], dict(row, why="inherited by %d" % row["inheritedBy"]))
         links.append((row["inheritedBy"], row["pk"]))
+
+    partners = cypher(url, "MATCH (t:Trait) WHERE t.eol_pk IN $pks MATCH (t)-[:supplier]->(r:Resource)"
+                           " MATCH (p:Page)-[:trait]->(t) RETURN" + TRAIT_FIELDS, pks=PARTNER_RECORDS)
+    missing = set(PARTNER_RECORDS) - {row["pk"] for row in partners}
+    if missing:
+        raise SystemExit("partner records not in the graph: %s" % sorted(missing))
+    for row in sorted(partners, key=lambda r: r["pk"]):
+        chosen[row["pk"]] = dict(row, why="partner record")
     return chosen, links
 
 

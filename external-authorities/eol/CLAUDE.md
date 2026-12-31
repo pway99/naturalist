@@ -13,6 +13,9 @@ The **traits** (`com.naturalist.authority.eol.traits`) are EOL TraitBank's facts
 schema `eol_traits`, read through `EolTraitQuery`. `pageTraits().forPage` gives one page's facts grouped by
 predicate (own and inherited, the first `EolPageTraits.FIRST_PER_GROUP` of each, each with its
 `EolAttribution`) in a fixed seven selects; `traits().forPage` pages one predicate, own then inherited;
+`traits().partners` counts who is recorded with a page, those its records name (SUBJECT) and those whose records name it
+(OBJECT) in one select, at most `PARTNERS_PER_PREDICATE` (2,500) of each side and predicate; the OBJECT side needs the index
+`trait_object_page`;
 `EolAttribution.citation()` is the same attribution as a library `OnlineSource` on EOL's record page.
 EOL's data itself (the TraitBank dumps, the Neo4j store, the CSV exports, the resource and licence lists, the
 research notes) lives outside the repo, in `~/dev/eol-data`, and is never committed; only a CC0/CC-BY test
